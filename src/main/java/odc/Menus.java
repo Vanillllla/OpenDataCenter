@@ -138,7 +138,7 @@ public final class Menus {
         @Override public boolean canDragIntoSlot(Slot slot){
             if(type==RACK)return false;
             if(type==WORKBENCH&&slot.slotNumber<machineSlots)
-                return slot.isEnabled()&&!slot.getHasStack();
+                return !slot.getHasStack()&&(slot.slotNumber==0||fits(slot.slotNumber-1));
             return super.canDragIntoSlot(slot);
         }
         @Override public ItemStack slotClick(int slot,int drag,ClickType click,EntityPlayer p){
