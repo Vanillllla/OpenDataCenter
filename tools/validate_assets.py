@@ -147,6 +147,29 @@ for name in ('pdu_rail','pdu_socket','power_plug','power_lead','psu_rear','psu_b
     tex_ref('odc:blocks/'+name)
 print('PASS: open rack backs and PDU assets')
 
+# Open rear: interior panels must meet the rear rim at z=16, not stop at z=15.
+for name in ('rack','rack_glass'):
+    for role in ('0','1','2','item'):
+        els=read(root/'models/block'/f'{name}_{role}.json')['elements']
+        def inner_face(direction, axis, edge):
+            return [e for e in els if direction in e['faces'] and e['from'][2]<=0.5
+                    and e['to' if direction in ('east','up') else 'from'][axis]==edge
+                    and e['faces'][direction]['texture'] in ('#rack_side','#rack_frame')
+                    and e['to'][2]>=15]
+        for direction,axis,edge in [('east',0,1.5),('west',0,14.5)]:
+            faces=inner_face(direction,axis,edge)
+            check(len(faces)==1 and faces[0]['to'][2]==16, f'{name}_{role} rear {direction} seam')
+        for direction,y,needed in [('up',1,role!='2'),('down',15,role!='1')]:
+            faces=[e for e in inner_face(direction,1,y) if e['from'][0]==1.5 and e['to'][0]==14.5]
+            check(len(faces)==int(needed) and all(e['to'][2]==16 for e in faces),f'{name}_{role} rear {direction} seam')
+for name in ('computer_lower_off','computer_lower_on','computer_item'):
+    els=read(root/'models/block'/f'{name}.json')['elements']
+    check(sum(e['from']==[2,15.9375,2] and e['to']==[14,16,3] and
+              e['faces'].get('up',{}).get('texture')=='#rack_frame' for e in els)==1,
+          f'{name} keyboard recess seam')
+print('PASS: rear rack interior and terminal keyboard seam coverage')
+
+
 for tier in range(1,4):
     name=f'transformer_t{tier}'
     variants=read(root/'blockstates'/f'{name}.json')['variants']
