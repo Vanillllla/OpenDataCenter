@@ -23,14 +23,10 @@ import java.util.Locale;
 public final class Client {
     @SubscribeEvent public static void models(ModelRegistryEvent e){for(Block b:Hardware.BLOCKS)model(Item.getItemFromBlock(b));for(Item i:Hardware.ITEMS)model(i);ClientRegistry.bindTileEntitySpecialRenderer(Tiles.Rack.class,new RackRenderer());}
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e){for(String name:RackRenderer.SPRITES)e.getMap().registerSprite(new net.minecraft.util.ResourceLocation(ODC.ID,"blocks/"+name));}
-    @SubscribeEvent public static void rackClick(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e){
-        if(!e.getWorld().isRemote||e.getHand()!=net.minecraft.util.EnumHand.MAIN_HAND||!(e.getWorld().getBlockState(e.getPos()).getBlock() instanceof Blocks.Rack))return;
-        if(net.minecraft.client.gui.GuiScreen.isCtrlKeyDown()){e.setCanceled(true);e.setCancellationResult(net.minecraft.util.EnumActionResult.SUCCESS);RackInteraction.channel.sendToServer(new RackInteraction.Remove(e.getPos()));}
-    }
     /** An open door extends outside its block, so vanilla block ray tracing alone cannot select it. */
     @SubscribeEvent public static void glassDoorClick(net.minecraftforge.client.event.MouseEvent e){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
-        if(mc.currentScreen!=null||mc.player==null||mc.world==null||mc.playerController==null||mc.player.isSpectator()||!e.isButtonstate()||e.getButton()<0||e.getButton()-100!=mc.gameSettings.keyBindUseItem.getKeyCode()||net.minecraft.client.gui.GuiScreen.isCtrlKeyDown())return;
+        if(mc.currentScreen!=null||mc.player==null||mc.world==null||mc.playerController==null||mc.player.isSpectator()||!e.isButtonstate()||e.getButton()<0||e.getButton()-100!=mc.gameSettings.keyBindUseItem.getKeyCode()||mc.player.isSneaking())return;
         net.minecraft.util.math.Vec3d eye=mc.player.getPositionEyes(1),look=mc.player.getLook(1);
         double reach=Math.min(6,mc.playerController.getBlockReachDistance());
         net.minecraft.util.math.Vec3d end=new net.minecraft.util.math.Vec3d(eye.x+look.x*reach,eye.y+look.y*reach,eye.z+look.z*reach);

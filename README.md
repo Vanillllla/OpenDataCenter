@@ -4,7 +4,7 @@
 
 **Постройте свой дата-центр в Minecraft · Build your own data center in Minecraft**
 
-`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.3.12-alpha`
+`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.3.13-alpha`
 
 [Русский](#русский) · [English](#english) · [Дорожная карта](#дорожная-карта) · [Roadmap](#roadmap)
 
@@ -49,7 +49,7 @@
 
 ### Версия 0.6.3.5-alpha
 
-Жидкостное охлаждение: коллектор 0U устанавливается ПКМ предметом по задней стороне стойки, снимается Shift+ПКМ пустой рукой. Трубы подключаются к задним портам и охладителям T1–T3. Охлаждение распределяется пропорционально запросам при подтверждённом электропитании. Пока временные модели, без рецептов и сохранения температуры контура.
+Жидкостное охлаждение: коллектор 0U устанавливается ПКМ предметом по задней стороне стойки, снимается ПКМ пустой рукой при приседании (назначенная в Minecraft клавиша). Трубы подключаются к задним портам и охладителям T1–T3. Охлаждение распределяется пропорционально запросам при подтверждённом электропитании. Пока временные модели, без рецептов и сохранения температуры контура.
 
 ### Версия 0.6.3.4-alpha
 
@@ -267,3 +267,5 @@ After a successful build, find the JAR in `build/libs/`. Place it in the `mods` 
 Future version numbers are provisional. [Illustrated roadmap](docs/roadmap.png) · [Full roadmap in Russian](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist in Russian](OpenDataCenter-ROADMAP-CHECKLIST.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [WAN integration](docs/NETWORK_INTEGRATION_0617.md) · [Job verification scenarios](docs/TASKS_MANUAL_CHECK.md) · [Workbench verification checklist](docs/WORKBENCH_MANUAL_CHECK.md)
+
+Извлечение оборудования из стойки: присядьте назначенной в настройках Minecraft клавишей и нажмите ПКМ по передней стороне модуля. / Rack equipment removal: sneak using your configured key and right-click the front of the module.
