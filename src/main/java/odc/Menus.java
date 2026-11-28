@@ -1,7 +1,5 @@
 package odc;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.play.server.SPacketSetSlot;
 import net.minecraft.inventory.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -74,6 +72,8 @@ public final class Menus {
     }
     static final class Target {final Tiles.Rack rack;final int bay;final ItemStack item;Target(Tiles.Rack r,int b){rack=r;bay=b;item=r.slots.get(b);}}
     public static final class Menu extends Container {
+        private final WorkbenchDrag assemblyDrag=new WorkbenchDrag();
+        private ItemStack dragSource=ItemStack.EMPTY;
         final int type,machineSlots,revision;final EntityPlayer player;final Tiles.Owned tile;final Parts parts;final Tiles.Workbench assembly;
         final InventoryBasic offers=new InventoryBasic("Offers",false,4);
         final int[] data=new int[140],previous=new int[280];int page,selectedPort;boolean pageDirty=true;long lastTopology=Long.MIN_VALUE;final List<Target> visible=new ArrayList<>();List<Target> snapshot=new ArrayList<>(),reachable=new ArrayList<>();
@@ -130,26 +130,102 @@ public final class Menus {
         boolean fits(int i){return type==WORKBENCH&&ServerSpec.slotAvailable(chassisModel(),Hardware.spec(assembly.slots.get(0)),i);}
         @Override public void onContainerClosed(EntityPlayer p){super.onContainerClosed(p);if(type==WORKBENCH&&!p.world.isRemote&&((Tiles.Workbench)tile).editor==this)((Tiles.Workbench)tile).editor=null;}
         @Override public boolean canInteractWith(EntityPlayer p){return tile.getWorld()==p.world&&p.world.getTileEntity(tile.getPos())==tile&&p.getDistanceSq(tile.getPos().getX()+.5,tile.getPos().getY()+.5,tile.getPos().getZ()+.5)<=64&&tile.allows(p)&&(type!=RACK||((Tiles.Rack)tile).role!=-1&&((Tiles.Rack)tile).doorAllowsAccess()&&((Tiles.Rack)tile).revision==revision)&&(type!=WORKBENCH||p.world.isRemote||((Tiles.Workbench)tile).editor==this);}
-        @Override public ItemStack slotClick(int slot,int drag,ClickType click,EntityPlayer p){if(!p.world.isRemote&&!canInteractWith(p)||type==MARKET&&slot>=0&&slot<4)return ItemStack.EMPTY;
-            if(slot>=0&&slot<machineSlots){if(click==ClickType.QUICK_CRAFT||click==ClickType.SWAP||click==ClickType.PICKUP_ALL||click==ClickType.CLONE)return ItemStack.EMPTY;if(type==RACK&&slot>=((Tiles.Rack)tile).capacity())return ItemStack.EMPTY;}
-            // Double click/drag from player inventory could otherwise bypass protected slots.
+        @Override public boolean canMergeSlot(ItemStack stack,Slot slot){
+            // GuiContainer treats fast clicks on the same slot as PICKUP_ALL.
+            // This operation is intentionally disabled for NBT-backed inventory.
+            return type!=WORKBENCH&&super.canMergeSlot(stack,slot);
+        }
+        @Override public boolean canDragIntoSlot(Slot slot){
+            if(type==RACK)return false;
+            if(type==WORKBENCH&&slot.slotNumber<machineSlots)
+                return slot.isEnabled()&&!slot.getHasStack();
+            return super.canDragIntoSlot(slot);
+        }
+        @Override public ItemStack slotClick(int slot,int drag,ClickType click,EntityPlayer p){
+            if(!p.world.isRemote&&!canInteractWith(p)||type==MARKET&&slot>=0&&slot<4)return ItemStack.EMPTY;
+            if(type==WORKBENCH){
+                if(click==ClickType.QUICK_CRAFT)return dragWorkbench(slot,drag,p);
+                assemblyDrag.reset();dragSource=ItemStack.EMPTY;
+            }
+            if(slot>=0&&slot<machineSlots){
+                if(click==ClickType.QUICK_CRAFT||click==ClickType.SWAP||click==ClickType.PICKUP_ALL||click==ClickType.CLONE)return ItemStack.EMPTY;
+                if(type==RACK&&slot>=((Tiles.Rack)tile).capacity())return ItemStack.EMPTY;
+            }
             if((type==WORKBENCH||type==RACK)&&(click==ClickType.PICKUP_ALL||click==ClickType.QUICK_CRAFT))return ItemStack.EMPTY;
             if(type==WORKBENCH){
-                ItemStack result;
-                if(slot>=0&&slot<machineSlots&&click==ClickType.PICKUP)
-                    result=pickupWorkbench(slot,drag,p);
-                else result=super.slotClick(slot,drag,click,p);
-                // Vanilla may suppress the normal cursor update for an accepted predicted click.
-                // Always send the actual cursor; a stale client cursor must never be authoritative.
-                if(!p.world.isRemote&&p instanceof EntityPlayerMP&&((EntityPlayerMP)p).connection!=null)
-                    ((EntityPlayerMP)p).connection.sendPacket(new SPacketSetSlot(-1,-1,p.inventory.getItemStack().copy()));
-                return result;
+                if(slot>=0&&slot<machineSlots&&click==ClickType.PICKUP)pickupWorkbench(slot,drag,p);
+                else super.slotClick(slot,drag,click,p);
+                return workbenchReceipt(p);
             }
             return super.slotClick(slot,drag,click,p);
         }
+        /** A click receipt is only a comparison value in CPacketClickWindow,
+         * not a real item or an input to any mutation. Compare predicted POST
+         * state so vanilla resends the entire window on divergence rather than
+         * injecting an old cursor packet after every click in a fast sequence. */
+        private ItemStack workbenchReceipt(EntityPlayer p){
+            ItemStack receipt=new ItemStack(Hardware.CHASSIS1);
+            net.minecraft.nbt.NBTTagCompound n=new net.minecraft.nbt.NBTTagCompound();
+            n.setTag("Chassis",assembly.slots.get(0).writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+            n.setTag("Cursor",p.inventory.getItemStack().writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+            int[] bag=new int[p.inventory.mainInventory.size()];
+            for(int i=0;i<bag.length;i++)bag[i]=p.inventory.mainInventory.get(i).writeToNBT(new net.minecraft.nbt.NBTTagCompound()).hashCode();
+            n.setIntArray("Bag",bag);receipt.setTagCompound(n);return receipt;
+        }
+        private boolean dragEligible(Slot target,ItemStack source){
+            if(!canDragIntoSlot(target)||!target.isItemValid(source))return false;
+            ItemStack old=target.getStack();
+            return (old.isEmpty()||ItemStack.areItemsEqual(old,source)&&ItemStack.areItemStackTagsEqual(old,source))
+                &&old.getCount()<Math.min(source.getMaxStackSize(),target.getItemStackLimit(source));
+        }
+        private ItemStack dragWorkbench(int index,int encoded,EntityPlayer p){
+            int stage=encoded&3,mode=(encoded>>2)&3;
+            ItemStack cursor=p.inventory.getItemStack();
+            if(stage==0){
+                dragSource=assemblyDrag.begin(mode,cursor.getCount(),p.capabilities.isCreativeMode)?cursor.copy():ItemStack.EMPTY;
+                return ItemStack.EMPTY;
+            }
+            if(!assemblyDrag.active(mode,cursor.getCount())||cursor.isEmpty()||
+                !ItemStack.areItemsEqual(cursor,dragSource)||!ItemStack.areItemStackTagsEqual(cursor,dragSource)){
+                assemblyDrag.reset();dragSource=ItemStack.EMPTY;
+                return stage==2?workbenchReceipt(p):ItemStack.EMPTY;
+            }
+            if(stage==1){
+                if(index>=0&&index<inventorySlots.size()&&dragEligible(inventorySlots.get(index),cursor))
+                    assemblyDrag.add(index,inventorySlots.size());
+                return ItemStack.EMPTY;
+            }
+            if(stage==2){
+                int remaining=cursor.getCount();
+                // Same ordered visit on both sides, even if GuiContainer's
+                // HashSet iteration differs. Recheck PCIe coverage after each write.
+                for(int i:assemblyDrag.slots()){
+                    Slot target=inventorySlots.get(i);
+                    if(!dragEligible(target,dragSource))continue;
+                    int old=target.getStack().getCount();
+                    int room=Math.min(dragSource.getMaxStackSize(),target.getItemStackLimit(dragSource))-old;
+                    int count=assemblyDrag.amount(room,remaining);
+                    if(count<=0)continue;
+                    ItemStack next=dragSource.copy();next.setCount(old+count);
+                    target.putStack(next);
+                    ItemStack installed=target.getStack();
+                    // The chassis receives its unique ID on the server; all
+                    // other slots must match the actual written stack.
+                    if(installed.getCount()==old+count&&(i==0&&Hardware.chassis(installed)==Hardware.chassis(next)
+                       ||ItemStack.areItemStacksEqual(installed,next))){
+                        remaining=Math.max(0,remaining-count);
+                    }
+                }
+                ItemStack rest=dragSource.copy();rest.setCount(remaining);
+                p.inventory.setItemStack(rest.isEmpty()?ItemStack.EMPTY:rest);
+                assemblyDrag.reset();dragSource=ItemStack.EMPTY;
+                return workbenchReceipt(p);
+            }
+            assemblyDrag.reset();dragSource=ItemStack.EMPTY;return ItemStack.EMPTY;
+        }
         /** PICKUP on NBT-backed slots must not depend on mutating detached ItemStack references. */
-        private ItemStack pickupWorkbench(int index,int button,EntityPlayer p){
-            if(button!=0&&button!=1)return ItemStack.EMPTY;
+        private void pickupWorkbench(int index,int button,EntityPlayer p){
+            if(button!=0&&button!=1)return;
             Slot slot=inventorySlots.get(index);
             ItemStack old=slot.getStack().copy(),cursor=p.inventory.getItemStack();
             if(cursor.isEmpty()){
@@ -175,8 +251,7 @@ public final class Menus {
                     if(index==0||ItemStack.areItemStacksEqual(slot.getStack(),cursor)){if(index>0&&p.world.isRemote)parts.predictReplacement(index-1);p.inventory.setItemStack(old);}
                 }
             }
-            // Vanilla click transactions compare the slot contents before the click.
-            return old;
+            // The caller compares the complete predicted post-click state.
         }
         @Override public ItemStack transferStackInSlot(EntityPlayer p,int index){if(!canInteractWith(p)||index<0||index>=inventorySlots.size()||type!=RACK&&type!=WORKBENCH)return ItemStack.EMPTY;Slot src=inventorySlots.get(index);if(!src.getHasStack()||!src.canTakeStack(p))return ItemStack.EMPTY;ItemStack stack=src.getStack(),old=stack.copy();
             if(index<machineSlots) {

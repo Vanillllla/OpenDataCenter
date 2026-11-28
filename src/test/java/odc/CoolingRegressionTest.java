@@ -27,6 +27,31 @@ public final class CoolingRegressionTest {
         }
     }
     public static void main(String[] args){
+        WorkbenchDrag drag=new WorkbenchDrag();
+        check(!drag.begin(2,1,false),"middle drag restricted to creative");
+        check(drag.begin(1,4,false),"right drag starts");
+        check(drag.add(8,90)&&drag.add(4,90)&&drag.add(4,90)&&drag.add(2,90)&&drag.add(3,90),"deduplicated visits");
+        check(!drag.add(5,90)&&!drag.add(-1,90)&&!drag.add(90,90),"bounded selection");
+        check(Arrays.equals(drag.slots(),new int[]{2,3,4,8}),"stable commit order");
+        check(drag.amount(1,4)==1&&drag.amount(1,0)==0,"right drag debit");
+        check(drag.begin(0,9,false)&&drag.add(2,90)&&drag.add(3,90)&&drag.add(4,90),"left drag starts");
+        check(drag.amount(64,9)==3&&drag.amount(1,9)==1,"left drag split clamped to slot");
+        check(drag.amount(64,2)==2,"no overdraw");
+        check(drag.begin(2,1,true)&&drag.add(3,90)&&drag.add(5,90)&&drag.add(9,90),"creative drag beyond cursor count");
+        check(drag.amount(1,0)==1&&drag.amount(64,0)==64,"creative fill");
+        check(!drag.active(1,1)&&!drag.active(2,2),"mode/count mismatch");
+        drag.reset();check(drag.slots().length==0&&drag.amount(1,1)==0&&!drag.active(2,1),"drag reset");
+        // Simulate a two-slot PCIe card dragged over adjacent physical positions:
+        // only the accepted slots debit the cursor.
+        int[] config=ServerSpecTest.minimal();
+        config[ServerSpec.PCIE]=0;config[ServerSpec.PCIE+1]=0;
+        int gpu=model("NoVideo GTX 1060");
+        drag.begin(1,2,false);drag.add(ServerSpec.PCIE,ServerSpec.COUNT);drag.add(ServerSpec.PCIE+1,ServerSpec.COUNT);
+        int left=2;
+        for(int slot:drag.slots())if(ServerSpec.accepts(ChassisSpec.BASIC_4,config,slot,Part.at(gpu))){
+            config[slot]=gpu;left-=drag.amount(1,left);
+        }
+        check(left==1&&config[ServerSpec.PCIE]==gpu&&config[ServerSpec.PCIE+1]==0,"overlapping PCIe drag debits only accepted card");
         int[] presetSizes=new int[5];
         for(TestPresets.Preset preset:TestPresets.create()){
             int[] parts=preset.parts;int nominal=ServerSpec.maxInputWatts(parts);

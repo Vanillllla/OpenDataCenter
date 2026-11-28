@@ -19,3 +19,8 @@
 - [ ] GUI Scale Small/Normal/Large/Auto, в том числе окно 854×480, полный экран и изменение размера окна; весь верх, 27 слотов и hotbar видны.
 - [ ] ЛКМ/ПКМ, Shift-click в обе стороны, клавиши 1–9, курсор с предметом и подсказки совпадают с отображаемыми позициями; вне слотов нет ложных нажатий.
 - [ ] Нижний инвентарь выглядит как стандартный сундук Minecraft, локализован; ресурс-пак применяется, верх не изменён. После закрытия глобальный GUI scale прежний.
+
+## 0.6.3.14 — mouse gestures
+- [ ] With 8 RAM on the cursor, hold RMB and visit compatible empty DIMMs: one per slot, exact remainder. Repeat with LMB, fans, disks and player inventory; try occupied, incompatible and hidden slots.
+- [ ] Creative middle-button drag fills compatible slots even with a one-item cursor; survival cannot use creative drag. Try a two-slot GPU over adjacent positions; invalid placements never consume an item. Verify final cursor and slots after reconnect.
+- [ ] Rapid alternating LMB clicks (including within 250 ms), one-slot drag, Shift-click, replacing hardware with linked cooler, and full inventory at GUI scales Normal/Large/Auto. Verify item conservation in survival and with latency on a dedicated server. Closing during a drag must not commit it.
