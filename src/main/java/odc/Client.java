@@ -71,42 +71,60 @@ public final class Client {
         }
         void panel(int x,int y,int w,int h,int c){Gui.drawRect(guiLeft+x,guiTop+y,guiLeft+x+w,guiTop+y+h,c);}
         void slot(int x,int y){panel(x-1,y-1,18,18,0xff687174);panel(x,y,16,16,0xff171c1e);}
+        /** Subtle bevels and recessed sockets distinguish the PCB from the case. */
+        private void assemblySection(int x,int y,int w,int h,int edge,int fill,int highlight){
+            panel(x,y,w,h,edge);panel(x+1,y+1,w-2,h-2,fill);
+            panel(x+1,y+1,w-2,1,highlight);panel(x+1,y+2,1,h-3,highlight);
+        }
+        private void assemblySocket(int x,int y,boolean active,boolean covered){
+            panel(x-1,y-1,18,18,active?0xff17292d:0xff46575a);
+            panel(x,y,16,16,active?0xff172126:0xff405357);
+            panel(x,y,16,1,active?0xff819b98:0xff617477);
+            panel(x,y+1,1,15,active?0xff607a77:0xff536569);
+            if(!active){
+                if(covered){panel(x+3,y+3,10,1,0xff8d9d9c);panel(x+3,y+12,10,1,0xff8d9d9c);}
+                else panel(x+5,y+7,6,2,0xff718383);
+            }
+        }
         void assemblyBackground(){
-            panel(0,0,xSize,AssemblyGuiLayout.MACHINE_HEIGHT,0xff25313b);
-            panel(2,2,xSize-4,AssemblyGuiLayout.MACHINE_HEIGHT-4,0xffbac5c9);
-            panel(4,4,xSize-8,18,0xff34495b);
-            panel(5,24,162,128,0xff21473d);
-            panel(7,26,158,124,0xff305849);
-            for(int i=0;i<4;i++) {
-                panel(8,61+i*2,68-i*6,1,0xff46735d);
-                panel(84+i*4,57,1,7+i*2,0xff46735d);
+            panel(0,0,xSize,AssemblyGuiLayout.MACHINE_HEIGHT,0xff25343d);
+            panel(2,2,xSize-4,AssemblyGuiLayout.MACHINE_HEIGHT-4,0xffaebcc0);
+            assemblySection(4,4,xSize-8,18,0xff273c48,0xff344e5d,0xff6f8b98);
+
+            assemblySection(AssemblyGuiLayout.BOARD_X,AssemblyGuiLayout.BOARD_Y,AssemblyGuiLayout.BOARD_W,AssemblyGuiLayout.BOARD_H,0xff203d35,0xff30584a,0xff517d69);
+            // Etched PCB traces, deliberately outside the labels and socket hitboxes.
+            for(int i=0;i<3;i++){
+                panel(12+i*3,61+i*3,32-i*3,1,0xff426d59);
+                panel(43-i,61+i*3,1,5,0xff426d59);
             }
-            // Standoffs, PCIe retaining tabs and the front drive cage follow the slot geometry.
-            for(int x:new int[]{8,160}) for(int y:new int[]{28,126}) {
-                panel(x,y,4,4,0xff203530);panel(x+1,y+1,2,2,0xffb5a876);
+            for(int x:new int[]{8,162})for(int y:new int[]{26,173}){
+                panel(x,y,4,4,0xff1d372f);panel(x+1,y+1,2,2,0xffb4a477);
             }
-            for(int i=0;i<7;i++) panel(12+i*18,129,14,2,0xffb09760);
-            panel(170,24,125,108,0xff596871);
-            panel(171,25,2,106,0xff9ba9aa);
-            panel(292,25,2,106,0xff3e4952);
-            for(int i=0;i<8;i++) panel(248+i*5,34,2,11,0xff36474e);
-            for(int y:new int[]{26,59,106,128}) panel(173,y,119,1,0xff819098);
-            panel(5,157,290,31,0xff263b44);
-            panel(5,189,290,30,0xff263b44);
-            for(int i=0;i<=ServerSpec.COUNT;i++){net.minecraft.inventory.Slot s=menu.getSlot(i);slot(s.xPos,s.yPos);}
-            // Same bottom texture region used by vanilla GuiChest, including all 36 slots.
+            for(int y:new int[]{81,111,142})panel(9,y,155,1,0xff476d5b);
+            for(int i=0;i<7;i++)panel(13+i*18,141,12,1,0xff9e986d);
+
+            assemblySection(AssemblyGuiLayout.DRIVE_X,AssemblyGuiLayout.DRIVE_Y,AssemblyGuiLayout.DRIVE_W,AssemblyGuiLayout.DRIVE_H,0xff3e5059,0xff586b75,0xff84969e);
+            for(int y:new int[]{51,101})panel(176,y,116,1,0xff85959c);
+            for(int i=0;i<5;i++)panel(258+i*5,33,2,12,0xff3b5059);
+            assemblySection(AssemblyGuiLayout.FAN_X,AssemblyGuiLayout.FAN_Y,AssemblyGuiLayout.FAN_W,AssemblyGuiLayout.FAN_H,0xff3e5059,0xff526770,0xff84969e);
+            // Case ventilation grille, beside rather than behind the fan sockets.
+            for(int i=0;i<5;i++)panel(263,146+i*6,25,2,0xff354a53);
+            assemblySection(AssemblyGuiLayout.STATUS_X,AssemblyGuiLayout.STATUS_Y,AssemblyGuiLayout.STATUS_W,AssemblyGuiLayout.STATUS_H,0xff1d3039,0xff2d424d,0xff57717c);
+
+            int[] spec=Hardware.spec(menu.getSlot(0).getStack());
+            Part held=Hardware.MODELS.get(mc.player.inventory.getItemStack().getItem());
+            assemblySocket(AssemblyGuiLayout.CHASSIS_X,AssemblyGuiLayout.CHASSIS_Y,true,false);
+            for(int i=0;i<ServerSpec.COUNT;i++){
+                int x=Menus.Menu.partX(i),y=Menus.Menu.partY(i);
+                boolean available=ServerSpec.slotAvailable(menu.chassisModel(),spec,i);
+                boolean occupied=menu.getSlot(i+1).getHasStack();
+                assemblySocket(x,y,available||occupied,ServerSpec.coveredPcie(spec,i));
+                if(held!=null&&available&&!ServerSpec.accepts(menu.chassisModel(),spec,i,held))panel(x+1,y+1,14,14,0x667f3131);
+            }
+            // Preserve the exact vanilla player-inventory texture and coordinates.
             GlStateManager.color(1,1,1,1);
             mc.getTextureManager().bindTexture(VANILLA_CHEST);
             drawTexturedModalRect(guiLeft+AssemblyGuiLayout.INVENTORY_X,guiTop+AssemblyGuiLayout.INVENTORY_Y,0,126,AssemblyGuiLayout.INVENTORY_WIDTH,AssemblyGuiLayout.INVENTORY_HEIGHT);
-            int[] spec=Hardware.spec(menu.getSlot(0).getStack());
-            for(int i=0;i<ServerSpec.COUNT;i++) if(!ServerSpec.slotAvailable(menu.chassisModel(),spec,i)) {
-                int x=Menus.Menu.partX(i),y=Menus.Menu.partY(i);
-                panel(x,y,16,16,0xff536065);
-                panel(x+4,y+7,8,2,0xff717a7b);
-                if(ServerSpec.coveredPcie(spec,i))panel(x+2,y+2,12,2,0xff91999b);
-            }
-            Part held=Hardware.MODELS.get(mc.player.inventory.getItemStack().getItem());
-            if(held!=null)for(int i=0;i<ServerSpec.COUNT;i++)if(menu.fits(i)&&!ServerSpec.accepts(menu.chassisModel(),spec,i,held)){int x=Menus.Menu.partX(i),y=Menus.Menu.partY(i);panel(x,y,16,16,0x667f3131);}
         }
         @Override protected void drawGuiContainerBackgroundLayer(float f,int mx,int my){if(menu.type==Menus.WORKBENCH){assemblyBackground();return;}panel(0,0,xSize,ySize,0xff111719);panel(1,1,xSize-2,ySize-2,0xff717a7e);panel(3,3,xSize-6,ySize-6,0xff2c353a);panel(4,4,xSize-8,21,0xff1d282e);panel(5,27,xSize-10,129,0xff222c31);panel(5,158,xSize-10,78,0xff354047);
             for(net.minecraft.inventory.Slot s:menu.inventorySlots)if(s.isEnabled())slot(s.xPos,s.yPos);
@@ -119,15 +137,26 @@ public final class Client {
             if(menu.type==Menus.RACK){label(d[2]+" / "+d[1]+" W | "+tr("switch")+": "+(d[4]==1?"ON":"OFF"),12,27,MUTED);for(int i=0;i<d[0]&&i<9;i++){int x=Menus.Menu.rackX(i),y=Menus.Menu.rackY(i),start=d[10+i]-1;ItemStack s=menu.getSlot(i).getStack();label((i+1)+"U",x+19,y+3,MUTED);if(Hardware.units(s)>0)label((d[7]&(1<<i))!=0?"●":"·",x+39,y+3,(d[8]&(1<<i))!=0?GREEN:MUTED);else if(Hardware.switchTier(s)>0)clipped("SW "+SwitchLimits.label(Hardware.switchTier(s)),x+43,y+3,76,d[4]==1?GREEN:MUTED);else if(start>=0)clipped("↑ "+(start+1)+"U",x+45,y+3,70,MUTED);}if(d[3]==0)label(tr("no_switch"),12,141,AMBER);else clipped(tr("port_hint"),156,122,133,MUTED);}
             else if(menu.type==Menus.WORKBENCH){
                 label(mc.player.inventory.getDisplayName().getUnformattedText(),AssemblyGuiLayout.INVENTORY_X+8,AssemblyGuiLayout.INVENTORY_Y+3,0x404040);
-                clipped(tr("chassis"),10,29,41,TEXT);clipped(tr("board"),53,29,45,TEXT);
-                label("CPU 1 / 2",103,29,TEXT);label("DIMM",12,72,TEXT);label("PCI Express",12,101,TEXT);
-                label("M.2",219,35,TEXT);label("SATA",180,54,TEXT);label("PSU",261,116,TEXT);
-                clipped(tr("cpu_cooling"),54,61,47,TEXT);clipped(tr("gpu_cooling"),12,149,150,0xff263b44);label(tr("fans"),100,190,TEXT);
-                int[] spec=Hardware.spec(menu.getSlot(0).getStack());
-                int state=Hardware.state(menu.getSlot(0).getStack());
-                clipped(menu.chassis()==0?tr("choose_chassis"):menu.getSlot(0).getStack().getDisplayName()+" | "+tr("boot."+state),11,159,280,state==0?GREEN:AMBER);
-                clipped(ServerSpec.ramGB(spec)+" GB RAM   "+ServerSpec.occupiedPcie(spec)+"/"+ServerSpec.capacity(menu.chassisModel(),spec[0],ServerSpec.PCIE)+" PCIe   "+ServerSpec.drawWatts(spec)+"/"+ServerSpec.psu(spec)+" W",11,169,280,TEXT);
-                ChassisSpec c=menu.chassisModel();if(c!=null)clipped("PSU: "+c.psuSlots+" | FAN: "+c.fanSlots+" | "+(c.liquid?tr("liquid_yes"):tr("liquid_no")),11,179,280,TEXT);
+                clipped(tr("chassis"),11,30,41,TEXT);
+                clipped(tr("board"),53,30,45,TEXT);
+                label("CPU 1 / 2",103,30,TEXT);
+                clipped(tr("cpu_cooling"),51,67,50,TEXT);
+                label("DIMM",12,84,TEXT);
+                label("PCI Express",12,114,TEXT);
+                clipped(tr("gpu_cooling"),12,145,150,TEXT);
+                label("M.2",220,36,TEXT);
+                label("SATA",180,53,TEXT);
+                label("PSU",258,113,TEXT);
+                clipped(tr("fans"),180,135,110,TEXT);
+
+                ItemStack chassis=menu.getSlot(0).getStack();
+                int[] spec=Hardware.spec(chassis);
+                int state=Hardware.state(chassis);
+                int statusY=AssemblyGuiLayout.STATUS_Y;
+                clipped(menu.chassis()==0?tr("choose_chassis"):chassis.getDisplayName()+" | "+tr("boot."+state),11,statusY+4,278,state==0?GREEN:AMBER);
+                clipped(ServerSpec.ramGB(spec)+" GB RAM   "+ServerSpec.occupiedPcie(spec)+"/"+ServerSpec.capacity(menu.chassisModel(),spec[0],ServerSpec.PCIE)+" PCIe   "+ServerSpec.drawWatts(spec)+"/"+ServerSpec.psu(spec)+" W",11,statusY+14,278,TEXT);
+                ChassisSpec c=menu.chassisModel();
+                if(c!=null)clipped("PSU: "+c.psuSlots+" | FAN: "+c.fanSlots+" | "+(c.liquid?tr("liquid_yes"):tr("liquid_no")),11,statusY+24,278,MUTED);
                 for(int i=0;i<ServerSpec.COUNT;i++)if(HardwareDamage.broken(menu.getSlot(i+1).getStack()))label("!",Menus.Menu.partX(i)+11,Menus.Menu.partY(i),0xffff4444);
             }
             else if(menu.type==Menus.CONTROL){clipped((d[1]==1?"ONLINE":"OFFLINE")+" | "+amount(d[0])+" NTC | "+d[8]+" H/s | "+d[2]+" W",12,27,276,d[1]==1?GREEN:RED);clipped("WAN "+d[5]+" | LAN "+d[6]+" | "+d[7]+" Mb/s | "+d[4]+" SRV",12,37,276,MUTED);for(int i=0;i<5;i++){int k=20+i*8;if(d[k]==0)continue;clipped(d[k+1]+","+d[k+2]+","+d[k+3]+" / U"+d[k+4],12,51+i*16,112,TEXT);clipped(tr("status."+d[k+6])+" "+d[k+7],125,51+i*16,77,MUTED);}label((d[10]+1)+"/"+Math.max(1,d[11]),219,133,TEXT);clipped(amount(d[9])+" NTC/s",130,133,61,GREEN);}

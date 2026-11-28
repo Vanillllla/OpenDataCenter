@@ -27,6 +27,24 @@ public final class CoolingRegressionTest {
         }
     }
     public static void main(String[] args){
+        // Include the chassis and all 53 part slots; the +/-1 hitbox margin
+        // used by GuiContainer must not overlap adjacent targets.
+        int[][] workbenchSlots=new int[ServerSpec.COUNT+1][2];
+        workbenchSlots[0]=new int[]{AssemblyGuiLayout.CHASSIS_X,AssemblyGuiLayout.CHASSIS_Y};
+        for(int i=0;i<ServerSpec.COUNT;i++){
+            workbenchSlots[i+1]=new int[]{AssemblyGuiLayout.partX(i),AssemblyGuiLayout.partY(i)};
+            int x=workbenchSlots[i+1][0],y=workbenchSlots[i+1][1];
+            boolean right=i>=ServerSpec.SATA&&i<ServerSpec.PCIE||i>=ServerSpec.PSU&&i<ServerSpec.CPU2;
+            int sx=i>=ServerSpec.FAN?AssemblyGuiLayout.FAN_X:right?AssemblyGuiLayout.DRIVE_X:AssemblyGuiLayout.BOARD_X;
+            int sy=i>=ServerSpec.FAN?AssemblyGuiLayout.FAN_Y:right?AssemblyGuiLayout.DRIVE_Y:AssemblyGuiLayout.BOARD_Y;
+            int sw=i>=ServerSpec.FAN?AssemblyGuiLayout.FAN_W:right?AssemblyGuiLayout.DRIVE_W:AssemblyGuiLayout.BOARD_W;
+            int sh=i>=ServerSpec.FAN?AssemblyGuiLayout.FAN_H:right?AssemblyGuiLayout.DRIVE_H:AssemblyGuiLayout.BOARD_H;
+            check(x-1>=sx&&y-1>=sy&&x+17<=sx+sw&&y+17<=sy+sh,"part within section "+i);
+        }
+        for(int i=0;i<workbenchSlots.length;i++)for(int k=0;k<i;k++)
+            check(Math.abs(workbenchSlots[i][0]-workbenchSlots[k][0])>=18||Math.abs(workbenchSlots[i][1]-workbenchSlots[k][1])>=18,"disjoint workbench hitboxes "+i+"/"+k);
+        check(AssemblyGuiLayout.partY(ServerSpec.FAN+7)+17<AssemblyGuiLayout.STATUS_Y,"fans above status");
+        check(AssemblyGuiLayout.STATUS_Y+AssemblyGuiLayout.STATUS_H<AssemblyGuiLayout.INVENTORY_Y,"status above vanilla inventory");
         WorkbenchDrag drag=new WorkbenchDrag();
         check(!drag.begin(2,1,false),"middle drag restricted to creative");
         check(drag.begin(1,4,false),"right drag starts");

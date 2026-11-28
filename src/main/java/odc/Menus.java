@@ -84,7 +84,7 @@ public final class Menus {
                 // must never replace the chassis NBT during an in-flight GUI click.
                 if(p.world.isRemote){assembly=new Tiles.Workbench();assembly.setInventorySlotContents(0,actual.slots.get(0).copy());}
                 else{assembly=actual;actual.editor=this;}
-                Tiles.Workbench a=assembly;parts=new Parts(a,p);addSlotToContainer(new Slot(a,0,12,41){ @Override public boolean isItemValid(ItemStack stack){return a.isItemValidForSlot(0,stack);} });for(int i=0;i<ServerSpec.COUNT;i++){final int j=i;addSlotToContainer(new Slot(parts,i,partX(i),partY(i)){
+                Tiles.Workbench a=assembly;parts=new Parts(a,p);addSlotToContainer(new Slot(a,0,AssemblyGuiLayout.CHASSIS_X,AssemblyGuiLayout.CHASSIS_Y){ @Override public boolean isItemValid(ItemStack stack){return a.isItemValidForSlot(0,stack);} });for(int i=0;i<ServerSpec.COUNT;i++){final int j=i;addSlotToContainer(new Slot(parts,i,partX(i),partY(i)){
                     @Override public int getSlotStackLimit(){return 1;}
                     @Override public boolean isItemValid(ItemStack s){return parts.isItemValidForSlot(j,s);}
                     @Override public boolean isEnabled(){return getHasStack()||fits(j);}
@@ -102,29 +102,8 @@ public final class Menus {
             for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlotToContainer(new Slot(p.inventory,c+r*9+9,id==WORKBENCH?AssemblyGuiLayout.playerX(c):70+c*18,id==WORKBENCH?AssemblyGuiLayout.playerY(r):162+r*18));for(int c=0;c<9;c++)addSlotToContainer(new Slot(p.inventory,c,id==WORKBENCH?AssemblyGuiLayout.playerX(c):70+c*18,id==WORKBENCH?AssemblyGuiLayout.hotbarY():220));
         }
         static int rackX(int i){return i<5?12:156;}static int rackY(int i){return 37+(i<5?i:i-5)*20;}
-        static int partX(int i) {
-            if(i>=ServerSpec.FAN)return 100+(i-ServerSpec.FAN)*18;
-            if(i>=ServerSpec.GPU_COOLER)return 12+(i-ServerSpec.GPU_COOLER)*18;
-            if(i>=ServerSpec.CPU_COOLER)return i==ServerSpec.CPU_COOLER?104:130;
-            if(i==ServerSpec.BOARD) return 54;
-            if(i==ServerSpec.CPU) return 104;
-            if(i==ServerSpec.CPU2) return 130;
-            if(i<ServerSpec.SATA) return 12+(i-ServerSpec.RAM)*18;
-            if(i<ServerSpec.NVME) return 180+(i-ServerSpec.SATA)%6*18;
-            if(i<ServerSpec.PCIE) return 180+(i-ServerSpec.NVME)*18;
-            if(i<ServerSpec.PSU) return 12+(i-ServerSpec.PCIE)*18;
-            return 180+(i-ServerSpec.PSU)*18;
-        }
-        static int partY(int i) {
-            if(i>=ServerSpec.FAN)return 200;
-            if(i>=ServerSpec.GPU_COOLER)return 132;
-            if(i>=ServerSpec.CPU_COOLER)return 59;
-            if(i<=ServerSpec.CPU || i==ServerSpec.CPU2) return 41;
-            if(i<ServerSpec.SATA) return 82;
-            if(i<ServerSpec.NVME) return 65+(i-ServerSpec.SATA)/6*18;
-            if(i<ServerSpec.PCIE) return 31;
-            return 112;
-        }
+        static int partX(int i){return AssemblyGuiLayout.partX(i);}
+        static int partY(int i){return AssemblyGuiLayout.partY(i);}
         int chassis(){return assembly==null?0:assembly.chassis();}
         ChassisSpec chassisModel(){return assembly==null?null:assembly.chassisModel();}
         boolean fits(int i){return type==WORKBENCH&&ServerSpec.slotAvailable(chassisModel(),Hardware.spec(assembly.slots.get(0)),i);}
