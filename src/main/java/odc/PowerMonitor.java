@@ -101,6 +101,7 @@ public final class PowerMonitor {
                 Tiles.Transformer t=(Tiles.Transformer)source;row.setInteger("Tier",t.tier());row.setString("Pos",coords(t.getPos()));row.setBoolean("External",true);
                 row.setLong("Received",fresh&&d.state==GridProtection.ON?t.lastOutput:0);row.setLong("HE",fresh?t.lastHE:0);row.setLong("FE",fresh?t.lastFE:0);
             }else if(source instanceof TileEntity){row.setString("Pos",coords(((TileEntity)source).getPos()));row.setLong("Received",d.state==GridProtection.ON?source.outputWatts():0);}
+            else if(source instanceof PowerGrid.TestSupply){row.setString("Pos",coords(((PowerGrid.TestSupply)source).pos));row.setBoolean("TestRack",true);row.setLong("Received",d.state==GridProtection.ON?source.outputWatts():0);}
             else if(source instanceof PowerGrid.SavedCreative){row.setString("Pos",coords(((PowerGrid.SavedCreative)source).pos));row.setBoolean("Virtual",true);row.setLong("Received",d.state==GridProtection.ON?source.outputWatts():0);}
             sources.add(row);
         }

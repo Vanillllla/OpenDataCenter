@@ -16,7 +16,7 @@ import net.minecraftforge.event.world.BlockEvent;
 public final class OfflineState extends WorldSavedData {
     static final String KEY="odc_virtual_domains_v053";
     static final class SourceSpec {
-        BlockPos pos;boolean external;long watts;
+        BlockPos pos;boolean external,testRack;long watts;
         Set<BlockPos> inputs=new HashSet<>();
     }
     static final class Group {
@@ -110,8 +110,8 @@ public final class OfflineState extends WorldSavedData {
                 if(!grid.complete||!grid.funded()){snapshots.remove(anchor);markDirty();return;}
                 Group g=new Group();g.cells.addAll(grid.positions);
                 for(PowerGrid.Source source:grid.sources){
-                    if(!(source instanceof Tiles.Battery)&&!(source instanceof Tiles.Transformer)){snapshots.remove(anchor);markDirty();return;}
-                    SourceSpec spec=new SourceSpec();spec.pos=((TileEntity)source).getPos();spec.external=source instanceof Tiles.Transformer;spec.watts=source.ratedWatts();
+                    if(!(source instanceof Tiles.Battery)&&!(source instanceof Tiles.Transformer)&&!(source instanceof PowerGrid.TestSupply)){snapshots.remove(anchor);markDirty();return;}
+                    SourceSpec spec=new SourceSpec();spec.testRack=source instanceof PowerGrid.TestSupply;spec.pos=spec.testRack?((PowerGrid.TestSupply)source).pos:((TileEntity)source).getPos();spec.external=source instanceof Tiles.Transformer;spec.watts=source.ratedWatts();
                     if(spec.external)for(net.minecraft.util.EnumFacing side:net.minecraft.util.EnumFacing.VALUES){
                         BlockPos q=spec.pos.offset(side);if(!w.isBlockLoaded(q))continue;
                         TileEntity t=w.getTileEntity(q);if(t!=null&&!Network.isPowerDevice(t)&&!(t instanceof PowerGrid.Source))spec.inputs.add(q);
@@ -263,7 +263,7 @@ public final class OfflineState extends WorldSavedData {
             for(Group g:s.groups){
                 NBTTagCompound z=new NBTTagCompound();z.setBoolean("Controller",g.controller);z.setLong("Fixed",g.fixed);for(int c=0;c<PowerStats.SIZE;c++)z.setLong("FixedC"+c,g.fixedCategories[c]);z.setTag("Cells",writePositions(g.cells));
                 NBTTagList sources=new NBTTagList();for(SourceSpec spec:g.sources){
-                    NBTTagCompound q=new NBTTagCompound();q.setLong("Pos",spec.pos.toLong());q.setBoolean("External",spec.external);q.setLong("Watts",spec.watts);q.setTag("Inputs",writePositions(spec.inputs));sources.appendTag(q);
+                    NBTTagCompound q=new NBTTagCompound();q.setLong("Pos",spec.pos.toLong());q.setBoolean("External",spec.external);q.setBoolean("TestRack",spec.testRack);q.setLong("Watts",spec.watts);q.setTag("Inputs",writePositions(spec.inputs));sources.appendTag(q);
                 }
                 z.setTag("Sources",sources);groups.appendTag(z);
             }
@@ -302,8 +302,8 @@ public final class OfflineState extends WorldSavedData {
                 if(g.fixed<0||g.cells.isEmpty()||!s.positions.containsAll(g.cells)||!Collections.disjoint(claimed,g.cells)){valid=false;break;}claimed.addAll(g.cells);
                 NBTTagList sources=z.getTagList("Sources",10);Set<BlockPos> unique=new HashSet<>();
                 for(int k=0;k<sources.tagCount();k++){
-                    NBTTagCompound q=sources.getCompoundTagAt(k);SourceSpec spec=new SourceSpec();spec.pos=BlockPos.fromLong(q.getLong("Pos"));spec.external=q.getBoolean("External");spec.watts=q.getLong("Watts");spec.inputs=readPositions(q.getTagList("Inputs",10));
-                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS){valid=false;break;}
+                    NBTTagCompound q=sources.getCompoundTagAt(k);SourceSpec spec=new SourceSpec();spec.pos=BlockPos.fromLong(q.getLong("Pos"));spec.external=q.getBoolean("External");spec.testRack=q.getBoolean("TestRack");spec.watts=q.getLong("Watts");spec.inputs=readPositions(q.getTagList("Inputs",10));
+                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS||(spec.testRack&&(spec.external||spec.watts!=TestPresets.RACK_WATTS||!s.consumers.contains(spec.pos)))){valid=false;break;}
                     spec.inputs.removeIf(p->p.distanceSq(spec.pos)>1);g.sources.add(spec);
                 }
                 if(!valid||g.sources.isEmpty()){valid=false;break;}s.groups.add(g);

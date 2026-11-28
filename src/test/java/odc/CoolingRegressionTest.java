@@ -27,6 +27,26 @@ public final class CoolingRegressionTest {
         }
     }
     public static void main(String[] args){
+        int[] presetSizes=new int[5];
+        for(TestPresets.Preset preset:TestPresets.create()){
+            int[] parts=preset.parts;int nominal=ServerSpec.maxInputWatts(parts);
+            presetSizes[preset.chassis.units]++;
+            check(ServerSpec.state(preset.chassis,parts)==ServerSpec.READY,preset.name+" valid hardware");
+            check(nominal>0&&ServerSpec.drawWatts(parts)*1.1<ServerSpec.psu(parts),preset.name+" PSU reserve");
+            check(ServerSpec.nic(parts)>0,preset.name+" LAN");
+            ThermalProfile profile=ServerSpec.thermalProfile(preset.chassis,parts);
+            check(profile.liquidRatedWatts==0,preset.name+" self-contained air cooling");
+            int[] dc=new int[ServerSpec.COUNT];
+            for(int i=0;i<dc.length;i++)dc[i]=profile.nominalWatts(i);
+            ThermalEngine.State thermal=new ThermalEngine.State(profile,25);
+            for(int i=0;i<3600;i++){
+                thermal.step(dc,nominal,nominal*1.1,25,null);
+                check(ThermalProtection.exceeded(thermal)==null,preset.name+" sustained full load");
+            }
+            check(ThermalProtection.cooled(thermal),preset.name+" thermal reserve");
+            check(nominal*18<TestPresets.RACK_WATTS,preset.name+" test rack power headroom");
+        }
+        check(presetSizes[1]==2&&presetSizes[2]==2&&presetSizes[4]==2,"two test presets per size");
         for(int w:new int[]{160,213,320,384,427,640,854,1280,1920})for(int h:new int[]{120,180,240,270,300,360,480,720,1080}){
             AssemblyGuiLayout l=new AssemblyGuiLayout(w,h);
             check(l.width>=AssemblyGuiLayout.WIDTH+12&&l.height>=AssemblyGuiLayout.HEIGHT+12,"whole workbench fits virtual viewport");

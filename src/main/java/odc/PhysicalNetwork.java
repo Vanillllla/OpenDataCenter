@@ -41,7 +41,7 @@ public final class PhysicalNetwork extends WorldSavedData {
     private static PhysicalTopology.Kind kind(Block b){
         if(b==Hardware.DATA_CABLE)return PhysicalTopology.Kind.DATA;
         if(b==Hardware.FIBER_CABLE)return PhysicalTopology.Kind.FIBER;
-        if(b==Hardware.RACK||b==Hardware.RACK_GLASS)return PhysicalTopology.Kind.RACK;
+        if(b instanceof Blocks.Rack)return PhysicalTopology.Kind.RACK;
         if(b==Hardware.COMPUTER)return PhysicalTopology.Kind.CONTROLLER;
         if(Hardware.networkTerminal(b))return PhysicalTopology.Kind.TERMINAL;
         if(Hardware.antenna(b))return PhysicalTopology.Kind.ANTENNA;

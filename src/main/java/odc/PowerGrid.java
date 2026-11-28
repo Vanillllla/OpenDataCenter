@@ -243,9 +243,12 @@ final class PowerGrid {
     private static boolean allowed(World w,BlockPos p){return wire(w,p)||endpoint(w,p)!=null;}
     /** Consumers may share a bus through their own input contacts, but adjacent consumers
      * alone do not form a power cable. Upper rack/terminal cells are aliases, not loads. */
+    static boolean testRack(TileEntity t){return t instanceof Tiles.Rack&&t.getWorld()!=null&&t.getWorld().getBlockState(t.getPos()).getBlock()==Hardware.TEST_RACK;}
     private static Iterable<BlockPos> neighbors(World w,BlockPos p){
         List<BlockPos> result=new ArrayList<>();
         TileEntity self=endpoint(w,p);
+        // Local creative supply cannot export power to adjacent survival equipment.
+        if(testRack(self))return result;
         boolean conductive=wire(w,p)||self instanceof Source;
         List<BlockPos> contacts=new ArrayList<>();contacts.add(p);
         if(self instanceof Tiles.Rack&&((Tiles.Rack)self).role==1||self instanceof Tiles.Computer){
@@ -257,6 +260,7 @@ final class PowerGrid {
             BlockPos q=canonical(w,raw);
             if(q.equals(p))continue;
             TileEntity other=endpoint(w,q);
+            if(testRack(other))continue;
             if((conductive||wire(w,q)||other instanceof Source)&&allowed(w,q))result.add(q);
         }
         return result;
@@ -275,6 +279,7 @@ final class PowerGrid {
                 if(device instanceof Source)d.sources.add((Source)device);
                 else if(device!=null){
                     d.consumers.add(device);
+                    if(testRack(device))d.sources.add(new TestSupply(q));
                     if(device instanceof Tiles.Computer||device instanceof Tiles.Rack&&((Tiles.Rack)device).role==1){
                         BlockPos upper=q.up();if(w.isBlockLoaded(upper)&&canonical(w,upper).equals(q))d.positions.add(upper);
                     }
@@ -316,8 +321,8 @@ final class PowerGrid {
                         d.sources.add(new SavedCreative(spec.pos,spec.watts));continue;
                     }
                     TileEntity tile=endpoint(w,spec.pos);
-                    if(spec.external?!(tile instanceof Tiles.Transformer):!(tile instanceof Tiles.Battery)){valid=false;break;}
-                    d.sources.add((Source)tile);
+                    if(spec.testRack){if(!testRack(tile)){valid=false;break;}d.sources.add(new TestSupply(spec.pos));}
+                    else{if(spec.external?!(tile instanceof Tiles.Transformer):!(tile instanceof Tiles.Battery)){valid=false;break;}d.sources.add((Source)tile);}
                 }
                 for(Domain existing:overlaps)for(Source source:existing.sources)
                     if(!(source instanceof TileEntity)||!sourcePositions.contains(((TileEntity)source).getPos()))valid=false;
@@ -327,6 +332,10 @@ final class PowerGrid {
                 for(BlockPos p:group.cells)t.byPos.put(p,d);
             }
         }
+    }
+    static final class TestSupply implements Source {
+        final BlockPos pos;TestSupply(BlockPos pos){this.pos=pos;}
+        @Override public long outputWatts(){return TestPresets.RACK_WATTS;}
     }
     static final class SavedCreative implements Source {
         final BlockPos pos;final long watts;SavedCreative(BlockPos pos,long watts){this.pos=pos;this.watts=watts;}

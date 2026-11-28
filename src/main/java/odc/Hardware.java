@@ -15,10 +15,30 @@ import java.util.List;
 
 final class Hardware {
     static final CreativeTabs TAB=new CreativeTabs("odc"){@Override public ItemStack createIcon(){return new ItemStack(CHASSIS4);}};
-    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),WORKBENCH=new Blocks.Workbench(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Machine("radio_station",5),SATELLITE=new Blocks.Machine("satellite_station",6),TOWER=new Blocks.Tower(),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
+    static final CreativeTabs TEST_TAB=new CreativeTabs("odc_test"){
+        @Override public ItemStack createIcon(){return new ItemStack(TEST_RACK);}
+        @SideOnly(Side.CLIENT) @Override public void displayAllRelevantItems(NonNullList<ItemStack> stacks){
+            super.displayAllRelevantItems(stacks);
+            for(TestPresets.Preset preset:TestPresets.create()){
+                ItemStack server=new ItemStack(CHASSIS.get(preset.chassis));
+                NonNullList<ItemStack> parts=emptyParts();
+                for(int i=0;i<preset.parts.length;i++)if(preset.parts[i]>0){
+                    Part model=Part.at(preset.parts[i]);
+                    for(java.util.Map.Entry<Item,Part> e:MODELS.entrySet())if(e.getValue()==model){parts.set(i,new ItemStack(e.getKey()));break;}
+                }
+                writeParts(server,parts);
+                server.setStackDisplayName(net.minecraft.client.resources.I18n.format("item.odc.test_preset."+preset.name));
+                stacks.add(server);
+            }
+            for(Block block:new Block[]{BATTERY,COMPUTER,NETWORK_TERMINAL_T2,SATELLITE,DATA_CABLE,POWER_CABLE,FIBER_CABLE,LIQUID_PIPE,CHILLER_T3})stacks.add(new ItemStack(block));
+            stacks.add(new ItemStack(SWITCHES[1]));stacks.add(new ItemStack(SWITCHES[2]));
+            stacks.add(new ItemStack(PATCH3,64));stacks.add(new ItemStack(MANIFOLD));
+        }
+    };
+    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Machine("radio_station",5),SATELLITE=new Blocks.Machine("satellite_station",6),TOWER=new Blocks.Tower(),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
     static final Block TRANSFORMER_T1=new Blocks.Transformer(1),TRANSFORMER_T2=new Blocks.Transformer(2),TRANSFORMER_T3=new Blocks.Transformer(3);
     static final Block LIQUID_PIPE=new Blocks.LiquidPipe(),CHILLER_T1=new Blocks.Chiller(1),CHILLER_T2=new Blocks.Chiller(2),CHILLER_T3=new Blocks.Chiller(3);
-    static final Block[] BLOCKS={RACK,RACK_GLASS,WORKBENCH,COMPUTER,BATTERY,STATION,SATELLITE,TOWER,NETWORK_TERMINAL,NETWORK_TERMINAL_T2,NETWORK_TERMINAL_T3,FIBER_CABLE,DATA_CABLE,POWER_CABLE,RELAY,FLOOR,PANEL,TRANSFORMER_T1,TRANSFORMER_T2,TRANSFORMER_T3,LIQUID_PIPE,CHILLER_T1,CHILLER_T2,CHILLER_T3};
+    static final Block[] BLOCKS={RACK,RACK_GLASS,TEST_RACK,WORKBENCH,COMPUTER,BATTERY,STATION,SATELLITE,TOWER,NETWORK_TERMINAL,NETWORK_TERMINAL_T2,NETWORK_TERMINAL_T3,FIBER_CABLE,DATA_CABLE,POWER_CABLE,RELAY,FLOOR,PANEL,TRANSFORMER_T1,TRANSFORMER_T2,TRANSFORMER_T3,LIQUID_PIPE,CHILLER_T1,CHILLER_T2,CHILLER_T3};
     static final class NetworkTerminalItem extends ItemBlock {
         private final NetworkEquipment equipment;
         NetworkTerminalItem(Blocks.NetworkTerminal block){super(block);equipment=block.equipment;}
