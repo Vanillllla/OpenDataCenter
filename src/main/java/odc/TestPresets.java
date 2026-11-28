@@ -37,9 +37,9 @@ final class TestPresets {
                 .fill(PSU,2,"psu_corserror_rm750_gold").put(CPU_COOLER,"cpu_cooler_flat_turbo").fill(FAN,4,"fan_breeze_turbo"),
             new Preset("4u_storage",ChassisSpec.STORAGE_4)
                 .put(BOARD,"board_supermacro_x612_dual").put(CPU,"cpu_introll_zeon_2630_v4").put(CPU2,"cpu_introll_zeon_2630_v4")
-                .fill(RAM,4,"ram_susung_enterprise_64").fill(SATA,4,"hdd_seabait_barracuda_1")
+                .fill(RAM,4,"ram_susung_enterprise_64").fill(SATA,4,"hdd_seabait_ironwolf_8")
                 .fill(SATA+4,2,"ssd_susung_870_pro").put(NVME,"nvme_susung_990_pro")
-                .put(PCIE,"nic_introll_ethernet_x550").fill(PSU,2,"psu_corserror_rm750_gold")
+                .put(PCIE,"nic_introll_ethernet_x550").fill(PSU,2,"psu_supermacro_1500_titanium")
                 .fill(CPU_COOLER,2,"cpu_cooler_tower_titan").fill(FAN,6,"fan_breeze_turbo"),
             new Preset("4u_gpu",ChassisSpec.GPU_4)
                 .put(BOARD,"board_asbrick_rack_ep2c612_ws").put(CPU,"cpu_introll_zeon_2696_v4").put(CPU2,"cpu_introll_zeon_2696_v4")
