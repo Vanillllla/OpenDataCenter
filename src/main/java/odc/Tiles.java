@@ -117,7 +117,7 @@ public final class Tiles {
             boolean pending=OfflineState.get(world).pendingThermal.containsKey(ClusterScheduler.serverId(item));
             return DeviceHints.start(hardware,pending,!pending&&ThermalRuntime.canRestart(this,bay));
         }
-        int powerHint(int bay){return DeviceHints.power(startBlockReason(bay),energy.fed(),fault[bay]);}
+        int powerHint(int bay){int reason=(enabledMask&(1<<bay))!=0?Hardware.state(slots.get(bay)):startBlockReason(bay);return DeviceHints.power(reason,energy.fed(),fault[bay]);}
         boolean toggle(int bay){if(world!=null&&!world.isRemote)PersistentThermal.reconcile(OfflineState.get(world),this);if(!isServer(bay))return false;int bit=1<<bay;if((enabledMask&bit)!=0 && TaskData.get(world).maintenance(ClusterScheduler.serverId(slots.get(bay)),false)>0)return false;if((enabledMask&bit)==0){if(startBlockReason(bay)!=DeviceHints.OK)return false;HardwareDamage.latch(slots.get(bay),0);}OfflineState.invalidateAt(world,pos);enabledMask^=bit;fault[bay]=0;if((enabledMask&bit)==0){TaskData.get(world).serverStopped(ClusterScheduler.serverId(slots.get(bay)),true);poweredMask&=~bit;runningMask&=~bit;lastPower=Math.max(0,lastPower-powerUsed[bay]);powerUsed[bay]=0;}EventSystem.rack(this,bay,Level.INFO,Category.POWER,(enabledMask&bit)!=0?"server_on":"server_off",(enabledMask&bit)!=0?"Server enabled":"Server disabled");changed();return true;}
         boolean connect(int bay,int port,EntityPlayer p){return connect(bay,port,p,1);}
         boolean connect(int bay,int port,EntityPlayer p,int tier){if(!isServer(bay)||port<0||port>=Hardware.ports(switchTier())||!allows(p))return false;
