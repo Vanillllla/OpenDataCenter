@@ -27,6 +27,23 @@ public final class CoolingRegressionTest {
         }
     }
     public static void main(String[] args){
+        // The hint must agree with the same boot and network checks as the action.
+        for(int reason=ServerSpec.NO_BOARD;reason<=ServerSpec.BROKEN;reason++){
+            check(DeviceHints.start(reason,true,false)==reason,"hardware reason takes precedence");
+            check(DeviceHints.powerKey(reason).equals("gui.odc.boot."+reason),"localized hardware reason");
+        }
+        check(DeviceHints.start(ServerSpec.READY,true,true)==DeviceHints.PENDING_THERMAL,"pending thermal state");
+        check(DeviceHints.start(ServerSpec.READY,false,false)==DeviceHints.HOT,"cooldown");
+        check(DeviceHints.start(ServerSpec.READY,false,true)==DeviceHints.OK,"ready");
+        check(DeviceHints.power(DeviceHints.OK,false,0)==DeviceHints.NO_GRID,"grid unavailable");
+        check(DeviceHints.power(DeviceHints.OK,true,ComputeEngine.PSU_OVERLOAD)==DeviceHints.PSU_OVERLOAD,"PSU overload");
+        check(DeviceHints.link(0,0,false,false,true,1)==DeviceHints.NO_NIC,"no network adapter");
+        check(DeviceHints.link(0,1000,false,false,true,1)==DeviceHints.BROKEN_NIC,"damaged network adapter");
+        check(DeviceHints.link(1000,1000,true,false,true,1)==DeviceHints.ALREADY_LINKED,"already connected");
+        check(DeviceHints.link(1000,1000,false,true,true,1)==DeviceHints.PORT_BUSY,"busy port");
+        check(DeviceHints.link(1000,1000,false,false,true,0)==DeviceHints.NO_CABLE,"missing cable");
+        check(DeviceHints.link(1000,1000,false,false,false,1)==DeviceHints.INVALID_PORT,"invalid port");
+        check(DeviceHints.link(1000,1000,false,false,true,1)==DeviceHints.OK,"valid link");
         // Include the chassis and all 53 part slots; the +/-1 hitbox margin
         // used by GuiContainer must not overlap adjacent targets.
         int[][] workbenchSlots=new int[ServerSpec.COUNT+1][2];

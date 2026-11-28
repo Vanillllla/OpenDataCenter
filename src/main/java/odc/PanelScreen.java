@@ -78,8 +78,11 @@ final class PanelScreen extends GuiContainer {
             if(id==4){b.visible=d[12]>=0;b.enabled=d[12]==Integer.MAX_VALUE;
                 if(b.enabled)b.displayString=tr("Announce maintenance","Объявить технические работы");
                 else b.displayString=d[12]==0?tr("Ready to stop","Можно выключать"):tr("Maintenance in ","До техработ ")+d[12]+" s";}
-            if(id==92||id==93)b.enabled=d[10]>0;continue;}if(menu.type==2){if(id>=10&&id<18){int i=id-10;b.visible=i<Hardware.ports(d[10]);b.enabled=b.visible;b.displayString=(i==d[11]?">":"")+"P"+(i+1);}else if(id>=20&&id<29){int i=id-20;b.visible=d[40+i]>0;b.enabled=b.visible&&d[50+i]==0&&d[60+i]>0&&d[20+d[11]]==0&&d[13]>=1&&d[13]<=3&&d[13+d[13]]>0;b.displayString="U"+(i+1);}else if(id==30)b.enabled=d[20+d[11]]>0;else if(id>=61&&id<=63){int t=id-60;b.displayString=(t==1?"100M":t==2?"1G":"100G")+" ("+d[13+t]+")";}else if(id==64)b.enabled=d[20+d[11]]>0&&d[13]>=1&&d[13]<=3&&d[13]>d[30+d[11]]&&d[13+d[13]]>0;continue;}
+            if(id==92||id==93)b.enabled=d[10]>0;continue;}if(menu.type==2){if(id>=10&&id<18){int i=id-10;b.visible=i<Hardware.ports(d[10]);b.enabled=b.visible;b.displayString=(i==d[11]?">":"")+"P"+(i+1);}else if(id>=20&&id<29){int i=id-20;b.visible=d[40+i]>0;b.enabled=b.visible&&linkHint(i)==DeviceHints.OK;b.displayString="U"+(i+1);}else if(id==30)b.enabled=d[20+d[11]]>0;else if(id>=61&&id<=63){int t=id-60;b.displayString=(t==1?"100M":t==2?"1G":"100G")+" ("+d[13+t]+")";}else if(id==64)b.enabled=d[20+d[11]]>0&&d[13]>=1&&d[13]<=3&&d[13]>d[30+d[11]]&&d[13+d[13]]>0;continue;}
         }}
+    private String hint(String key){return net.minecraft.client.resources.I18n.format(key);}
+    private int linkHint(int i){int[] d=menu.data;int port=d[11],tier=d[13];return DeviceHints.link(d[60+i],d[70+i],d[50+i]>0,port>=0&&port<8&&d[20+port]>0,port>=0&&port<Hardware.ports(d[10]),tier>=1&&tier<=3?d[13+tier]:0);}
+    private void hintTooltip(String key,int x,int y){drawHoveringText(fontRenderer.listFormattedStringToWidth(hint(key),220),x,y);}
     static String amount(long v){return String.format(Locale.ROOT,"%.3f",v/1000.0);}
     @Override protected void drawGuiContainerBackgroundLayer(float f,int mx,int my){
         // Shared light shell, reminiscent of the Minecraft inventory and XP Luna.
@@ -93,7 +96,7 @@ final class PanelScreen extends GuiContainer {
             // Rename controls sit below their own title bar.
             inset(8,24,125,19,0xfffefefd);
             inset(7,47,306,129,0xfff9f8f2);
-            rect(10,126,300,1,0xffc6ccd3);inset(58,176,143,19,0xfffefefd);
+            rect(10,130,300,1,0xffc6ccd3);inset(58,176,143,19,0xfffefefd);
         }else if(menu.type==2){
             inset(8,42,304,137,0xfff9f8f2);
             int[] d=menu.data;
@@ -105,11 +108,14 @@ final class PanelScreen extends GuiContainer {
             }
         }
     }
-    @Override protected void drawGuiContainerForegroundLayer(int mx,int my){int[] d=menu.data;if(menu.type==1){title(tr("Server details","Сведения о сервере"));text("ID "+d[11]+" | "+d[10]+"U / U"+(d[1]+1)+" | "+status(d[4])+" | "+d[5]+" W",10,51,BLUE);int[] p=java.util.Arrays.copyOfRange(d,20,20+ServerSpec.COUNT);text(Part.at(p[0]).name+" / "+Part.at(p[1]).name,10,64,FG);text("RAM "+ServerSpec.ramGB(p)+" GB / disk "+ServerSpec.diskGB(p)+" GB",10,80,FG);text(tr("PSU output: ","Выход PSU: ")+ServerSpec.psu(p)+" W / NIC "+ServerSpec.nic(p)+" Mb/s",10,96,FG);text("GPU: "+ServerSpec.gpuTotal(p)+" / VRAM "+ServerSpec.vram(p)+" GB",10,112,FG);text("CPU cores "+d[6]+" / GPU mask "+Integer.toBinaryString(d[7]),10,135,MUTED);text("RAM used "+d[8]+" GB / network "+d[9]+" Mb/s",10,151,MUTED);text(tr("Grid input: ","Из энергосети: ")+d[5]+" W",10,165,FG);text(tr("Pool:","Пул:"),10,182,FG);text(tr("Components are read-only. Use workbench.","Компоненты меняются только на рабочем столе."),10,198,MUTED);return;}
-        if(menu.type==2){title("SW "+SwitchLimits.label(d[10])+" / "+(d[12]==1?"ONLINE":"OFFLINE")+" / "+d[5]+" W");clip("Port: "+Hardware.portMbps(d[10])+" Mb/s",10,31,118,MUTED);int port=d[11], bay=d[20+port]-1; text(tr("Rack units / NIC below","Юниты / NIC снизу"),10,140,MUTED);for(int i=0;i<9;i++)if(d[40+i]>0)clip(d[60+i]>=1000?(d[60+i]/1000)+"G":d[60+i]+"M",10+i*33,177,30,FG);if(bay>=0)clip("P"+(port+1)+": LAN "+LogicalLinks.speed(d[30+port])+" / NIC "+d[60+bay]+" Mb/s",130,31,180,FG);return;}
+    @Override protected void drawGuiContainerForegroundLayer(int mx,int my){int[] d=menu.data;if(menu.type==1){title(tr("Server details","Сведения о сервере"));text("ID "+d[11]+" | "+d[10]+"U / U"+(d[1]+1)+" | "+status(d[4])+" | "+d[5]+" W",10,51,BLUE);int[] p=java.util.Arrays.copyOfRange(d,20,20+ServerSpec.COUNT);clip(Part.at(p[0]).name+" / "+Part.at(p[1]).name,10,64,300,FG);text("RAM "+ServerSpec.ramGB(p)+" GB / disk "+ServerSpec.diskGB(p)+" GB",10,77,FG);text(tr("PSU output: ","Выход PSU: ")+ServerSpec.psu(p)+" W / NIC "+ServerSpec.nic(p)+" Mb/s",10,90,FG);text("GPU: "+ServerSpec.gpuTotal(p)+" / VRAM "+ServerSpec.vram(p)+" GB",10,103,FG);if(d[18]!=DeviceHints.OK)clip("! "+hint(DeviceHints.powerKey(d[18])),10,117,300,RED);else if(d[10]>0&&d[13]==1)clip(hint("gui.odc.hint.power.0"),10,117,300,GREEN);text("CPU cores "+d[6]+" / GPU mask "+Integer.toBinaryString(d[7]),10,135,MUTED);text("RAM used "+d[8]+" GB / network "+d[9]+" Mb/s",10,151,MUTED);text(tr("Grid input: ","Из энергосети: ")+d[5]+" W",10,165,FG);text(tr("Pool:","Пул:"),10,182,FG);text(tr("Components are read-only. Use workbench.","Компоненты меняются только на рабочем столе."),10,198,MUTED);return;}
+        if(menu.type==2){title("SW "+SwitchLimits.label(d[10])+" / "+(d[12]==1?"ONLINE":"OFFLINE")+" / "+d[5]+" W");clip("Port: "+Hardware.portMbps(d[10])+" Mb/s",10,31,118,MUTED);int port=d[11], bay=d[20+port]-1; boolean missingNic=false;for(int i=0;i<9;i++)if(d[40+i]>0&&d[60+i]<=0)missingNic=true;clip(missingNic?hint("gui.odc.hint.nic_banner"):tr("Rack units / NIC below","Юниты / NIC снизу"),10,140,300,missingNic?RED:MUTED);for(int i=0;i<9;i++)if(d[40+i]>0)clip(d[60+i]<=0?"! NIC":d[60+i]>=1000?(d[60+i]/1000)+"G":d[60+i]+"M",10+i*33,177,30,d[60+i]<=0?RED:FG);if(bay>=0)clip("P"+(port+1)+": LAN "+LogicalLinks.speed(d[30+port])+" / NIC "+d[60+bay]+" Mb/s",130,31,180,FG);return;}
     }
     static String status(int n){return n==12?"OVERHEAT":n==13?"HARDWARE FAILURE":n==11?"PSU OVERLOAD":n==6?"NO POWER":n==7?"RUNNING":n==8?"PARTIAL":n==5?"NO NET":n==10?"INCOMPLETE":n==1?"NO CTRL":"IDLE";}
-    @Override public void drawScreen(int x,int y,float f){drawDefaultBackground();super.drawScreen(x,y,f);if(fieldVisible())nameField.drawTextBox();if(poolField!=null)poolField.drawTextBox();}
+    @Override public void drawScreen(int x,int y,float f){drawDefaultBackground();super.drawScreen(x,y,f);if(fieldVisible())nameField.drawTextBox();if(poolField!=null)poolField.drawTextBox();int lx=x-guiLeft,ly=y-guiTop;int[] d=menu.data;
+        if(menu.type==1&&d[10]>0&&d[18]!=DeviceHints.OK&&((lx>=210&&lx<307&&ly>=24&&ly<43)||(lx>=8&&lx<312&&ly>=114&&ly<130)))hintTooltip(DeviceHints.powerKey(d[18]),x,y);
+        if(menu.type==2&&lx>=10&&lx<307&&ly>=155&&ly<187){int i=(lx-10)/33;if(i<9&&d[40+i]>0&&lx<10+i*33+30){int reason=linkHint(i);if(reason!=DeviceHints.OK)hintTooltip(DeviceHints.linkKey(reason),x,y);}}
+    }
     @Override protected void mouseClicked(int x,int y,int b)throws java.io.IOException{if(fieldVisible())nameField.mouseClicked(x,y,b);if(poolField!=null)poolField.mouseClicked(x,y,b);super.mouseClicked(x,y,b);}
     @Override protected void keyTyped(char c,int k)throws java.io.IOException{if(poolField!=null&&poolField.isFocused()&&poolField.textboxKeyTyped(c,k))return;if(fieldVisible()&&nameField.isFocused()&&nameField.textboxKeyTyped(c,k))return;super.keyTyped(c,k);}
 }
