@@ -47,11 +47,11 @@ public final class CoolingRegressionTest {
         config[ServerSpec.PCIE]=0;config[ServerSpec.PCIE+1]=0;
         int gpu=model("NoVideo GTX 1060");
         drag.begin(1,2,false);drag.add(ServerSpec.PCIE,ServerSpec.COUNT);drag.add(ServerSpec.PCIE+1,ServerSpec.COUNT);
-        int left=2;
+        int dragRemaining=2;
         for(int slot:drag.slots())if(ServerSpec.accepts(ChassisSpec.BASIC_4,config,slot,Part.at(gpu))){
-            config[slot]=gpu;left-=drag.amount(1,left);
+            config[slot]=gpu;dragRemaining-=drag.amount(1,dragRemaining);
         }
-        check(left==1&&config[ServerSpec.PCIE]==gpu&&config[ServerSpec.PCIE+1]==0,"overlapping PCIe drag debits only accepted card");
+        check(dragRemaining==1&&config[ServerSpec.PCIE]==gpu&&config[ServerSpec.PCIE+1]==0,"overlapping PCIe drag debits only accepted card");
         int[] presetSizes=new int[5];
         for(TestPresets.Preset preset:TestPresets.create()){
             int[] parts=preset.parts;int nominal=ServerSpec.maxInputWatts(parts);
