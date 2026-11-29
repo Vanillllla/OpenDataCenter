@@ -10,6 +10,14 @@ public final class ServerSpecTest {
         p[ServerSpec.PSU]=model("AeroHot VX500");return p;
     }
     public static void main(String[] args){
+        for(String name:new String[]{"led_on","led_activity","power_lamp_green","power_lamp_red","net_led_on"})
+            check(IndicatorVisual.lit(name),"emissive lens "+name);
+        for(String name:new String[]{"led_off","power_lamp_off","net_led_off","rack_frame","module_side","terminal_lower_off","net_ports_1_off","screen_on"})
+            check(!IndicatorVisual.lit(name)&&IndicatorVisual.pixels(name).length==0,"ordinary lighting "+name);
+        check(IndicatorVisual.FULL_LIGHT==240,"render lightmap maximum");
+        check(Arrays.equals(IndicatorVisual.pixels("terminal_lower_on"),new int[]{12,12}),"terminal lamp mask");
+        check(Arrays.equals(IndicatorVisual.pixels("relay_open"),new int[]{12,3})&&Arrays.equals(IndicatorVisual.pixels("relay_closed"),new int[]{12,3}),"relay lamp masks");
+        for(int tier=1;tier<=3;tier++)check(Arrays.equals(IndicatorVisual.pixels("net_ports_"+tier+"_on"),new int[]{3,3,7,3,11,3}),"network port lamp mask");
         for(int cap:new int[]{4,9}){
             int[] sizes=new int[cap];sizes[0]=1;sizes[1]=2;sizes[3]=1;
             for(int bay:new int[]{0,1,2,3}){
