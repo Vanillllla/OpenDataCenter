@@ -16,8 +16,18 @@ public final class DataOSUiStateTest {
             check(l.scale>=taskScale-1e-6f&&l.scale<=oldScale+1e-6f);
             check(474*l.scale<=w-12+.01&&l.height*l.scale<=h-12+.01);
             check(l.originX>=0&&l.originY>=0&&l.originX+474*l.scale<=w+.01&&l.originY+l.height*l.scale<=h+.01);
-            check(DataOSUiState.TaskLayout.rows(l.height)>=6);
-            check(DataOSUiState.TaskLayout.ROW_TOP+DataOSUiState.TaskLayout.rows(l.height)*16<=l.height-96);
+            check(DataOSUiState.TaskLayout.rows(l.height)>=11);
+            int rows=DataOSUiState.TaskLayout.rows(l.height),bottom=DataOSUiState.TaskLayout.bottom(l.height);
+            check(bottom==l.height-52);
+            check(DataOSUiState.TaskLayout.ROW_TOP+rows*16<=bottom);
+            check(bottom-(DataOSUiState.TaskLayout.ROW_TOP+rows*16)<16);
+            for(int count:new int[]{0,1,9,11,20,100}){
+                int max=Math.max(0,count-rows);
+                check(DataOSUiState.TaskLayout.clampScroll(l.height,count,-3)==0);
+                check(DataOSUiState.TaskLayout.clampScroll(l.height,count,1000)==max);
+                DataOSUiState.Scroll bar=new DataOSUiState.Scroll(DataOSUiState.TaskLayout.listHeight(l.height),DataOSUiState.TaskLayout.contentHeight(l.height,count));
+                check(bar.max==max*16&&bar.position(max*16)==bar.room&&bar.value(bar.room)==max*16);
+            }
             // The window calculation has no tab argument: switching all eight
             // sections (and resizing or reopening) must use the same geometry.
             for(int tab=0;tab<8;tab++){
@@ -25,16 +35,7 @@ public final class DataOSUiStateTest {
                 check(other.scale==l.scale&&other.height==l.height&&other.originX==l.originX&&other.originY==l.originY);
             }
         }
-        for(int section=0;section<6;section++){
-            int count=0;
-            for(int type=0;type<38;type++)if(DataOSUiState.TaskLayout.typeInSection(section,type))count++;
-            check(count==((section==0||section==5)?38:section==1?9:section==4?17:12));
-            check(!DataOSUiState.TaskLayout.typeInSection(section,-1)&&!DataOSUiState.TaskLayout.typeInSection(section,38));
-        }
-        check(DataOSUiState.TaskLayout.matches(9,1,-1,0));
-        check(DataOSUiState.TaskLayout.matches(9,1,9,1));
-        check(!DataOSUiState.TaskLayout.matches(9,1,10,1));
-        check(!DataOSUiState.TaskLayout.matches(9,1,9,2));
+        for(int section=0;section<6;section++)check(DataOSUiState.TaskLayout.catalogSection(section)==(section>=1&&section<=4));
         int[] tabs={0,1,2,3,5,4,6,7};
         for(int i=0;i<tabs.length;i++){
             int x=DataOSUiState.TAB_LEFT+i*DataOSUiState.TAB_STEP;

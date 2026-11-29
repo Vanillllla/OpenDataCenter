@@ -36,16 +36,16 @@ final class DataOSUiState {
         }
     }
     static final class TaskLayout {
-        static final int ROW_TOP=120,ROW_HEIGHT=16,FOOTER=96;
-        static int rows(int height){return Math.max(1,(height-ROW_TOP-FOOTER)/ROW_HEIGHT);}
-        static boolean matches(int type,int tier,int typeFilter,int tierFilter){
-            return (typeFilter<0||type==typeFilter)&&(tierFilter==0||tier==tierFilter);
-        }
+        static final int ROW_TOP=84,ROW_HEIGHT=16,FOOTER=52;
+        static int bottom(int height){return height-FOOTER;}
+        static int listHeight(int height){return Math.max(ROW_HEIGHT,bottom(height)-ROW_TOP);}
+        static int rows(int height){return Math.max(1,listHeight(height)/ROW_HEIGHT);}
+        static int maxScroll(int height,int count){return Math.max(0,count-rows(height));}
+        static int clampScroll(int height,int count,int scroll){return clamp(scroll,0,maxScroll(height,count));}
+        // Match row-based scrolling to the full-height track including the
+        // partial-row remainder, so the last row reaches the exact bottom.
+        static int contentHeight(int height,int count){return listHeight(height)+maxScroll(height,count)*ROW_HEIGHT;}
         static boolean catalogSection(int section){return section>=1&&section<=4;}
-        static boolean typeInSection(int section,int type){
-            return type>=0&&type<38&&(section==0||section==5||section==1&&type<9||
-                (section==2||section==3)&&type>=9&&type<21||section==4&&type>=21);
-        }
     }
     static final class Scroll {
         final int view,content,max,thumb,room;
