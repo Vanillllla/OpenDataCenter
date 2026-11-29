@@ -176,11 +176,78 @@ final class Blocks {
         @Override int gui(){return Menus.TRANSFORMER;}
     }
     static final class NetworkTerminal extends Oriented {
+        
+        static final PropertyInteger CELL=PropertyInteger.create("part",0,3);
         final NetworkEquipment equipment;
-        NetworkTerminal(NetworkEquipment e){super(e.id);equipment=e;setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(ACTIVE,false));}
-        @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,ACTIVE);}
-        @Override public TileEntity createNewTileEntity(World w,int meta){return new Tiles.NetworkTerminal();}
-        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){TileEntity t=w.getTileEntity(p);return s.withProperty(ACTIVE,t instanceof Tiles.NetworkTerminal&&((Tiles.NetworkTerminal)t).online);}
+        private static final ThreadLocal<Boolean> dismantling=ThreadLocal.withInitial(()->false);
+        NetworkTerminal(NetworkEquipment e){super(e.id);equipment=e;setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(ACTIVE,false).withProperty(CELL,0));}
+        @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,ACTIVE,CELL);}
+        @Override public IBlockState getStateFromMeta(int m){return super.getStateFromMeta(m).withProperty(CELL,TransformerLayout.part(m));}
+        @Override public int getMetaFromState(IBlockState s){return TransformerLayout.meta(s.getValue(FACING).getHorizontalIndex(),s.getValue(CELL));}
+        @Override public boolean hasTileEntity(IBlockState s){return s.getValue(CELL)==0;}
+        @Nullable @Override public TileEntity createNewTileEntity(World w,int meta){return TransformerLayout.part(meta)==0?new Tiles.NetworkTerminal():null;}
+        static BlockPos cell(BlockPos base,EnumFacing front,int part){return base.offset(front.rotateY(),TransformerLayout.right(part)).up(TransformerLayout.up(part));}
+        static BlockPos base(IBlockAccess w,BlockPos p){
+            IBlockState s=w.getBlockState(p);if(!(s.getBlock() instanceof NetworkTerminal))return p;
+            int part=s.getValue(CELL);return p.offset(s.getValue(FACING).rotateYCCW(),TransformerLayout.right(part)).down(TransformerLayout.up(part));
+        }
+        static boolean matches(IBlockAccess w,BlockPos p,Block block,EnumFacing front,int part){
+            IBlockState s=w.getBlockState(p);return s.getBlock()==block&&s.getValue(FACING)==front&&s.getValue(CELL)==part;
+        }
+        static boolean complete(World w,BlockPos base){
+            if(!w.isBlockLoaded(base))return false;IBlockState s=w.getBlockState(base);
+            if(!(s.getBlock() instanceof NetworkTerminal)||s.getValue(CELL)!=0)return false;
+            EnumFacing front=s.getValue(FACING);
+            for(int part=1;part<4;part++){BlockPos p=cell(base,front,part);if(!w.isBlockLoaded(p)||!matches(w,p,s.getBlock(),front,part))return false;}
+            return true;
+        }
+        static boolean portFace(IBlockAccess w,BlockPos p,EnumFacing side,boolean fiber){
+            IBlockState s=w.getBlockState(p);if(!(s.getBlock() instanceof NetworkTerminal))return false;
+            EnumFacing front=s.getValue(FACING);return TransformerLayout.rearPort(s.getValue(CELL),side==front.getOpposite(),fiber)&&matches(w,base(w,p),s.getBlock(),front,0);
+        }
+        boolean canPlaceStructure(World w,BlockPos p,IBlockState s,EntityPlayer player,ItemStack item,EnumFacing side){
+            if(p.getY()<0||p.getY()+1>=w.getHeight())return false;
+            for(int part=0;part<4;part++){
+                BlockPos q=cell(p,s.getValue(FACING),part);
+                if(!w.isBlockLoaded(q)||!player.canPlayerEdit(q,side,item)||!w.mayPlace(this,q,false,side,player)||!w.getBlockState(q).getBlock().isReplaceable(w,q))return false;
+            }
+            return true;
+        }
+        @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase e,ItemStack item){
+            super.onBlockPlacedBy(w,p,s,e,item);
+            if(!w.isRemote&&s.getValue(CELL)==0){
+                for(int part=1;part<4;part++)w.setBlockState(cell(p,s.getValue(FACING),part),s.withProperty(CELL,part),3);
+                Network.invalidate(w);
+            }
+        }
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){
+            TileEntity t=w.getTileEntity(base(w,p));return s.withProperty(ACTIVE,t instanceof Tiles.NetworkTerminal&&((Tiles.NetworkTerminal)t).online);
+        }
+        @Override public AxisAlignedBB getBoundingBox(IBlockState s,IBlockAccess w,BlockPos p){return FULL_BLOCK_AABB;}
+        @Override public AxisAlignedBB getCollisionBoundingBox(IBlockState s,IBlockAccess w,BlockPos p){return FULL_BLOCK_AABB;}
+        @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){
+            BlockPos q=base(w,p);return matches(w,q,this,s.getValue(FACING),0)&&super.onBlockActivated(w,q,w.getBlockState(q),player,hand,side,x,y,z);
+        }
+        @Override public net.minecraft.item.Item getItemDropped(IBlockState s,java.util.Random r,int fortune){return s.getValue(CELL)==0?super.getItemDropped(s,r,fortune):net.minecraft.init.Items.AIR;}
+        @Override public void onBlockHarvested(World w,BlockPos p,IBlockState s,EntityPlayer player){
+            if(!w.isRemote&&player.capabilities.isCreativeMode&&s.getValue(CELL)!=0){
+                BlockPos q=p.offset(s.getValue(FACING).rotateYCCW(),TransformerLayout.right(s.getValue(CELL))).down(TransformerLayout.up(s.getValue(CELL)));
+                if(matches(w,q,this,s.getValue(FACING),0))w.setBlockToAir(q);
+            }
+            super.onBlockHarvested(w,p,s,player);
+        }
+        @Override public void breakBlock(World w,BlockPos p,IBlockState s){
+            int part=s.getValue(CELL);EnumFacing front=s.getValue(FACING);
+            BlockPos q=p.offset(front.rotateYCCW(),TransformerLayout.right(part)).down(TransformerLayout.up(part));
+            if(!w.isRemote&&!dismantling.get()){
+                dismantling.set(true);
+                try{
+                    if(part!=0&&matches(w,q,this,front,0))w.destroyBlock(q,true);
+                    for(int i=1;i<4;i++){BlockPos at=cell(q,front,i);if(!at.equals(p)&&matches(w,at,this,front,i))w.setBlockToAir(at);}
+                }finally{dismantling.remove();}
+            }
+            super.breakBlock(w,p,s);
+        }
         @Override int gui(){return Menus.STATION;}
     }
     /** Three real blocks, one controller and one item. Only the base accepts cables. */
@@ -238,7 +305,7 @@ final class Blocks {
         @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,LINK[0],LINK[1],LINK[2],LINK[3],LINK[4],LINK[5],ACTIVE);}
         @Override public IBlockState getStateFromMeta(int m){return getDefaultState().withProperty(ACTIVE,relay&&(m&1)!=0);}
         @Override public int getMetaFromState(IBlockState s){return relay&&s.getValue(ACTIVE)?1:0;}
-        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){for(EnumFacing f:EnumFacing.VALUES){IBlockState neighbor=w.getBlockState(p.offset(f));Block b=neighbor.getBlock();boolean antenna=Hardware.antenna(b)&&(!(b instanceof Tower)||neighbor.getValue(PART)==0);boolean yes=fiber?(b==Hardware.FIBER_CABLE||Hardware.networkTerminal(b)||antenna):(b==Hardware.RACK||b==Hardware.RACK_GLASS||!power&&b==Hardware.TEST_RACK||b==Hardware.COMPUTER||Hardware.networkTerminal(b)||(power?(antenna||b instanceof Chiller||b==Hardware.POWER_CABLE||b==Hardware.RELAY||b==Hardware.BATTERY||Hardware.transformer(b)&&Transformer.outputFace(w,p.offset(f),f.getOpposite())):b==Hardware.DATA_CABLE));s=s.withProperty(LINK[f.getIndex()],yes);}return s;}
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){for(EnumFacing f:EnumFacing.VALUES){IBlockState neighbor=w.getBlockState(p.offset(f));Block b=neighbor.getBlock();boolean antenna=Hardware.antenna(b)&&(!(b instanceof Tower)||neighbor.getValue(PART)==0);boolean yes=fiber?(b==Hardware.FIBER_CABLE||Hardware.networkTerminal(b)&&NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),true)||antenna):(b==Hardware.RACK||b==Hardware.RACK_GLASS||!power&&b==Hardware.TEST_RACK||b==Hardware.COMPUTER||Hardware.networkTerminal(b)&&(!power||NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),false))||(power?(antenna||b instanceof Chiller||b==Hardware.POWER_CABLE||b==Hardware.RELAY||b==Hardware.BATTERY||Hardware.transformer(b)&&Transformer.outputFace(w,p.offset(f),f.getOpposite())):b==Hardware.DATA_CABLE));s=s.withProperty(LINK[f.getIndex()],yes);}return s;}
         @Override public boolean isOpaqueCube(IBlockState s){return false;}
         @Override public boolean isFullCube(IBlockState s){return false;}
         @Override public BlockFaceShape getBlockFaceShape(IBlockAccess w,IBlockState s,BlockPos p,EnumFacing f){return BlockFaceShape.UNDEFINED;}

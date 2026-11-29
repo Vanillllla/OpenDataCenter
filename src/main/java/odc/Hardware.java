@@ -42,6 +42,9 @@ final class Hardware {
     static final class NetworkTerminalItem extends ItemBlock {
         private final NetworkEquipment equipment;
         NetworkTerminalItem(Blocks.NetworkTerminal block){super(block);equipment=block.equipment;}
+        @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
+            return ((Blocks.NetworkTerminal)block).canPlaceStructure(world,pos,state,player,stack,side)&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
+        }
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.network_terminal.capacity",equipment.mbps));tips.add(equipment.watts+" W");}
     }
     static final class TransformerItem extends ItemBlock {

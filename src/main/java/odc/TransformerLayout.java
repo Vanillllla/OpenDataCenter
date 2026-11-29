@@ -10,4 +10,5 @@ final class TransformerLayout {
     static int up(int part){return (part>>>1)&1;}
     static boolean input(int part,boolean left){return part==0&&left;}
     static boolean output(int part,boolean right){return part==1&&right;}
+    static boolean rearPort(int part,boolean rear,boolean fiber){return rear&&part==(fiber?0:1);}
 }

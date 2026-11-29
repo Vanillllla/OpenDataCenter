@@ -11,7 +11,7 @@ public final class PhysicalNetworkPersistenceTest {
         UUID gateway=UUID.randomUUID(),antenna=UUID.randomUUID();
         PhysicalTopology.Device g=new PhysicalTopology.Device(gateway,PhysicalTopology.Type.TERMINAL,"Gateway","T1",p,-1,1000,-1,true,null,-1,-1);
         PhysicalTopology.Device r=new PhysicalTopology.Device(antenna,PhysicalTopology.Type.RADIO,"Radio","radio",a,-1,128,-1,true,null,-1,-1);
-        original.topology.put(p,new PhysicalTopology.Cell(PhysicalTopology.Kind.TERMINAL,Collections.singletonList(g)));
+        original.topology.put(p,new PhysicalTopology.Cell(PhysicalTopology.Kind.TERMINAL,Collections.singletonList(g),1<<5));
         original.topology.put(f,new PhysicalTopology.Cell(PhysicalTopology.Kind.FIBER,Collections.emptyList()));
         original.topology.put(a,new PhysicalTopology.Cell(PhysicalTopology.Kind.ANTENNA,Collections.singletonList(r)));
         LogicalLinks.Link link=original.uplinks.add(gateway,UUID.randomUUID(),3);

@@ -63,8 +63,29 @@ for name in ('data_cable','power_cable','power_relay','fiber_cable'):
         m=read(root/'models/block'/(data[key]['model'][4:]+'.json'))
         for face,axis,side in [('down',1,0),('up',1,16),('north',2,0),('south',2,16),('west',0,0),('east',0,16)]:
             if bits[props.index(face)]=='true':check(not any(face in e['faces'] and e['from' if side==0 else 'to'][axis]==side for e in m['elements']),f'no cap at connected end {name}:{key}:{face}')
-for name in ('computer','creative_battery','radio_station','satellite_station','network_terminal','network_terminal_t2','network_terminal_t3'):
+for name in ('computer','creative_battery','radio_station','satellite_station'):
     data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};check(set(data)==expected,f'machine states {name}')
+# Cabinet: four actual cells, only two separate rear connector faces.
+for name in ('network_terminal','network_terminal_t2','network_terminal_t3'):
+    tier=1 if name=='network_terminal' else int(name[-1])
+    variants=read(root/'blockstates'/f'{name}.json')['variants']
+    check(set(variants)=={f'active={a},facing={f},part={p}' for a in ('true','false') for f in ('north','east','south','west') for p in range(4)},'cabinet states '+name)
+    for active in ('false','true'):
+        for part in range(4):
+            suffix=f'_p{part}' if part else ''
+            model=name+('_on' if active=='true' else '_off')+suffix
+            m=read(root/'models/block'/f'{model}.json')
+            check(all(0<=v<=16 for e in m['elements'] for k in ('from','to') for v in e[k]),'cabinet segment bounds')
+            check(m['textures']['trim']==f'odc:blocks/transformer_trim_t{tier}','cabinet tier trim')
+            ports=[(face,e['to'][2],v['texture']) for e in m['elements'] for face,v in e['faces'].items() if v['texture'] in ('#fiber','#power')]
+            check(ports==([('south',16,'#fiber')] if part==0 else [('south',16,'#power')] if part==1 else []),'cabinet rear ports')
+            for rotation,direction in enumerate(('north','east','south','west')):
+                variant=variants[f'active={active},facing={direction},part={part}']
+                check(variant['model']=='odc:'+model and variant['y']==90*rotation,'cabinet variant')
+    check(read(root/'models/item'/f'{name}.json')['parent']==f'odc:block/{name}_item','cabinet item')
+    item=read(root/'models/block'/f'{name}_item.json')
+    check(all(0<=v<=16 for e in item['elements'] for k in ('from','to') for v in e[k]),'cabinet inventory bounds')
+    check(max(e['to'][1] for e in item['elements'])==16,'cabinet full height')
 tower=read(root/'blockstates/telecom_tower.json')['variants']
 check(set(tower)=={f'active={a},facing={f},part={p}' for a in ('true','false') for f in ('north','east','south','west') for p in range(3)},'tower state coverage')
 for part in range(3):

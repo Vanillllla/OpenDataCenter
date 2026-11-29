@@ -27,12 +27,13 @@ public final class Network {
     static boolean isLanDevice(TileEntity t){return isDataDevice(t)&&!(t instanceof Tiles.Station);}
     static boolean isPowerDevice(TileEntity t){return isDataDevice(t)||t instanceof Tiles.Chiller;}
     static boolean live(World w,TileEntity t){return t!=null&&!t.isInvalid()&&w.isBlockLoaded(t.getPos())&&w.getTileEntity(t.getPos())==t;}
-    static TileEntity deviceAt(World w,BlockPos p){return w.getTileEntity(Blocks.Terminal.base(w,p));}
+    static TileEntity deviceAt(World w,BlockPos p){return w.getTileEntity(Blocks.NetworkTerminal.base(w,Blocks.Terminal.base(w,p)));}
     static boolean dataNode(World w,BlockPos p){
         if(!w.isBlockLoaded(p))return false;
         Block b=w.getBlockState(p).getBlock();
         if(b==Hardware.DATA_CABLE)return true;
         if(!(b instanceof Blocks.Rack)&&b!=Hardware.COMPUTER&&!Hardware.networkTerminal(b))return false;
+        if(Hardware.networkTerminal(b)&&!Blocks.NetworkTerminal.complete(w,Blocks.NetworkTerminal.base(w,p)))return false;
         TileEntity t=deviceAt(w,p);return isLanDevice(t);
     }
     /** Null means the safety limit was exceeded. Never split a partially scanned domain and award duplicate capacity. */

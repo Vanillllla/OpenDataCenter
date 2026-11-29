@@ -11,6 +11,26 @@ public final class PhysicalTopologyTest {
     static PhysicalTopology.Device d(int id,Type type,PhysicalTopology.Pos p,int cap,UUID parent){return new PhysicalTopology.Device(new UUID(0,id),type,type.name()+id,"Model",p,0,cap,-1,true,parent,0,0);}
     static void put(PhysicalTopology t,PhysicalTopology.Pos p,Kind k,PhysicalTopology.Device... d){t.put(p,new PhysicalTopology.Cell(k,Arrays.asList(d)));}
     public static void main(String[] args){
+        // Four cabinet cells are one LAN device, with a single rear-facing WAN port.
+        for(int direction=2;direction<6;direction++){
+            PhysicalTopology cabinet=new PhysicalTopology();
+            PhysicalTopology.Pos base=p(0,0,0);
+            PhysicalTopology.Device gw=d(100,Type.TERMINAL,base,1000,null);
+            cabinet.put(base,new PhysicalTopology.Cell(Kind.TERMINAL,Collections.singletonList(gw),1<<direction));
+            int dx=direction==4?-1:direction==5?1:0,dz=direction==2?-1:direction==3?1:0;
+            PhysicalTopology.Pos cable=p(dx,0,dz),source=p(dx*2,0,dz*2),wrong=p(-dx,0,-dz),wrongSource=p(-dx*2,0,-dz*2);
+            PhysicalTopology.Device good=d(101,Type.RADIO,source,500,null),bad=d(102,Type.RADIO,wrongSource,500,null);
+            put(cabinet,cable,Kind.FIBER);put(cabinet,source,Kind.ANTENNA,good);
+            put(cabinet,wrong,Kind.FIBER);put(cabinet,wrongSource,Kind.ANTENNA,bad);
+            PhysicalTopology.Pos side=p(dz,0,-dx),upper=p(0,1,0),upperSide=p(dz,1,-dx);
+            for(PhysicalTopology.Pos q:Arrays.asList(side,upper,upperSide))cabinet.put(q,new PhysicalTopology.Cell(Kind.CONTROLLER,Collections.emptyList(),0));
+            check(cabinet.lanDomain(upperSide).positions.size()==4,"all four cells share LAN");
+            check(cabinet.view(upperSide,q->true).devices.size()==2,"one cabinet plus correct antenna");
+            check(cabinet.opticalPeers(base,q->true).size()==1&&cabinet.opticalPeers(base,q->true).get(0).device.id.equals(good.id),"only rear WAN direction");
+            check(cabinet.opticalPeers(wrongSource,q->true).isEmpty(),"reverse optical discovery rejects wrong side");
+            check(cabinet.opticalPeers(source,q->true).size()==1,"reverse optical discovery accepts rear");
+            check(cabinet.opticalPeers(base,q->!q.equals(cable)).stream().noneMatch(q->q.verified),"unloaded rear cable not verified");
+        }
         PhysicalTopology t=new PhysicalTopology();PhysicalTopology.Pos ga=p(0,0,0),gb=p(6,0,0),a=p(3,0,2),r=p(0,0,-2),r2=p(6,0,-2);
         PhysicalTopology.Device g1=d(1,Type.TERMINAL,ga,1000,null),g2=d(2,Type.TERMINAL,gb,1000,null),ant=d(3,Type.RADIO,a,500,null);
         put(t,ga,Kind.TERMINAL,g1);put(t,gb,Kind.TERMINAL,g2);put(t,a,Kind.ANTENNA,ant);

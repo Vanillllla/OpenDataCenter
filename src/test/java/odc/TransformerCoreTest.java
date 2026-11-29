@@ -9,6 +9,8 @@ public final class TransformerCoreTest {
             check(TransformerLayout.right(part)==part%2&&TransformerLayout.up(part)==part/2,"quadrant offset");
             check(TransformerLayout.input(part,true)==(part==0)&&!TransformerLayout.input(part,false),"single input");
             check(TransformerLayout.output(part,true)==(part==1)&&!TransformerLayout.output(part,false),"single output");
+            check(TransformerLayout.rearPort(part,true,true)==(part==0)&&!TransformerLayout.rearPort(part,false,true),"rear WAN port");
+            check(TransformerLayout.rearPort(part,true,false)==(part==1)&&!TransformerLayout.rearPort(part,false,false),"rear power port");
         }
         check(TransformerCore.defaultWatts(1)==5000&&TransformerCore.defaultWatts(2)==25000&&TransformerCore.defaultWatts(3)==100000,"tier defaults");
         check(TransformerCore.energyMilliJoules(1000,20)==1000000,"20 TPS units");

@@ -212,7 +212,13 @@ public final class Tiles {
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);if(n.hasUniqueId("NetworkId"))networkId=n.getUniqueId("NetworkId");}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote)markDirty();}
     }
-    public static final class NetworkTerminal extends NetworkDevice {NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
+    public static final class NetworkTerminal extends NetworkDevice {
+        void renderCabinet(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.NetworkTerminal))return;BlockPos q=Blocks.NetworkTerminal.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),3);world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),q.getY(),Math.max(pos.getZ(),q.getZ())));}
+        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderCabinet();}
+        @Override void setPowered(boolean value){boolean before=online;super.setPowered(value);if(before!=online)renderCabinet();}
+        @Override void pauseForSnapshot(){boolean before=online;super.pauseForSnapshot();if(before!=online)renderCabinet();}
+        @Override void refreshPower(){if(!Blocks.NetworkTerminal.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
+        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
     public static final class Station extends NetworkDevice {NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
     @net.minecraftforge.fml.common.Optional.Interface(iface="api.hbm.energy.IEnergyConnector",modid="hbm")
     public static final class Transformer extends Owned implements PowerGrid.Source, net.minecraft.util.ITickable, api.hbm.energy.IEnergyConnector {

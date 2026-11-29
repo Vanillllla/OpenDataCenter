@@ -35,10 +35,11 @@ public final class PhysicalTopology {
         @Override public int hashCode(){return id.hashCode();}
     }
     public static final class Cell {
-        public final Kind kind; public final List<Device> devices;
-        public Cell(Kind kind,List<Device> devices){this.kind=Objects.requireNonNull(kind);this.devices=Collections.unmodifiableList(new ArrayList<>(devices));}
-        @Override public boolean equals(Object o){return o instanceof Cell&&kind==((Cell)o).kind&&devices.equals(((Cell)o).devices);}
-        @Override public int hashCode(){return 31*kind.hashCode()+devices.hashCode();}
+        public final Kind kind; public final List<Device> devices; public final int opticalMask;
+        public Cell(Kind kind,List<Device> devices){this(kind,devices,63);}
+        public Cell(Kind kind,List<Device> devices,int opticalMask){this.kind=Objects.requireNonNull(kind);this.devices=Collections.unmodifiableList(new ArrayList<>(devices));this.opticalMask=opticalMask&63;}
+        @Override public boolean equals(Object o){return o instanceof Cell&&kind==((Cell)o).kind&&opticalMask==((Cell)o).opticalMask&&devices.equals(((Cell)o).devices);}
+        @Override public int hashCode(){return 31*(31*kind.hashCode()+devices.hashCode())+opticalMask;}
     }
     public static final class Domain {
         public final Pos anchor; public final Set<Pos> positions;
@@ -69,7 +70,7 @@ public final class PhysicalTopology {
     public boolean put(Pos p,Cell c){Cell old=cells.get(p);if(Objects.equals(old,c))return false;if(!sameRouting(old,c))routingRevision++;if(c==null)cells.remove(p);else cells.put(p,c);
         if(old==null||c==null||old.kind!=c.kind){lanCache.clear();fiberCache.clear();topologyRevision++;}return true;}
     // Ignore labels and legacy measured counters; they do not affect paths or capacities.
-    private static boolean sameRouting(Cell a,Cell b){if(a==null||b==null||a.kind!=b.kind||a.devices.size()!=b.devices.size())return false;
+    private static boolean sameRouting(Cell a,Cell b){if(a==null||b==null||a.kind!=b.kind||a.opticalMask!=b.opticalMask||a.devices.size()!=b.devices.size())return false;
         for(int i=0;i<a.devices.size();i++){Device x=a.devices.get(i),y=b.devices.get(i);if(!x.id.equals(y.id)||x.type!=y.type||!x.model.equals(y.model)||!x.pos.equals(y.pos)||x.dimension!=y.dimension||x.capacityMbps!=y.capacityMbps||x.powered!=y.powered||!Objects.equals(x.parent,y.parent)||x.slot!=y.slot||x.port!=y.port||!Objects.equals(x.patchId,y.patchId)||x.patchTier!=y.patchTier)return false;}return true;}
     public void clear(){cells.clear();lanCache.clear();fiberCache.clear();topologyRevision++;routingRevision++;}
     private boolean lan(Pos p){Cell c=cells.get(p);return c!=null&&c.kind.lan();}
@@ -84,13 +85,14 @@ public final class PhysicalTopology {
     private Domain fiberDomain(Pos p){return component(p,fiberCache,this::fiber);}
     /** Fiber endpoints are not transit nodes. Only a continuous fiber cable run links endpoints. */
     private Set<Pos> antennas(Pos terminal){return opticalPeers(terminal,Kind.ANTENNA);}
+    private boolean opticalContact(Pos endpoint,Pos cable){Cell c=cells.get(endpoint);if(c==null)return false;int dx=cable.x-endpoint.x,dy=cable.y-endpoint.y,dz=cable.z-endpoint.z;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)!=1)return false;int direction=dy<0?0:dy>0?1:dz<0?2:dz>0?3:dx<0?4:5;return (c.opticalMask&(1<<direction))!=0;}
     private Set<Pos> opticalPeers(Pos terminal,Kind target){Set<Pos> out=new TreeSet<>();Set<Domain> done=new HashSet<>();for(Pos n:terminal.adjacent()){
-        Domain d=fiberDomain(n);if(d==null||!done.add(d))continue;
-        for(Pos c:d.positions)for(Pos end:c.adjacent()){Cell e=cells.get(end);if(e!=null&&e.kind==target)out.add(end);}
+        if(!opticalContact(terminal,n))continue;Domain d=fiberDomain(n);if(d==null||!done.add(d))continue;
+        for(Pos c:d.positions)for(Pos end:c.adjacent()){Cell e=cells.get(end);if(e!=null&&e.kind==target&&opticalContact(end,c))out.add(end);}
     }return out;}
     private Set<Pos> verifiedAntennas(Pos terminal,Predicate<Pos> loaded){return verifiedOpticalPeers(terminal,Kind.ANTENNA,loaded);}
-    private Set<Pos> verifiedOpticalPeers(Pos terminal,Kind target,Predicate<Pos> loaded){Set<Pos> out=new HashSet<>(),seen=new HashSet<>();if(!loaded.test(terminal))return out;ArrayDeque<Pos> q=new ArrayDeque<>();for(Pos n:terminal.adjacent())if(fiber(n)&&loaded.test(n)&&seen.add(n))q.add(n);
-        while(!q.isEmpty())for(Pos n:q.remove().adjacent())if(loaded.test(n)){Cell c=cells.get(n);if(c==null)continue;if(c.kind==target)out.add(n);else if(c.kind==Kind.FIBER&&seen.add(n))q.add(n);}return out;}
+    private Set<Pos> verifiedOpticalPeers(Pos terminal,Kind target,Predicate<Pos> loaded){Set<Pos> out=new HashSet<>(),seen=new HashSet<>();if(!loaded.test(terminal))return out;ArrayDeque<Pos> q=new ArrayDeque<>();for(Pos n:terminal.adjacent())if(opticalContact(terminal,n)&&fiber(n)&&loaded.test(n)&&seen.add(n))q.add(n);
+        while(!q.isEmpty()){Pos current=q.remove();for(Pos n:current.adjacent())if(loaded.test(n)){Cell c=cells.get(n);if(c==null)continue;if(c.kind==target&&opticalContact(n,current))out.add(n);else if(c.kind==Kind.FIBER&&seen.add(n))q.add(n);}}return out;}
     public static final class Peer {
         public final Device device; public final boolean verified,loaded;
         Peer(Device device,boolean verified,boolean loaded){this.device=device;this.verified=verified;this.loaded=loaded;}
@@ -99,8 +101,8 @@ public final class PhysicalTopology {
     public List<Peer> opticalPeers(Pos origin,Predicate<Pos> loaded){Cell c=cells.get(origin);if(c==null||c.kind!=Kind.ANTENNA&&c.kind!=Kind.TERMINAL)return Collections.emptyList();Kind target=c.kind==Kind.ANTENNA?Kind.TERMINAL:Kind.ANTENNA;Set<Pos> live=verifiedOpticalPeers(origin,target,loaded);List<Peer> result=new ArrayList<>();for(Pos p:opticalPeers(origin,target))for(Device d:cells.get(p).devices)result.add(new Peer(d,live.contains(p),loaded.test(p)));return result;}
     /** All cable cells and endpoints needed to certify a wholly unloaded LAN.
      * Shared sources outside the LAN are not eligible for independent virtual snapshots. */
-    Set<Pos> exclusiveFootprint(Pos origin,Predicate<Pos> loaded){Domain lan=lanDomain(origin);if(lan==null)return Collections.emptySet();Set<Pos> out=new HashSet<>(lan.positions);Set<Pos> sources=new HashSet<>();for(Pos p:lan.positions){Cell c=cells.get(p);if(c.kind!=Kind.TERMINAL)continue;for(Pos a:antennas(p))sources.add(a);for(Pos n:p.adjacent()){Domain f=fiberDomain(n);if(f!=null)out.addAll(f.positions);}}
-        for(Pos a:sources){out.add(a);for(Pos other:opticalPeers(a,Kind.TERMINAL))if(!lan.positions.contains(other))return Collections.emptySet();for(Pos n:a.adjacent()){Domain f=fiberDomain(n);if(f!=null)out.addAll(f.positions);}}
+    Set<Pos> exclusiveFootprint(Pos origin,Predicate<Pos> loaded){Domain lan=lanDomain(origin);if(lan==null)return Collections.emptySet();Set<Pos> out=new HashSet<>(lan.positions);Set<Pos> sources=new HashSet<>();for(Pos p:lan.positions){Cell c=cells.get(p);if(c.kind!=Kind.TERMINAL)continue;for(Pos a:antennas(p))sources.add(a);for(Pos n:p.adjacent()){if(!opticalContact(p,n))continue;Domain f=fiberDomain(n);if(f!=null)out.addAll(f.positions);}}
+        for(Pos a:sources){out.add(a);for(Pos other:opticalPeers(a,Kind.TERMINAL))if(!lan.positions.contains(other))return Collections.emptySet();for(Pos n:a.adjacent()){if(!opticalContact(a,n))continue;Domain f=fiberDomain(n);if(f!=null)out.addAll(f.positions);}}
         for(Pos p:out)if(!loaded.test(p))return Collections.emptySet();return out;}
     private void addDevice(Device d,Predicate<Pos> loaded,Map<UUID,State> out,Set<UUID> ambiguous){if(ambiguous.contains(d.id))return;State prev=out.get(d.id);if(prev!=null){if(!prev.device.equals(d)){out.remove(d.id);ambiguous.add(d.id);}return;}out.put(d.id,new State(d,loaded.test(d.pos)));}
     public View view(Pos origin,Predicate<Pos> loaded){Domain domain=lanDomain(origin);Map<UUID,State> out=new LinkedHashMap<>();List<Link> links=new ArrayList<>();Set<UUID> ambiguous=new HashSet<>();if(domain==null)return new View(null,false,out,links,ambiguous,Collections.emptySet());
