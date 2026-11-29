@@ -413,6 +413,12 @@ final class DataOSScreen extends GuiContainer {
         int start=data().getInteger("PhysicalStart"),count=data().getInteger("PhysicalCount");
         for(PoolResources.Kind k:PoolResources.Kind.values()){
             out.add(new EditRow(k,null,-2));if(!categories.contains(k))continue;
+            if(PoolResources.groupedHardware(k)){
+                String prefix=k.name()+"Hardware";NBTTagList page=data().getTagList(prefix,10);
+                int offset=data().getInteger(prefix+"Start"),total=data().getInteger(prefix+"Count");
+                for(int i=0;i<total;i++)out.add(new EditRow(k,i>=offset&&i-offset<page.tagCount()?page.getCompoundTagAt(i-offset):null,i));
+                continue;
+            }
             for(int j=0;j<families.tagCount();j++){NBTTagCompound r=families.getCompoundTagAt(j);if(!k.name().equals(r.getString("Kind")))continue;out.add(new EditRow(k,r,-1));if(!expanded.equals(r.getUniqueId("Key")))continue;
                 for(int i=0;i<count;i++)out.add(new EditRow(k,i>=start&&i<start+physical.tagCount()?physical.getCompoundTagAt(i-start):null,i));
             }
@@ -432,19 +438,27 @@ final class DataOSScreen extends GuiContainer {
         text(tr("Per unit: ","На единицу: ")+"CPU "+w.cpu+"   GPU "+w.gpu+" / "+w.vram+" GB   RAM "+w.ram+" GB",12,TOP+50,448,FG);
         text("Disk "+w.disk+" GB   I/O "+w.io+" MB/s   NET "+decimal(w.net*8)+" Mb/s",12,TOP+61,448,FG);
         List<EditRow> rows=editorRows();editScroll=Math.max(0,Math.min(editScroll,editorMax(rows)));int top=editorTop(),bottom=editorBottom();
-        scissor(7,top,454,Math.max(1,bottom-top));int pageRequest=-1;int first=editScroll/EDIT_ROW;
+        scissor(7,top,454,Math.max(1,bottom-top));int pageRequest=-1;UUID pageKey=TaskConsole.NONE;int first=editScroll/EDIT_ROW;
         for(int i=first;i<rows.size()&&top+i*EDIT_ROW-editScroll<bottom;i++){
             EditRow row=rows.get(i);int y=top+i*EDIT_ROW-editScroll;
             if(row.physical==-2){rect(8,y+1,450,22,0xffdce7f1);text((categories.contains(row.kind)?"v  ":">  ")+resourceName(row.kind),13,y+7,275,BLUE);text(sum[row.kind.ordinal()]+" "+unitName(row.kind),348,y+7,105,BLUE);continue;}
-            if(row.data==null){text(tr("Loading...","Загрузка..."),22,y+7,180,MUTED);if(pageRequest<0)pageRequest=Math.max(0,row.physical-16);continue;}
+            if(row.data==null){text(tr("Loading...","Загрузка..."),22,y+7,180,MUTED);if(pageRequest<0){pageRequest=Math.max(0,row.physical-16);pageKey=PoolResources.groupedHardware(row.kind)?TaskConsole.hardwarePage(row.kind):d.getUniqueId("Expanded");}continue;}
             NBTTagCompound r=row.data;widgets.row(i,8,y+1,450,22,false);int max=r.getInteger("Max"),amount=r.getInteger("Amount");UUID key=r.getUniqueId("Key");if(key.equals(editDrag))amount=dragValue;
-            if(row.physical==-1){text((key.equals(d.getUniqueId("Expanded"))?"v ":"> ")+familyName(row),12,y+3,215,FG);text(tr("Choose model quantity / click to expand","Количество / раскрыть модель"),18,y+13,205,MUTED);}
+            if(PoolResources.groupedHardware(row.kind)){
+                int slot=r.getInteger("Slot"),capacity=r.getInteger("Capacity");
+                String label=row.kind==PoolResources.Kind.CPU?"CPU "+(slot==ServerSpec.CPU2?2:1):"PCIe "+(slot-ServerSpec.PCIE+1);
+                text(label+" · "+Part.at(r.getInteger("Model")).name,12,y+3,215,FG);
+                String extra=" · "+capacity+" "+unitName(row.kind);
+                if(row.kind==PoolResources.Kind.GPU)extra+=" · "+r.getInteger("VRAM")+" GB";
+                int room=Math.max(0,211-fontRenderer.getStringWidth(extra));
+                text(fontRenderer.trimStringToWidth(r.getString("Host"),room)+extra,16,y+13,211,MUTED);
+            }else if(row.physical==-1){text((key.equals(d.getUniqueId("Expanded"))?"v ":"> ")+familyName(row),12,y+3,215,FG);text(tr("Choose model quantity / click to expand","Количество / раскрыть модель"),18,y+13,205,MUTED);}
             else{text(r.getString("Host"),22,y+3,205,FG);text((row.kind==PoolResources.Kind.NETWORK?"NIC "+r.getInteger("NIC")+" | held "+r.getInteger("Held")+" | free "+r.getInteger("Available"):"slot "+r.getInteger("Slot"))+((row.kind==PoolResources.Kind.CPU||row.kind==PoolResources.Kind.GPU)?" / "+r.getInteger("Unit"):""),24,y+13,205,MUTED);}
             boolean enabled=d.getBoolean("DraftAvailable")&&!pending&&max>0;taskButton("-",229,y+4,17,16,false,enabled&&amount>0);taskButton("+",381,y+4,17,16,false,enabled&&amount<max);
             widgets.slider(250,y+6,127,amount,max,enabled);widgets.field(key.equals(numberKey)?numberText:amount+"/"+max,"",400,y+3,56,18,key.equals(numberKey));
         }
         GL11.glDisable(GL11.GL_SCISSOR_TEST);widgets.scroll(461,top,5,new DataOSUiState.Scroll(bottom-top,rows.size()*EDIT_ROW),editScroll);
-        if(pageRequest>=0&&!pending&&editDrag==null&&numberKey==null&&!d.getUniqueId("Expanded").equals(TaskConsole.NONE))cmd(14,pageRequest,d.getUniqueId("Expanded"),null);
+        if(pageRequest>=0&&!pending&&editDrag==null&&numberKey==null&&!pageKey.equals(TaskConsole.NONE))cmd(14,pageRequest,pageKey,null);
         text(draftError(d.getString("Error")),12,h-49,450,d.getBoolean("CanCommit")?0xff35764a:0xff9e422e);text(d.getString("Diagnostic"),12,h-38,450,d.getString("Error").isEmpty()?MUTED:0xff9e422e);
         taskButton(ui("back"),8,h-27,100,18,false,!pending);taskButton(tr("Clear","Сбросить"),114,h-27,100,18,false,!pending&&d.getBoolean("DraftAvailable"));taskButton(tr("Apply / start","Применить / запуск"),280,h-27,184,18,false,!pending&&d.getBoolean("CanCommit"));
     }

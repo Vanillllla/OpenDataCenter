@@ -22,6 +22,30 @@ public final class FixedResourcesTest {
         collision=mining(3,a,2,1);check(!FixedResources.evaluate(collision,ledger(ns,jobs,null),true).error.isEmpty(),"same GPU chip rejected");
         collision=mining(3,c,0,0);collision.pool=POOL;check(!FixedResources.evaluate(collision,ledger(ns,jobs,null),true).error.isEmpty(),"foreign pool rejected");
         List<PoolResources.Binding> draft=new ArrayList<>();FixedResources.Ledger l=ledger(ns,jobs,null);List<PoolResources.Device> family=l.family(POOL,device(a,PoolResources.Kind.GPU,0).family());check(l.max(POOL,family,draft)==6,"available matching GPUs in pool");check(l.adjust(POOL,family,draft,3)&&FixedResources.hosts(draft).equals(Collections.singleton(b.id)),"concentrated on host with most free chips");check(l.adjust(POOL,family,draft,1)&&draft.size()==1,"slider decrease");check(!l.adjust(POOL,family,draft,7)&&draft.size()==1,"invalid slider atomic");
+        // Presentation groups do not combine different sockets, cards or servers.
+        int[] dual=a.parts.clone();dual[ServerSpec.CPU2]=dual[ServerSpec.CPU];
+        dual[ServerSpec.PCIE+2]=ServerSpecTest.model("NoVideo GTX 1060");
+        TaskEngine.Node host=new TaskEngine.Node(a.id,0,1000,dual,POOL);
+        List<TaskEngine.Node> groupedNodes=Arrays.asList(host,b);
+        FixedResources.Ledger grouped=ledger(groupedNodes,jobs,null);
+        Map<String,List<PoolResources.Device>> cpus=PoolResources.hardwareGroups(grouped.devices.values(),PoolResources.Kind.CPU);
+        Map<String,List<PoolResources.Device>> gpus=PoolResources.hardwareGroups(grouped.devices.values(),PoolResources.Kind.GPU);
+        check(cpus.size()==3,"one row per socket across two servers");
+        check(gpus.size()==3,"one row per PCIe GPU card, not model or chip");
+        List<PoolResources.Device> cpu1=cpus.values().stream().filter(x->x.get(0).server.equals(a.id)&&x.get(0).slot==ServerSpec.CPU).findFirst().get();
+        List<PoolResources.Device> cpu2=cpus.values().stream().filter(x->x.get(0).server.equals(a.id)&&x.get(0).slot==ServerSpec.CPU2).findFirst().get();
+        List<PoolResources.Device> multi=gpus.values().stream().filter(x->x.get(0).server.equals(a.id)&&x.size()==4).findFirst().get();
+        List<PoolResources.Device> single=gpus.values().stream().filter(x->x.size()==1).findFirst().get();
+        List<PoolResources.Binding> selection=new ArrayList<>();
+        check(grouped.max(POOL,cpu1,selection)==cpu1.size()-2,"CPU slider excludes reserved cores");
+        check(grouped.adjust(POOL,cpu2,selection,3)&&selection.stream().allMatch(x->x.server.equals(a.id)&&x.slot==ServerSpec.CPU2),"CPU slider stays on selected socket");
+        check(grouped.max(POOL,multi,selection)==2&&grouped.adjust(POOL,multi,selection,2),"multi-chip card slider respects occupied chips");
+        check(grouped.max(POOL,single,selection)==1&&grouped.adjust(POOL,single,selection,1),"single-chip card is 0 or 1");
+        check(!grouped.adjust(POOL,single,selection,2),"single-card oversubscription rejected");
+        Map<String,Integer> before=FixedResources.amounts(selection);
+        check(grouped.adjust(POOL,cpu2,selection,3)&&FixedResources.amounts(selection).equals(before),"unchanged slider preserves exact bindings");
+        check(grouped.adjust(POOL,multi,selection,0)&&selection.stream().noneMatch(x->x.kind==PoolResources.Kind.GPU&&x.slot==ServerSpec.PCIE),"clear only selected card");
+        check(selection.size()==4&&grouped.valid(POOL,selection),"other socket/card reservations retained");
         // Foreign reservation after a network split does not run here but still occupies actual hardware.
         p=run(Arrays.asList(a,b),jobs,2);check(!p.tasks.containsKey(1)&&p.tasks.get(2).units==1&&p.cpu[0]==2,"split reserves without duplicate compute");
         p=run(Arrays.asList(b,c),jobs,1,2);check(p.tasks.get(1).units==0&&p.gpu[0]==0,"no replacement when host lost");

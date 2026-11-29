@@ -9,6 +9,8 @@ final class TaskConsole {
     int revision,section,type=-1,physicalOffset;
     UUID selected=NONE,draftPool=NONE,expanded=NONE;
     boolean assigning;
+    final EnumMap<PoolResources.Kind,Integer> hardwareOffsets=new EnumMap<>(PoolResources.Kind.class);
+    static UUID hardwarePage(PoolResources.Kind kind){return rowId("hardware-page:"+kind.name());}
     final List<PoolResources.Binding> draft=new ArrayList<>();
     static final int PHYSICAL_WINDOW=128;
     String commitError="";
@@ -31,12 +33,18 @@ final class TaskConsole {
         if(nodes.size()==domain.nodes.size())return domain;
         return new Domain(nodes,domain.caps,domain.wan,excluded,domain.tick,domain.world);
     }
-    void reset(int next){section=next;assigning=false;type=-1;selected=NONE;draftPool=NONE;expanded=NONE;physicalOffset=0;draft.clear();commitError="";}
-    void openDraft(UUID pool,TaskData.Job j){draftPool=pool;assigning=true;expanded=NONE;physicalOffset=0;draft.clear();if(j!=null)draft.addAll(j.bindings);commitError="";}
+    void reset(int next){section=next;assigning=false;type=-1;selected=NONE;draftPool=NONE;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();commitError="";}
+    void openDraft(UUID pool,TaskData.Job j){draftPool=pool;assigning=true;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();if(j!=null)draft.addAll(j.bindings);commitError="";}
     FixedResources.Ledger ledger(TaskData d,Domain domain,TaskData.Job current){FixedResources.Ledger l=new FixedResources.Ledger(domain.nodes,domain.caps,domain.wan,domain.excluded,d.reservingJobs(),current);NetworkAdmission.Quote q=PhysicalNetwork.quote(domain.world,current);l.networkRoom=(server,draft)->{Map<UUID,Integer> requested=new TreeMap<>();for(PoolResources.Device dev:l.links){int amount=draft.getOrDefault(dev.key(),0);if(amount>0)requested.merge(dev.server,amount,Integer::sum);}return q.additional(server,requested);};return l;}
     TaskEngine.Task candidate(TaskData d,TaskData.Job current){TaskEngine.Task t=new TaskEngine.Task(current==null?d.next:current.id,type);t.pool=draftPool;t.enabled=true;t.auto=false;if(current!=null)t.base=current.base;t.bindings.addAll(locked(current)?current.bindings:draft);return t;}
     boolean locked(TaskData.Job j){return j!=null&&j.terms.hasKey("Start")&&j.terms.getBoolean("Fixed");}
-    Map<String,List<PoolResources.Device>> families(FixedResources.Ledger l){Map<String,List<PoolResources.Device>> result=new TreeMap<>();for(PoolResources.Device device:l.devices.values())if(draftPool.equals(l.nodes.get(l.index.get(device.server)).pool))result.computeIfAbsent(device.family(),k->new ArrayList<>()).add(device);return result;}
+    Map<String,List<PoolResources.Device>> families(FixedResources.Ledger l){Map<String,List<PoolResources.Device>> result=new TreeMap<>();for(PoolResources.Device device:l.devices.values())if(!PoolResources.groupedHardware(device.kind)&&draftPool.equals(l.nodes.get(l.index.get(device.server)).pool))result.computeIfAbsent(device.family(),k->new ArrayList<>()).add(device);return result;}
+    Map<String,List<PoolResources.Device>> hardware(FixedResources.Ledger l,PoolResources.Kind kind){
+        List<PoolResources.Device> devices=new ArrayList<>();
+        for(PoolResources.Device device:l.devices.values())
+            if(device.kind==kind&&draftPool.equals(l.nodes.get(l.index.get(device.server)).pool))devices.add(device);
+        return PoolResources.hardwareGroups(devices,kind);
+    }
     String restrictions(TaskData.Job j){
         if(j==null)return "";
         Map<String,Integer> old=FixedResources.amounts(j.bindings),next=FixedResources.amounts(draft);
@@ -105,10 +113,20 @@ final class TaskConsole {
             if(!assigning||domain==null||!selectionExists(d,owner,jobs,now)||!canEdit(current,now))return;
             FixedResources.Ledger l=ledger(d,domain,current);Map<String,List<PoolResources.Device>> fs=families(l);
             if(cmd.op==13){expanded=NONE;physicalOffset=0;for(String family:fs.keySet())if(rowId(family).equals(cmd.key)){expanded=cmd.key;break;}return;}
-            if(cmd.op==14){if(expanded.equals(cmd.key))physicalOffset=Math.max(0,cmd.value);return;}
+            if(cmd.op==14){
+                for(PoolResources.Kind kind:new PoolResources.Kind[]{PoolResources.Kind.CPU,PoolResources.Kind.GPU})
+                    if(hardwarePage(kind).equals(cmd.key)){hardwareOffsets.put(kind,Math.max(0,cmd.value));return;}
+                if(expanded.equals(cmd.key))physicalOffset=Math.max(0,cmd.value);return;
+            }
             if(locked(current))return;
             if(cmd.op==15){boolean retain=current!=null&&current.terms.hasKey("Start");draft.removeIf(b->!retain||!b.storage());return;}
             if(cmd.value<0)return;
+            for(PoolResources.Kind kind:new PoolResources.Kind[]{PoolResources.Kind.CPU,PoolResources.Kind.GPU})
+                for(Map.Entry<String,List<PoolResources.Device>> entry:hardware(l,kind).entrySet())
+                    if(rowId(entry.getKey()).equals(cmd.key)){
+                        if(!l.adjust(draftPool,entry.getValue(),draft,cmd.value))commitError="unavailable";
+                        return;
+                    }
             for(Map.Entry<String,List<PoolResources.Device>> entry:fs.entrySet()){
                 if(rowId(entry.getKey()).equals(cmd.key)){if(!l.adjust(draftPool,entry.getValue(),draft,cmd.value))commitError="unavailable";return;}
                 if(expanded.equals(rowId(entry.getKey())))for(PoolResources.Device device:entry.getValue())if(rowId(device.key()).equals(cmd.key)){if(!l.adjust(draftPool,Collections.singletonList(device),draft,cmd.value))commitError="unavailable";return;}
@@ -145,13 +163,31 @@ final class TaskConsole {
         d.markDirty();
     }
     static NBTTagCompound deviceRow(PoolResources.Device d,UUID id,int amount,int max){NBTTagCompound r=new NBTTagCompound();r.setUniqueId("Key",id);r.setString("Kind",d.kind.name());r.setInteger("Model",d.model);r.setInteger("Speed",d.speed);r.setInteger("VRAM",d.vram);r.setInteger("Amount",amount);r.setInteger("Max",max);return r;}
+    void hardwareView(NBTTagCompound out,FixedResources.Ledger l,Map<String,Integer> chosen,Map<UUID,String> names,Map<UUID,Integer> serverOrder,PoolResources.Kind kind){
+        List<Map.Entry<String,List<PoolResources.Device>>> groups=new ArrayList<>(hardware(l,kind).entrySet());
+        groups.sort(Comparator.comparingInt((Map.Entry<String,List<PoolResources.Device>> e)->serverOrder.getOrDefault(e.getValue().get(0).server,Integer.MAX_VALUE))
+            .thenComparing(e->e.getValue().get(0).server.toString()).thenComparingInt(e->e.getValue().get(0).slot));
+        String prefix=kind.name()+"Hardware";
+        int start=Math.min(hardwareOffsets.getOrDefault(kind,0),Math.max(0,groups.size()-1));
+        NBTTagList page=new NBTTagList();out.setTag(prefix,page);out.setInteger(prefix+"Count",groups.size());out.setInteger(prefix+"Start",start);
+        for(int i=start;i<Math.min(groups.size(),start+PHYSICAL_WINDOW);i++){
+            Map.Entry<String,List<PoolResources.Device>> group=groups.get(i);
+            List<PoolResources.Device> devices=group.getValue();PoolResources.Device dev=devices.get(0);
+            int amount=0;for(PoolResources.Device unit:devices)amount+=chosen.getOrDefault(unit.key(),0);
+            NBTTagCompound row=deviceRow(dev,rowId(group.getKey()),amount,l.max(draftPool,devices,draft));
+            row.setString("Host",names.getOrDefault(dev.server,dev.server.toString().substring(0,8)));
+            row.setInteger("Slot",dev.slot);row.setInteger("Capacity",devices.size());page.appendTag(row);
+        }
+    }
     void draftView(NBTTagCompound out,PanelMenu m,TaskData d,Domain domain,List<TaskData.Job> jobs,TaskData.Job current,long now){
         NBTTagList rows=new NBTTagList(),physical=new NBTTagList();out.setTag("Rows",rows);out.setTag("Physical",physical);out.setUniqueId("Expanded",expanded);
         if(current!=null)out.setTag("Contract",current.terms.copy());
         int[] total=new int[PoolResources.Kind.values().length];for(PoolResources.Binding b:draft)total[b.kind.ordinal()]+=b.amount;out.setIntArray("Totals",total);
         if(domain==null){out.setString("Error","offline");return;}
         FixedResources.Ledger l=ledger(d,domain,current);Map<String,Integer> chosen=FixedResources.amounts(draft);Map<String,List<PoolResources.Device>> fs=families(l);
-        Map<UUID,String> names=new HashMap<>();List<Menus.Target> targets=DataOSView.servers(m.tile);for(int i=0;i<targets.size();i++){Menus.Target t=targets.get(i);names.put(ClusterScheduler.serverId(t.item),"#"+i+" "+t.item.getDisplayName());}
+        Map<UUID,String> names=new HashMap<>();Map<UUID,Integer> serverOrder=new HashMap<>();
+        List<Menus.Target> targets=DataOSView.servers(m.tile);for(int i=0;i<targets.size();i++){Menus.Target t=targets.get(i);UUID id=ClusterScheduler.serverId(t.item);names.put(id,"#"+i+" "+t.item.getDisplayName());serverOrder.put(id,i);}
+        for(PoolResources.Kind kind:new PoolResources.Kind[]{PoolResources.Kind.CPU,PoolResources.Kind.GPU})hardwareView(out,l,chosen,names,serverOrder,kind);
         for(Map.Entry<String,List<PoolResources.Device>> entry:fs.entrySet()){
             List<PoolResources.Device> devices=entry.getValue();PoolResources.Device example=devices.get(0);UUID key=rowId(entry.getKey());int amount=0;for(PoolResources.Device device:devices)amount+=chosen.getOrDefault(device.key(),0);
             rows.appendTag(deviceRow(example,key,amount,l.max(draftPool,devices,draft)));

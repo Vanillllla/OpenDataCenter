@@ -25,7 +25,17 @@ final class PoolResources {
         String key(){return server+":"+kind+":"+slot+":"+unit+":"+model;}
         String family(){return kind+":"+model+":"+speed+":"+vram;}
     }
-    /** One physical core/chip per row; RAM and disk rows hold GB, network holds Mbit/s. */
+    static boolean groupedHardware(Kind kind){return kind==Kind.CPU||kind==Kind.GPU;}
+    /** Presentation groups only: one CPU socket or PCIe card on one server.
+     * Keep the original per-core/chip devices and persistent reservation keys. */
+    static Map<String,List<Device>> hardwareGroups(Collection<Device> devices,Kind kind){
+        Map<String,List<Device>> groups=new LinkedHashMap<>();
+        if(!groupedHardware(kind))return groups;
+        for(Device d:devices)if(d.kind==kind)
+            groups.computeIfAbsent("hardware:"+d.server+":"+d.kind+":"+d.slot+":"+d.model,k->new ArrayList<>()).add(d);
+        return groups;
+    }
+    /** One physical core/chip per ledger device; RAM and disk hold GB, network holds Mbit/s. */
     static List<Device> catalog(UUID server,int[] parts){
         List<Device> out=new ArrayList<>();
         for(int slot=0;slot<parts.length;slot++){
