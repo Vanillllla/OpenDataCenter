@@ -129,7 +129,7 @@ for name in sorted(i for i in items if i.startswith('switch_')):
         check(parent not in parents, f'cyclic model parent {name}')
         parents.add(parent)
         model=read(root/'models'/(parent[4:]+'.json'))
-    check(model.get('display',{}).get('gui',{}).get('scale')==[0.8,0.8,0.8],f'compact switch inventory icon {name}')
+    check(model.get('display',{}).get('gui',{}).get('scale')==[0.72,0.72,0.72],f'compact switch inventory icon {name}')
 check(all('tooltip.odc.board.onboard_nic' in lang for lang in langs),'onboard NIC tooltip translations')
 print(f'PASS: {checks} resource checks; {len(blocks)} block types; {len(items)} item types; {len(recipes)} recipes; {sum(1 for _ in root.rglob("*.png"))} PNG textures; 24 rack frame variants; 512 cable/relay states.')
 
