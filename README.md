@@ -4,7 +4,7 @@
 
 **Постройте свой дата-центр в Minecraft · Build your own data center in Minecraft**
 
-`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.3.17-alpha`
+`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.1-alpha`
 
 [Русский](#русский) · [English](#english) · [Дорожная карта](#дорожная-карта) · [Roadmap](#roadmap)
 
@@ -22,6 +22,10 @@
 - **DataOS.** Обзор инфраструктуры, карточки серверов, журнал событий и сводка по ресурсам и кошельку.
 - **Задачи и контракты.** Постоянные вычисления, контракты и периодические услуги. Для задачи можно выбрать пул и закрепить конкретные комплектующие за её резервом.
 - **Сетевая инфраструктура.** LAN и оптика, антенны, сетевые терминалы и стоечные коммутаторы. На интерактивной карте можно менять uplink-подключения и смотреть маршруты WAN и ограничения пропускной способности.
+
+### Версия 0.6.4.1-alpha
+
+18 деталей охлаждения получили плоские иконки 32×32 в стиле остальных комплектующих. У корпусных вентиляторов различаются крыльчатки, у плоских и башенных кулеров видны рёбра и тепловые трубки. Водоблоки CPU и GPU можно различить по форме крепления и длине контактной пластины. [Сравнение всех 18 иконок](docs/art/cooling-before-after-0.6.4.1.png) · [Каталог из 92 комплектующих](docs/art/component-catalog-0.6.4.1.png)
 
 ### Версия 0.6.3.11-alpha
 
@@ -152,6 +156,10 @@
 - **DataOS.** View infrastructure, inspect individual servers, browse the event log, and check resource usage and wallet balances.
 - **Jobs and contracts.** Run continuous workloads, contracts, and recurring services. Choose a compute pool and reserve specific hardware for a job.
 - **Networking.** Build with LAN and fiber links, antennas, network terminals, and rack switches. Use the interactive map to edit uplinks and inspect WAN routes and bandwidth bottlenecks.
+
+### Version 0.6.4.1-alpha
+
+All 18 cooling parts now use flat 32×32 inventory sprites in the style of the existing hardware. Blade patterns distinguish the case fans, while the fins and exposed heat pipes identify the low-profile and tower coolers. CPU and GPU water blocks have different mounting brackets and cold plate lengths. [All 18 before and after](docs/art/cooling-before-after-0.6.4.1.png) · [92-part contact sheet](docs/art/component-catalog-0.6.4.1.png)
 
 ### Version 0.6.3.11-alpha
 
