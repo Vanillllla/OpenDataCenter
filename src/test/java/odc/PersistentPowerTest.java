@@ -20,6 +20,16 @@ public final class PersistentPowerTest {
         ExternalWindow next=new ExternalWindow(60);next.add(t,100);
         check(!PersistentPower.funded(100,40,next.paidWatts(),true),"new cycle cannot reuse receipt");
         check(!PersistentPower.funded(101,40,60,true),"growth requires new receipt");
+        // New topology or job demand may exceed the previous receipt, but the
+        // existing DataOS and network device loads still fit. No energy is reused.
+        Object oldTerminal=new Object(),oldNetwork=new Object(),newTerminal=new Object();
+        List<Object> devices=Arrays.asList(newTerminal,oldTerminal,oldNetwork);
+        Set<Object> oldDevices=new HashSet<>(Arrays.asList(oldTerminal,oldNetwork));
+        Set<Object> funded=PersistentPower.fundedIdle(devices,oldDevices::contains,x->40,80,PowerEngine.ONE);
+        check(funded.equals(oldDevices),"existing fixed loads stay on before new devices");
+        check(PersistentPower.fundedIdle(devices,oldDevices::contains,x->40,0,PowerEngine.ONE).isEmpty(),"no receipt means no powered devices");
+        check(PersistentPower.fundedIdle(devices,oldDevices::contains,x->40,80,11000).size()==1,"actual scaled watt demand limits fixed loads");
+        check(PersistentPower.fundedIdle(devices,oldDevices::contains,x->40,120,PowerEngine.ONE).size()==3,"new load can join when funded");
         PowerEngine.Budget grid=new PowerEngine.Budget(100,20);
         check(grid.use(30)&&grid.use(70)&&!grid.use(1),"virtual fixed and compute use same capacity");
         GridProtection latch=new GridProtection();List<Long> g=Arrays.asList(1L,2L),other=Arrays.asList(3L,4L);

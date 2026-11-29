@@ -12,6 +12,17 @@ final class PersistentPower {
     static boolean funded(long demand,long creative,long paid,boolean require){
         return !require||demand>=0&&creative>=0&&paid>=0&&(demand<=creative||demand-creative<=paid);
     }
+    /** Fund a subset of fixed device loads from this cycle's actual receipts.
+     * Existing devices have priority; every admitted watt shares one budget.
+     * No speculative work or cooling may use the remaining unfunded plan. */
+    static <T> Set<T> fundedIdle(List<T> devices,java.util.function.Predicate<T> wasOnline,
+            java.util.function.ToIntFunction<T> watts,long available,int factor){
+        Set<T> funded=Collections.newSetFromMap(new IdentityHashMap<T,Boolean>());
+        PowerEngine.Budget budget=new PowerEngine.Budget(available,PowerEngine.TICKS_PER_SECOND,factor);
+        for(int pass=0;pass<2;pass++)for(T device:devices)
+            if(wasOnline.test(device)==(pass==0)&&!funded.contains(device)&&budget.use(watts.applyAsInt(device)))funded.add(device);
+        return funded;
+    }
     static long externalDemand(long demand,long creative){return Math.max(0,demand-creative);}
     /** A chunk is a coordinate pair, encoded without truncation; one ticket per distinct chunk. */
     static long chunk(int x,int z){return ((long)x<<32)|(z&0xffffffffL);}

@@ -67,7 +67,7 @@ public final class PhysicalNetwork extends WorldSavedData {
             }}
         }else if(k==PhysicalTopology.Kind.ANTENNA){
             if(!(tile instanceof Tiles.Station)||tile.isInvalid()){verify(key,false);changed(w,p);return;}
-            Tiles.Station a=(Tiles.Station)tile;NetworkEquipment e=a.equipment();devices.add(device(w,p,a.networkId,e.type,e.id,"odc:"+e.id,a.bandwidth(),-1,a.online&&a.energy.fed(),null,-1,-1));
+            Tiles.Station a=(Tiles.Station)tile;NetworkEquipment e=a.equipment();devices.add(device(w,p,a.networkId,e.type,e.id,"odc:"+e.id,a.bandwidth(),-1,a.operational(),null,-1,-1));
         }else if(k==PhysicalTopology.Kind.TERMINAL){
             net.minecraft.block.state.IBlockState state=w.getBlockState(p);
             BlockPos base=Blocks.NetworkTerminal.base(w,p);
@@ -76,7 +76,7 @@ public final class PhysicalNetwork extends WorldSavedData {
             if(part==0){
                 if(!(tile instanceof Tiles.NetworkTerminal)||tile.isInvalid()){verify(key,false);changed(w,p);return;}
                 opticalMask=1<<state.getValue(Blocks.FACING).getOpposite().getIndex();
-                Tiles.NetworkTerminal t=(Tiles.NetworkTerminal)tile;devices.add(device(w,p,t.networkId,PhysicalTopology.Type.TERMINAL,t.equipment().id,"odc:"+t.equipment().id,t.bandwidth(),-1,t.online&&t.energy.fed(),null,-1,-1));
+                Tiles.NetworkTerminal t=(Tiles.NetworkTerminal)tile;devices.add(device(w,p,t.networkId,PhysicalTopology.Type.TERMINAL,t.equipment().id,"odc:"+t.equipment().id,t.bandwidth(),-1,t.operational(),null,-1,-1));
             }else{k=PhysicalTopology.Kind.CONTROLLER;opticalMask=0;}
         }
         // DataOS upper blocks and rack upper halves remain physical LAN cells, not duplicate devices.

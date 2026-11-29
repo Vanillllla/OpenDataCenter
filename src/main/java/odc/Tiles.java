@@ -148,13 +148,17 @@ public final class Tiles {
     }
     /** Powered devices reserve their full load once in the shared scheduler cycle. */
     public static abstract class Powered extends Owned {
-        final PowerGrid.Port energy=new PowerGrid.Port(this);boolean online=false;private boolean fundingPaused;
+        final PowerGrid.Port energy=new PowerGrid.Port(this);boolean online=false;private boolean fundingPaused,plannedPower;
         abstract int idlePower();
-        boolean operational(){return TerminalPower.operational(online,energy.fed());}
-        void refreshPower(){setPowered(energy.useWatts(idlePower()));}
-        void pauseForSnapshot(){if(online){online=false;changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
+        boolean operational(){return TerminalPower.operational(online||plannedPower,energy.fed());}
+        boolean hasPowerPlan(){return plannedPower;}
+        void clearPowerPlan(){plannedPower=false;}
+        void planPower(boolean accepted){if(accepted)plannedPower=true;else setPowered(false);}
+        void confirmPowerPlan(){if(plannedPower)setPowered(true);}
+        void refreshPower(){planPower(energy.useWatts(idlePower()));}
+        void pauseForSnapshot(){plannedPower=false;if(online){online=false;changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
         void pauseForFunding(){if(online)fundingPaused=true;pauseForSnapshot();}
-        void setPowered(boolean now){boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
+        void setPowered(boolean now){plannedPower=false;boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("Online",online);return n;}
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);online=n.getBoolean("Online");}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){online=false;markDirty();}}
@@ -175,7 +179,7 @@ public final class Tiles {
             long before=d.budget.usedUnits();
             if(!d.use(idlePower())){setPowered(false);return;}
             reserved=d;actualAC=ODC.requireEnergy?(d.budget.usedUnits()-before)/PowerEngine.TICKS_PER_SECOND:PowerEngine.scale(idlePower(),d.budget.factor);
-            setPowered(true);
+            planPower(true);
         }
         double available(long now){
             double capacity=LiquidCore.available(tier(),actualAC,tick==now&&online&&reserved!=null&&reserved.funded());
@@ -185,6 +189,8 @@ public final class Tiles {
         @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderChiller();}
         @Override void pauseForFunding(){setPowered(false);}
         @Override void setPowered(boolean value){
+            // Clear the provisional reservation without using the LAN event path.
+            clearPowerPlan();
             if(!value)confirmedCooling=0;
             // Cooling devices are not LAN endpoints; no network rediscovery on
             // every transition. The existing grid still clears them on failure.

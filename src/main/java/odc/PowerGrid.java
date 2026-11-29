@@ -77,7 +77,11 @@ final class PowerGrid {
             if(exact!=null&&state==GridProtection.ON&&ODC.requireEnergy&&!exact.sufficient())shutdown(GridProtection.TRIPPED);
         }
         ExternalWindow finish(){
-            if(state!=GridProtection.ON||!external||!ODC.requireEnergy)return null;
+            if(state!=GridProtection.ON)return null;
+            if(!external||!ODC.requireEnergy){
+                for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).confirmPowerPlan();
+                return null;
+            }
             long demand=budget.usedUnits()/PowerEngine.TICKS_PER_SECOND;
             // Request next cycle's factor for the current nominal load. A steady load
             // must not lose funding just because the next random multiplier is larger.
@@ -87,11 +91,24 @@ final class PowerGrid {
             // No previous receipt can be reused; the next window is a fresh demand.
             ExternalWindow next=new ExternalWindow(needed);
             for(Source source:sources)if(source instanceof Tiles.Transformer){Tiles.Transformer t=(Tiles.Transformer)source;next.add(t,t.ratedWatts());t.openWindow(next);}
-            if(!confirmed){
-                // Provisional planning is not usable power. Do not disable server intent;
-                // the first receipt window must complete before any workload is credited.
+            if(confirmed){
+                for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).confirmPowerPlan();
+            }else{
+                // A change in total demand is not a loss of every fixed load.
+                // Pay existing terminals/network equipment first, strictly from
+                // this cycle's receipts. Unfunded racks and cooling remain paused.
+                List<Tiles.Powered> fixed=new ArrayList<>();
+                for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered&&!(tile instanceof Tiles.Chiller)){
+                    Tiles.Powered device=(Tiles.Powered)tile;
+                    if(device.hasPowerPlan())fixed.add(device);
+                }
+                Set<Tiles.Powered> funded=PersistentPower.fundedIdle(fixed,device->device.online,
+                    Tiles.Powered::idlePower,fundedWatts(),budget.factor);
                 for(TileEntity tile:consumers){
-                    if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).pauseForFunding();
+                    if(tile instanceof Tiles.Powered){
+                        Tiles.Powered device=(Tiles.Powered)tile;
+                        if(funded.contains(device))device.confirmPowerPlan();else device.pauseForFunding();
+                    }
                     if(tile instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)tile;r.poweredMask=r.runningMask=0;r.switchOnline=false;r.lastPower=0;Arrays.fill(r.powerUsed,0);Arrays.fill(r.cpuUsed,0);Arrays.fill(r.gpuUsed,0);Arrays.fill(r.ramUsed,0);Arrays.fill(r.diskUsed,0);Arrays.fill(r.netUsed,0);}
                 }
             }
@@ -144,7 +161,7 @@ final class PowerGrid {
             for(Source source:sources)if(source instanceof Tiles.Transformer){
                 Tiles.Transformer t=(Tiles.Transformer)source;
                 // A closed switch/nameplate alone does not prove external supply.
-                t.setPowerLamp(GridProtection.lamp(state,powered&&(t.lastHE>0||t.lastFE>0)));
+                t.setPowerLamp(GridProtection.lamp(state,t.lastHE>0||t.lastFE>0));
             }
         }
         boolean toggle(){
