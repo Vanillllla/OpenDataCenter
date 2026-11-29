@@ -73,7 +73,7 @@ public final class RackInteraction {
         int facing=rack.getWorld().getBlockState(p).getValue(Blocks.FACING).getHorizontalIndex();
         Vec3d eye=player.getPositionEyes(1),hit=new Vec3d(clicked.getX()+x,clicked.getY()+y,clicked.getZ()+z);
         Vec3d delta=hit.subtract(eye);
-        double distance=delta.lengthVector();
+        double distance=eye.distanceTo(hit);
         double reach=Math.min(6,player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if(!Double.isFinite(distance)||distance<1e-6||distance>reach+.1)return -1;
         Vec3d end=eye.add(delta.scale((reach+.1)/distance));
