@@ -28,7 +28,11 @@ final class DataOSScreen extends GuiContainer {
     private String tr(String en,String ru){return mc.getLanguageManager().getCurrentLanguage().getLanguageCode().equals("ru_ru")?ru:en;}
     private String[] tabs(){return new String[]{tr("Overview","Обзор"),tr("Servers","Серверы"),tr("Tasks","Задачи"),tr("Resources","Ресурсы"),tr("Power","Питание"),tr("Cooling","Охлажд."),tr("Wallet","Кошелёк"),tr("Log","Журнал")};}
     @Override public void initGui(){super.initGui();layout();requested=-1;request();}
-    private void layout(){scale=Math.min(1f,Math.min((width-12f)/W,(height-12f)/264f));scale=Math.max(.1f,scale);h=Math.min(420,Math.max(264,(int)((height-12)/scale)));viewHeight=h-TOP-12;originX=(int)((width-W*scale)/2);originY=(int)((height-h*scale)/2);}
+    private void layout(){
+        if(tab==2){DataOSUiState.TaskLayout l=new DataOSUiState.TaskLayout(width,height,W);scale=l.scale;h=l.height;}
+        else{scale=Math.min(1f,Math.min((width-12f)/W,(height-12f)/264f));scale=Math.max(.1f,scale);h=Math.min(420,Math.max(264,(int)((height-12)/scale)));}
+        viewHeight=h-TOP-12;originX=(int)((width-W*scale)/2);originY=(int)((height-h*scale)/2);
+    }
     private NBTTagCompound data(){return rendered==null?menu.view:rendered;}
     private DataOSUiState.Query query(){return new DataOSUiState.Query(serverSearch,serverPool,powerFilter,serverSort,serverDescending);}
     private boolean ready(){return data().hasKey("Tab")&&data().getInteger("Tab")==tab&&(tab!=1||query().encode().equals(data().getString("Query")))&&(tab!=7||eventQuery().encode().equals(data().getString("Query")));}
@@ -43,8 +47,8 @@ final class DataOSScreen extends GuiContainer {
     private void setScroll(int value){scroll=Math.max(0,Math.min(maxScroll(),value));tabScroll[tab]=scroll;request();}
     private void changeTab(int next){if(next==tab||pending)return;focus=0;poolPicker=-1;popup=-1;confirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];requestNow();}
     private void localTab(int next){tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];focus=0;poolPicker=-1;popup=-1;confirm=-1;requestNow();}
-    private NavState capture(){NavState n=new NavState();n.tab=tab;n.scroll=scroll;n.event=eventDetail;n.eventSearch=eventSearch;n.eventCategory=eventCategory;n.eventLevel=eventLevel;n.oldest=eventOldest;n.serverSearch=serverSearch;n.serverPool=serverPool;n.powerFilter=powerFilter;n.serverSort=serverSort;n.serverDesc=serverDescending;n.server=serverDetail;n.serverScroll=serverScroll;n.taskScroll=taskScroll;n.detailScroll=detailScroll;n.details=detailsOpen;n.taskSort=taskSort;n.taskDescending=taskDescending;n.search=taskSearch;n.host=hostKey;n.filters=new int[]{tierFilter,ruleFilter,sizeFilter,priceFilter,pauseFilter,timeFilter,sortMode,kindFilter,stateFilter};n.section=data().getInteger("Section");n.type=data().getInteger("SelectedType");n.task=data().getUniqueId("Selected");n.pool=data().hasUniqueId("Pool")?data().getUniqueId("Pool"):TaskConsole.NONE;return n;}
-    private void clearFilters(){taskSort=0;taskDescending=false;taskSearch="";hostKey="";tierFilter=ruleFilter=sizeFilter=priceFilter=pauseFilter=timeFilter=sortMode=kindFilter=stateFilter=0;}
+    private NavState capture(){NavState n=new NavState();n.tab=tab;n.scroll=scroll;n.event=eventDetail;n.eventSearch=eventSearch;n.eventCategory=eventCategory;n.eventLevel=eventLevel;n.oldest=eventOldest;n.serverSearch=serverSearch;n.serverPool=serverPool;n.powerFilter=powerFilter;n.serverSort=serverSort;n.serverDesc=serverDescending;n.server=serverDetail;n.serverScroll=serverScroll;n.taskScroll=taskScroll;n.detailScroll=detailScroll;n.details=detailsOpen;n.taskSort=taskSort;n.taskDescending=taskDescending;n.search=taskSearch;n.host=hostKey;n.filters=new int[]{tierFilter,ruleFilter,sizeFilter,priceFilter,pauseFilter,timeFilter,sortMode,kindFilter,stateFilter,taskTypeFilter};n.section=data().getInteger("Section");n.type=data().getInteger("SelectedType");n.task=data().getUniqueId("Selected");n.pool=data().hasUniqueId("Pool")?data().getUniqueId("Pool"):TaskConsole.NONE;return n;}
+    private void clearFilters(){taskSort=0;taskDescending=false;taskSearch="";hostKey="";tierFilter=ruleFilter=sizeFilter=priceFilter=pauseFilter=timeFilter=sortMode=kindFilter=stateFilter=0;taskTypeFilter=-1;}
     private void navServer(UUID id){if(id==null||TaskConsole.NONE.equals(id)||pending||!data().getBoolean("Online"))return;navigation.push(capture());serverDetail=id;serverScroll=0;send(9,0,id);localTab(1);}
     private void navTask(UUID id){if(taskDraftOpen||id==null||TaskConsole.NONE.equals(id)||pending||!data().getBoolean("Online"))return;navigation.push(capture());clearFilters();clearTaskContext();expectedTask=id;detailsOpen=true;taskScroll=0;send(6,0,id);localTab(2);}
     private void navPool(UUID id){if(id==null||pending||!data().getBoolean("Online"))return;navigation.push(capture());send(8,0,id);tabScroll[3]=0;localTab(3);scroll=0;requestNow();}
@@ -55,7 +59,7 @@ final class DataOSScreen extends GuiContainer {
         if(dest==7){eventSearch=eventCategory="";eventLevel=errors?"ERRORS":"";eventOldest=false;eventDetail=null;}
         tabScroll[dest]=0;localTab(dest);if(dest==1)send(5,0,TaskConsole.NONE);if(dest==7)send(10,0,TaskConsole.NONE);
     }
-    private void goBack(){if(pending||taskDraftOpen)return;NavState n=navigation.pop();if(n==null)return;focus=0;editing=null;poolPicker=popup=-1;confirm=-1;eventDetail=n.event;eventSearch=n.eventSearch;eventCategory=n.eventCategory;eventLevel=n.eventLevel;eventOldest=n.oldest;serverSearch=n.serverSearch;serverPool=n.serverPool;powerFilter=n.powerFilter;serverSort=n.serverSort;serverDescending=n.serverDesc;serverDetail=n.server;serverScroll=n.serverScroll;taskScroll=n.taskScroll;detailScroll=n.detailScroll;detailsOpen=n.details;taskSort=n.taskSort;taskDescending=n.taskDescending;taskSearch=n.search;hostKey=n.host;int[] f=n.filters;tierFilter=f[0];ruleFilter=f[1];sizeFilter=f[2];priceFilter=f[3];pauseFilter=f[4];timeFilter=f[5];sortMode=f[6];kindFilter=f[7];stateFilter=f[8];expectedTask=null;
+    private void goBack(){if(pending||taskDraftOpen)return;NavState n=navigation.pop();if(n==null)return;focus=0;editing=null;poolPicker=popup=-1;confirm=-1;eventDetail=n.event;eventSearch=n.eventSearch;eventCategory=n.eventCategory;eventLevel=n.eventLevel;eventOldest=n.oldest;serverSearch=n.serverSearch;serverPool=n.serverPool;powerFilter=n.powerFilter;serverSort=n.serverSort;serverDescending=n.serverDesc;serverDetail=n.server;serverScroll=n.serverScroll;taskScroll=n.taskScroll;detailScroll=n.detailScroll;detailsOpen=n.details;taskSort=n.taskSort;taskDescending=n.taskDescending;taskSearch=n.search;hostKey=n.host;int[] f=n.filters;tierFilter=f[0];ruleFilter=f[1];sizeFilter=f[2];priceFilter=f[3];pauseFilter=f[4];timeFilter=f[5];sortMode=f[6];kindFilter=f[7];stateFilter=f[8];taskTypeFilter=f[9];expectedTask=null;
         if(n.tab==2){expectedTask=n.task;RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),7,n.section,n.task,Integer.toString(n.type)));}
         else if(n.tab==1&&n.server!=null)send(9,0,n.server);else if(n.tab==3)send(8,0,n.pool);
         localTab(n.tab);scroll=n.scroll;requestNow();if(n.tab==1&&n.server==null)send(5,0,TaskConsole.NONE);if(n.tab==7)send(10,0,n.event==null?TaskConsole.NONE:n.event);
@@ -319,6 +323,8 @@ final class DataOSScreen extends GuiContainer {
     private int operation(int i){return i==0?(data().getInteger("Section")==2?2:3):i==1?7:i==2?(detail().getLong("Notice")==0?8:9):10;}
     private void taskButton(String label,int x,int y,int w,int hh,boolean selected,boolean enabled){widgets.button(label,x,y,w,hh,selected,enabled);}
 
+    private int taskTypeFilter=-1;
+    private final List<Integer> taskTypeOptions=new ArrayList<>();
     private int tierFilter,ruleFilter,sizeFilter,priceFilter,pauseFilter,timeFilter,sortMode,kindFilter,stateFilter,taskSort;private boolean taskDescending;
     private List<String> hosts(){
         SortedSet<String> names=new TreeSet<>();NBTTagList all=data().getTagList("Rows",10);
@@ -340,7 +346,7 @@ final class DataOSScreen extends GuiContainer {
         List<String> hosts=hosts();List<NBTTagCompound> rows=new ArrayList<>();
         for(int i=0;i<all.tagCount();i++){NBTTagCompound r=all.getCompoundTagAt(i);int t=r.getInteger("Type"),rule=r.getInteger("Rule");
             if(t<0||t>=Workload.ALL.length)continue;if(!DataOSUiState.matches(taskSearch,title(t),r.getString("Company"),r.getString("PoolName"),r.hasKey("Job")?"#"+r.getInteger("Job"):"",r.hasKey("Job")?Integer.toString(r.getInteger("Job")):"",ui(status(r))))continue;
-            if((sec==0||sec==2)&&tierFilter>0 && Workload.ALL[t].tier!=tierFilter)continue;
+            if(!DataOSUiState.TaskLayout.matches(t,Workload.ALL[t].tier,taskTypeFilter,tierFilter))continue;
             if(sec==0 && (kindFilter>0 && kindFilter!=(t<9?1:t<21?2:3) || stateFilter>0&&!states[stateFilter].equals(status(r)) || !hostKey.isEmpty()&&!Arrays.asList(r.getString("HostKeys").split(" ")).contains(hostKey)))continue;
             if(sec==2 && (ruleFilter>0&&ruleFilter!=rule+1 || sizeFilter>0&&sizeFilter!=r.getInteger("Size")+1 || priceFilter>0&&(priceFilter==2)!=(r.getLong("Fee")>0) || pauseFilter>0&&(pauseFilter==2)!=ContractMarket.CONTINUOUS[rule] || timeFilter>0&&(timeFilter==2)!=ContractMarket.TIMED[rule]))continue;
             rows.add(r);
@@ -359,8 +365,37 @@ final class DataOSScreen extends GuiContainer {
     }
     private void filter(int sec,int i){popup=1;popupSection=sec;popupFilter=i;popupItems=filterOptions(sec,i);popupScroll=0;focus=0;}
     private void chooseFilter(int k){int sec=popupSection,i=popupFilter;if(i==0)tierFilter=k;else if(sec==0){if(i==1)kindFilter=k;else if(i==2)stateFilter=k;else hostKey=k==0?"":popupItems.get(k);}else if(i==1)ruleFilter=k;else if(i==2)sizeFilter=k;else if(i==3)priceFilter=k;else if(i==4)pauseFilter=k;else if(i==5)timeFilter=k;else sortMode=k;taskScroll=0;confirm=-1;}
-    private int rowTop(){int sec=data().getInteger("Section");return !data().getBoolean("Assign")&&(sec==0||sec==2)?120:102;}
-    private int visibleRows(){return Math.max(1,(h-rowTop()-96)/16);}
+    private int rowTop(){return DataOSUiState.TaskLayout.ROW_TOP;}
+    private int visibleRows(){return DataOSUiState.TaskLayout.rows(h);}
+    private void taskSection(int section){
+        if(section==data().getInteger("Section"))return;
+        clearTaskContext();taskTypeFilter=-1;taskScroll=0;focus=0;cmd(0,section,TaskConsole.NONE,null);
+    }
+    private void openTaskCatalog(){
+        popup=4;popupScroll=0;focus=0;popupItems=new ArrayList<>();
+        for(int i=1;i<=4;i++)popupItems.add(ui(sections[i]));
+    }
+    private void openTaskTypes(int section){
+        popup=5;popupScroll=0;focus=0;taskTypeOptions.clear();popupItems=new ArrayList<>();
+        taskTypeOptions.add(-1);popupItems.add(tr("All task types","Все виды задач"));
+        List<Integer> types=new ArrayList<>();
+        for(int i=0;i<Workload.ALL.length;i++)if(DataOSUiState.TaskLayout.typeInSection(section,i))types.add(i);
+        types.sort(Comparator.comparing(this::title,String.CASE_INSENSITIVE_ORDER));
+        for(int i:types){taskTypeOptions.add(i);popupItems.add(title(i)+"  [T"+Workload.ALL[i].tier+"]");}
+    }
+    private boolean advancedAvailable(int section){return section==0||section==2;}
+    private void openTaskAdvanced(int section){
+        popup=6;popupSection=section;popupScroll=0;focus=0;popupItems=new ArrayList<>();
+        String[] c=controls(section);
+        for(int i=1;i<c.length;i++)popupItems.add(c[i]+"  >");
+        popupItems.add(tr("Reset advanced filters","Сбросить доп. фильтры"));
+    }
+    private void resetAdvanced(){
+        ruleFilter=sizeFilter=priceFilter=pauseFilter=timeFilter=sortMode=kindFilter=stateFilter=0;hostKey="";taskScroll=0;confirm=-1;
+    }
+    private String taskTypeLabel(){return taskTypeFilter<0?tr("All task types","Все виды задач"):title(taskTypeFilter);}
+    private String catalogLabel(int section){return DataOSUiState.TaskLayout.catalogSection(section)?ui(sections[section]):tr("Task catalog","Каталог задач");}
+
     private boolean selected(NBTTagCompound r){
         if(data().getBoolean("Assign"))return !host.equals(TaskConsole.NONE)&&host.equals(rowKey(r));
         return TaskActions.matches(data().getUniqueId("Selected"),data().getInteger("SelectedType"),rowKey(r),r.getInteger("Type"));
@@ -484,8 +519,17 @@ final class DataOSScreen extends GuiContainer {
             for(int i=detailScroll;i<Math.min(lines.size(),detailScroll+count);i++){int yy=55+(i-detailScroll)*13;widgets.row(i,8,yy-2,449,13,false);text(lines.get(i),12,yy,440,i<detailLinks.size()?BLUE:FG);}widgets.scroll(459,53,7,new DataOSUiState.Scroll(count*13,lines.size()*13),detailScroll*13);
             button(ui("back"),8,h-27,100,18,false,false);return;
         }
-        for(int i=0;i<6;i++)button(ui(sections[i]),6+i*77,49,75,17,i==section,false);
-        widgets.field(taskSearch,tr("Search tasks...","Поиск задач..."),7,68,420,15,focus==2);button("X",431,68,25,15,false,false);if(rowTop()==120){String[] c=controls(section);int w=455/c.length;for(int i=0;i<c.length;i++)button(c[i],7+i*w,86,w-1,15,false,false);}
+        boolean online=!pending&&data().getBoolean("Online");
+        taskButton(ui(sections[0]),7,49,88,17,section==0,online);
+        taskButton(ui(sections[5]),98,49,88,17,section==5,online);
+        taskButton(catalogLabel(section)+"  v",189,49,267,17,DataOSUiState.TaskLayout.catalogSection(section),online);
+        taskButton(taskTypeLabel()+"  v",7,68,211,15,false,online);
+        taskButton((tierFilter==0?tr("Tier: all","Тир: все"):"T"+tierFilter)+"  v",221,68,75,15,false,online);
+        widgets.field(taskSearch,tr("Search...","Поиск..."),299,68,131,15,focus==2);
+        taskButton("X",433,68,23,15,false,online);
+        if(advancedAvailable(section))taskButton(tr("More filters","Доп. фильтры")+"  v",7,86,150,15,false,online);
+        taskButton(tr("Reset","Сброс"),160,86,74,15,false,online);
+        text(tr("Matches: ","Найдено: ")+rows.tagCount(),242,90,210,MUTED);
         widgets.header(7,rowTop()-16,449,15);String[] cols={"ID",tr("Task","Задача"),tr("State","Состояние")};int[] starts={7,57,330},sizes={50,273,126};for(int i=0;i<3;i++)text(cols[i]+(taskSort==i?(taskDescending?" v":" ^"):""),starts[i]+3,rowTop()-12,sizes[i]-6,BLUE);
         taskScroll=Math.max(0,Math.min(taskScroll,rows.tagCount()-visibleRows()));
         for(int n=taskScroll;n<Math.min(rows.tagCount(),taskScroll+visibleRows());n++){
@@ -494,6 +538,7 @@ final class DataOSScreen extends GuiContainer {
             if(r.hasKey("Company"))name+="   "+r.getString("Company")+"   "+ui("rule"+r.getInteger("Rule"))+"   "+r.getLong("Pay")/1000.0+" NCoin";
             widgets.row(n,7,y,449,15,!pending&&selected(r));text(r.hasKey("Job")?"#"+r.getInteger("Job"):"—",10,y+3,44,FG);text(name,60,y+3,267,FG);text(ui(status(r)),333,y+3,119,FG);
         }
+        if(rows.tagCount()==0)text(tr("No matching tasks. Change the type, tier or filters.","Нет подходящих задач. Измените вид, тир или фильтры."),12,rowTop()+9,438,MUTED);
         widgets.scroll(459,rowTop(),7,taskListScroll(),taskScroll*16);
         taskButton(ui("details"),361,h-48,100,16,false,!pending&&data().getBoolean("Online")&&(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()));int t=data().getInteger("SelectedType"),y=h-90; NBTTagCompound r=detail();
         if(t>=0 && t<Workload.ALL.length&&(draft||!r.getKeySet().isEmpty())&&!pending){Workload w=Workload.ALL[t];text(title(t)+"   T"+w.tier+"   CPU "+w.cpu+"   GPU "+w.gpu+" × "+w.vram+" GB   RAM "+w.ram+" GB",10,y,450,BLUE);
@@ -515,9 +560,17 @@ final class DataOSScreen extends GuiContainer {
         boolean draft=data().getBoolean("Assign");
         if(draft){draftClick(x,y);return;}
         if(x>=361&&x<461&&y>=h-48&&y<h-32){if(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()){detailsOpen=true;detailScroll=0;}return;}
-        if(y>=49&&y<66&&x>=6&&x<468){clearTaskContext();taskScroll=0;cmd(0,(x-6)/77,TaskConsole.NONE,null);return;}
-        if(rowTop()==120&&y>=86&&y<102&&x>=7&&x<462){int sec=data().getInteger("Section");filter(sec,Math.min(controls(sec).length-1,(x-7)/(455/controls(sec).length)));return;}
-        if(y>=68&&y<83&&x>=7&&x<457){if(x>=431){taskSearch="";taskScroll=0;focus=0;}else focus=2;return;}focus=0;
+        int section=data().getInteger("Section");
+        if(DataOSUiState.hit(x,y,7,49,88,17)){taskSection(0);return;}
+        if(DataOSUiState.hit(x,y,98,49,88,17)){taskSection(5);return;}
+        if(DataOSUiState.hit(x,y,189,49,267,17)){openTaskCatalog();return;}
+        if(DataOSUiState.hit(x,y,7,68,211,15)){openTaskTypes(section);return;}
+        if(DataOSUiState.hit(x,y,221,68,75,15)){filter(section,0);return;}
+        if(DataOSUiState.hit(x,y,299,68,131,15)){focus=2;return;}
+        if(DataOSUiState.hit(x,y,433,68,23,15)){taskSearch="";taskScroll=0;focus=0;return;}
+        if(advancedAvailable(section)&&DataOSUiState.hit(x,y,7,86,150,15)){openTaskAdvanced(section);return;}
+        if(DataOSUiState.hit(x,y,160,86,74,15)){clearFilters();taskScroll=0;confirm=-1;focus=0;return;}
+        focus=0;
         if(y>=rowTop()-16&&y<rowTop()&&x>=7&&x<456){int next=x<57?0:x<330?1:2;if(next==taskSort)taskDescending=!taskDescending;else{taskSort=next;taskDescending=false;}if(data().getInteger("Section")==2)sortMode=0;taskScroll=0;return;}
         if(x>=459&&x<467&&y>=rowTop()&&y<rowTop()+visibleRows()*16){listDrag=true;listDragOffset=taskListScroll().thumb/2;dragTaskList(y);return;}
         if(taskScroll==drawnTaskScroll&&x>=7&&x<456&&y>=rowTop()&&y<rowTop()+visibleRows()*16){
@@ -560,8 +613,8 @@ final class DataOSScreen extends GuiContainer {
     private void dragTaskList(int y){if(detailsOpen)detailScroll=detailListScroll().value(y-53-listDragOffset)/13;else taskScroll=taskListScroll().value(y-rowTop()-listDragOffset)/16;}
     private int popupTop(){return TOP+22;}
     private int popupVisible(){return Math.min(popupItems.size(),Math.max(1,(viewHeight-48)/17));}
-    private void drawPopup(){int x=194,y=popupTop(),w=260,hh=24+popupVisible()*17;widgets.modal(x,y,w,hh,popup==0?tr("Power state","Состояние питания"):tr("Select filter","Выберите фильтр"));button("X",x+w-24,y+3,20,14,false,false);popupScroll=DataOSUiState.clamp(popupScroll,0,Math.max(0,popupItems.size()-popupVisible()));for(int i=popupScroll;i<Math.min(popupItems.size(),popupScroll+popupVisible());i++)button(popupItems.get(i),x+5,y+20+(i-popupScroll)*17,w-18,16,popup==0&&powerFilter==i,false);widgets.scroll(x+w-10,y+20,7,new DataOSUiState.Scroll(popupVisible()*17,popupItems.size()*17),popupScroll*17);}
-    private void popupClick(int x,int y){int top=popupTop();if(DataOSUiState.hit(x,y,430,top+3,20,14)){popup=-1;return;}if(DataOSUiState.hit(x,y,444,top+20,8,popupVisible()*17)){modalDrag=3;dragModal(y);return;}if(DataOSUiState.hit(x,y,199,top+20,242,popupVisible()*17)){int k=popupScroll+(y-top-20)/17;if(popup==0){powerFilter=k;queryChanged();}else if(popup==2){eventCategory=k==0?"":popupItems.get(k);queryChanged();}else if(popup==3){eventLevel=k==0?"":popupItems.get(k);queryChanged();}else chooseFilter(k);}popup=-1;}
+    private void drawPopup(){int x=194,y=popupTop(),w=260,hh=24+popupVisible()*17;widgets.modal(x,y,w,hh,popup==0?tr("Power state","Состояние питания"):popup==4?tr("Task catalog","Каталог задач"):popup==5?tr("Task type","Вид задачи"):popup==6?tr("More filters","Дополнительные фильтры"):tr("Select filter","Выберите фильтр"));button("X",x+w-24,y+3,20,14,false,false);popupScroll=DataOSUiState.clamp(popupScroll,0,Math.max(0,popupItems.size()-popupVisible()));for(int i=popupScroll;i<Math.min(popupItems.size(),popupScroll+popupVisible());i++)button(popupItems.get(i),x+5,y+20+(i-popupScroll)*17,w-18,16,(popup==0&&powerFilter==i||popup==4&&data().getInteger("Section")==i+1||popup==5&&taskTypeOptions.get(i)==taskTypeFilter||popup==1&&popupFilter==0&&tierFilter==i),true);widgets.scroll(x+w-10,y+20,7,new DataOSUiState.Scroll(popupVisible()*17,popupItems.size()*17),popupScroll*17);}
+    private void popupClick(int x,int y){int top=popupTop();if(DataOSUiState.hit(x,y,430,top+3,20,14)){popup=-1;return;}if(DataOSUiState.hit(x,y,444,top+20,8,popupVisible()*17)){modalDrag=3;dragModal(y);return;}if(DataOSUiState.hit(x,y,199,top+20,242,popupVisible()*17)){int k=popupScroll+(y-top-20)/17;if(popup==0){powerFilter=k;queryChanged();}else if(popup==2){eventCategory=k==0?"":popupItems.get(k);queryChanged();}else if(popup==3){eventLevel=k==0?"":popupItems.get(k);queryChanged();}else if(popup==4){taskSection(k+1);}else if(popup==5){taskTypeFilter=taskTypeOptions.get(k);taskScroll=0;confirm=-1;}else if(popup==6){int sec=popupSection;if(k==popupItems.size()-1)resetAdvanced();else{filter(sec,k+1);return;}}else chooseFilter(k);}popup=-1;}
     private void dragModal(int y){if(modalDrag==1){DataOSUiState.Scroll s=new DataOSUiState.Scroll(serverLineVisible*13,serverLineCount*13);serverScroll=s.value(y-(TOP+3+59)-s.thumb/2)/13;}else if(modalDrag==2){DataOSUiState.Scroll s=new DataOSUiState.Scroll(poolVisible()*17,poolCount()*17);poolScroll=s.value(y-(TOP+4+24)-s.thumb/2)/17;}else if(modalDrag==3){DataOSUiState.Scroll s=new DataOSUiState.Scroll(popupVisible()*17,popupItems.size()*17);popupScroll=s.value(y-(popupTop()+20)-s.thumb/2)/17;}}
     private void performTaskAction(int op,UUID key){confirm=-1;if(op==2||op==3&&!detail().hasKey("Job")){poolPicker=op==3?13:2;poolScroll=0;return;}cmd(op,0,key,null);}
     private void confirmWindow(){int x=87,y=TOP+28;rect(5,TOP,W-10,viewHeight,0x55000000);widgets.modal(x,y,300,77,tr("Confirm action","Подтвердите действие"));text(ui(confirm==2?"accept":confirm==7?"pause":confirm==8?"maintenance":confirm==9?"undo":"cancel")+" — "+title(data().getInteger("SelectedType")),x+8,y+25,284,FG);if(confirm==2)text(ui("fee")+" "+decimal(detail().getLong("Fee")/1000.)+" NCoin",x+8,y+37,284,MUTED);button(tr("Confirm","Подтвердить"),x+8,y+51,138,18,false,false);button(tr("Back","Назад"),x+154,y+51,138,18,false,false);}

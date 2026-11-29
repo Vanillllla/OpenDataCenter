@@ -7,6 +7,23 @@ public final class DataOSUiStateTest {
     private static int checks;
     private static void check(boolean v){checks++;if(!v)throw new AssertionError("DataOS UI check "+checks);}
     public static void main(String[] args){
+        for(int w:new int[]{160,320,474,640,1024,1920,2560})for(int h:new int[]{120,180,240,264,360,480,720,1080}){
+            DataOSUiState.TaskLayout l=new DataOSUiState.TaskLayout(w,h,474);
+            check(l.height>=384&&l.height<=540&&l.scale>0&&l.scale<=1);
+            check(474*l.scale<=w-12+.01&&l.height*l.scale<=h-12+.01);
+            check(DataOSUiState.TaskLayout.rows(l.height)>=10);
+            check(DataOSUiState.TaskLayout.ROW_TOP+DataOSUiState.TaskLayout.rows(l.height)*16<=l.height-96);
+        }
+        for(int section=0;section<6;section++){
+            int count=0;
+            for(int type=0;type<38;type++)if(DataOSUiState.TaskLayout.typeInSection(section,type))count++;
+            check(count==((section==0||section==5)?38:section==1?9:section==4?17:12));
+            check(!DataOSUiState.TaskLayout.typeInSection(section,-1)&&!DataOSUiState.TaskLayout.typeInSection(section,38));
+        }
+        check(DataOSUiState.TaskLayout.matches(9,1,-1,0));
+        check(DataOSUiState.TaskLayout.matches(9,1,9,1));
+        check(!DataOSUiState.TaskLayout.matches(9,1,10,1));
+        check(!DataOSUiState.TaskLayout.matches(9,1,9,2));
         int[] tabs={0,1,2,3,5,4,6,7};
         for(int i=0;i<tabs.length;i++){
             int x=DataOSUiState.TAB_LEFT+i*DataOSUiState.TAB_STEP;

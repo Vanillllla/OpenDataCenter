@@ -17,6 +17,25 @@ final class DataOSUiState {
     static boolean hit(int x,int y,int left,int top,int width,int height){return x>=left&&x<left+width&&y>=top&&y<top+height;}
     static boolean matches(String query,String... fields){String q=query.trim().toLowerCase(Locale.ROOT);if(q.isEmpty())return true;for(String s:fields)if(s!=null&&s.toLowerCase(Locale.ROOT).contains(q))return true;return false;}
     static String edit(String value,char c,boolean back,boolean clear,int limit){if(clear)return "";if(back)return value.isEmpty()?value:value.substring(0,value.length()-1);return !Character.isISOControl(c)&&c!=167&&value.length()<limit?value+c:value;}
+    // A short, wide viewport must shrink the whole task window uniformly,
+    // rather than leave only two or three rows between the fixed controls.
+    static final class TaskLayout {
+        static final int MIN_HEIGHT=384,MAX_HEIGHT=540,ROW_TOP=120,ROW_HEIGHT=16,FOOTER=96;
+        final float scale;final int height;
+        TaskLayout(int width,int screenHeight,int windowWidth){
+            scale=Math.max(.01f,Math.min(1f,Math.min(Math.max(1,width-12)/(float)windowWidth,Math.max(1,screenHeight-12)/(float)MIN_HEIGHT)));
+            height=Math.min(MAX_HEIGHT,Math.max(MIN_HEIGHT,(int)((screenHeight-12)/scale)));
+        }
+        static int rows(int height){return Math.max(1,(height-ROW_TOP-FOOTER)/ROW_HEIGHT);}
+        static boolean matches(int type,int tier,int typeFilter,int tierFilter){
+            return (typeFilter<0||type==typeFilter)&&(tierFilter==0||tier==tierFilter);
+        }
+        static boolean catalogSection(int section){return section>=1&&section<=4;}
+        static boolean typeInSection(int section,int type){
+            return type>=0&&type<38&&(section==0||section==5||section==1&&type<9||
+                (section==2||section==3)&&type>=9&&type<21||section==4&&type>=21);
+        }
+    }
     static final class Scroll {
         final int view,content,max,thumb,room;
         Scroll(int view,int content){this.view=Math.max(1,view);this.content=Math.max(0,content);max=Math.max(0,this.content-this.view);thumb=Math.min(this.view,Math.max(10,(int)((long)this.view*this.view/Math.max(this.view,this.content))));room=this.view-thumb;}
