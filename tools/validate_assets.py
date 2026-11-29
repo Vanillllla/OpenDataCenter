@@ -233,7 +233,37 @@ print('PASS: three-state power indicator assets')
 
 # Provisional liquid infrastructure model coverage.
 pipe=read(root/'blockstates/liquid_pipe.json')['multipart']
-check(len(pipe)==7 and {next(iter(p['when'])) for p in pipe[1:]}=={'down','up','north','south','west','east'},'liquid pipe connection directions')
+directions={'down':(1,0),'up':(1,1),'north':(2,0),'south':(2,1),'west':(0,0),'east':(0,1)}
+check(len(pipe)==13 and {tuple(p['when'].items())[0] for p in pipe[1:]}=={(d,value) for d in directions for value in ('true','false')},'liquid pipe arms and conditional end caps')
+parts={tuple(p['when'].items())[0]:p['apply']['model'] for p in pipe[1:]}
+center=read(root/'models/block/liquid_pipe_center.json')['elements']
+def pipe_mesh(name):
+    return read(root/'models/block'/(name.split(':')[1]+'.json'))['elements']
+def pipe_planes(elements):
+    planes={}
+    for e in elements:
+        for face in e['faces']:
+            axis,sign=directions[face]
+            p=e['to' if sign else 'from'][axis]
+            other=[i for i in range(3) if i!=axis]
+            rect=tuple((e['from'][i],e['to'][i]) for i in other)
+            key=(axis,p)
+            for old in planes.get(key,[]):
+                check(not all(min(a[1],b[1])-max(a[0],b[0])>1e-8 for a,b in zip(rect,old)),'pipe coplanar overlap')
+            planes.setdefault(key,[]).append(rect)
+    return planes
+for direction,(axis,sign) in directions.items():
+    arm=pipe_mesh(parts[direction,'true']);cap=pipe_mesh(parts[direction,'false'])
+    check(len(arm)==12 and len(cap)==3,'rounded pipe cross-section')
+    check(all(face not in (direction,next(d for d,(a,v) in directions.items() if a==axis and v!=sign)) for e in arm for face in e['faces']),'open arm ends')
+    check(any(e['to' if sign else 'from'][axis]==(16 if sign else 0) for e in arm),'pipe reaches adjacent block')
+    check(all(list(e['faces'])==[direction] for e in cap),'disconnected end closure')
+# Check every possible corner, straight line and junction, with no duplicate surfaces.
+for connected in itertools.product(('true','false'),repeat=6):
+    elements=center+[e for d,state in zip(directions,connected) for e in pipe_mesh(parts[d,state])]
+    check(len(elements)<=96,'pipe face budget')
+    pipe_planes(elements)
+check(read(root/'models/item/liquid_pipe.json')['parent']=='odc:block/liquid_pipe_item','straight pipe inventory model')
 for tier in range(1,4):
     name=f'liquid_chiller_t{tier}'
     variants=read(root/'blockstates'/f'{name}.json')['variants']

@@ -15,10 +15,26 @@
     },
     {
       "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_down"
+      }
+    },
+    {
+      "when": {
         "up": "true"
       },
       "apply": {
         "model": "odc:liquid_pipe_up"
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_up"
       }
     },
     {
@@ -31,10 +47,26 @@
     },
     {
       "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_north"
+      }
+    },
+    {
+      "when": {
         "south": "true"
       },
       "apply": {
         "model": "odc:liquid_pipe_south"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_south"
       }
     },
     {
@@ -47,10 +79,26 @@
     },
     {
       "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_west"
+      }
+    },
+    {
+      "when": {
         "east": "true"
       },
       "apply": {
         "model": "odc:liquid_pipe_east"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "odc:liquid_pipe_cap_east"
       }
     }
   ]

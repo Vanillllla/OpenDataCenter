@@ -1,19 +1,25 @@
 {
+  "ambientocclusion": true,
   "textures": {
-    "particle": "odc:blocks/liquid_pipe_metal",
-    "metal": "odc:blocks/liquid_pipe_metal"
+    "particle": "odc:blocks/liquid_pipe_alloy",
+    "metal": "odc:blocks/liquid_pipe_alloy",
+    "bevel": "odc:blocks/liquid_pipe_bevel",
+    "collar": "odc:blocks/liquid_pipe_collar",
+    "accent": "odc:blocks/liquid_pipe_accent",
+    "band_u": "odc:blocks/liquid_pipe_band_u",
+    "band_v": "odc:blocks/liquid_pipe_band_v"
   },
   "elements": [
     {
       "from": [
         0,
-        5,
-        5
+        5.25,
+        6.25
       ],
       "to": [
-        5,
-        11,
-        11
+        5.25,
+        5.5,
+        9.75
       ],
       "faces": {
         "down": {
@@ -23,17 +29,22 @@
             16,
             16
           ],
-          "texture": "#metal"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#metal"
-        },
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5.25,
+        6.25
+      ],
+      "to": [
+        5.25,
+        6.25,
+        6.5
+      ],
+      "faces": {
         "north": {
           "uv": [
             0,
@@ -41,8 +52,45 @@
             16,
             16
           ],
-          "texture": "#metal"
-        },
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.75,
+        6.25
+      ],
+      "to": [
+        5.25,
+        10.75,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5.25,
+        9.5
+      ],
+      "to": [
+        5.25,
+        6.25,
+        9.75
+      ],
+      "faces": {
         "south": {
           "uv": [
             0,
@@ -50,7 +98,191 @@
             16,
             16
           ],
-          "texture": "#metal"
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.75,
+        9.5
+      ],
+      "to": [
+        5.25,
+        10.75,
+        9.75
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.25,
+        5.25
+      ],
+      "to": [
+        5.25,
+        6.5,
+        6.25
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.25,
+        9.75
+      ],
+      "to": [
+        5.25,
+        6.5,
+        10.75
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.5,
+        5.25
+      ],
+      "to": [
+        5.25,
+        9.75,
+        6.25
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.5,
+        9.75
+      ],
+      "to": [
+        5.25,
+        9.75,
+        10.75
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.25,
+        5.25
+      ],
+      "to": [
+        5.25,
+        9.75,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.25,
+        10.5
+      ],
+      "to": [
+        5.25,
+        9.75,
+        10.75
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        10.5,
+        6.25
+      ],
+      "to": [
+        5.25,
+        10.75,
+        9.75
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#band_u"
         }
       }
     }
