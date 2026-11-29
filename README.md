@@ -146,6 +146,7 @@
 | **0.6.1.x** | Физическая и логическая сеть, расчёт полосы, интерактивная карта, интеграция WAN с задачами и новые коммутаторы | В исходниках · игровая проверка впереди |
 | **0.6.2** | Энергосети, трансформаторы, PSU, общая аварийная защита и вкладка «Питание», PDU | Реализовано в исходниках; игровые проверки впереди |
 | **0.6.3–0.6.4** | Охлаждение, перегрев и троттлинг, доработка моделей и индикаторов | Запланировано |
+| **0.6.5.x** | Звуки оборудования, механики, питания, охлаждения и интерфейсов; пространственная аудиоатмосфера | Запланировано после завершения 0.6.4.x |
 | **0.7.x** | Игровые счета и организации, ноутбук с магазином, валютная биржа и баланс выживания | Запланировано |
 | **0.8.x** | Публичный API и конфигурация, интеграции с энергетическими модами и OpenComputers | Запланировано |
 | **0.9.x–1.0.0** | Стабилизация, многопользовательская игра, производительность, документация и выпуск | Запланировано |
@@ -288,6 +289,7 @@ After a successful build, find the JAR in `build/libs/`. Place it in the `mods` 
 | **0.6.1.x** | Physical and logical networking, bandwidth allocation, interactive network map, WAN integration for jobs, and new switches | In source · in-game verification pending |
 | **0.6.2** | Power networks, transformers, PSU, grid-wide protection, Power tab and PDU | Implemented in source; live validation pending |
 | **0.6.3–0.6.4** | Cooling, overheating and throttling, and visual refinements | Planned |
+| **0.6.5.x** | Equipment, mechanical, power, cooling and UI sounds; spatial audio ambience | Planned after 0.6.4.x is complete |
 | **0.7.x** | In-game accounts and organizations, a laptop marketplace, currency exchange, and survival balancing | Planned |
 | **0.8.x** | Public API and configuration, energy-mod integrations, and OpenComputers support | Planned |
 | **0.9.x–1.0.0** | Stabilization, multiplayer, performance, documentation, and release | Planned |
