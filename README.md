@@ -4,7 +4,7 @@
 
 **Постройте свой дата-центр в Minecraft · Build your own data center in Minecraft**
 
-`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.15-alpha`
+`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.16-alpha`
 
 [Русский](#русский) · [English](#english) · [Дорожная карта](#дорожная-карта) · [Roadmap](#roadmap)
 
@@ -80,6 +80,8 @@
 ### Версия 0.6.2.10-alpha
 
 Общий интерфейс трансформаторов T1/T2/T3: механический рубильник всей энергосети (вверх — выключено, вниз — включено), номинал трансформатора, суммарный установленный номинал сети и схема фактически принятой HE/FE и последней выдачи в ваттах.
+
+Экраны DataOS и сетевых терминалов T1/T2/T3 имеют самосвечение только во включённом состоянии; свет в мир не излучают. Корпус и клавиатура освещаются обычно.
 
 Светодиоды трансформаторов и задних PDU: зелёный — подтверждённое питание, красный — авария энергосети, погашенный — отключение или отсутствие подтверждённого питания. Включённый трансформатор без полученной HE/FE остаётся погашенным. Только визуальная индикация.
 
@@ -222,6 +224,8 @@ PCIe hardware fixes: contiguous physical slots, disabled followers, validated se
 Shared T1/T2/T3 transformer GUI: mechanical grid breaker (up = off, down = on), transformer rating, installed grid rating and a flow diagram of actual HE/FE input and last delivered watts.
 
 Industrial radio and satellite models, a 2×2×5 telecom tower, rear power and left fiber sockets. Replace and reconnect previously placed stations.
+
+DataOS and T1/T2/T3 network terminal display fronts are emissive only while powered; no world light is emitted. Housings and keyboards retain normal lighting.
 
 Transformer and rear PDU LEDs: green confirmed power, red grid trip, dark off or unconfirmed. Armed transformers without actual HE/FE receipts stay dark. Visual only.
 

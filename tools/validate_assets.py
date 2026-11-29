@@ -65,6 +65,15 @@ for name in ('data_cable','power_cable','power_relay','fiber_cable'):
             if bits[props.index(face)]=='true':check(not any(face in e['faces'] and e['from' if side==0 else 'to'][axis]==side for e in m['elements']),f'no cap at connected end {name}:{key}:{face}')
 for name in ('computer','creative_battery'):
     data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};check(set(data)==expected,f'machine states {name}')
+# Active screen textures must be used only by powered model variants.
+for name in ('computer_upper','network_terminal','network_terminal_t2','network_terminal_t3'):
+    parts=('',) if name=='computer_upper' else ('_p2','_p3')
+    for part in parts:
+        for active in ('on','off'):
+            m=read(root/'models/block'/f'{name}_{active}{part}.json')
+            front=[m['textures'][e['faces']['north']['texture'][1:]] for e in m['elements'] if 'north' in e['faces'] and e['faces']['north']['texture'].startswith('#') and ('screen' in e['faces']['north']['texture'])]
+            expected='odc:blocks/'+(('terminal_screen_'+active) if name=='computer_upper' else ('net_cabinet_screen' if active=='on' else 'transformer_case_dark'))
+            check(front==[expected],'screen front state '+name+part+active)
 # Cabinet: four actual cells, only two separate rear connector faces.
 for name in ('network_terminal','network_terminal_t2','network_terminal_t3'):
     tier=1 if name=='network_terminal' else int(name[-1])

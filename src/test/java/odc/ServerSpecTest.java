@@ -14,6 +14,14 @@ public final class ServerSpecTest {
             check(IndicatorVisual.lit(name),"emissive lens "+name);
         for(String name:new String[]{"led_off","power_lamp_off","net_led_off","rack_frame","module_side","terminal_lower_off","net_ports_1_off","screen_on"})
             check(!IndicatorVisual.lit(name)&&IndicatorVisual.pixels(name).length==0,"ordinary lighting "+name);
+        for(String name:new String[]{"terminal_screen_on","net_cabinet_screen"}){
+            check(IndicatorVisual.litFace(name,true),"active screen front glows "+name);
+            check(!IndicatorVisual.litFace(name,false),"screen edges stay dark "+name);
+            check(IndicatorVisual.pixels(name).length==0,"screen is not a pixel overlay "+name);
+        }
+        for(String name:new String[]{"terminal_screen_off","transformer_case_dark","rack_frame","terminal_keyboard","net_cabinet_keyboard","screen_on"})
+            check(!IndicatorVisual.litFace(name,true)&&!IndicatorVisual.litFace(name,false),"unlit screen or casing "+name);
+        check(IndicatorVisual.litFace("power_lamp_green",false),"existing lamps remain emissive on all faces");
         check(IndicatorVisual.FULL_LIGHT==240,"render lightmap maximum");
         check(Arrays.equals(IndicatorVisual.pixels("terminal_lower_on"),new int[]{12,12}),"terminal lamp mask");
         check(Arrays.equals(IndicatorVisual.pixels("relay_open"),new int[]{12,3})&&Arrays.equals(IndicatorVisual.pixels("relay_closed"),new int[]{12,3}),"relay lamp masks");

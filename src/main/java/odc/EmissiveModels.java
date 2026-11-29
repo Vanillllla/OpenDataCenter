@@ -14,7 +14,7 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.pipeline.UnpackedBakedQuad;
 
-/** Bake the emission into the Forge lightmap of lamp faces only.
+/** Bake the emission into the Forge lightmap of lamp and active screen faces only.
  * The static meshes remain in their normal chunk render batches.
  * The tiny indicators embedded in larger textures get their own precise quads.
  */
@@ -32,7 +32,11 @@ final class EmissiveModels {
                 name.equals("computer")||name.equals("power_relay")))continue;
             IBakedModel model=e.getModelRegistry().getObject(key);
             if(model==null)continue;
-            LampModel wrapped=new LampModel(model);
+            EnumFacing front=null;
+            for(String property:key.getVariant().split(",")){
+                if(property.startsWith("facing="))front=EnumFacing.byName(property.substring(7));
+            }
+            LampModel wrapped=new LampModel(model,front);
             if(wrapped.changed)e.getModelRegistry().putObject(key,wrapped);
         }
     }
@@ -41,7 +45,7 @@ final class EmissiveModels {
         final List<BakedQuad>[] faces;
         boolean changed;
         @SuppressWarnings("unchecked")
-        LampModel(IBakedModel original){
+        LampModel(IBakedModel original,EnumFacing front){
             super(original);
             faces=(List<BakedQuad>[])new List<?>[7];
             for(int i=0;i<7;i++){
@@ -52,7 +56,7 @@ final class EmissiveModels {
                     String texture=q.getSprite().getIconName();
                     if(!texture.startsWith(PREFIX)){out.add(q);continue;}
                     String name=texture.substring(PREFIX.length());
-                    if(IndicatorVisual.lit(name)){
+                    if(IndicatorVisual.litFace(name,front!=null&&q.getFace()==front)){
                         BakedQuad glow=bright(q,null);
                         out.add(glow==null?q:glow);changed|=glow!=null;
                     }else{

@@ -11,6 +11,10 @@ final class IndicatorVisual {
             "power_lamp_green".equals(name)||"power_lamp_red".equals(name)||
             "net_led_on".equals(name);
     }
+    /** Only the viewing face of an active screen is emissive; monitor edges keep ordinary lighting. */
+    static boolean litFace(String name,boolean front){
+        return lit(name)||front&&("terminal_screen_on".equals(name)||"net_cabinet_screen".equals(name));
+    }
     static int[] pixels(String name){
         if("terminal_lower_on".equals(name))return TERMINAL;
         if("net_ports_1_on".equals(name)||"net_ports_2_on".equals(name)||"net_ports_3_on".equals(name))return PORTS;
