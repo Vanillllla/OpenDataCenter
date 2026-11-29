@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL11;
 
 /** Atlas-batched module mesh: one opaque draw, plus one glass draw if needed. */
 final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
-    static final String[] SPRITES={"server_1_ready","server_1_empty","server_2_ready","server_2_empty","server_4_ready","server_4_empty","switch_panel_1","switch_panel_2","switch_panel_2port","led_on","led_off","led_activity","rack_window","rack_frame","module_side","patch_cable_mesh","patch_cable_mesh_t1","patch_cable_mesh_t3","patch_plug_mesh","pdu_rail","pdu_socket","power_plug","power_lead","psu_rear","psu_blank","server_rear","switch_rear","power_lamp_off","power_lamp_green","power_lamp_red","coolant_supply","coolant_return","chassis_1u_compact_front","chassis_1u_compute_front","chassis_2u_compact_front","chassis_2u_compute_front","chassis_4u_storage_front","chassis_4u_gpu_front"};
+    static final String[] SPRITES={"switch_panel_1","switch_panel_2","switch_panel_2port","led_on","led_off","led_activity","rack_window","rack_frame","module_side","patch_cable_mesh","patch_cable_mesh_t1","patch_cable_mesh_t3","patch_plug_mesh","pdu_rail","pdu_socket","power_plug","power_lead","psu_rear","psu_blank","server_rear","switch_rear","power_lamp_off","power_lamp_green","power_lamp_red","coolant_supply","coolant_return"};
     private BufferBuilder buffer;
     private TextureMap atlas;
     private void begin(){buffer=Tessellator.getInstance().getBuffer();buffer.begin(GL11.GL_QUADS,DefaultVertexFormats.POSITION_TEX_COLOR);}
@@ -106,7 +106,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
                     if(rack.manifold&&RackCoolingMesh.connected(chassis,spec))coolingFaces(RackCoolingMesh.hoses(rack.capacity(),i,units));
                     for(int slot=0;slot<chassis.psuSlots&&i+slot<rack.capacity();slot++)powerFaces(RackPowerMesh.lane(rack.capacity(),i+slot,(psu&(1<<slot))!=0));
                     boolean on=(rack.poweredMask&(1<<i))!=0,run=(rack.runningMask&(1<<i))!=0;
-                    front(chassis!=ChassisSpec.legacy(units)?chassis.id+"_front":"server_"+units+"_"+(Hardware.state(item)==ServerSpec.READY?"ready":"empty"),.125,bottom,.875,top,.15);
+                    front(chassis.frontPanel(Hardware.state(item)==ServerSpec.READY),.125,bottom,.875,top,.15);
                     front(HardwareDamage.fault(item)!=0||Hardware.state(item)==ServerSpec.BROKEN?"power_lamp_red":on?"led_on":"led_off",.804,top-h*.27,.850,top-h*.10,.148);
                     front(run?"led_activity":"led_off",.750,top-h*.27,.786,top-h*.10,.148);
                 }

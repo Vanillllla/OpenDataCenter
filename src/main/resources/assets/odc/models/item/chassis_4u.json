@@ -1,12 +1,12 @@
 {
-  "parent": "item/generated",
+  "parent": "odc:block/module_4u",
   "textures": {
-    "layer0": "odc:items/chassis_4u"
+    "front": "odc:blocks/server_4_empty"
   },
   "overrides": [
     {
       "predicate": {
-        "odc:ready": 1.0
+        "odc:ready": 1
       },
       "model": "odc:item/chassis_4u_ready"
     }

@@ -118,6 +118,12 @@ for role in range(3):
     check(not any(e['from'][0]>=13 and e['to'][0]<=13.75 and e['from'][2]<.16 and e['to'][2]<=.15 for e in elements),'glass rack handle rendered dynamically')
 for name in sorted(i for i in items if i.startswith('switch_')):
     model=read(root/'models/item'/f'{name}.json')
+    parents=set()
+    while 'gui' not in model.get('display', {}) and model.get('parent', '').startswith('odc:'):
+        parent=model['parent']
+        check(parent not in parents, f'cyclic model parent {name}')
+        parents.add(parent)
+        model=read(root/'models'/(parent[4:]+'.json'))
     check(model.get('display',{}).get('gui',{}).get('scale')==[0.8,0.8,0.8],f'compact switch inventory icon {name}')
 check(all('tooltip.odc.board.onboard_nic' in lang for lang in langs),'onboard NIC tooltip translations')
 print(f'PASS: {checks} resource checks; {len(blocks)} block types; {len(items)} item types; {len(recipes)} recipes; {sum(1 for _ in root.rglob("*.png"))} PNG textures; 24 rack frame variants; 512 cable/relay states.')

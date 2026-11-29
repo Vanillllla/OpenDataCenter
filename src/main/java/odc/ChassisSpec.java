@@ -21,6 +21,10 @@ enum ChassisSpec {
         this.id=id;this.units=units;pcieSlots=pcie;psuSlots=psu;fanSlots=fans;maxSockets=sockets;this.liquid=liquid;
         coolingMask=(1<<Cooling.PASSIVE.ordinal())|(1<<Cooling.FLAT.ordinal())|(units==4?1<<Cooling.TOWER.ordinal():0)|(liquid?1<<Cooling.LIQUID.ordinal():0);
     }
+    String frontPanel(boolean ready) {
+        if (this == legacy(units)) return "server_" + units + (ready ? "_ready" : "_empty");
+        return id + (ready ? "_front" : "_front_empty");
+    }
     boolean supports(Part board){return board.kind==Part.Kind.BOARD&&board.sockets<=maxSockets;}
     boolean supports(Cooling cooling){return cooling!=null&&(coolingMask&(1<<cooling.ordinal()))!=0;}
     static ChassisSpec legacy(int units){return units==1?BASIC_1:units==2?BASIC_2:units==4?BASIC_4:null;}

@@ -1,6 +1,6 @@
 {
-  "parent": "item/generated",
+  "parent": "odc:block/module_1u",
   "textures": {
-    "layer0": "odc:items/chassis_1u_ready"
+    "front": "odc:blocks/server_1_ready"
   }
 }

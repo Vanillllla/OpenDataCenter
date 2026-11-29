@@ -1,80 +1,9 @@
 {
-  "parent": "block/block",
+  "parent": "odc:block/module_2u",
   "textures": {
-    "particle": "odc:blocks/module_side",
-    "side": "odc:blocks/module_side",
-    "front": "odc:blocks/chassis_2u_compute_front"
+    "front": "odc:blocks/chassis_2u_compute_front_empty",
+    "lid": "odc:blocks/module_lid_compute"
   },
-  "elements": [
-    {
-      "from": [
-        1,
-        1,
-        2
-      ],
-      "to": [
-        15,
-        8,
-        14
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#front"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        }
-      }
-    }
-  ],
   "overrides": [
     {
       "predicate": {

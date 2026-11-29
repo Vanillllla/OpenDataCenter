@@ -22,7 +22,13 @@ import java.util.Locale;
 @Mod.EventBusSubscriber(modid=ODC.ID,value=Side.CLIENT)
 public final class Client {
     @SubscribeEvent public static void models(ModelRegistryEvent e){for(Block b:Hardware.BLOCKS)model(Item.getItemFromBlock(b));for(Item i:Hardware.ITEMS)model(i);ClientRegistry.bindTileEntitySpecialRenderer(Tiles.Rack.class,new RackRenderer());}
-    @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e){for(String name:RackRenderer.SPRITES)e.getMap().registerSprite(new net.minecraft.util.ResourceLocation(ODC.ID,"blocks/"+name));}
+    @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e) {
+        for (String name : RackRenderer.SPRITES) e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + name));
+        for (ChassisSpec chassis : ChassisSpec.values()) {
+            e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + chassis.frontPanel(false)));
+            e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + chassis.frontPanel(true)));
+        }
+    }
     /** An open door extends outside its block, so vanilla block ray tracing alone cannot select it. */
     @SubscribeEvent public static void glassDoorClick(net.minecraftforge.client.event.MouseEvent e){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();

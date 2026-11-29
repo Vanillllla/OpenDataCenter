@@ -4,7 +4,7 @@
 
 **Постройте свой дата-центр в Minecraft · Build your own data center in Minecraft**
 
-`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.1-alpha`
+`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4-alpha`
 
 [Русский](#русский) · [English](#english) · [Дорожная карта](#дорожная-карта) · [Roadmap](#roadmap)
 
@@ -22,6 +22,10 @@
 - **DataOS.** Обзор инфраструктуры, карточки серверов, журнал событий и сводка по ресурсам и кошельку.
 - **Задачи и контракты.** Постоянные вычисления, контракты и периодические услуги. Для задачи можно выбрать пул и закрепить конкретные комплектующие за её резервом.
 - **Сетевая инфраструктура.** LAN и оптика, антенны, сетевые терминалы и стоечные коммутаторы. На интерактивной карте можно менять uplink-подключения и смотреть маршруты WAN и ограничения пропускной способности.
+
+### Версия 0.6.4-alpha
+
+Девять корпусов и десять коммутаторов получили объёмные модели предметов. У серверов в стойке видны индивидуальные лицевые панели с решётками, ручками и корзинами. [Сравнение предметов с установленными модулями](docs/art/rack-equipment-0.6.4.png)
 
 ### Версия 0.6.4.1-alpha
 
@@ -156,6 +160,10 @@
 - **DataOS.** View infrastructure, inspect individual servers, browse the event log, and check resource usage and wallet balances.
 - **Jobs and contracts.** Run continuous workloads, contracts, and recurring services. Choose a compute pool and reserve specific hardware for a job.
 - **Networking.** Build with LAN and fiber links, antennas, network terminals, and rack switches. Use the interactive map to edit uplinks and inspect WAN routes and bandwidth bottlenecks.
+
+### Version 0.6.4-alpha
+
+All nine chassis and ten switches have 3D item models. Each server chassis shares its front panel with the installed rack module, including its drive bays, grille and handles. [Compare inventory and rack views](docs/art/rack-equipment-0.6.4.png)
 
 ### Version 0.6.4.1-alpha
 

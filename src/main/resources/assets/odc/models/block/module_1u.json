@@ -1,0 +1,139 @@
+{
+  "parent": "odc:block/module_display",
+  "textures": {
+    "particle": "odc:blocks/module_side",
+    "side": "odc:blocks/module_side",
+    "lid": "odc:blocks/module_lid",
+    "front": "odc:blocks/server_1_empty",
+    "rear": "odc:blocks/server_rear"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        7.2,
+        1.25
+      ],
+      "to": [
+        15,
+        8.8,
+        15
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lid"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rear"
+        }
+      }
+    },
+    {
+      "from": [
+        0.25,
+        7.2,
+        0.75
+      ],
+      "to": [
+        15.75,
+        8.8,
+        1.25
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}
