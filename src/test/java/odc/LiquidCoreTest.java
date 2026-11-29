@@ -11,6 +11,12 @@ public final class LiquidCoreTest {
         return new ThermalEngine.State(ServerSpec.thermalProfile(ChassisSpec.GPU_4,p),25);
     }
     public static void main(String[] args){
+        // Relative side table: front, back, four transverse faces.
+        for(boolean rear:new boolean[]{false,true})for(int side=0;side<6;side++){
+            check(LiquidCore.liquidFace(rear,side==0)==(!rear&&side==0),"single liquid face");
+            check(LiquidCore.powerFace(rear,side==0,side==1)==(rear?side!=0:side>=2),"all external non-liquid faces accept power");
+            check(!(LiquidCore.liquidFace(rear,side==0)&&LiquidCore.powerFace(rear,side==0,side==1)),"no overlapping contacts");
+        }
         for(int tier=1;tier<=3;tier++){
             int e=LiquidCore.electric(tier),r=LiquidCore.rated(tier);
             close(LiquidCore.available(tier,e,true),r,"rated");

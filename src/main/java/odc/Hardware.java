@@ -63,6 +63,9 @@ final class Hardware {
     static final class ChillerItem extends ItemBlock {
         final int tier;
         ChillerItem(Blocks.Chiller block){super(block);tier=block.tier;}
+        @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
+            return ((Blocks.Chiller)block).canPlaceStructure(world,pos,state,player,stack,side)&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
+        }
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){
             tips.add(LiquidCore.rated(tier)+" W thermal");tips.add(LiquidCore.electric(tier)+" W electrical");
         }

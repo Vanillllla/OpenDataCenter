@@ -166,6 +166,7 @@ public final class Tiles {
         double confirmedCooling;long confirmedCoolingTick=Long.MIN_VALUE;
         @Override void refreshPower(){
             reserved=null;actualAC=0;tick=world.getTotalWorldTime();
+            if(!Blocks.Chiller.complete(world,pos)){setPowered(false);return;}
             LiquidNetwork.Contour contour=LiquidNetwork.contour(world,pos);
             if(contour==null||contour.racks.isEmpty()){setPowered(false);return;}
             PowerGrid.Domain d=energy.domain();
@@ -179,11 +180,13 @@ public final class Tiles {
             double capacity=LiquidCore.available(tier(),actualAC,tick==now&&online&&reserved!=null&&reserved.funded());
             reserved=null;confirmedCooling=capacity;confirmedCoolingTick=now;return capacity;
         }
+        void renderChiller(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Chiller))return;BlockPos q=Blocks.Chiller.tail(pos,world.getBlockState(pos).getValue(Blocks.FACING));world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),pos.getY(),Math.max(pos.getZ(),q.getZ())));}
+        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderChiller();}
         @Override void setPowered(boolean value){
             if(!value)confirmedCooling=0;
             // Cooling devices are not LAN endpoints; no network rediscovery on
             // every transition. The existing grid still clears them on failure.
-            if(online!=value){online=value;markDirty();if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);}}
+            if(online!=value){online=value;markDirty();if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);renderChiller();}}
         }
     }
     public static final class Computer extends Powered {

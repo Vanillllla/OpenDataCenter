@@ -4,6 +4,8 @@ package odc;
  * All flow figures are thermal watts over the single one-second cycle. */
 final class LiquidCore {
     static final int[] RATED={5000,25000,100000}, ELECTRIC={1500,6000,20000};
+    static boolean liquidFace(boolean rear,boolean towardFront){return !rear&&towardFront;}
+    static boolean powerFace(boolean rear,boolean towardFront,boolean towardBack){return rear?!towardFront:!towardFront&&!towardBack;}
     static int rated(int tier){return RATED[tier-1];}
     static int electric(int tier){return ELECTRIC[tier-1];}
     static double available(int tier,long actualAC,boolean confirmed){

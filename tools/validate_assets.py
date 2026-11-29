@@ -236,7 +236,28 @@ pipe=read(root/'blockstates/liquid_pipe.json')['multipart']
 check(len(pipe)==7 and {next(iter(p['when'])) for p in pipe[1:]}=={'down','up','north','south','west','east'},'liquid pipe connection directions')
 for tier in range(1,4):
     name=f'liquid_chiller_t{tier}'
-    check(set(read(root/'blockstates'/f'{name}.json')['variants'])=={f'active={a},facing={d}' for a in ('true','false') for d in ('north','east','south','west')},'chiller states')
+    variants=read(root/'blockstates'/f'{name}.json')['variants']
+    check(set(variants)=={f'active={a},facing={d},upper={u}' for a in ('true','false') for d in ('north','east','south','west') for u in ('false','true')},'chiller states')
+    for active in ('false','true'):
+        for rear in ('false','true'):
+            model=name+('_on' if active=='true' else '_off')+('_rear' if rear=='true' else '')
+            m=read(root/'models/block'/f'{model}.json')
+            check(all(0<=v<=16 for e in m['elements'] for k in ('from','to') for v in e[k]),'chiller segment bounds')
+            check(m['textures']['trim']==f'odc:blocks/transformer_trim_t{tier}','chiller tier accent')
+            check(m['textures']['fan']=='odc:blocks/chiller_fan_'+('spin' if active=='true' else 'static'),'fan powered animation')
+            ports=[(face,e['from'][2]) for e in m['elements'] for face,v in e['faces'].items() if v['texture']=='#port']
+            check(ports==([('north',0)] if rear=='false' else []),'one liquid port')
+            check(sum(1 for e in m['elements'] for v in e['faces'].values() if v['texture']=='#fan')==1,'one fan per cell')
+            for rotation,direction in enumerate(('north','east','south','west')):
+                variant=variants[f'active={active},facing={direction},upper={rear}']
+                check(variant['model']=='odc:'+model and variant['y']==90*rotation,'chiller model selection')
+    check(read(root/'models/item'/f'{name}.json')['parent']==f'odc:block/{name}_item','chiller inventory')
+    item=read(root/'models/block'/f'{name}_item.json')
+    check(item['textures']['fan']=='odc:blocks/chiller_fan_static','inventory fan stationary')
+    check(sum(1 for e in item['elements'] for v in e['faces'].values() if v['texture']=='#fan')==2,'inventory both fans')
+animation=read(root/'textures/blocks/chiller_fan_spin.png.mcmeta')['animation']
+check(animation['frames']==[0,1,2,3] and animation['frametime']==2 and not animation.get('interpolate'),'four discrete fan frames')
+check(struct.unpack('>II',(root/'textures/blocks/chiller_fan_spin.png').read_bytes()[16:24])==(16,64),'four-frame vertical atlas')
 print('PASS: liquid infrastructure assets')
 
 # Test rack aliases the normal model and cannot be crafted.

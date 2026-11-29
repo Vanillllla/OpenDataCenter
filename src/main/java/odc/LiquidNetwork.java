@@ -58,7 +58,7 @@ public final class LiquidNetwork {
         if(!loaded(w,p))return false;
         IBlockState state=w.getBlockState(p);Block b=state.getBlock();
         if(b==Hardware.LIQUID_PIPE)return true;
-        if(b instanceof Blocks.Chiller)return true;
+        if(b instanceof Blocks.Chiller)return Blocks.Chiller.liquidFace(w,p,towardPipe);
         if(b instanceof Blocks.Rack){
             Tiles.Rack r=rack(w,p);
             return r!=null&&r.manifold&&state.getValue(Blocks.FACING).getOpposite()==towardPipe;
@@ -70,7 +70,7 @@ public final class LiquidNetwork {
         if(!w.isBlockLoaded(p))return false;
         Block b=w.getBlockState(p).getBlock();
         if(b==Hardware.LIQUID_PIPE)return true;
-        if(b instanceof Blocks.Chiller){TileEntity t=w.getTileEntity(p);return t instanceof Tiles.Chiller&&Network.live(w,t);}
+        if(b instanceof Blocks.Chiller){BlockPos base=Blocks.Chiller.base(w,p);if(!Blocks.Chiller.complete(w,base))return false;TileEntity t=w.getTileEntity(base);return t instanceof Tiles.Chiller&&Network.live(w,t);}
         if(b instanceof Blocks.Rack){Tiles.Rack r=rack(w,p);return r!=null&&r.manifold&&Network.live(w,r);}
         return false;
     }
@@ -85,6 +85,7 @@ public final class LiquidNetwork {
             if(isPipe){if(pipeContact(w,q,side.getOpposite()))out.add(q);}
             else if(pipe(w,q)&&pipeContact(w,p,side))out.add(q);
         }
+        if(w.getBlockState(p).getBlock() instanceof Blocks.Chiller){BlockPos base=Blocks.Chiller.base(w,p);if(Blocks.Chiller.complete(w,base))out.add(p.equals(base)?Blocks.Chiller.tail(base,w.getBlockState(base).getValue(Blocks.FACING)):base);}
         Tiles.Rack r=rack(w,p);
         if(r!=null&&r.manifold&&r.role==1){
             BlockPos other=p.equals(r.getPos())?p.up():r.getPos();

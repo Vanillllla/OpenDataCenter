@@ -227,7 +227,7 @@ final class PowerGrid {
     }
     private static BlockPos canonical(World w,BlockPos p){
         if(!w.isBlockLoaded(p))return p;
-        BlockPos q=Blocks.NetworkTerminal.base(w,Blocks.Transformer.base(w,Blocks.Terminal.base(w,p)));
+        BlockPos q=Blocks.Chiller.base(w,Blocks.NetworkTerminal.base(w,Blocks.Transformer.base(w,Blocks.Terminal.base(w,p))));
         if(!w.isBlockLoaded(q))return p;
         TileEntity t=w.getTileEntity(q);
         if(t instanceof Tiles.Rack){Tiles.Rack r=((Tiles.Rack)t).master();if(r!=null&&Network.live(w,r))return r.getPos();}
@@ -251,20 +251,22 @@ final class PowerGrid {
         if(testRack(self))return result;
         boolean conductive=wire(w,p)||self instanceof Source;
         List<BlockPos> contacts=new ArrayList<>();
-        if(self instanceof Tiles.Transformer){if(!Blocks.Transformer.complete(w,p))return result;contacts.add(Blocks.Transformer.cell(p,w.getBlockState(p).getValue(Blocks.FACING),1));}else if(self instanceof Tiles.NetworkTerminal){if(!Blocks.NetworkTerminal.complete(w,p))return result;contacts.add(Blocks.NetworkTerminal.cell(p,w.getBlockState(p).getValue(Blocks.FACING),1));}else contacts.add(p);
+        if(self instanceof Tiles.Transformer){if(!Blocks.Transformer.complete(w,p))return result;contacts.add(Blocks.Transformer.cell(p,w.getBlockState(p).getValue(Blocks.FACING),1));}else if(self instanceof Tiles.NetworkTerminal){if(!Blocks.NetworkTerminal.complete(w,p))return result;contacts.add(Blocks.NetworkTerminal.cell(p,w.getBlockState(p).getValue(Blocks.FACING),1));}else if(self instanceof Tiles.Chiller){if(!Blocks.Chiller.complete(w,p))return result;contacts.add(p);contacts.add(Blocks.Chiller.tail(p,w.getBlockState(p).getValue(Blocks.FACING)));}else contacts.add(p);
         if(self instanceof Tiles.Rack&&((Tiles.Rack)self).role==1||self instanceof Tiles.Computer){
             BlockPos upper=p.up();if(w.isBlockLoaded(upper)&&canonical(w,upper).equals(p))contacts.add(upper);
         }
         for(BlockPos contact:contacts)for(EnumFacing side:EnumFacing.VALUES){
             if(self instanceof Tiles.Transformer&&!Blocks.Transformer.outputFace(w,contact,side)||self instanceof Tiles.NetworkTerminal&&!Blocks.NetworkTerminal.portFace(w,contact,side,false))continue;
+            if(self instanceof Tiles.Chiller&&!Blocks.Chiller.powerFace(w,contact,side))continue;
             BlockPos raw=contact.offset(side);
             if(!w.isBlockLoaded(raw))continue;
             if(Hardware.transformer(w.getBlockState(raw).getBlock())&&!Blocks.Transformer.outputFace(w,raw,side.getOpposite()))continue;
             if(Hardware.networkTerminal(w.getBlockState(raw).getBlock())&&!Blocks.NetworkTerminal.portFace(w,raw,side.getOpposite(),false))continue;
+            if(w.getBlockState(raw).getBlock() instanceof Blocks.Chiller&&!Blocks.Chiller.powerFace(w,raw,side.getOpposite()))continue;
             BlockPos q=canonical(w,raw);
             if(q.equals(p))continue;
             TileEntity other=endpoint(w,q);
-            if(testRack(other)||other instanceof Tiles.Transformer&&!Blocks.Transformer.complete(w,q)||other instanceof Tiles.NetworkTerminal&&!Blocks.NetworkTerminal.complete(w,q))continue;
+            if(testRack(other)||other instanceof Tiles.Transformer&&!Blocks.Transformer.complete(w,q)||other instanceof Tiles.NetworkTerminal&&!Blocks.NetworkTerminal.complete(w,q)||other instanceof Tiles.Chiller&&!Blocks.Chiller.complete(w,q))continue;
             if((conductive||wire(w,q)||other instanceof Source)&&allowed(w,q))result.add(q);
         }
         return result;
@@ -285,6 +287,7 @@ final class PowerGrid {
                 }
                 else if(device!=null){
                     d.consumers.add(device);
+                    if(device instanceof Tiles.Chiller&&Blocks.Chiller.complete(w,q))d.positions.add(Blocks.Chiller.tail(q,w.getBlockState(q).getValue(Blocks.FACING)));
                     if(device instanceof Tiles.NetworkTerminal&&Blocks.NetworkTerminal.complete(w,q))for(int part=1;part<4;part++)d.positions.add(Blocks.NetworkTerminal.cell(q,w.getBlockState(q).getValue(Blocks.FACING),part));
                     if(testRack(device))d.sources.add(new TestSupply(q));
                     if(device instanceof Tiles.Computer||device instanceof Tiles.Rack&&((Tiles.Rack)device).role==1){
