@@ -8,11 +8,22 @@ public final class DataOSUiStateTest {
     private static void check(boolean v){checks++;if(!v)throw new AssertionError("DataOS UI check "+checks);}
     public static void main(String[] args){
         for(int w:new int[]{160,320,474,640,1024,1920,2560})for(int h:new int[]{120,180,240,264,360,480,720,1080}){
-            DataOSUiState.TaskLayout l=new DataOSUiState.TaskLayout(w,h,474);
-            check(l.height>=384&&l.height<=540&&l.scale>0&&l.scale<=1);
+            DataOSUiState.WindowLayout l=new DataOSUiState.WindowLayout(w,h,474);
+            float widthLimit=Math.min(1f,(w-12)/474f);
+            float oldScale=Math.min(widthLimit,(h-12)/264f),taskScale=Math.min(widthLimit,(h-12)/384f);
+            check(l.height>=312&&l.height<=540&&l.scale>0&&l.scale<=1);
+            check(Math.abs(l.scale-(oldScale+taskScale)*.5f)<1e-6f);
+            check(l.scale>=taskScale-1e-6f&&l.scale<=oldScale+1e-6f);
             check(474*l.scale<=w-12+.01&&l.height*l.scale<=h-12+.01);
-            check(DataOSUiState.TaskLayout.rows(l.height)>=10);
+            check(l.originX>=0&&l.originY>=0&&l.originX+474*l.scale<=w+.01&&l.originY+l.height*l.scale<=h+.01);
+            check(DataOSUiState.TaskLayout.rows(l.height)>=6);
             check(DataOSUiState.TaskLayout.ROW_TOP+DataOSUiState.TaskLayout.rows(l.height)*16<=l.height-96);
+            // The window calculation has no tab argument: switching all eight
+            // sections (and resizing or reopening) must use the same geometry.
+            for(int tab=0;tab<8;tab++){
+                DataOSUiState.WindowLayout other=new DataOSUiState.WindowLayout(w,h,474);
+                check(other.scale==l.scale&&other.height==l.height&&other.originX==l.originX&&other.originY==l.originY);
+            }
         }
         for(int section=0;section<6;section++){
             int count=0;

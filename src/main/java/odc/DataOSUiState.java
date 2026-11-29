@@ -17,15 +17,26 @@ final class DataOSUiState {
     static boolean hit(int x,int y,int left,int top,int width,int height){return x>=left&&x<left+width&&y>=top&&y<top+height;}
     static boolean matches(String query,String... fields){String q=query.trim().toLowerCase(Locale.ROOT);if(q.isEmpty())return true;for(String s:fields)if(s!=null&&s.toLowerCase(Locale.ROOT).contains(q))return true;return false;}
     static String edit(String value,char c,boolean back,boolean clear,int limit){if(clear)return "";if(back)return value.isEmpty()?value:value.substring(0,value.length()-1);return !Character.isISOControl(c)&&c!=167&&value.length()<limit?value+c:value;}
-    // A short, wide viewport must shrink the whole task window uniformly,
-    // rather than leave only two or three rows between the fixed controls.
-    static final class TaskLayout {
-        static final int MIN_HEIGHT=384,MAX_HEIGHT=540,ROW_TOP=120,ROW_HEIGHT=16,FOOTER=96;
-        final float scale;final int height;
-        TaskLayout(int width,int screenHeight,int windowWidth){
-            scale=Math.max(.01f,Math.min(1f,Math.min(Math.max(1,width-12)/(float)windowWidth,Math.max(1,screenHeight-12)/(float)MIN_HEIGHT)));
-            height=Math.min(MAX_HEIGHT,Math.max(MIN_HEIGHT,(int)((screenHeight-12)/scale)));
+    /** One window geometry for every tab, detail view and the powered-off shell.
+     * The midpoint of the two previous scales preserves readability while
+     * retaining extra vertical space on short/wide screens. */
+    static final class WindowLayout {
+        static final int OLD_HEIGHT=264,TASK_HEIGHT=384,MAX_HEIGHT=540;
+        final float scale;
+        final int height,originX,originY;
+        WindowLayout(int width,int screenHeight,int windowWidth){
+            int availableWidth=Math.max(1,width-12),availableHeight=Math.max(1,screenHeight-12);
+            float widthLimit=Math.min(1f,availableWidth/(float)windowWidth);
+            float oldScale=Math.min(widthLimit,availableHeight/(float)OLD_HEIGHT);
+            float taskScale=Math.min(widthLimit,availableHeight/(float)TASK_HEIGHT);
+            scale=(oldScale+taskScale)*.5f;
+            height=Math.min(MAX_HEIGHT,(int)Math.floor(availableHeight/(double)scale));
+            originX=(int)((width-windowWidth*scale)/2);
+            originY=(int)((screenHeight-height*scale)/2);
         }
+    }
+    static final class TaskLayout {
+        static final int ROW_TOP=120,ROW_HEIGHT=16,FOOTER=96;
         static int rows(int height){return Math.max(1,(height-ROW_TOP-FOOTER)/ROW_HEIGHT);}
         static boolean matches(int type,int tier,int typeFilter,int tierFilter){
             return (typeFilter<0||type==typeFilter)&&(tierFilter==0||tier==tierFilter);

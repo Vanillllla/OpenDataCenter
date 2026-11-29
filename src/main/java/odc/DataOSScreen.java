@@ -29,9 +29,8 @@ final class DataOSScreen extends GuiContainer {
     private String[] tabs(){return new String[]{tr("Overview","Обзор"),tr("Servers","Серверы"),tr("Tasks","Задачи"),tr("Resources","Ресурсы"),tr("Power","Питание"),tr("Cooling","Охлажд."),tr("Wallet","Кошелёк"),tr("Log","Журнал")};}
     @Override public void initGui(){super.initGui();layout();requested=-1;request();}
     private void layout(){
-        if(tab==2){DataOSUiState.TaskLayout l=new DataOSUiState.TaskLayout(width,height,W);scale=l.scale;h=l.height;}
-        else{scale=Math.min(1f,Math.min((width-12f)/W,(height-12f)/264f));scale=Math.max(.1f,scale);h=Math.min(420,Math.max(264,(int)((height-12)/scale)));}
-        viewHeight=h-TOP-12;originX=(int)((width-W*scale)/2);originY=(int)((height-h*scale)/2);
+        DataOSUiState.WindowLayout l=new DataOSUiState.WindowLayout(width,height,W);
+        scale=l.scale;h=l.height;originX=l.originX;originY=l.originY;viewHeight=h-TOP-12;
     }
     private NBTTagCompound data(){return rendered==null?menu.view:rendered;}
     private DataOSUiState.Query query(){return new DataOSUiState.Query(serverSearch,serverPool,powerFilter,serverSort,serverDescending);}
