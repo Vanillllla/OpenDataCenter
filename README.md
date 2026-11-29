@@ -49,10 +49,7 @@ All computing and financial activity is an in-game simulation. No real cryptocur
 <img src="docs/art/component-catalog-0.6.4.1.png" alt="Computer hardware component catalogue" width="850">
 <br>
 <sub>Hardware component catalogue</sub>
-<br><br>
-<img src="docs/art/cooling-before-after-0.6.4.1.png" alt="Cooling component icons and artwork comparison" width="850">
 <br>
-<sub>Cooling hardware and pixel-art assets</sub>
 </div>
 
 ### Installation and build
