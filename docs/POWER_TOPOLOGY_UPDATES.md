@@ -1,0 +1,16 @@
+# Electrical topology updates (0.6.4.11)
+## Architecture
+- Network: loaded LAN components; PhysicalNetwork: persistent LAN/WAN index and bandwidth routes. These are distinct from PowerGrid.
+- PowerGrid: connected electrical domains through power cables, closed relays, allowed equipment contacts. One watt-tick budget per domain per 20 world ticks.
+- ExternalWindow: actual HE/FE receipts during a 20-tick interval. Each transformer has a per-source limit and shares the remaining grid demand. Closed receipts are claimed once per source, even when electrical domains merge or split.
+- Network.invalidate clears LAN cache and marks power topology dirty. PowerGrid.begin commits the new graph before the scheduler reserves power. Existing current-window receipts remain valid until settlement; actual removal or disconnection is checked against the new graph at the next boundary.
+- PowerState: persistent breaker latches and last verified electrical footprint. Ordinary block placement no longer cancels payment windows. Explicit switching and tripping still cancel them.
+- ClusterScheduler: plans resource allocations, checks power/thermal constraints, settles only funded work. OfflineState saves certified footprints for unloaded equipment; invalidated snapshots cannot be simulated until verified again.
+- New demand exceeding previously received energy can require a fresh interval. No free progress; a provisional funding pause is not a breaker trip. Actual sustained shortfall still trips.
+## Manual regressions (Forge 1.12.2 + HBM)
+1. Start a task on a stable powered rack. Add/remove DATA/fiber cable, decorations, and an unpowered rack. The existing electrical receipt and breaker stay intact.
+2. Extend an energized power cable without load, add a source, then add a small load within capacity. Existing servers retain enabled state; no false terminal power lost warnings. Higher demand may need a new funding interval.
+3. Merge/split two powered grids. Each receipt belongs to the source that actually paid it, never duplicated. Disconnect the only source or exceed the rating: real protection must still trip.
+4. Toggle transformer and relay, then reconnect. Manual restart requirements for actual faults remain.
+5. Repeat near chunk boundaries, with unloaded consumers and with HBM/FE. Check no free progress and no duplicate credit. Full restart recovery is a separate known issue.
+6. Task list: all four catalogs, active/history, scrolling to final row and Details, resource assignment and contract acceptance.

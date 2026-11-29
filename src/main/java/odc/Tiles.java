@@ -148,12 +148,13 @@ public final class Tiles {
     }
     /** Powered devices reserve their full load once in the shared scheduler cycle. */
     public static abstract class Powered extends Owned {
-        final PowerGrid.Port energy=new PowerGrid.Port(this);boolean online=false;
+        final PowerGrid.Port energy=new PowerGrid.Port(this);boolean online=false;private boolean fundingPaused;
         abstract int idlePower();
         boolean operational(){return TerminalPower.operational(online,energy.fed());}
         void refreshPower(){setPowered(energy.useWatts(idlePower()));}
         void pauseForSnapshot(){if(online){online=false;changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
-        void setPowered(boolean now){if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
+        void pauseForFunding(){if(online)fundingPaused=true;pauseForSnapshot();}
+        void setPowered(boolean now){boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("Online",online);return n;}
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);online=n.getBoolean("Online");}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){online=false;markDirty();}}
@@ -182,6 +183,7 @@ public final class Tiles {
         }
         void renderChiller(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Chiller))return;BlockPos q=Blocks.Chiller.tail(pos,world.getBlockState(pos).getValue(Blocks.FACING));world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),pos.getY(),Math.max(pos.getZ(),q.getZ())));}
         @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderChiller();}
+        @Override void pauseForFunding(){setPowered(false);}
         @Override void setPowered(boolean value){
             if(!value)confirmedCooling=0;
             // Cooling devices are not LAN endpoints; no network rediscovery on

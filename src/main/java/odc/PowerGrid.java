@@ -31,7 +31,7 @@ final class PowerGrid {
         private boolean noiseSeedReady;
         private long noiseSeed;
         int factor(long cycle){
-            if(!noiseSeedReady){long anchor=positions.stream().mapToLong(BlockPos::toLong).min().orElse(0);noiseSeed=world.getSeed()^anchor^(0x632be59bd9b4e019L*world.provider.getDimension());noiseSeedReady=true;}
+            if(!noiseSeedReady){long anchor=sources.stream().filter(source->source instanceof Tiles.Transformer).mapToLong(source->((Tiles.Transformer)source).getPos().toLong()).min().orElseGet(()->positions.stream().mapToLong(BlockPos::toLong).min().orElse(0));noiseSeed=world.getSeed()^anchor^(0x632be59bd9b4e019L*world.provider.getDimension());noiseSeedReady=true;}
             return PowerEngine.factor(noiseSeed,cycle,ODC.powerFluctuationPercent);
         }
         long displayedWatts(long nominal){return PowerEngine.scale(nominal,budget.factor);}
@@ -62,12 +62,19 @@ final class PowerGrid {
         }
         long fundedWatts(){return state==GridProtection.ON?PowerEngine.sum(creativeWatts,paidWatts):0;}
         boolean funded(){return state==GridProtection.ON&&confirmed;}
-        void prepare(ExternalWindow old){
-            for(Source source:sources)if(source instanceof Tiles.Transformer)((Tiles.Transformer)source).closeWindow(old);
-            if(old!=null){
-                paidWatts=old.paidWatts();
-                if(state==GridProtection.ON&&ODC.requireEnergy&&!old.sufficient())shutdown(GridProtection.TRIPPED);
+        void prepare(ExternalWindow exact,Map<Object,ExternalWindow> previous){
+            long paidMilliJoules=0;
+            for(Source source:sources)if(source instanceof Tiles.Transformer){
+                Tiles.Transformer transformer=(Tiles.Transformer)source;
+                ExternalWindow old=previous.get(source);
+                ExternalWindow.Receipt receipt=old==null?null:old.claim(source);
+                transformer.closeWindow(receipt==null?null:old);
+                if(receipt!=null)paidMilliJoules=PowerEngine.sum(paidMilliJoules,receipt.mj);
             }
+            // A changed footprint is not evidence of supply failure. Receipts
+            // follow surviving sources, not cable positions, and cannot be spent twice.
+            paidWatts=paidMilliJoules/1000;
+            if(exact!=null&&state==GridProtection.ON&&ODC.requireEnergy&&!exact.sufficient())shutdown(GridProtection.TRIPPED);
         }
         ExternalWindow finish(){
             if(state!=GridProtection.ON||!external||!ODC.requireEnergy)return null;
@@ -84,7 +91,7 @@ final class PowerGrid {
                 // Provisional planning is not usable power. Do not disable server intent;
                 // the first receipt window must complete before any workload is credited.
                 for(TileEntity tile:consumers){
-                    if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).setPowered(false);
+                    if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).pauseForFunding();
                     if(tile instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)tile;r.poweredMask=r.runningMask=0;r.switchOnline=false;r.lastPower=0;Arrays.fill(r.powerUsed,0);Arrays.fill(r.cpuUsed,0);Arrays.fill(r.gpuUsed,0);Arrays.fill(r.ramUsed,0);Arrays.fill(r.diskUsed,0);Arrays.fill(r.netUsed,0);}
                 }
             }
@@ -193,13 +200,17 @@ final class PowerGrid {
         OfflineState.get(w).checkInterruptedWindows(w,previous);
         Network.Cache cache=Network.cache(w);
         if(cache.power!=null){OfflineState offline=OfflineState.get(w);Set<OfflineState.Snapshot> active=Collections.newSetFromMap(new IdentityHashMap<OfflineState.Snapshot,Boolean>());if(ODC.requireEnergy)for(OfflineState.Snapshot s:offline.snapshots.values())if(offline.validVirtual(w,s))active.add(s);if(!active.equals(cache.power.virtualOwners))cache.power=null;}
+        // Commit graph changes only here, before budgets are reserved. A LAN edit
+        // between ticks must not replace a live electrical ledger or reset budgets.
+        if(cache.powerDirty){cache.power=null;cache.powerDirty=false;}
         Topology t=topology(w);t.settling=false;for(Domain d:t.domains)d.reset();
+        Map<Object,ExternalWindow> bySource=ExternalWindow.bySource(previous.values());
         for(Domain d:t.domains){
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
             // Only the same live sources and exact topology may spend this receipt.
             if(old!=null){int count=0;boolean same=true;for(Source source:d.sources)if(source instanceof Tiles.Transformer){count++;if(!old.receipts.containsKey(source))same=false;}if(!same||count!=old.receipts.size())old=null;}
-            d.prepare(old);
+            d.prepare(old,bySource);
         }
     }
     static void finish(World w){
@@ -217,7 +228,7 @@ final class PowerGrid {
     }
     static Topology topology(World w){
         Network.Cache c=Network.cache(w);
-        if(c.power==null)c.power=build(w);
+        if(c.power==null){c.powerDirty=false;c.power=build(w);}
         return c.power;
     }
     private static boolean wire(World w,BlockPos p){

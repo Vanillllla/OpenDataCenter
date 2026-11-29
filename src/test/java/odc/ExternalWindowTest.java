@@ -32,6 +32,24 @@ public final class ExternalWindowTest {
             check(x.sufficient()&&x.paidWatts()==demand&&u*rate>=demand*1000L,"conservative conversion");
             check((u-1)*rate<demand*1000L,"minimal units");
         }
+        // A topology edit can change the cell set without changing source identity.
+        ExternalWindow edited=new ExternalWindow(100);
+        edited.add(a,60);edited.add(b,80);
+        edited.offer(a,1200,50,he,false);edited.offer(b,800,50,he,false);
+        check(edited.claim(a)==null,"open window cannot be settled early");
+        edited.close();
+        java.util.Map<Object,ExternalWindow> index=ExternalWindow.bySource(java.util.Collections.singletonList(edited));
+        check(index.get(a)==edited&&index.get(b)==edited&&index.get(unknown)==null,"source identity survives graph rebuild");
+        ExternalWindow.Receipt first=index.get(a).claim(a),second=index.get(b).claim(b);
+        check(first.mj==60000&&second.mj==40000,"split assigns only each surviving source's actual payment");
+        check(edited.claim(a)==null&&edited.claim(b)==null,"receipt cannot be spent in two domains");
+        ExternalWindow other=new ExternalWindow(20);other.add(unknown,30);other.offer(unknown,400,50,fe,false);other.close();
+        ExternalWindow left=new ExternalWindow(70);left.add(a,100);left.offer(a,1400,50,he,false);left.close();
+        index=ExternalWindow.bySource(java.util.Arrays.asList(left,other));
+        check(index.get(a).claim(a).mj+index.get(unknown).claim(unknown).mj==90000,"merged grids sum independent paid receipts");
+        check(index.get(b)==null,"removed source cannot fund new grid");
+        ExternalWindow insufficient=new ExternalWindow(100);insufficient.add(a,100);insufficient.offer(a,200,50,he,false);insufficient.close();
+        check(!insufficient.sufficient()&&insufficient.claim(a).mj==10000,"actual shortfall is not fabricated funding");
         System.out.println("ExternalWindow: "+checks+" checks passed");
     }
 }

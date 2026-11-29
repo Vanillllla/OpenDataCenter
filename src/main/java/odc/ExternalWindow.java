@@ -13,6 +13,7 @@ final class ExternalWindow {
     static final class Receipt {
         final long limit;
         long mj,he,fe;
+        boolean claimed;
         Receipt(long limit){this.limit=limit;}
     }
     ExternalWindow(long demandWatts){demandMilliJoules=TransformerCore.energyMilliJoules(demandWatts,20);}
@@ -35,6 +36,9 @@ final class ExternalWindow {
         return accepted;
     }
     long paidWatts(){return paidMilliJoules/1000;}
+    /** One closed receipt may be assigned once, by the exact live source identity. */
+    Receipt claim(Object source){Receipt r=receipts.get(source);if(!closed||r==null||r.claimed)return null;r.claimed=true;return r;}
+    static Map<Object,ExternalWindow> bySource(Collection<ExternalWindow> windows){Map<Object,ExternalWindow> out=new IdentityHashMap<>();for(ExternalWindow w:windows)for(Object source:w.receipts.keySet())out.putIfAbsent(source,w);return out;}
     boolean sufficient(){return paidMilliJoules>=demandMilliJoules;}
     void close(){closed=true;}
 }

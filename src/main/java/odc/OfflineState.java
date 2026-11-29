@@ -64,7 +64,7 @@ public final class OfflineState extends WorldSavedData {
         for(Snapshot s:new ArrayList<>(o.snapshots.values()))if(touches(s.positions,p)){
             boolean virtual=o.active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE;
             o.snapshots.remove(s.anchor);o.markDirty();
-            if(virtual)for(int g=0;g<s.groups.size();g++)if(touches(s.groups.get(g).cells,p)){
+            if(virtual)for(int g=0;g<s.groups.size();g++)if(s.groups.get(g).cells.contains(p)&&!w.isBlockLoaded(p)) {
                 Group group=s.groups.get(g);
                 PowerGrid.cancel(w,group.cells);
                 o.trip(w,TaskData.get(w),s,g,"Verified electrical topology changed");

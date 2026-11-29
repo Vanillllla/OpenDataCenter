@@ -11,9 +11,9 @@ import java.util.*;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid=ODC.ID)
 public final class Network {
     static final Map<World,Cache> caches=new HashMap<>();
-    static final class Cache {final Map<BlockPos,Domain> data=new HashMap<>();PowerGrid.Topology power;}
+    static final class Cache {final Map<BlockPos,Domain> data=new HashMap<>();PowerGrid.Topology power;boolean powerDirty;}
     static Cache cache(World w){return caches.computeIfAbsent(w,k->new Cache());}
-    static void invalidate(World w){if(w!=null&&!w.isRemote)caches.remove(w);}
+    static void invalidate(World w){if(w!=null&&!w.isRemote){Cache c=cache(w);c.data.clear();c.powerDirty=true;}}
     @net.minecraftforge.fml.common.eventhandler.SubscribeEvent public static void load(net.minecraftforge.event.world.ChunkEvent.Load e){invalidate(e.getWorld());}
     @net.minecraftforge.fml.common.eventhandler.SubscribeEvent public static void unload(net.minecraftforge.event.world.ChunkEvent.Unload e){invalidate(e.getWorld());}
     @net.minecraftforge.fml.common.eventhandler.SubscribeEvent public static void worldUnload(net.minecraftforge.event.world.WorldEvent.Unload e){caches.remove(e.getWorld());PowerGrid.worldUnload(e.getWorld());}
