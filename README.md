@@ -89,18 +89,6 @@ In-game validation of implemented systems is ongoing. Future version numbers may
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
-### Project structure
-
-| Path | Purpose |
-| --- | --- |
-| `src/main/java/odc/` | Java implementation of hardware, simulation, networking, power, cooling and interfaces |
-| `src/main/resources/assets/odc/` | Models, textures, block states, recipes and translations |
-| `src/test/java/odc/` | Automated regression tests |
-| `tools/` | Asset generation, validation and standalone test scripts |
-| `docs/` | Architecture, implementation notes, artwork and manual test scenarios |
-
-[Architecture](docs/ARCHITECTURE.md) · [Cooling](docs/COOLING_IMPLEMENTATION.md) · [WAN integration](docs/NETWORK_INTEGRATION_0617.md) · [Switch catalogue](docs/SWITCH_CATALOGUE_0618.md)
-
 ---
 
 ## Русский
@@ -170,15 +158,3 @@ In-game validation of implemented systems is ongoing. Future version numbers may
 Игровые проверки реализованных систем продолжаются. Номера будущих версий могут меняться. К звуковому обновлению перейдём после завершения текущих работ над визуалом и исправлениями.
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)
-
-### Структура проекта
-
-| Путь | Назначение |
-| --- | --- |
-| `src/main/java/odc/` | Java-код оборудования, симуляции, сети, питания, охлаждения и интерфейсов |
-| `src/main/resources/assets/odc/` | Модели, текстуры, состояния блоков, рецепты и переводы |
-| `src/test/java/odc/` | Автоматические регрессионные тесты |
-| `tools/` | Генерация и проверка ассетов, автономные тесты |
-| `docs/` | Архитектура, техническая документация, изображения и игровые сценарии проверки |
-
-[Архитектура](docs/ARCHITECTURE.md) · [Охлаждение](docs/COOLING_IMPLEMENTATION.md) · [Интеграция WAN](docs/NETWORK_INTEGRATION_0617.md) · [Каталог коммутаторов](docs/SWITCH_CATALOGUE_0618.md)
