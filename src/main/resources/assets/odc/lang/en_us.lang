@@ -511,3 +511,4 @@ gui.odc.hint.link.5=No patch cable of the selected type in your inventory.
 gui.odc.hint.link.6=Select an available switch port.
 gui.odc.hint.nic_banner=Missing NIC: hover over a server for help.
 gui.odc.status.11=PSU overload
+tooltip.odc.transformer.ports=2×1×2 blocks: yellow HE/FE input, cyan ODC output.

@@ -3,6 +3,13 @@ public final class TransformerCoreTest {
     private static int checks;
     private static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     public static void main(String[] args){
+        for(int facing=0;facing<4;facing++)for(int part=0;part<4;part++){
+            int meta=TransformerLayout.meta(facing,part);
+            check((meta&3)==facing&&TransformerLayout.part(meta)==part,"four-cell metadata round trip");
+            check(TransformerLayout.right(part)==part%2&&TransformerLayout.up(part)==part/2,"quadrant offset");
+            check(TransformerLayout.input(part,true)==(part==0)&&!TransformerLayout.input(part,false),"single input");
+            check(TransformerLayout.output(part,true)==(part==1)&&!TransformerLayout.output(part,false),"single output");
+        }
         check(TransformerCore.defaultWatts(1)==5000&&TransformerCore.defaultWatts(2)==25000&&TransformerCore.defaultWatts(3)==100000,"tier defaults");
         check(TransformerCore.energyMilliJoules(1000,20)==1000000,"20 TPS units");
         check(TransformerCore.requiredUnits(1,1,100)==1,"round up");

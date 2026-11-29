@@ -511,3 +511,4 @@ gui.odc.hint.link.5=Нет патч-корда выбранного типа в 
 gui.odc.hint.link.6=Выберите доступный порт коммутатора.
 gui.odc.hint.nic_banner=Нет NIC: наведите курсор на сервер для подсказки.
 gui.odc.status.11=Перегрузка PSU
+tooltip.odc.transformer.ports=2×1×2 блока: жёлтый вход HE/FE, голубой выход ODC.

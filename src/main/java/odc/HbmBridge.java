@@ -14,7 +14,7 @@ import java.util.*;
 final class HbmBridge {
     static void subscribe(Tiles.Transformer t){
         IEnergyConnector receiver=(IEnergyConnector)t;
-        for(EnumFacing side:EnumFacing.VALUES){
+        for(EnumFacing side:Collections.singleton(t.inputSide())){
             BlockPos p=t.getPos().offset(side);
             if(!t.getWorld().isBlockLoaded(p))continue;
             TileEntity tile=t.getWorld().getTileEntity(p);

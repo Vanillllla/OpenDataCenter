@@ -112,7 +112,7 @@ public final class OfflineState extends WorldSavedData {
                 for(PowerGrid.Source source:grid.sources){
                     if(!(source instanceof Tiles.Battery)&&!(source instanceof Tiles.Transformer)&&!(source instanceof PowerGrid.TestSupply)){snapshots.remove(anchor);markDirty();return;}
                     SourceSpec spec=new SourceSpec();spec.testRack=source instanceof PowerGrid.TestSupply;spec.pos=spec.testRack?((PowerGrid.TestSupply)source).pos:((TileEntity)source).getPos();spec.external=source instanceof Tiles.Transformer;spec.watts=source.ratedWatts();
-                    if(spec.external)for(net.minecraft.util.EnumFacing side:net.minecraft.util.EnumFacing.VALUES){
+                    if(spec.external)for(net.minecraft.util.EnumFacing side:Collections.singleton(((Tiles.Transformer)source).inputSide())){
                         BlockPos q=spec.pos.offset(side);if(!w.isBlockLoaded(q))continue;
                         TileEntity t=w.getTileEntity(q);if(t!=null&&!Network.isPowerDevice(t)&&!(t instanceof PowerGrid.Source))spec.inputs.add(q);
                     }

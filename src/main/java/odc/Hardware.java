@@ -47,10 +47,14 @@ final class Hardware {
     static final class TransformerItem extends ItemBlock {
         private final int tier;
         TransformerItem(Blocks.Transformer block){super(block);tier=block.tier;}
+        @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
+            return ((Blocks.Transformer)block).canPlaceStructure(world,pos,state,player,stack,side)&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
+        }
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){
             super.addInformation(stack,world,tips,flag);
             tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.transformer.capacity",ODC.transformerWatts(tier)));
             tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.transformer.pending"));
+            tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.transformer.ports"));
         }
     }
     static final class ChillerItem extends ItemBlock {

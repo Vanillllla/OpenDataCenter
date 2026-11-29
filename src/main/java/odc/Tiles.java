@@ -223,7 +223,18 @@ public final class Tiles {
         @Override public void onChunkUnload(){loaded=false;window=null;super.onChunkUnload();}
         @Override public void invalidate(){loaded=false;window=null;super.invalidate();}
         public boolean isLoaded(){return loaded&&!isInvalid();}
-        private boolean accepting(){return world!=null&&!world.isRemote&&isLoaded()&&enabled&&ODC.requireEnergy&&window!=null&&PowerGrid.active(world,pos,window);}
+        EnumFacing inputSide(){return world.getBlockState(pos).getValue(Blocks.FACING).rotateYCCW();}
+        boolean inputFace(EnumFacing side){return side!=null&&world!=null&&world.isBlockLoaded(pos)&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer&&world.getBlockState(pos).getValue(Blocks.Transformer.CELL)==0&&TransformerLayout.input(0,side==inputSide());}
+        @net.minecraftforge.fml.common.Optional.Method(modid="hbm")
+        public boolean canConnect(com.hbm.lib.ForgeDirection side){return world!=null&&world.isBlockLoaded(pos)&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer&&side==com.hbm.lib.ForgeDirection.getOrientation(inputSide());}
+        private boolean accepting(){return world!=null&&!world.isRemote&&isLoaded()&&Blocks.Transformer.complete(world,pos)&&enabled&&ODC.requireEnergy&&window!=null&&PowerGrid.active(world,pos,window);}
+        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){
+            super.onDataPacket(net,pkt);
+            if(world!=null&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer){
+                BlockPos other=Blocks.Transformer.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),3);
+                world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),other.getX()),pos.getY(),Math.min(pos.getZ(),other.getZ())),new BlockPos(Math.max(pos.getX(),other.getX()),other.getY(),Math.max(pos.getZ(),other.getZ())));
+            }
+        }
         private long receive(long units,TransformerCore.Input input,boolean simulate){
             return accepting()?window.offer(this,units,ODC.conversionRate(input),input,simulate):0;
         }
@@ -240,17 +251,17 @@ public final class Tiles {
             @Override public boolean canReceive(){return true;}
         };
         @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap,EnumFacing side){
-            return cap==net.minecraftforge.energy.CapabilityEnergy.ENERGY||super.hasCapability(cap,side);
+            return cap==net.minecraftforge.energy.CapabilityEnergy.ENERGY?inputFace(side):super.hasCapability(cap,side);
         }
         @Override public <T>T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap,EnumFacing side){
-            return cap==net.minecraftforge.energy.CapabilityEnergy.ENERGY?net.minecraftforge.energy.CapabilityEnergy.ENERGY.cast(fe):super.getCapability(cap,side);
+            return cap==net.minecraftforge.energy.CapabilityEnergy.ENERGY?(inputFace(side)?net.minecraftforge.energy.CapabilityEnergy.ENERGY.cast(fe):null):super.getCapability(cap,side);
         }
         @Override public void update(){
             if(world==null||world.isRemote||!loaded)return;
             if(net.minecraftforge.fml.common.Loader.isModLoaded("hbm"))try{HbmBridge.subscribe(this);}catch(LinkageError e){/* incompatible HBM fork: FE remains available */}
             if(!accepting())return;
             // Also support extract-only FE stores. Push-only cables use the capability above.
-            for(EnumFacing side:EnumFacing.VALUES){
+            for(EnumFacing side:Collections.singleton(inputSide())){
                 int request=(int)Math.min(Integer.MAX_VALUE,receive(Long.MAX_VALUE,TransformerCore.Input.FE,true));
                 if(request<=0)break;
                 BlockPos q=pos.offset(side);if(!world.isBlockLoaded(q))continue;

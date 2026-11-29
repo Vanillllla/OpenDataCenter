@@ -135,11 +135,23 @@ print(f'PASS: {checks} resource checks; {len(blocks)} block types; {len(items)} 
 
 for tier in range(1,4):
     name=f'transformer_t{tier}'
-    on=read(root/'models/block'/f'{name}_on.json');off=read(root/'models/block'/f'{name}_off.json')
-    check(len(on['elements'])==len(off['elements']) and len(on['elements'])>25,f'transformer detail {tier}')
-    check(on['textures']['lamp']!=off['textures']['lamp'],f'transformer switch states {tier}')
-    check(all(0<=v<=16 for e in on['elements'] for k in ('from','to') for v in e[k]),f'transformer bounds {tier}')
-    check(read(root/'models/item'/f'{name}.json')['parent']==f'odc:block/{name}_off',f'transformer inventory {tier}')
+    models=[]
+    for part in range(4):
+        suffix=f'_p{part}' if part else ''
+        on=read(root/'models/block'/f'{name}_on{suffix}.json');off=read(root/'models/block'/f'{name}_off{suffix}.json')
+        models.append(on)
+        check(on['elements']==off['elements'],f'transformer state geometry {tier}:{part}')
+        check(all(0<=v<=16 for e in on['elements'] for key in ('from','to') for v in e[key]),f'transformer cell bounds {tier}:{part}')
+        check(on['textures']['trim']==f'odc:blocks/transformer_trim_t{tier}',f'tier accent {tier}')
+        port_faces=[(face,e['from'],e['to'],v['texture']) for e in on['elements'] for face,v in e['faces'].items() if v['texture'] in ('#input','#output')]
+        if part==0:check(len(port_faces)==1 and port_faces[0][0]=='west' and port_faces[0][1][0]==0 and port_faces[0][3]=='#input','input only lower left end')
+        elif part==1:check(len(port_faces)==1 and port_faces[0][0]=='east' and port_faces[0][2][0]==16 and port_faces[0][3]=='#output','output only lower right end')
+        else:check(not port_faces,'upper cells have no ports')
+        if part>=2:check(max(e['to'][1] for e in on['elements'])==8,'upper model is half block')
+    check(sum(len(m['elements']) for m in models)>40,'transformer detailed geometry')
+    check(read(root/'models/item'/f'{name}.json')['parent']==f'odc:block/{name}_item',f'transformer inventory {tier}')
+    item=read(root/'models/block'/f'{name}_item.json')
+    check(all(0<=v<=16 for e in item['elements'] for key in ('from','to') for v in e[key]),'inventory geometry bounds')
 print('PASS: transformer model and state checks')
 
 # Rear openings and decorative PDU. World geometry is rendered from the master TE.
@@ -184,14 +196,17 @@ print('PASS: rear rack interior and terminal keyboard seam coverage')
 for tier in range(1,4):
     name=f'transformer_t{tier}'
     variants=read(root/'blockstates'/f'{name}.json')['variants']
-    check(set(variants)=={f'facing={f},indicator={i}' for f in ('north','east','south','west') for i in range(4)},'transformer indicator coverage')
+    check(set(variants)=={f'facing={f},indicator={i},part={p}' for f in ('north','east','south','west') for i in range(4) for p in range(4)},'transformer indicator coverage')
     states=('off','armed','on','tripped')
     colors=('off','off','green','red')
     for i,state in enumerate(states):
-        model=read(root/'models/block'/f'{name}_{state}.json')
-        check(model['textures']['lamp']==f'odc:blocks/power_lamp_{colors[i]}','transformer lamp texture')
-        for direction in ('north','east','south','west'):
-            check(variants[f'facing={direction},indicator={i}']['model']==f'odc:{name}_{state}','transformer model selection')
+        for part in range(4):
+            suffix=f'_p{part}' if part else ''
+            model=read(root/'models/block'/f'{name}_{state}{suffix}.json')
+            check(model['textures']['lamp']==f'odc:blocks/power_lamp_{colors[i]}','transformer lamp texture')
+            for rotation,direction in enumerate(('north','east','south','west')):
+                variant=variants[f'facing={direction},indicator={i},part={part}']
+                check(variant['model']==f'odc:{name}_{state}{suffix}' and variant['y']==90*rotation,'transformer model selection')
 for color in ('off','green','red'):tex_ref('odc:blocks/power_lamp_'+color)
 print('PASS: three-state power indicator assets')
 
