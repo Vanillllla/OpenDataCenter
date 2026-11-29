@@ -1,8 +1,8 @@
 {
   "parent": "odc:block/module_4u",
   "textures": {
-    "front": "odc:blocks/chassis_4u_gpu_front_empty",
-    "lid": "odc:blocks/module_lid_gpu"
+    "front": "odc:blocks/icon_low/chassis_4u_gpu_front_empty",
+    "lid": "odc:blocks/icon_low/module_lid_gpu"
   },
   "overrides": [
     {

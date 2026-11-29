@@ -26,6 +26,27 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
         vertex(c,s.getMaxU(),s.getMinV(),shade);vertex(d,s.getMinU(),s.getMinV(),shade);
     }
     private void front(String tex,double l,double b,double r,double t,double z){quad(tex,255,v(l,b,z),v(r,b,z),v(r,t,z),v(l,t,z));}
+    private void frontSlice(String tex,double l,double b,double r,double t,double z,double u0,double u1){
+        TextureAtlasSprite sprite=atlas.getAtlasSprite(ODC.ID+":blocks/"+tex);
+        float min=sprite.getMinU(),range=sprite.getMaxU()-min;
+        float a=min+(float)u0*range,c=min+(float)u1*range;
+        vertex(v(l,b,z),a,sprite.getMaxV(),255);vertex(v(r,b,z),c,sprite.getMaxV(),255);
+        vertex(v(r,t,z),c,sprite.getMinV(),255);vertex(v(l,t,z),a,sprite.getMinV(),255);
+    }
+    /** A shallow faceplate with raised mounting ears. Each section samples
+     * its own portion of the original art, not a duplicate stretched image. */
+    private void serverPanel(String tex,double b,double t){
+        double l=RackLayout.Front.LEFT,r=RackLayout.Front.RIGHT,w=RackLayout.Front.EAR_WIDTH;
+        double z=RackLayout.Front.PANEL,ear=RackLayout.Front.EAR,back=RackLayout.Front.BODY;
+        double u=w/(r-l);
+        frontSlice(tex,l,b,l+w,t,ear,0,u);
+        frontSlice(tex,l+w,b,r-w,t,z,u,1-u);
+        frontSlice(tex,r-w,b,r,t,ear,1-u,1);
+        // Outer rim, top and underside of the raised sections.
+        body(l,b,l+w,t,ear,z);
+        body(r-w,b,r,t,ear,z);
+        body(l,b,r,t,z,back);
+    }
     private void body(double l,double b,double r,double t,double z,double back){
         quad("module_side",170,v(l,b,z),v(l,b,back),v(l,t,back),v(l,t,z));
         quad("module_side",195,v(r,b,back),v(r,b,z),v(r,t,z),v(r,t,back));
@@ -71,7 +92,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
         GlStateManager.disableLighting();GlStateManager.disableCull();GlStateManager.enableAlpha();GlStateManager.color(1,1,1,1);
         atlas=Minecraft.getMinecraft().getTextureMapBlocks();bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         try{
-            double height=rack.role==1?2:1,pitch=rack.role==1?1.875/9:.875/4;
+            double height=rack.role==1?2:1;
             begin();
             powerFaces(RackPowerMesh.rail(rack.capacity()));
             // Temporary rear 0U rail; final paired hoses/materials in 0.6.3.8.
@@ -80,8 +101,8 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
             quad(lamp,255,v(.875,height-.123,.986),v(.845,height-.123,.986),v(.845,height-.093,.986),v(.875,height-.093,.986));
             for(int i=0;i<rack.capacity();i++){
                 ItemStack item=rack.slots.get(i);int units=Hardware.rackUnits(item);if(units==0)continue;
-                double bottom=.0625+i*pitch+.012,top=.0625+(i+units)*pitch-.012,h=top-bottom;
-                body(.125,bottom,.875,top,.15,.90);
+                double bottom=RackLayout.Front.bottom(rack.capacity(),i),top=RackLayout.Front.top(rack.capacity(),i,units),h=top-bottom;
+                body(RackLayout.Front.LEFT,bottom,RackLayout.Front.RIGHT,top,RackLayout.Front.BODY,.90);
                 int st=Hardware.switchTier(item);
                 if(st>0){
                     rear("switch_rear",.125,bottom,.875,top,RackPowerMesh.BACK);
@@ -106,9 +127,9 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
                     if(rack.manifold&&RackCoolingMesh.connected(chassis,spec))coolingFaces(RackCoolingMesh.hoses(rack.capacity(),i,units));
                     for(int slot=0;slot<chassis.psuSlots&&i+slot<rack.capacity();slot++)powerFaces(RackPowerMesh.lane(rack.capacity(),i+slot,(psu&(1<<slot))!=0));
                     boolean on=(rack.poweredMask&(1<<i))!=0,run=(rack.runningMask&(1<<i))!=0;
-                    front(chassis.frontPanel(Hardware.state(item)==ServerSpec.READY),.125,bottom,.875,top,.15);
-                    front(HardwareDamage.fault(item)!=0||Hardware.state(item)==ServerSpec.BROKEN?"power_lamp_red":on?"led_on":"led_off",.804,top-h*.27,.850,top-h*.10,.148);
-                    front(run?"led_activity":"led_off",.750,top-h*.27,.786,top-h*.10,.148);
+                    serverPanel(chassis.frontPanel(Hardware.state(item)==ServerSpec.READY),bottom,top);
+                    front(HardwareDamage.fault(item)!=0||Hardware.state(item)==ServerSpec.BROKEN?"power_lamp_red":on?"led_on":"led_off",.804,top-h*.27,.850,top-h*.10,RackLayout.Front.PANEL-.002);
+                    front(run?"led_activity":"led_off",.750,top-h*.27,.786,top-h*.10,RackLayout.Front.PANEL-.002);
                 }
             }
             end();

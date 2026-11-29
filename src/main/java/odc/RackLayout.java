@@ -36,6 +36,49 @@ public final class RackLayout {
             return lo;
         }
     }
+    /** Shared front-panel geometry (local front = -Z). */
+    static final class Front {
+        static final double LEFT=.125, RIGHT=.875, BASE=.0625, GAP=.012;
+        static final double BODY=.15, PANEL=.115, EAR=.09, EAR_WIDTH=.0375;
+        static double pitch(int capacity){return capacity==9?1.875/9:.875/4;}
+        static double bottom(int capacity,int bay){return BASE+bay*pitch(capacity)+GAP;}
+        static double top(int capacity,int bay,int size){return BASE+(bay+size)*pitch(capacity)-GAP;}
+        static double box(double[] a,double[] b,double l,double lo,double z,double r,double hi,double back){
+            double enter=0,exit=1;
+            for(int i=0;i<3;i++){
+                double min=i==0?l:i==1?lo:z,max=i==0?r:i==1?hi:back,d=b[i]-a[i];
+                if(Math.abs(d)<1e-9){if(a[i]<min||a[i]>max)return -1;continue;}
+                double t=(min-a[i])/d,u=(max-a[i])/d;
+                enter=Math.max(enter,Math.min(t,u));exit=Math.min(exit,Math.max(t,u));
+                if(enter>exit)return -1;
+            }
+            return enter;
+        }
+        /** Return the visible module's start, or an empty insertion bay.
+         * Frame, gaps and rays that don't reach the actual face are not targets. */
+        static int target(int[] sizes,int switchBay,double[] a,double[] b){
+            int cap=sizes.length;if((cap!=4&&cap!=9)||a[2]>=EAR||b[2]<=a[2])return -1;
+            int selected=-1;double nearest=Double.POSITIVE_INFINITY;
+            for(int i=0;i<cap;i++){
+                int u=sizes[i];if(!validSize(u)||i+u>cap)continue;
+                double low=bottom(cap,i),high=top(cap,i,u);
+                double hit=box(a,b,LEFT,low,i==switchBay?BODY:PANEL,RIGHT,high,BODY+.001);
+                if(i!=switchBay){
+                    double h=box(a,b,LEFT,low,EAR,LEFT+EAR_WIDTH,high,PANEL);
+                    if(h>=0&&(hit<0||h<hit))hit=h;
+                    h=box(a,b,RIGHT-EAR_WIDTH,low,EAR,RIGHT,high,PANEL);
+                    if(h>=0&&(hit<0||h<hit))hit=h;
+                }
+                if(hit>=0&&hit<nearest){nearest=hit;selected=i;}
+            }
+            if(selected>=0)return selected;
+            double t=(BODY-a[2])/(b[2]-a[2]);
+            if(t<0||t>1)return -1;
+            double x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+            int bay=(int)Math.floor((y-BASE)/pitch(cap));
+            return x>=LEFT&&x<=RIGHT&&bay>=0&&bay<cap&&startAt(sizes,bay)<0?bay:-1;
+        }
+    }
     public static boolean validSize(int u){return u==1||u==2||u==4;}
     public static int startAt(int[] sizes,int bay){if(bay<0||bay>=sizes.length)return -1;for(int i=0;i<=bay;i++)if(validSize(sizes[i])&&i+sizes[i]<=sizes.length&&i+sizes[i]>bay)return i;return -1;}
     public static boolean canInsert(int[] sizes,int index,int units){if(index<0||!validSize(units)||index+units>sizes.length)return false;for(int j=0;j<sizes.length;j++)if(j!=index&&validSize(sizes[j])&&j<index+units&&index<j+sizes[j])return false;return true;}

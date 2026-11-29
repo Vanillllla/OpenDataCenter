@@ -68,8 +68,20 @@ public final class RackInteraction {
     }
     public static final class Rename implements IMessage {int window,expected;String name;public Rename(){}Rename(int w,int e,String n){window=w;expected=e;name=n;}public void fromBytes(ByteBuf b){window=b.readInt();expected=b.readInt();name=net.minecraftforge.fml.common.network.ByteBufUtils.readUTF8String(b);}public void toBytes(ByteBuf b){b.writeInt(window);b.writeInt(expected);net.minecraftforge.fml.common.network.ByteBufUtils.writeUTF8String(b,name);}}
     public static final class RenameHandler implements IMessageHandler<Rename,IMessage>{public IMessage onMessage(Rename m,MessageContext ctx){EntityPlayerMP p=ctx.getServerHandler().player;p.getServerWorld().addScheduledTask(()->{if(p.openContainer instanceof PanelMenu&&p.openContainer.windowId==m.window)((PanelMenu)p.openContainer).rename(p,m.expected,m.name);});return null;}}
-    static int bay(Tiles.Rack local,Tiles.Rack master,float y){double pitch=master.capacity()==9?1.875/9:.875/4;double v=y+(local.role==-1?1:0);return Math.max(0,Math.min(master.capacity()-1,(int)Math.floor((v-.0625)/pitch)));}
-    static boolean interact(World w,BlockPos pos,EntityPlayer p,EnumFacing side,float y){if(w.isRemote||p.isSpectator())return true;boolean remove=p.isSneaking();Tiles.Rack local=RackMultiblock.at(w,pos),r=local==null?null:local.master();if(r==null||!r.allows(p)||side!=w.getBlockState(pos).getValue(Blocks.FACING))return true;if(r.glassRack()){if(!remove&&!r.doorOpen){r.toggleDoor();return true;}if(!r.doorAllowsAccess())return true;}int slot=bay(local,r,y),start=r.startAt(slot);ItemStack hand=p.getHeldItem(EnumHand.MAIN_HAND);
+    static int bay(Tiles.Rack rack,EntityPlayer player,BlockPos clicked,float x,float y,float z){
+        BlockPos p=rack.getPos();
+        int facing=rack.getWorld().getBlockState(p).getValue(Blocks.FACING).getHorizontalIndex();
+        Vec3d eye=player.getPositionEyes(1),hit=new Vec3d(clicked.getX()+x,clicked.getY()+y,clicked.getZ()+z);
+        Vec3d delta=hit.subtract(eye);
+        double distance=delta.lengthVector();
+        double reach=Math.min(6,player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
+        if(!Double.isFinite(distance)||distance<1e-6||distance>reach+.1)return -1;
+        Vec3d end=eye.add(delta.scale((reach+.1)/distance));
+        double[] a=RackLayout.Door.local(eye.x-p.getX(),eye.y-p.getY(),eye.z-p.getZ(),facing);
+        double[] b=RackLayout.Door.local(end.x-p.getX(),end.y-p.getY(),end.z-p.getZ(),facing);
+        return RackLayout.Front.target(rack.layout(),rack.switchBay(),a,b);
+    }
+    static boolean interact(World w,BlockPos pos,EntityPlayer p,EnumFacing side,float x,float y,float z){if(w.isRemote||p.isSpectator())return true;boolean remove=p.isSneaking();Tiles.Rack local=RackMultiblock.at(w,pos),r=local==null?null:local.master();if(r==null||!r.allows(p)||side!=w.getBlockState(pos).getValue(Blocks.FACING))return true;if(r.glassRack()){if(!remove&&!r.doorOpen){r.toggleDoor();return true;}if(!r.doorAllowsAccess())return true;}int slot=bay(r,p,pos,x,y,z);if(slot<0)return true;int start=r.startAt(slot);ItemStack hand=p.getHeldItem(EnumHand.MAIN_HAND);
         if(remove){
             if(start<0)return true;
             // Server thread: detach tasks/cables and remove the actual stack first.

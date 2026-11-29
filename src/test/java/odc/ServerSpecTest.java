@@ -10,6 +10,31 @@ public final class ServerSpecTest {
         p[ServerSpec.PSU]=model("AeroHot VX500");return p;
     }
     public static void main(String[] args){
+        for(int cap:new int[]{4,9}){
+            int[] sizes=new int[cap];sizes[0]=1;sizes[1]=2;sizes[3]=1;
+            for(int bay:new int[]{0,1,2,3}){
+                double y=RackLayout.Front.BASE+(bay+.5)*RackLayout.Front.pitch(cap);
+                int expected=bay==2?1:bay;
+                for(double x:new double[]{.13,.5,.87}){
+                    check(RackLayout.Front.target(sizes,3,new double[]{x,y,-2},new double[]{x,y,.4})==expected,"front module selection");
+                    check(RackLayout.Front.target(sizes,3,new double[]{x,y,.9},new double[]{x,y,-.4})<0,"rear cannot extract");
+                }
+            }
+            double boundary=RackLayout.Front.BASE+RackLayout.Front.pitch(cap);
+            check(RackLayout.Front.target(sizes,3,new double[]{.5,boundary,-2},new double[]{.5,boundary,.4})<0,"gap cannot remove neighboring module");
+            double y=RackLayout.Front.bottom(cap,1)+.002;
+            // The outer block face is below the visual module when viewed from below.
+            double slope=.6;
+            check(RackLayout.Front.target(sizes,3,new double[]{.5,y-slope*(2+RackLayout.Front.PANEL),-2},new double[]{.5,y+slope*(.5-RackLayout.Front.PANEL),.5})==1,"oblique visible front selection");
+            check(RackLayout.Front.target(sizes,3,new double[]{.04,y,-2},new double[]{.04,y,.5})<0,"frame is not a module");
+            if(cap==9){
+                sizes[3]=0;sizes[4]=4;
+                check(RackLayout.Front.target(sizes,-1,new double[]{.5,1.1,-2},new double[]{.5,1.1,.5})==4,"upper half resolves bridge-spanning module");
+                double empty=RackLayout.Front.BASE+8.5*RackLayout.Front.pitch(cap);
+                check(RackLayout.Front.target(sizes,-1,new double[]{.5,empty,-2},new double[]{.5,empty,.5})==8,"empty bay insertion");
+            }
+        }
+        check(RackLayout.Front.EAR>RackLayout.Door.Z+RackLayout.Door.THICK/2&&RackLayout.Front.PANEL<RackLayout.Front.BODY,"face relief clears closed glass");
         for(int facing=0;facing<4;facing++){
             double angle=Math.toRadians(180-facing*90),c=Math.cos(angle),s=Math.sin(angle);
             for(double height:new double[]{1,2})for(double y:new double[]{.5,height-.2}){

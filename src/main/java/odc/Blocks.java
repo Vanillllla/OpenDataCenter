@@ -47,7 +47,7 @@ final class Blocks {
         @Override public TileEntity createNewTileEntity(World w,int meta){return new Tiles.Rack();}
         @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase e,ItemStack i){super.onBlockPlacedBy(w,p,s,e,i);RackMultiblock.placed(w,p);}
         @Override public void breakBlock(World w,BlockPos p,IBlockState s){RackMultiblock.breakRack(w,p);super.breakBlock(w,p,s);}
-        @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){if(hand==EnumHand.MAIN_HAND){if(LiquidNetwork.interact(w,p,s,player,side))return true;return RackInteraction.interact(w,p,player,side,y);}return true;}
+        @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){if(hand==EnumHand.MAIN_HAND){if(LiquidNetwork.interact(w,p,s,player,side))return true;return RackInteraction.interact(w,p,player,side,x,y,z);}return true;}
         @Override int gui(){return 0;}
     }
     /** The model is derived from the real inventory, never from a second saved item. */

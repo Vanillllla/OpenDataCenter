@@ -29,7 +29,12 @@ def model_ref(name):
         local=name.split(':',1)[1];local=local if '/' in local else 'block/'+local
         check((root/'models'/f'{local}.json').exists(),f'missing model {name}')
 def tex_ref(name):
-    if name.startswith('odc:'):check((root/'textures'/f'{name[4:]}.png').exists(),f'missing texture {name}')
+    if name.startswith('odc:blocks/icon_low/'):
+        original=root/'textures/blocks'/f'{name.rsplit("/",1)[1]}.png'
+        check(original.exists(),f'missing low-detail texture source {name}')
+        w,h=struct.unpack('>II',original.read_bytes()[16:24])
+        check(w==h and w in (16,32,64),f'low-detail source must be square {name}')
+    elif name.startswith('odc:'):check((root/'textures'/f'{name[4:]}.png').exists(),f'missing texture {name}')
 for f in (root/'models').rglob('*.json'):
     m=read(f);model_ref(m.get('parent',''));textures=m.get('textures',{})
     for t in textures.values():tex_ref(t)
@@ -202,3 +207,14 @@ print('PASS: liquid infrastructure assets')
 check(read(root/'blockstates/test_rack.json')==read(root/'blockstates/rack.json'),'test rack state aliases')
 check(read(root/'models/item/test_rack.json')==read(root/'models/item/rack.json'),'test rack item alias')
 check(not (root/'recipes/test_rack.json').exists(),'creative-only test rack')
+
+# GUI models use one closed cuboid and generated low-resolution art.
+for name in ('module_1u','module_2u','module_4u','module_switch_2p','module_switch_4p','module_switch_8p'):
+    m=read(root/'models/block'/f'{name}.json')
+    check(len(m['elements'])==1 and len(m['elements'][0]['faces'])==6,'simplified 3D icon '+name)
+    check(all(m['textures'][k].startswith('odc:blocks/icon_low/') for k in ('front','side','lid','rear')),'low-detail texture routing '+name)
+for name in sorted(items):
+    if name.startswith('chassis_'):
+        for suffix in ('','_ready'):
+            m=read(root/'models/item'/f'{name}{suffix}.json')
+            check(m['textures']['front'].startswith('odc:blocks/icon_low/'),'chassis icon front '+name+suffix)

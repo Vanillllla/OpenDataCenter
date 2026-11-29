@@ -1,7 +1,7 @@
 {
   "parent": "odc:block/module_4u",
   "textures": {
-    "front": "odc:blocks/server_4_empty"
+    "front": "odc:blocks/icon_low/server_4_empty"
   },
   "overrides": [
     {

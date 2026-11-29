@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.6.4-alpha'
+version = '0.6.4.3-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -234,3 +234,45 @@ task verifyCoolingRegression(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.CoolingRegressionTest'
 }
 check.dependsOn verifyCoolingRegression
+
+// Inventory-only low-resolution derivatives of the original rack artwork.
+def lowIconRoot = file("$buildDir/generated/odc-icons")
+task generateLowDetailModuleIcons {
+    inputs.dir 'src/main/resources/assets/odc/models'
+    inputs.dir 'src/main/resources/assets/odc/textures/blocks'
+    outputs.dir lowIconRoot
+    doLast {
+        delete lowIconRoot
+        def names = new TreeSet<String>()
+        fileTree('src/main/resources/assets/odc/models').matching { include '**/*.json' }.each { model ->
+            def matcher = (model.getText('UTF-8') =~ /odc:blocks\/icon_low\/([a-z0-9_]+)/)
+            while (matcher.find()) names.add(matcher.group(1))
+        }
+        if (names.isEmpty()) throw new GradleException('Missing low-detail module texture references')
+        names.each { name ->
+            def source = file("src/main/resources/assets/odc/textures/blocks/${name}.png")
+            def image = javax.imageio.ImageIO.read(source)
+            if (image == null || image.width != image.height || image.width < 16 || image.width % 16 != 0)
+                throw new GradleException("Invalid module texture: ${source}")
+            def result = new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            int factor = image.width.intdiv(16), samples = factor*factor
+            for (int y=0;y<16;y++) for (int x=0;x<16;x++) {
+                int alpha=0,red=0,green=0,blue=0
+                for (int dy=0;dy<factor;dy++) for (int dx=0;dx<factor;dx++) {
+                    int c=image.getRGB(x*factor+dx,y*factor+dy)
+                    int a=(c >>> 24)&255
+                    alpha+=a;red+=((c >>> 16)&255)*a;green+=((c >>> 8)&255)*a;blue+=(c&255)*a
+                }
+                int a=(alpha+samples.intdiv(2)).intdiv(samples)
+                int rgb=alpha==0?0:((red.intdiv(alpha)<<16)|(green.intdiv(alpha)<<8)|blue.intdiv(alpha))
+                result.setRGB(x,y,(a<<24)|rgb)
+            }
+            def target=new File(lowIconRoot,"assets/odc/textures/blocks/icon_low/${name}.png")
+            target.parentFile.mkdirs()
+            if (!javax.imageio.ImageIO.write(result,'png',target)) throw new GradleException("PNG writer missing")
+        }
+        println "Generated ${names.size()} inventory-only 16x16 module textures"
+    }
+}
+sourceSets.main.resources.srcDir lowIconRoot
+processResources.dependsOn generateLowDetailModuleIcons

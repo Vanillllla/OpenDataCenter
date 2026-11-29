@@ -1,8 +1,8 @@
 {
   "parent": "odc:block/module_2u",
   "textures": {
-    "front": "odc:blocks/chassis_2u_compute_front_empty",
-    "lid": "odc:blocks/module_lid_compute"
+    "front": "odc:blocks/icon_low/chassis_2u_compute_front_empty",
+    "lid": "odc:blocks/icon_low/module_lid_compute"
   },
   "overrides": [
     {

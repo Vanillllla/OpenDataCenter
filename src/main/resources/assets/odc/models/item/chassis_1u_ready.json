@@ -1,6 +1,6 @@
 {
   "parent": "odc:block/module_1u",
   "textures": {
-    "front": "odc:blocks/server_1_ready"
+    "front": "odc:blocks/icon_low/server_1_ready"
   }
 }
