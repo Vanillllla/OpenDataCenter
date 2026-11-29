@@ -283,25 +283,127 @@ final class Blocks {
         }
         @Override int gui(){return Menus.STATION;}
     }
-    /** Three real blocks, one controller and one item. Only the base accepts cables. */
-    static final class Tower extends Oriented {
-        Tower(){super(NetworkEquipment.TOWER.id);setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(PART,0).withProperty(ACTIVE,false));}
+    /** One controller for each station. Tall tower uses non-item structural cells. */
+    static final class Station extends Oriented {
+        final NetworkEquipment equipment;
+        private static final ThreadLocal<Boolean> dismantling=ThreadLocal.withInitial(()->false);
+        Station(NetworkEquipment e){super(e.id);equipment=e;setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(PART,0).withProperty(ACTIVE,false));}
         @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,PART,ACTIVE);}
         @Override public IBlockState getStateFromMeta(int m){return super.getStateFromMeta(m).withProperty(PART,Math.min(2,m>>2));}
         @Override public int getMetaFromState(IBlockState s){return super.getMetaFromState(s)|(s.getValue(PART)<<2);}
         @Override public boolean hasTileEntity(IBlockState s){return s.getValue(PART)==0;}
         @Override public TileEntity createNewTileEntity(World w,int meta){return (meta>>2)==0?new Tiles.Station():null;}
-        static BlockPos base(IBlockAccess w,BlockPos p){IBlockState s=w.getBlockState(p);return s.getBlock() instanceof Tower?p.down(s.getValue(PART)):p;}
-        @Override public boolean canPlaceBlockAt(World w,BlockPos p){return p.getY()<w.getHeight()-2&&super.canPlaceBlockAt(w,p)&&w.getBlockState(p.up()).getBlock().isReplaceable(w,p.up())&&w.getBlockState(p.up(2)).getBlock().isReplaceable(w,p.up(2));}
-        @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase e,ItemStack item){super.onBlockPlacedBy(w,p,s,e,item);if(!w.isRemote&&s.getValue(PART)==0){w.setBlockState(p.up(),s.withProperty(PART,1),3);w.setBlockState(p.up(2),s.withProperty(PART,2),3);}}
-        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){TileEntity t=w.getTileEntity(base(w,p));return s.withProperty(ACTIVE,t instanceof Tiles.Station&&((Tiles.Station)t).online);}
+        static BlockPos cell(BlockPos base,EnumFacing f,int y,int q){return base.up(y).offset(f.rotateY(),StationLayout.right(q)).offset(f,StationLayout.forward(q));}
+        static BlockPos origin(BlockPos p,EnumFacing f,int y,int q){return p.down(y).offset(f.rotateYCCW(),StationLayout.right(q)).offset(f.getOpposite(),StationLayout.forward(q));}
+        static boolean part(IBlockState s){return s.getBlock() instanceof TowerSection||s.getBlock() instanceof Station&&s.getValue(PART)!=0;}
+        static BlockPos base(IBlockAccess w,BlockPos p){
+            IBlockState s=w.getBlockState(p);
+            if(s.getBlock() instanceof Station)return p.down(s.getValue(PART));
+            if(s.getBlock() instanceof TowerSection)return origin(p,s.getValue(FACING),((TowerSection)s.getBlock()).level,s.getValue(TowerSection.QUADRANT));
+            return p;
+        }
+        private IBlockState section(EnumFacing f,int y,int q){
+            if(q==0&&y<3)return getDefaultState().withProperty(FACING,f).withProperty(PART,y);
+            return Hardware.TOWER_SECTIONS[y].getDefaultState().withProperty(FACING,f).withProperty(TowerSection.QUADRANT,q);
+        }
+        private boolean matches(IBlockAccess w,BlockPos p,EnumFacing f,int y,int q){
+            IBlockState actual=w.getBlockState(p),wanted=section(f,y,q);
+            return actual.getBlock()==wanted.getBlock()&&actual.getValue(FACING)==f
+                &&(actual.getBlock() instanceof Station?actual.getValue(PART)==y:actual.getValue(TowerSection.QUADRANT)==q);
+        }
+        private int quadrants(){int w=StationLayout.width(equipment);return w*w;}
+        static boolean complete(World w,BlockPos p){
+            if(!w.isBlockLoaded(p))return false;IBlockState s=w.getBlockState(p);
+            if(!(s.getBlock() instanceof Station)||s.getValue(PART)!=0)return false;
+            Station station=(Station)s.getBlock();EnumFacing f=s.getValue(FACING);
+            for(int y=0;y<StationLayout.height(station.equipment);y++)for(int q=0;q<station.quadrants();q++){
+                BlockPos at=cell(p,f,y,q);if(!w.isBlockLoaded(at)||!station.matches(w,at,f,y,q))return false;
+            }
+            return true;
+        }
+        static boolean portFace(IBlockAccess w,BlockPos p,EnumFacing side,boolean fiber){
+            IBlockState s=w.getBlockState(p);if(!(s.getBlock() instanceof Station))return false;
+            EnumFacing f=s.getValue(FACING);
+            return StationLayout.port(s.getValue(PART),0,side==f.getOpposite(),side==f.rotateYCCW(),fiber);
+        }
+        static java.util.List<BlockPos> cells(World w,BlockPos p){
+            java.util.List<BlockPos> out=new java.util.ArrayList<>();IBlockState s=w.getBlockState(p);
+            if(!(s.getBlock() instanceof Station)||s.getValue(PART)!=0)return out;
+            Station station=(Station)s.getBlock();EnumFacing f=s.getValue(FACING);
+            for(int y=0;y<StationLayout.height(station.equipment);y++)for(int q=0;q<station.quadrants();q++)out.add(cell(p,f,y,q));return out;
+        }
+        boolean canPlaceStructure(World w,BlockPos p,IBlockState s,EntityPlayer player,ItemStack item,EnumFacing side){
+            if(p.getY()<0||p.getY()+StationLayout.height(equipment)>w.getHeight())return false;
+            EnumFacing f=s.getValue(FACING);
+            for(int y=0;y<StationLayout.height(equipment);y++)for(int q=0;q<quadrants();q++){
+                BlockPos at=cell(p,f,y,q);Block b=section(f,y,q).getBlock();
+                if(!w.isBlockLoaded(at)||!player.canPlayerEdit(at,side,item)||!w.mayPlace(b,at,false,side,player)||!w.getBlockState(at).getBlock().isReplaceable(w,at))return false;
+            }
+            return true;
+        }
+        @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase owner,ItemStack item){
+            super.onBlockPlacedBy(w,p,s,owner,item);
+            if(!w.isRemote&&s.getValue(PART)==0){
+                EnumFacing f=s.getValue(FACING);
+                for(int y=0;y<StationLayout.height(equipment);y++)for(int q=0;q<quadrants();q++)if(y!=0||q!=0)w.setBlockState(cell(p,f,y,q),section(f,y,q),3);
+                Network.invalidate(w);PhysicalNetwork.changed(w,p);
+            }
+        }
+        static boolean active(IBlockAccess w,BlockPos p){TileEntity t=w.getTileEntity(base(w,p));return t instanceof Tiles.Station&&((Tiles.Station)t).online;}
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){return s.withProperty(ACTIVE,active(w,p));}
         @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){return false;}
         @Override public net.minecraft.item.Item getItemDropped(IBlockState s,java.util.Random r,int fortune){return s.getValue(PART)==0?super.getItemDropped(s,r,fortune):net.minecraft.init.Items.AIR;}
-        @Override public void onBlockHarvested(World w,BlockPos p,IBlockState s,EntityPlayer player){if(!w.isRemote&&player.capabilities.isCreativeMode&&s.getValue(PART)!=0){BlockPos q=base(w,p);IBlockState b=w.getBlockState(q);if(b.getBlock()==this&&b.getValue(PART)==0)w.setBlockToAir(q);}super.onBlockHarvested(w,p,s,player);}
-        @Override public void breakBlock(World w,BlockPos p,IBlockState s){int part=s.getValue(PART);BlockPos q=p.down(part);super.breakBlock(w,p,s);if(!w.isRemote){if(part!=0){IBlockState b=w.getBlockState(q);if(b.getBlock()==this&&b.getValue(PART)==0){w.destroyBlock(q,true);return;}}for(int i=1;i<=2;i++){BlockPos x=q.up(i);IBlockState b=w.getBlockState(x);if(!x.equals(p)&&b.getBlock()==this&&b.getValue(PART)==i)w.setBlockToAir(x);}}}
-        @Override public AxisAlignedBB getBoundingBox(IBlockState s,IBlockAccess w,BlockPos p){return s.getValue(PART)==0?new AxisAlignedBB(.125,0,.125,.875,1,.875):s.getValue(PART)==1?new AxisAlignedBB(.3125,0,.3125,.6875,1,.6875):new AxisAlignedBB(.125,0,.125,.875,1,.875);}
+        static void harvest(World w,BlockPos p,IBlockState s,EntityPlayer player,int y,int q){
+            if(w.isRemote||!player.capabilities.isCreativeMode||y==0&&q==0)return;
+            EnumFacing f=s.getValue(FACING);BlockPos root=origin(p,f,y,q);IBlockState b=w.getBlockState(root);
+            if(b.getBlock() instanceof Station&&b.getValue(PART)==0&&b.getValue(FACING)==f){
+                Station station=(Station)b.getBlock();
+                if(y<StationLayout.height(station.equipment)&&q<station.quadrants()&&station.matches(w,p,f,y,q))w.setBlockToAir(root);
+            }
+        }
+        @Override public void onBlockHarvested(World w,BlockPos p,IBlockState s,EntityPlayer player){harvest(w,p,s,player,s.getValue(PART),0);super.onBlockHarvested(w,p,s,player);}
+        static void dismantle(World w,BlockPos p,IBlockState s,int y,int q){
+            if(w.isRemote||dismantling.get())return;
+            EnumFacing f=s.getValue(FACING);BlockPos root=origin(p,f,y,q);
+            Station station;
+            if(y==0&&q==0&&s.getBlock() instanceof Station)station=(Station)s.getBlock();
+            else{
+                IBlockState b=w.getBlockState(root);
+                if(!(b.getBlock() instanceof Station)||b.getValue(PART)!=0||b.getValue(FACING)!=f)return;
+                station=(Station)b.getBlock();
+                if(y>=StationLayout.height(station.equipment)||q>=station.quadrants()||station.section(f,y,q).getBlock()!=s.getBlock())return;
+            }
+            dismantling.set(true);
+            try{
+                if(!root.equals(p))w.destroyBlock(root,true);
+                for(int ly=0;ly<StationLayout.height(station.equipment);ly++)for(int lq=0;lq<station.quadrants();lq++){
+                    if(ly==0&&lq==0)continue;
+                    BlockPos at=cell(root,f,ly,lq);
+                    if(!at.equals(p)&&station.matches(w,at,f,ly,lq))w.setBlockToAir(at);
+                }
+            }finally{dismantling.remove();}
+        }
+        @Override public void breakBlock(World w,BlockPos p,IBlockState s){dismantle(w,p,s,s.getValue(PART),0);super.breakBlock(w,p,s);}
+        @Override public AxisAlignedBB getBoundingBox(IBlockState s,IBlockAccess w,BlockPos p){return equipment==NetworkEquipment.TOWER?FULL_BLOCK_AABB:s.getValue(PART)==0?new AxisAlignedBB(0,0,0,1,1,1):new AxisAlignedBB(.25,0,.25,.75,1,.75);}
         @Override public AxisAlignedBB getCollisionBoundingBox(IBlockState s,IBlockAccess w,BlockPos p){return getBoundingBox(s,w,p);}
         @Override int gui(){return -1;}
+    }
+    /** Layer-specific structural block; metadata stores facing and quadrant, no duplicate TE or item. */
+    static final class TowerSection extends Block {
+        static final PropertyInteger QUADRANT=PropertyInteger.create("quadrant",0,3);
+        final int level;
+        TowerSection(int level){super(Material.IRON);this.level=level;setRegistryName(ODC.ID,"telecom_tower_section_"+level);setTranslationKey(ODC.ID+".telecom_tower");setHardness(2.5f);setResistance(8);setSoundType(SoundType.METAL);setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(QUADRANT,0).withProperty(ACTIVE,false));}
+        @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,QUADRANT,ACTIVE);}
+        @Override public IBlockState getStateFromMeta(int m){return getDefaultState().withProperty(FACING,EnumFacing.byHorizontalIndex(m&3)).withProperty(QUADRANT,(m>>>2)&3);}
+        @Override public int getMetaFromState(IBlockState s){return s.getValue(FACING).getHorizontalIndex()|(s.getValue(QUADRANT)<<2);}
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){return s.withProperty(ACTIVE,Station.active(w,p));}
+        @Override public boolean isOpaqueCube(IBlockState s){return false;}
+        @Override public boolean isFullCube(IBlockState s){return false;}
+        @Override public BlockFaceShape getBlockFaceShape(IBlockAccess w,IBlockState s,BlockPos p,EnumFacing f){return BlockFaceShape.UNDEFINED;}
+        @Override public net.minecraft.item.Item getItemDropped(IBlockState s,java.util.Random r,int fortune){return net.minecraft.init.Items.AIR;}
+        @Override public ItemStack getPickBlock(IBlockState s,RayTraceResult target,World w,BlockPos p,EntityPlayer player){return new ItemStack(Hardware.TOWER);}
+        @Override public void onBlockHarvested(World w,BlockPos p,IBlockState s,EntityPlayer player){Station.harvest(w,p,s,player,level,s.getValue(QUADRANT));super.onBlockHarvested(w,p,s,player);}
+        @Override public void breakBlock(World w,BlockPos p,IBlockState s){Station.dismantle(w,p,s,level,s.getValue(QUADRANT));super.breakBlock(w,p,s);}
     }
     /** One two-block terminal, with the controller and energy buffer in its lower half only. */
     static final class Terminal extends Oriented {
@@ -338,7 +440,7 @@ final class Blocks {
         @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,LINK[0],LINK[1],LINK[2],LINK[3],LINK[4],LINK[5],ACTIVE);}
         @Override public IBlockState getStateFromMeta(int m){return getDefaultState().withProperty(ACTIVE,relay&&(m&1)!=0);}
         @Override public int getMetaFromState(IBlockState s){return relay&&s.getValue(ACTIVE)?1:0;}
-        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){for(EnumFacing f:EnumFacing.VALUES){IBlockState neighbor=w.getBlockState(p.offset(f));Block b=neighbor.getBlock();boolean antenna=Hardware.antenna(b)&&(!(b instanceof Tower)||neighbor.getValue(PART)==0);boolean yes=fiber?(b==Hardware.FIBER_CABLE||Hardware.networkTerminal(b)&&NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),true)||antenna):(b==Hardware.RACK||b==Hardware.RACK_GLASS||!power&&b==Hardware.TEST_RACK||b==Hardware.COMPUTER||Hardware.networkTerminal(b)&&(!power||NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),false))||(power?(antenna||b instanceof Chiller&&Chiller.powerFace(w,p.offset(f),f.getOpposite())||b==Hardware.POWER_CABLE||b==Hardware.RELAY||b==Hardware.BATTERY||Hardware.transformer(b)&&Transformer.outputFace(w,p.offset(f),f.getOpposite())):b==Hardware.DATA_CABLE));s=s.withProperty(LINK[f.getIndex()],yes);}return s;}
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){for(EnumFacing f:EnumFacing.VALUES){IBlockState neighbor=w.getBlockState(p.offset(f));Block b=neighbor.getBlock();boolean antenna=Hardware.antenna(b)&&Station.portFace(w,p.offset(f),f.getOpposite(),fiber);boolean yes=fiber?(b==Hardware.FIBER_CABLE||Hardware.networkTerminal(b)&&NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),true)||antenna):(b==Hardware.RACK||b==Hardware.RACK_GLASS||!power&&b==Hardware.TEST_RACK||b==Hardware.COMPUTER||Hardware.networkTerminal(b)&&(!power||NetworkTerminal.portFace(w,p.offset(f),f.getOpposite(),false))||(power?(antenna||b instanceof Chiller&&Chiller.powerFace(w,p.offset(f),f.getOpposite())||b==Hardware.POWER_CABLE||b==Hardware.RELAY||b==Hardware.BATTERY||Hardware.transformer(b)&&Transformer.outputFace(w,p.offset(f),f.getOpposite())):b==Hardware.DATA_CABLE));s=s.withProperty(LINK[f.getIndex()],yes);}return s;}
         @Override public boolean isOpaqueCube(IBlockState s){return false;}
         @Override public boolean isFullCube(IBlockState s){return false;}
         @Override public BlockFaceShape getBlockFaceShape(IBlockAccess w,IBlockState s,BlockPos p,EnumFacing f){return BlockFaceShape.UNDEFINED;}

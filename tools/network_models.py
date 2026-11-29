@@ -1,4 +1,4 @@
-"""Generate Stage 2 network equipment geometry and 16x16 textures (no external assets)."""
+"""Legacy Stage 2 network terminal generator. Redesigned radio station, dish and tower JSONs are maintained separately; do not overwrite them."""
 import json,random
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -92,7 +92,7 @@ def tower(part):
 def terminal(tier):
     return [el([1,0,1],[15,2,15],'dark'),el([2,2,3],[14,11,14],'dark',{'north':'ports'}),el([3,11,5],[13,12,13]),el([3,12,6],[13,16,12],'dark',{'north':'screen'}),el([3,11,2],[13,11.6,5],'metal')]
 rot={'north':0,'east':90,'south':180,'west':270}
-for id,fun in [('radio_station',radio),('satellite_station',dish),('telecom_tower',None),('network_terminal',lambda:terminal(1)),('network_terminal_t2',lambda:terminal(2)),('network_terminal_t3',lambda:terminal(3))]:
+for id,fun in [('network_terminal',lambda:terminal(1)),('network_terminal_t2',lambda:terminal(2)),('network_terminal_t3',lambda:terminal(3))]:
     variants={};parts=range(3) if fun is None else [None]
     tier=1 if id=='network_terminal' else 2 if id.endswith('_t2') else 3
     for active in (False,True):
@@ -105,14 +105,3 @@ for id,fun in [('radio_station',radio),('satellite_station',dish),('telecom_towe
             for f,angle in rot.items():variants[f'active={str(active).lower()},facing={f}'+('' if part is None else f',part={part}') ]={'model':'odc:'+name,'y':angle}
     write(root/'blockstates'/f'{id}.json',{'variants':variants})
     write(root/'models/item'/f'{id}.json',{'parent':'odc:block/'+id+('_0' if fun is None else '')+'_off','display':{'gui':{'rotation':[30,225,0],'translation':[0,0,0],'scale':[.85,.85,.85]}}})
-# Compact tower inventory model, shows all three segments scaled to one block.
-import copy
-els=[]
-for part in range(3):
-    for e in tower(part):
-        e=copy.deepcopy(e)
-        for key in ('from','to'):e[key]=[8+(e[key][0]-8)/2,(e[key][1]+part*16)/3,8+(e[key][2]-8)/2]
-        # anisotropic rescale of rotated braces is not exact; use simple straight braces for item only
-        e.pop('rotation',None);els.append(e)
-model('telecom_tower_item',els,False)
-write(root/'models/item/telecom_tower.json',{'parent':'odc:block/telecom_tower_item','display':{'gui':{'rotation':[30,225,0],'translation':[0,0,0],'scale':[.9,.9,.9]}}})

@@ -156,9 +156,9 @@ public final class Tiles {
         void planPower(boolean accepted){if(accepted)plannedPower=true;else setPowered(false);}
         void confirmPowerPlan(){if(plannedPower)setPowered(true);}
         void refreshPower(){planPower(energy.useWatts(idlePower()));}
-        void pauseForSnapshot(){plannedPower=false;if(online){online=false;changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
+        void pauseForSnapshot(){plannedPower=false;if(online){online=false;changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station)((Station)this).renderStation();}}
         void pauseForFunding(){if(online)fundingPaused=true;pauseForSnapshot();}
-        void setPowered(boolean now){plannedPower=false;boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER)world.markBlockRangeForRenderUpdate(pos,pos.up(2));}}
+        void setPowered(boolean now){plannedPower=false;boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)world.markBlockRangeForRenderUpdate(pos,pos.up());else if(this instanceof Station)((Station)this).renderStation();}}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("Online",online);return n;}
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);online=n.getBoolean("Online");}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){online=false;markDirty();}}
@@ -230,7 +230,12 @@ public final class Tiles {
         @Override void pauseForSnapshot(){boolean before=online;super.pauseForSnapshot();if(before!=online)renderCabinet();}
         @Override void refreshPower(){if(!Blocks.NetworkTerminal.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
         NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
-    public static final class Station extends NetworkDevice {NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
+    public static final class Station extends NetworkDevice {
+        void renderStation(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Station))return;BlockPos q=Blocks.Station.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),StationLayout.height(equipment())-1,equipment()==NetworkEquipment.TOWER?3:0);world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),q.getY(),Math.max(pos.getZ(),q.getZ())));}
+        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderStation();}
+        @Override void refreshPower(){if(!Blocks.Station.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
+        @Override boolean operational(){return world!=null&&Blocks.Station.complete(world,pos)&&super.operational();}
+        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
     @net.minecraftforge.fml.common.Optional.Interface(iface="api.hbm.energy.IEnergyConnector",modid="hbm")
     public static final class Transformer extends Owned implements PowerGrid.Source, net.minecraft.util.ITickable, api.hbm.energy.IEnergyConnector {
         ExternalWindow window;

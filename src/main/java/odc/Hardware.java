@@ -35,9 +35,10 @@ final class Hardware {
             stacks.add(new ItemStack(PATCH3,64));stacks.add(new ItemStack(MANIFOLD));
         }
     };
-    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Machine("radio_station",5),SATELLITE=new Blocks.Machine("satellite_station",6),TOWER=new Blocks.Tower(),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
+    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Station(NetworkEquipment.RADIO),SATELLITE=new Blocks.Station(NetworkEquipment.SATELLITE),TOWER=new Blocks.Station(NetworkEquipment.TOWER),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
     static final Block TRANSFORMER_T1=new Blocks.Transformer(1),TRANSFORMER_T2=new Blocks.Transformer(2),TRANSFORMER_T3=new Blocks.Transformer(3);
     static final Block LIQUID_PIPE=new Blocks.LiquidPipe(),CHILLER_T1=new Blocks.Chiller(1),CHILLER_T2=new Blocks.Chiller(2),CHILLER_T3=new Blocks.Chiller(3);
+    static final Blocks.TowerSection[] TOWER_SECTIONS={new Blocks.TowerSection(0),new Blocks.TowerSection(1),new Blocks.TowerSection(2),new Blocks.TowerSection(3),new Blocks.TowerSection(4)};
     static final Block[] BLOCKS={RACK,RACK_GLASS,TEST_RACK,WORKBENCH,COMPUTER,BATTERY,STATION,SATELLITE,TOWER,NETWORK_TERMINAL,NETWORK_TERMINAL_T2,NETWORK_TERMINAL_T3,FIBER_CABLE,DATA_CABLE,POWER_CABLE,RELAY,FLOOR,PANEL,TRANSFORMER_T1,TRANSFORMER_T2,TRANSFORMER_T3,LIQUID_PIPE,CHILLER_T1,CHILLER_T2,CHILLER_T3};
     static final class NetworkTerminalItem extends ItemBlock {
         private final NetworkEquipment equipment;
@@ -73,7 +74,10 @@ final class Hardware {
     static final class PoweredItem extends ItemBlock {
         private final int watts;
         PoweredItem(Block block,int watts){super(block);this.watts=watts;}
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(watts+" W");}
+        @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
+            return (!(block instanceof Blocks.Station)||((Blocks.Station)block).canPlaceStructure(world,pos,state,player,stack,side))&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
+        }
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(watts+" W");if(block instanceof Blocks.Station)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.station.ports"));}
     }
     static boolean transformer(Block b){return b instanceof Blocks.Transformer;}
     static boolean networkTerminal(Block b){return b instanceof Blocks.NetworkTerminal;}

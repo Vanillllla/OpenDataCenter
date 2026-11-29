@@ -63,7 +63,7 @@ for name in ('data_cable','power_cable','power_relay','fiber_cable'):
         m=read(root/'models/block'/(data[key]['model'][4:]+'.json'))
         for face,axis,side in [('down',1,0),('up',1,16),('north',2,0),('south',2,16),('west',0,0),('east',0,16)]:
             if bits[props.index(face)]=='true':check(not any(face in e['faces'] and e['from' if side==0 else 'to'][axis]==side for e in m['elements']),f'no cap at connected end {name}:{key}:{face}')
-for name in ('computer','creative_battery','radio_station','satellite_station'):
+for name in ('computer','creative_battery'):
     data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};check(set(data)==expected,f'machine states {name}')
 # Cabinet: four actual cells, only two separate rear connector faces.
 for name in ('network_terminal','network_terminal_t2','network_terminal_t3'):
@@ -86,12 +86,29 @@ for name in ('network_terminal','network_terminal_t2','network_terminal_t3'):
     item=read(root/'models/block'/f'{name}_item.json')
     check(all(0<=v<=16 for e in item['elements'] for k in ('from','to') for v in e[k]),'cabinet inventory bounds')
     check(max(e['to'][1] for e in item['elements'])==16,'cabinet full height')
-tower=read(root/'blockstates/telecom_tower.json')['variants']
-check(set(tower)=={f'active={a},facing={f},part={p}' for a in ('true','false') for f in ('north','east','south','west') for p in range(3)},'tower state coverage')
-for part in range(3):
-    for active in ('on','off'):
-        m=read(root/'models/block'/f'telecom_tower_{part}_{active}.json')
-        check(all(0<=v<=16 for e in m['elements'] for k in ('from','to') for v in e[k]),'tower segment bounds')
+# Stations have one logical base and explicit, separate power/fiber socket faces.
+for name,height in (('radio_station',2),('satellite_station',2),('telecom_tower',5)):
+    variants=read(root/'blockstates'/f'{name}.json')['variants']
+    check(set(variants)=={f'active={a},facing={f},part={p}' for a in ('true','false') for f in ('north','east','south','west') for p in range(3)},'station state coverage '+name)
+    for part in range(height):
+        on=read(root/'models/block'/f'{name}_{part}_on.json')
+        off=read(root/'models/block'/f'{name}_{part}_off.json')
+        check(on['elements']==off['elements'],'station state geometry '+name)
+        ports=[(face,e['from'][0] if face=='west' else e['to'][2],value['texture']) for e in on['elements'] for face,value in e['faces'].items() if value['texture'] in ('#fiber','#power')]
+        check(sorted(ports)==([('south',16,'#power'),('west',0,'#fiber')] if part==0 else []),'station exclusive sockets '+name)
+        if part<3:
+            for i,f in enumerate(('north','east','south','west')):
+                for a,suffix in (('true','on'),('false','off')):
+                    check(variants[f'active={a},facing={f},part={part}']=={'model':f'odc:{name}_{part}_{suffix}','y':i*90},'station variant '+name)
+    check(read(root/'models/item'/f'{name}.json')['parent']==f'odc:block/{name}_item','full station item '+name)
+for level in range(5):
+    variants=read(root/'blockstates'/f'telecom_tower_section_{level}.json')['variants']
+    check(set(variants)=={f'active={a},facing={f},quadrant={q}' for a in ('true','false') for f in ('north','east','south','west') for q in range(4)},'tower structural state coverage')
+    for a,suffix in (('true','on'),('false','off')):
+        for f in ('north','east','south','west'):
+            for q in range(4):
+                expected=f'odc:telecom_tower_{level}_{suffix}' if q==0 and level>=3 else 'odc:station_empty'
+                check(variants[f'active={a},facing={f},quadrant={q}']['model']==expected,'tower section model')
 # The workbench is empty in inventory and has exactly one model for each case size and rotation.
 bench=read(root/'blockstates/workbench.json')['variants']
 check(set(bench)=={f'chassis={i},facing={f}' for i in range(4) for f in ('north','east','south','west')},'workbench state coverage')

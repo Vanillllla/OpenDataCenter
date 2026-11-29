@@ -517,3 +517,4 @@ gui.odc.transformer.lever_on=ON
 gui.odc.transformer.rating_label=Rated transformer power
 gui.odc.transformer.grid_rating_label=Installed grid power
 gui.odc.transformer.watts=%d W
+tooltip.odc.station.ports=Rear: power | Left: fiber

@@ -517,3 +517,4 @@ gui.odc.transformer.lever_on=Вкл
 gui.odc.transformer.rating_label=Номинальная мощность
 gui.odc.transformer.grid_rating_label=Мощность всей сети
 gui.odc.transformer.watts=%d Вт
+tooltip.odc.station.ports=Сзади: питание | Слева: оптоволокно

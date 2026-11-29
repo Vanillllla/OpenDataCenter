@@ -31,6 +31,25 @@ public final class PhysicalTopologyTest {
             check(cabinet.opticalPeers(source,q->true).size()==1,"reverse optical discovery accepts rear");
             check(cabinet.opticalPeers(base,q->!q.equals(cable)).stream().noneMatch(q->q.verified),"unloaded rear cable not verified");
         }
+        for(NetworkEquipment eq:new NetworkEquipment[]{NetworkEquipment.RADIO,NetworkEquipment.SATELLITE,NetworkEquipment.TOWER}){
+            check(StationLayout.width(eq)==(eq==NetworkEquipment.TOWER?2:1),"station footprint");
+            check(StationLayout.height(eq)==(eq==NetworkEquipment.TOWER?5:2),"station height");
+            for(int y=0;y<5;y++)for(int q=0;q<4;q++)for(int side=0;side<6;side++){
+                boolean rear=side==3,left=side==4;
+                check(StationLayout.port(y,q,rear,left,false)==(y==0&&q==0&&rear),"exclusive power face");
+                check(StationLayout.port(y,q,rear,left,true)==(y==0&&q==0&&left),"exclusive fiber face");
+            }
+        }
+        for(int side=2;side<6;side++){
+            PhysicalTopology station=new PhysicalTopology();PhysicalTopology.Pos a0=p(0,0,0);
+            station.put(a0,new PhysicalTopology.Cell(Kind.ANTENNA,Collections.singletonList(d(200,Type.TOWER,a0,10000,null)),1<<side));
+            for(int s=2;s<6;s++){
+                int dx=s==4?-1:s==5?1:0,dz=s==2?-1:s==3?1:0;
+                PhysicalTopology.Pos cable=p(dx,0,dz),g0=p(dx*2,0,dz*2);
+                put(station,cable,Kind.FIBER);put(station,g0,Kind.TERMINAL,d(201+s,Type.TERMINAL,g0,1000,null));
+            }
+            check(station.opticalPeers(a0,x->true).size()==1,"only one antenna optical face");
+        }
         PhysicalTopology t=new PhysicalTopology();PhysicalTopology.Pos ga=p(0,0,0),gb=p(6,0,0),a=p(3,0,2),r=p(0,0,-2),r2=p(6,0,-2);
         PhysicalTopology.Device g1=d(1,Type.TERMINAL,ga,1000,null),g2=d(2,Type.TERMINAL,gb,1000,null),ant=d(3,Type.RADIO,a,500,null);
         put(t,ga,Kind.TERMINAL,g1);put(t,gb,Kind.TERMINAL,g2);put(t,a,Kind.ANTENNA,ant);
