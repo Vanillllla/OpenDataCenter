@@ -4,7 +4,7 @@
 
 **Постройте свой дата-центр в Minecraft · Build your own data center in Minecraft**
 
-`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.13-alpha`
+`Minecraft 1.12.2` · `Forge 14.23.5.2860` · `0.6.4.14-alpha`
 
 [Русский](#русский) · [English](#english) · [Дорожная карта](#дорожная-карта) · [Roadmap](#roadmap)
 
@@ -76,6 +76,8 @@
 Исправление PCI-E: последовательные слоты многослотовых карт блокируются визуально и сервером; после извлечения освобождаются. Старые пересекающиеся сборки нужно исправить на верстаке, предметы не перемещаются автоматически. План охлаждения: [docs/COOLING_IMPLEMENTATION.md](docs/COOLING_IMPLEMENTATION.md).
 
 ### Версия 0.6.2.10-alpha
+
+Общий интерфейс трансформаторов T1/T2/T3: механический рубильник всей энергосети (вверх — выключено, вниз — включено), номинал трансформатора, суммарный установленный номинал сети и схема фактически принятой HE/FE и последней выдачи в ваттах.
 
 Светодиоды трансформаторов и задних PDU: зелёный — подтверждённое питание, красный — авария энергосети, погашенный — отключение или отсутствие подтверждённого питания. Включённый трансформатор без полученной HE/FE остаётся погашенным. Только визуальная индикация.
 
@@ -214,6 +216,8 @@ Nine chassis models with independent PCIe/PSU/fan capacities and board/cooling c
 PCIe hardware fixes: contiguous physical slots, disabled followers, validated server-side insertion and automatic release. Legacy overlaps remain recoverable in the workbench without automatic relocation. See [cooling implementation plan](docs/COOLING_IMPLEMENTATION.md).
 
 ### Version 0.6.2.10-alpha
+
+Shared T1/T2/T3 transformer GUI: mechanical grid breaker (up = off, down = on), transformer rating, installed grid rating and a flow diagram of actual HE/FE input and last delivered watts.
 
 Transformer and rear PDU LEDs: green confirmed power, red grid trip, dark off or unconfirmed. Armed transformers without actual HE/FE receipts stay dark. Visual only.
 

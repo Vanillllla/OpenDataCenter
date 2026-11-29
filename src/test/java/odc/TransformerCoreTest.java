@@ -12,6 +12,17 @@ public final class TransformerCoreTest {
             check(TransformerLayout.rearPort(part,true,true)==(part==0)&&!TransformerLayout.rearPort(part,false,true),"rear WAN port");
             check(TransformerLayout.rearPort(part,true,false)==(part==1)&&!TransformerLayout.rearPort(part,false,false),"rear power port");
         }
+        for(int tier=1;tier<=3;tier++){
+            check(TransformerUiState.down(tier,GridProtection.ON),"closed breaker points down");
+            check(!TransformerUiState.down(tier,GridProtection.OFF)&&!TransformerUiState.down(tier,GridProtection.TRIPPED),"open or tripped breaker points up");
+            check(TransformerUiState.canToggle(tier,GridProtection.ON,false),"can always switch a live grid off");
+            check(!TransformerUiState.canToggle(tier,GridProtection.OFF,false)&&!TransformerUiState.canToggle(tier,GridProtection.TRIPPED,false),"incomplete grid cannot restore");
+            check(TransformerUiState.canToggle(tier,GridProtection.OFF,true)&&TransformerUiState.canToggle(tier,GridProtection.TRIPPED,true),"complete grid can restore");
+        }
+        check(!TransformerUiState.canToggle(0,GridProtection.ON,true)&&!TransformerUiState.down(0,GridProtection.ON),"await initial sync");
+        check(TransformerUiState.hitSwitch(15,49)&&TransformerUiState.hitSwitch(76,142),"breaker hit area inclusive interior");
+        check(!TransformerUiState.hitSwitch(14,49)&&!TransformerUiState.hitSwitch(77,49)&&!TransformerUiState.hitSwitch(15,48)&&!TransformerUiState.hitSwitch(15,143),"breaker hit area excludes surrounding panel");
+        check(TransformerUiState.inputMask(0,0)==0&&TransformerUiState.inputMask(1,0)==1&&TransformerUiState.inputMask(0,1)==2&&TransformerUiState.inputMask(1,1)==3,"actual receipt input types");
         check(TransformerCore.defaultWatts(1)==5000&&TransformerCore.defaultWatts(2)==25000&&TransformerCore.defaultWatts(3)==100000,"tier defaults");
         check(TransformerCore.energyMilliJoules(1000,20)==1000000,"20 TPS units");
         check(TransformerCore.requiredUnits(1,1,100)==1,"round up");
