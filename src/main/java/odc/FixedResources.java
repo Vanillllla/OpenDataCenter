@@ -129,9 +129,14 @@ final class MaxResourceAllocator {
         this.task=task;this.workload=Workload.ALL[task.type];this.ledger=ledger;
         if(pinned!=null)required.addAll(pinned);
         for(PoolResources.Binding b:keep){
-            PoolResources.Device d=ledger.devices.get(FixedResources.key(b));
-            if(!b.storage()||d==null||!b.matches(d)||pinned!=null&&!pinned.contains(b.server)||b.amount>ledger.free(d,task.pool,Collections.emptyMap(),false)){impossible=true;return;}
-            retained.put(d.key(),b.amount);required.add(b.server);
+            if(!b.storage()){impossible=true;return;}
+            final PoolResources.Device device=ledger.devices.get(FixedResources.key(b));
+            if(device==null){impossible=true;return;}
+            if(!b.matches(device)){impossible=true;return;}
+            if(pinned!=null&&!pinned.contains(b.server)){impossible=true;return;}
+            final int available=ledger.free(device,task.pool,Collections.<String,Integer>emptyMap(),false);
+            if(b.amount>available){impossible=true;return;}
+            retained.put(device.key(),b.amount);required.add(b.server);
         }
         Map<UUID,Host> grouped=new TreeMap<>();
         for(PoolResources.Device d:ledger.devices.values()){
