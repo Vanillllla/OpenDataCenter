@@ -78,14 +78,14 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.6.1.x | Networking, WAN/LAN, bandwidth allocation and topology editor | Implemented in source |
 | 0.6.2.x | Power infrastructure, transformers, energy monitoring and protection | Implemented in source |
 | 0.6.3.x | Thermal simulation, air/liquid cooling and overheating protection | Implemented in source |
-| **0.6.4.x** | Models, textures, interfaces, visual polish and bug fixes | **In development** |
-| 0.6.5.x | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Next major milestone |
-| 0.7.x | Economy, banking, organizations, marketplace, exchange and survival balancing | Planned |
-| 0.8.x | Public API, configuration and external-mod integrations | Planned |
+| 0.6.4.x | Models, textures, interfaces, visual polish and bug fixes | Completed (owner-confirmed) |
+| **0.7.x** | Economy, banking, organizations, marketplace, exchange and survival balancing | **Next major milestone** |
+| 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
+| 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-In-game validation of implemented systems is ongoing. Future version numbers may change; development of the sound milestone will begin after the current visual and stabilization work.
+The project owner has confirmed in-game checks for completed milestones. Future version numbers may change; economy and balancing are next, followed by audio in 0.8.1.
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -148,13 +148,13 @@ In-game validation of implemented systems is ongoing. Future version numbers may
 | 0.6.1.x | Сетевая инфраструктура, WAN/LAN, распределение полосы и редактор топологии | Реализовано в исходниках |
 | 0.6.2.x | Электропитание, трансформаторы, мониторинг и защита энергосетей | Реализовано в исходниках |
 | 0.6.3.x | Температурная симуляция, воздушное и жидкостное охлаждение, защита от перегрева | Реализовано в исходниках |
-| **0.6.4.x** | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | **В разработке** |
-| 0.6.5.x | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Следующий крупный этап |
-| 0.7.x | Экономика, банки, организации, магазин, биржа и баланс выживания | Запланировано |
-| 0.8.x | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
+| 0.6.4.x | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | Завершено (подтверждено владельцем) |
+| **0.7.x** | Экономика, банки, организации, магазин, биржа и баланс выживания | **Следующий крупный этап** |
+| 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
+| 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 
-Игровые проверки реализованных систем продолжаются. Номера будущих версий могут меняться. К звуковому обновлению перейдём после завершения текущих работ над визуалом и исправлениями.
+Игровые проверки завершённых этапов подтверждены владельцем проекта. Номера будущих версий могут меняться. Далее — экономика и баланс; звуковое оформление перенесено в 0.8.1.
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)
