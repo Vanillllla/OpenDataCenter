@@ -94,5 +94,18 @@ public class TaskSystemTest {
         check(combos.size()==480,"contract variants");
     }
     static void poolPersistence(){TaskData d=new TaskData();UUID server=UUID.randomUUID();d.pools.put(server,"GPU Pool");TaskData.Job j=new TaskData.Job(0,0,wallet,owner);j.pool=d.poolId(owner,server);j.poolLabel="GPU Pool";j.bindings.add(new PoolResources.Binding(server,PoolResources.Kind.CPU,ServerSpec.CPU,0,1,1));d.jobs.add(j);TaskData copy=new TaskData();copy.readFromNBT(d.writeToNBT(new NBTTagCompound()));check(copy.poolName(server).equals("GPU Pool")&&copy.jobs.get(0).pool.equals(j.pool)&&copy.jobs.get(0).bindings.get(0).server.equals(server),"pool binding persistence");}
-    public static void main(String[] args){poolPersistence();hardware();contracts();services();reservations();persistence();System.out.println("PASS task system");}
+    static void lossPause(){
+        TaskData d=new TaskData();UUID host=UUID.randomUUID(),other=UUID.randomUUID();
+        TaskData.Job mine=new TaskData.Job(1,0,wallet,owner),contract=new TaskData.Job(2,9,wallet,owner),unaffected=new TaskData.Job(3,0,wallet,owner);
+        for(TaskData.Job j:Arrays.asList(mine,contract,unaffected)){j.enabled=true;j.cachedRate=100;j.bindings.add(new PoolResources.Binding(j==unaffected?other:host,PoolResources.Kind.CPU,ServerSpec.CPU,0,1,1));d.jobs.add(j);}
+        mine.elapsed=1000;mine.pending=12;mine.remainder=3;contract.progress=42;contract.terms.setLong("Goal",500);
+        contract.bindings.add(new PoolResources.Binding(host,PoolResources.Kind.HDD,0,0,1,64));
+        d.serverStopped(host,false);d.serverStopped(host,false);
+        check(!mine.enabled&&!contract.enabled&&unaffected.enabled,"only jobs on stopped server pause");
+        check(mine.cachedRate==0&&mine.elapsed==1000&&mine.pending==12&&mine.remainder==3&&contract.progress==42&&contract.bindings.size()==2,"preserve progress and data");
+        TaskData restored=new TaskData();restored.readFromNBT(d.writeToNBT(new NBTTagCompound()));
+        check(!restored.jobs.get(0).enabled&&!restored.jobs.get(1).enabled&&restored.jobs.get(2).enabled,"pause persists after reload");
+        check(restored.jobs.get(1).progress==42&&restored.jobs.get(1).bindings.size()==2,"retained contract resources");
+    }
+    public static void main(String[] args){poolPersistence();hardware();contracts();services();reservations();persistence();lossPause();System.out.println("PASS task system");}
 }

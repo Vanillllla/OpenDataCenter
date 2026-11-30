@@ -24,6 +24,7 @@ public final class PhysicalNetwork extends WorldSavedData {
     final PhysicalTopology topology=new PhysicalTopology();
     final LogicalLinks uplinks=new LogicalLinks();
     final MapEdits layout=new MapEdits();
+    final Map<PhysicalTopology.Pos,UUID> controllers=new HashMap<>(); // persistent identity, not a routable device
     private final Set<PhysicalTopology.Pos> verified=new HashSet<>(); // runtime only, never serialized
     private long availabilityRevision;private Set<PhysicalTopology.Pos> virtual=Collections.emptySet();
     private final BandwidthCache bandwidthCache=new BandwidthCache();
@@ -36,7 +37,54 @@ public final class PhysicalNetwork extends WorldSavedData {
     static BlockPos block(PhysicalTopology.Pos p){return new BlockPos(p.x,p.y,p.z);}
     static void changed(World w,BlockPos p){if(w!=null&&!w.isRemote)pending.computeIfAbsent(w,k->new HashSet<>()).add(p.toImmutable());}
     static void blockAdded(World w,BlockPos p,Block b){if(w==null||w.isRemote)return;PhysicalTopology.Kind k=kind(b);if(k==null)return;PhysicalNetwork d=get(w);if(k==PhysicalTopology.Kind.DATA||k==PhysicalTopology.Kind.FIBER){if(d.topology.put(pos(p),new PhysicalTopology.Cell(k,Collections.emptyList())))d.markDirty();d.verify(pos(p),true);}changed(w,p);}
-    static void blockRemoved(World w,BlockPos p,Block b){if(w==null||w.isRemote||kind(b)==null)return;PhysicalNetwork d=get(w);if(d.topology.put(pos(p),null))d.markDirty();d.verify(pos(p),false);changed(w,p);}
+    static void blockRemoved(World w,BlockPos p,Block b){
+        if(w==null||w.isRemote||kind(b)==null)return;
+        PhysicalNetwork d=get(w);PhysicalTopology.Pos cut=pos(p);
+        if(b==Hardware.DATA_CABLE)d.cutData(w,p);
+        else if(d.topology.put(cut,null))d.markDirty();
+        if(d.controllers.remove(cut)!=null)d.markDirty();
+        d.verify(cut,false);changed(w,p);
+    }
+    /** Capture the old component before deleting this actual cable block. Never
+     * run this on a mere chunk unload, power outage or bandwidth shortage. */
+    private void cutData(World w,BlockPos p){
+        PhysicalTopology.Pos cut=pos(p);
+        Set<BlockPos> queued=pending.get(w);if(queued!=null)queued.remove(p);
+        flush(w);
+        if(topology.cell(cut)==null)topology.put(cut,new PhysicalTopology.Cell(PhysicalTopology.Kind.DATA,Collections.emptyList()));
+        PhysicalTopology.Domain before=topology.lanDomain(cut);
+        Map<UUID,PhysicalTopology.Pos> endpoints=new HashMap<>(),anchors=new HashMap<>();
+        Map<UUID,UUID> serverSwitch=new HashMap<>();
+        if(before!=null)for(PhysicalTopology.Pos q:before.positions){
+            UUID controller=controllers.get(q);
+            // Old saves learn controller identities when loaded. Never force-load a chunk.
+            if(w.isBlockLoaded(block(q))){TileEntity tile=w.getTileEntity(block(q));if(tile instanceof Tiles.Computer&&Network.live(w,tile))controller=((Tiles.Computer)tile).id;}
+            if(controller!=null)anchors.put(controller,q);
+            for(PhysicalTopology.Device dev:topology.cell(q).devices){
+                endpoints.put(dev.id,q);
+                if(dev.type==PhysicalTopology.Type.SERVER&&dev.parent!=null)serverSwitch.put(dev.id,dev.parent);
+            }
+        }
+        topology.put(cut,null);markDirty();
+        if(before==null)return;
+        List<LogicalLinks.Link> removed=uplinks.removeSeparated(topology,endpoints);
+        Set<UUID> lostSwitches=new HashSet<>();
+        for(LogicalLinks.Link link:removed)lostSwitches.add(link.to);
+        // An independent uplink that still belongs to the switch's LAN survives.
+        for(LogicalLinks.Link link:uplinks.all())if(lostSwitches.contains(link.to)){
+            PhysicalTopology.Pos a=endpoints.get(link.from),b=endpoints.get(link.to);
+            if(a!=null&&b!=null&&!topology.separated(a,b))lostSwitches.remove(link.to);
+        }
+        TaskData data=TaskData.get(w);if(data.liveFinance())data.finance();
+        for(TaskData.Job job:data.jobs)if(job.enabled&&!job.terms.hasKey("End")){
+            Set<UUID> hosts=new HashSet<>(FixedResources.hosts(job.bindings));hosts.addAll(job.machines);
+            for(UUID host:hosts){
+                if(topology.separated(anchors.get(job.anchor),endpoints.get(host))||lostSwitches.contains(serverSwitch.get(host))){
+                    data.pauseForLoss(job,false,"Data cable disconnected",EventJournal.Category.NETWORK);break;
+                }
+            }
+        }
+    }
     static boolean relevant(Block b){return kind(b)!=null;}
     private static PhysicalTopology.Kind kind(Block b){
         if(b==Hardware.DATA_CABLE)return PhysicalTopology.Kind.DATA;
@@ -51,7 +99,7 @@ public final class PhysicalNetwork extends WorldSavedData {
     private void refresh(World w,BlockPos p){
         if(!w.isBlockLoaded(p)){verify(pos(p),false);return;} // never erase an unloaded block
         PhysicalTopology.Pos key=pos(p);PhysicalTopology.Kind k=kind(w.getBlockState(p).getBlock());
-        if(k==null||Blocks.Station.part(w.getBlockState(p))){verify(key,false);if(topology.put(key,null))markDirty();return;}
+        if(k==null||Blocks.Station.part(w.getBlockState(p))){verify(key,false);if(topology.put(key,null))markDirty();if(controllers.remove(key)!=null)markDirty();return;}
         List<PhysicalTopology.Device> devices=new ArrayList<>();TileEntity tile=w.getTileEntity(p);int opticalMask=63;
         if(k==PhysicalTopology.Kind.RACK){
             if(!(tile instanceof Tiles.Rack)||tile.isInvalid()){verify(key,false);changed(w,p);return;}
@@ -80,6 +128,9 @@ public final class PhysicalNetwork extends WorldSavedData {
                 Tiles.NetworkTerminal t=(Tiles.NetworkTerminal)tile;devices.add(device(w,p,t.networkId,PhysicalTopology.Type.TERMINAL,t.equipment().id,"odc:"+t.equipment().id,t.bandwidth(),-1,t.operational(),null,-1,-1));
             }else{k=PhysicalTopology.Kind.CONTROLLER;opticalMask=0;}
         }
+        if(tile instanceof Tiles.Computer&&k==PhysicalTopology.Kind.CONTROLLER&&!tile.isInvalid()){
+            UUID id=((Tiles.Computer)tile).id;if(!id.equals(controllers.put(key,id)))markDirty();
+        }else if(controllers.remove(key)!=null)markDirty();
         // DataOS upper blocks and rack upper halves remain physical LAN cells, not duplicate devices.
         if(topology.put(key,new PhysicalTopology.Cell(k,devices,opticalMask)))markDirty();verify(key,true);
     }
@@ -90,7 +141,7 @@ public final class PhysicalNetwork extends WorldSavedData {
     private static List<BandwidthEngine.Request> requests(World w,TaskData.Job ignore){List<BandwidthEngine.Request> out=new ArrayList<>();for(TaskData.Job j:TaskData.get(w).reservingJobs())if(j.enabled&&j!=ignore)out.addAll(NetworkAdmission.requests(j.terms.getUniqueId("Key"),j.bindings,true));return out;}
     public static BandwidthEngine.Result bandwidth(World w){PhysicalNetwork d=get(w);d.flush(w);Set<PhysicalTopology.Pos> virtualNow=OfflineState.get(w).virtualCells(w);if(!virtualNow.equals(d.virtual)){d.virtual=virtualNow;d.availabilityRevision++;}return d.bandwidthCache.get(d.topology,d.uplinks,d.availabilityRevision,p->d.verified.contains(p)&&w.isBlockLoaded(block(p))||d.virtual.contains(p),requests(w,null));}
     static Set<PhysicalTopology.Pos> exclusiveFootprint(World w,BlockPos origin){PhysicalNetwork d=get(w);d.flush(w);return d.topology.exclusiveFootprint(pos(origin),p->d.verified.contains(p)&&w.isBlockLoaded(block(p)));}
-    static void refreshRouting(World w){PhysicalNetwork d=get(w);for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if((t instanceof Tiles.Rack||t instanceof Tiles.NetworkDevice)&&Network.live(w,t))changed(w,t.getPos());d.flush(w);}
+    static void refreshRouting(World w){PhysicalNetwork d=get(w);for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if((t instanceof Tiles.Rack||t instanceof Tiles.NetworkDevice||t instanceof Tiles.Computer)&&Network.live(w,t))changed(w,t.getPos());d.flush(w);}
     static NetworkAdmission.Quote quote(World w,TaskData.Job ignore){PhysicalNetwork d=get(w);BandwidthEngine.Result base=bandwidth(w);List<BandwidthEngine.Request> requests=requests(w,ignore);BandwidthEngine engine=d.bandwidthCache.engine();if(ignore!=null&&ignore.enabled)base=engine.solve(requests);return new NetworkAdmission.Quote(engine,requests,base);}
     static int additional(World w,BandwidthEngine.Result result,Collection<UUID> ids){PhysicalNetwork d=get(w);if(d.residualResult!=result){d.residualResult=result;d.residualSingle.clear();}if(ids.size()==1){UUID id=ids.iterator().next();return d.residualSingle.computeIfAbsent(id,k->NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,Collections.singleton(k))));}return NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,ids));}
     static boolean hasWanRoute(World w,UUID id){return get(w).bandwidthCache.engine().hasWanRoute(id);}
@@ -134,8 +185,8 @@ public final class PhysicalNetwork extends WorldSavedData {
     }
     @SubscribeEvent public static void unload(ChunkEvent.Unload e){if(e.getWorld().isRemote)return;PhysicalNetwork d=get(e.getWorld());Chunk c=e.getChunk();Set<BlockPos> queued=pending.get(e.getWorld());if(queued!=null){List<BlockPos> local=new ArrayList<>();for(BlockPos x:queued)if((x.getX()>>4)==c.x&&(x.getZ()>>4)==c.z)local.add(x);queued.removeAll(local);for(BlockPos x:local)if(e.getWorld().isBlockLoaded(x))d.refresh(e.getWorld(),x);queued.removeAll(local);}if(d.verified.removeIf(p->inChunk(p,c)))d.availabilityRevision++;}
     @SubscribeEvent public static void worldUnload(WorldEvent.Unload e){pending.remove(e.getWorld());}
-    @Override public NBTTagCompound writeToNBT(NBTTagCompound n){NBTTagList list=new NBTTagList();for(Map.Entry<PhysicalTopology.Pos,PhysicalTopology.Cell> entry:topology.cells().entrySet()){NBTTagCompound x=new NBTTagCompound();x.setLong("Pos",block(entry.getKey()).toLong());x.setString("Kind",entry.getValue().kind.name());x.setInteger("OpticalMask",entry.getValue().opticalMask);NBTTagList devices=new NBTTagList();for(PhysicalTopology.Device d:entry.getValue().devices){NBTTagCompound t=new NBTTagCompound();t.setUniqueId("Id",d.id);if(d.parent!=null)t.setUniqueId("Parent",d.parent);t.setString("Type",d.type.name());t.setString("Name",d.name);t.setString("Model",d.model);t.setInteger("Dimension",d.dimension);t.setInteger("Capacity",d.capacityMbps);t.setInteger("Used",d.usedMbps);t.setBoolean("Powered",d.powered);t.setInteger("Slot",d.slot);t.setInteger("Port",d.port);if(d.patchId!=null)t.setUniqueId("PatchId",d.patchId);t.setInteger("PatchTier",d.patchTier);devices.appendTag(t);}x.setTag("Devices",devices);list.appendTag(x);}n.setTag("Cells",list);NBTTagList ll=new NBTTagList();for(LogicalLinks.Link l:uplinks.all()){NBTTagCompound z=new NBTTagCompound();z.setUniqueId("Id",l.id);z.setUniqueId("From",l.from);z.setUniqueId("To",l.to);z.setInteger("Tier",l.tier);ll.appendTag(z);}n.setTag("Uplinks",ll);NBTTagList coords=new NBTTagList();for(Map.Entry<UUID,NetworkMapLayout.Point> e:layout.positions.entrySet()){NBTTagCompound z=new NBTTagCompound();z.setUniqueId("Id",e.getKey());z.setInteger("X",(int)e.getValue().x);z.setInteger("Y",(int)e.getValue().y);coords.appendTag(z);}n.setTag("MapLayout",coords);return n;}
-    @Override public void readFromNBT(NBTTagCompound n){layout.positions.clear();NBTTagList coords=n.getTagList("MapLayout",10);for(int i=0;i<coords.tagCount();i++){NBTTagCompound z=coords.getCompoundTagAt(i);if(z.hasUniqueId("Id"))layout.put(z.getUniqueId("Id"),z.getInteger("X"),z.getInteger("Y"));}topology.clear();verified.clear();virtual=Collections.emptySet();availabilityRevision++;bandwidthCache.clear();uplinks.clear();NBTTagList ll=n.getTagList("Uplinks",10);for(int k=0;k<ll.tagCount();k++){NBTTagCompound z=ll.getCompoundTagAt(k);if(z.hasUniqueId("Id")&&z.hasUniqueId("From")&&z.hasUniqueId("To")){int tier=z.getInteger("Tier");uplinks.restore(new LogicalLinks.Link(z.getUniqueId("Id"),z.getUniqueId("From"),z.getUniqueId("To"),LogicalLinks.Kind.UPLINK,tier,LogicalLinks.speed(tier),LogicalLinks.State.UNVERIFIED,-1));}}NBTTagList list=n.getTagList("Cells",10);for(int i=0;i<list.tagCount();i++){NBTTagCompound x=list.getCompoundTagAt(i);PhysicalTopology.Pos p=pos(BlockPos.fromLong(x.getLong("Pos")));try{PhysicalTopology.Kind k=PhysicalTopology.Kind.valueOf(x.getString("Kind"));List<PhysicalTopology.Device> devices=new ArrayList<>();NBTTagList dl=x.getTagList("Devices",10);for(int j=0;j<dl.tagCount();j++){NBTTagCompound t=dl.getCompoundTagAt(j);if(!t.hasUniqueId("Id"))continue;try{devices.add(new PhysicalTopology.Device(t.getUniqueId("Id"),PhysicalTopology.Type.valueOf(t.getString("Type")),t.getString("Name"),t.getString("Model"),p,t.getInteger("Dimension"),t.getInteger("Capacity"),t.getInteger("Used"),t.getBoolean("Powered"),t.hasUniqueId("Parent")?t.getUniqueId("Parent"):null,t.getInteger("Slot"),t.getInteger("Port"),t.hasUniqueId("PatchId")?t.getUniqueId("PatchId"):null,t.getInteger("PatchTier")));}catch(IllegalArgumentException ignored){}}
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound n){NBTTagList list=new NBTTagList();for(Map.Entry<PhysicalTopology.Pos,PhysicalTopology.Cell> entry:topology.cells().entrySet()){NBTTagCompound x=new NBTTagCompound();x.setLong("Pos",block(entry.getKey()).toLong());x.setString("Kind",entry.getValue().kind.name());x.setInteger("OpticalMask",entry.getValue().opticalMask);NBTTagList devices=new NBTTagList();for(PhysicalTopology.Device d:entry.getValue().devices){NBTTagCompound t=new NBTTagCompound();t.setUniqueId("Id",d.id);if(d.parent!=null)t.setUniqueId("Parent",d.parent);t.setString("Type",d.type.name());t.setString("Name",d.name);t.setString("Model",d.model);t.setInteger("Dimension",d.dimension);t.setInteger("Capacity",d.capacityMbps);t.setInteger("Used",d.usedMbps);t.setBoolean("Powered",d.powered);t.setInteger("Slot",d.slot);t.setInteger("Port",d.port);if(d.patchId!=null)t.setUniqueId("PatchId",d.patchId);t.setInteger("PatchTier",d.patchTier);devices.appendTag(t);}x.setTag("Devices",devices);list.appendTag(x);}n.setTag("Cells",list);NBTTagList ll=new NBTTagList();for(LogicalLinks.Link l:uplinks.all()){NBTTagCompound z=new NBTTagCompound();z.setUniqueId("Id",l.id);z.setUniqueId("From",l.from);z.setUniqueId("To",l.to);z.setInteger("Tier",l.tier);ll.appendTag(z);}n.setTag("Uplinks",ll);NBTTagList coords=new NBTTagList();for(Map.Entry<UUID,NetworkMapLayout.Point> e:layout.positions.entrySet()){NBTTagCompound z=new NBTTagCompound();z.setUniqueId("Id",e.getKey());z.setInteger("X",(int)e.getValue().x);z.setInteger("Y",(int)e.getValue().y);coords.appendTag(z);}n.setTag("MapLayout",coords);NBTTagList cs=new NBTTagList();for(Map.Entry<PhysicalTopology.Pos,UUID> e:controllers.entrySet()){NBTTagCompound z=new NBTTagCompound();z.setLong("Pos",block(e.getKey()).toLong());z.setUniqueId("Id",e.getValue());cs.appendTag(z);}n.setTag("Controllers",cs);return n;}
+    @Override public void readFromNBT(NBTTagCompound n){layout.positions.clear();NBTTagList coords=n.getTagList("MapLayout",10);for(int i=0;i<coords.tagCount();i++){NBTTagCompound z=coords.getCompoundTagAt(i);if(z.hasUniqueId("Id"))layout.put(z.getUniqueId("Id"),z.getInteger("X"),z.getInteger("Y"));}controllers.clear();NBTTagList cs=n.getTagList("Controllers",10);for(int i=0;i<cs.tagCount();i++){NBTTagCompound z=cs.getCompoundTagAt(i);if(z.hasUniqueId("Id"))controllers.put(pos(BlockPos.fromLong(z.getLong("Pos"))),z.getUniqueId("Id"));}topology.clear();verified.clear();virtual=Collections.emptySet();availabilityRevision++;bandwidthCache.clear();uplinks.clear();NBTTagList ll=n.getTagList("Uplinks",10);for(int k=0;k<ll.tagCount();k++){NBTTagCompound z=ll.getCompoundTagAt(k);if(z.hasUniqueId("Id")&&z.hasUniqueId("From")&&z.hasUniqueId("To")){int tier=z.getInteger("Tier");uplinks.restore(new LogicalLinks.Link(z.getUniqueId("Id"),z.getUniqueId("From"),z.getUniqueId("To"),LogicalLinks.Kind.UPLINK,tier,LogicalLinks.speed(tier),LogicalLinks.State.UNVERIFIED,-1));}}NBTTagList list=n.getTagList("Cells",10);for(int i=0;i<list.tagCount();i++){NBTTagCompound x=list.getCompoundTagAt(i);PhysicalTopology.Pos p=pos(BlockPos.fromLong(x.getLong("Pos")));try{PhysicalTopology.Kind k=PhysicalTopology.Kind.valueOf(x.getString("Kind"));List<PhysicalTopology.Device> devices=new ArrayList<>();NBTTagList dl=x.getTagList("Devices",10);for(int j=0;j<dl.tagCount();j++){NBTTagCompound t=dl.getCompoundTagAt(j);if(!t.hasUniqueId("Id"))continue;try{devices.add(new PhysicalTopology.Device(t.getUniqueId("Id"),PhysicalTopology.Type.valueOf(t.getString("Type")),t.getString("Name"),t.getString("Model"),p,t.getInteger("Dimension"),t.getInteger("Capacity"),t.getInteger("Used"),t.getBoolean("Powered"),t.hasUniqueId("Parent")?t.getUniqueId("Parent"):null,t.getInteger("Slot"),t.getInteger("Port"),t.hasUniqueId("PatchId")?t.getUniqueId("PatchId"):null,t.getInteger("PatchTier")));}catch(IllegalArgumentException ignored){}}
         int mask=x.hasKey("OpticalMask")?x.getInteger("OpticalMask"):63;
         // Legacy omnidirectional antennas must be revalidated before routing.
         if(k==PhysicalTopology.Kind.ANTENNA&&mask==63)mask=0;

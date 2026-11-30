@@ -50,9 +50,29 @@ public final class EconomyIntegrationTest {
             check(!recovered.financialJob(m,other),"task cannot change financial center");
         }
     }
+    static void durableLoss(Path path)throws Exception{
+        UUID owner=id(),anchor=id(),host=id(),key;
+        NBTTagCompound stale;
+        TaskData data=new TaskData();data.wallet(anchor)[1]=100;
+        TaskData.Job j=job(1,0,anchor,owner,host);data.jobs.add(j);key=j.terms.getUniqueId("Key");
+        stale=data.writeToNBT(new NBTTagCompound()).copy();
+        try(EconomyStore store=open(path)){
+            data.attachFinanceForTest(store,"dimension:0");
+            UUID center=store.binding(member("controller",anchor));
+            check(data.financialJob(j,center),"bind before loss");
+            j.pending=12;j.elapsed=1000;
+            data.pauseForLoss(j,false,"Data cable disconnected",EventJournal.Category.NETWORK);
+            check(!j.enabled&&j.pending==12&&store.taskMark(key)!=null,"durable pause");
+        }
+        try(EconomyStore store=open(path)){
+            TaskData recovered=new TaskData();recovered.readFromNBT(stale);recovered.attachFinanceForTest(store,"dimension:0");
+            TaskData.Job paused=recovered.jobs.get(0);
+            check(!paused.enabled&&paused.pending==12&&paused.elapsed==1000,"stale NBT cannot resume cut task");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{ContractMarket.mineFactor=1;ContractMarket.scoreFactor=1;recovery(root);System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{ContractMarket.mineFactor=1;ContractMarket.scoreFactor=1;recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

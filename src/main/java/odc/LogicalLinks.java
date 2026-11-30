@@ -21,6 +21,13 @@ public final class LogicalLinks {
  public Link remove(UUID terminal,UUID sw){Link l=find(terminal,sw);if(l!=null){links.remove(l.id);revision++;}return l;}
  public boolean replace(UUID terminal,UUID sw,int tier){Link l=find(terminal,sw);if(l==null||speed(tier)<=speed(l.tier))return false;links.put(l.id,new Link(l.id,l.from,l.to,l.kind,tier,speed(tier),State.UNVERIFIED,-1));revision++;return true;}
  public List<Link> removeDevice(UUID id){List<Link> out=new ArrayList<>();Iterator<Link> it=links.values().iterator();while(it.hasNext()){Link l=it.next();if(l.from.equals(id)||l.to.equals(id)){out.add(l);it.remove();revision++;}}return out;}
+ /** Only call after a confirmed physical removal. Both endpoints must have
+  * belonged to the old component. An unloaded but intact route is not a cut. */
+ public List<Link> removeSeparated(PhysicalTopology topology,Map<UUID,PhysicalTopology.Pos> oldEndpoints){
+    List<Link> removed=new ArrayList<>();Iterator<Link> it=links.values().iterator();
+    while(it.hasNext()){Link l=it.next();if(topology.separated(oldEndpoints.get(l.from),oldEndpoints.get(l.to))){removed.add(l);it.remove();revision++;}}
+    return removed;
+ }
  public void clear(){if(!links.isEmpty()){links.clear();revision++;}}
  public static State state(PhysicalTopology.View v,UUID a,UUID b){PhysicalTopology.State x=v.devices.get(a),y=v.devices.get(b);if(x==null||y==null)return State.SEPARATED;if(!x.loaded||!y.loaded||!v.verifiedLanPositions.contains(x.device.pos)||!v.verifiedLanPositions.contains(y.device.pos))return State.UNVERIFIED;return x.available&&y.available?State.ACTIVE:State.OFFLINE;}
 }

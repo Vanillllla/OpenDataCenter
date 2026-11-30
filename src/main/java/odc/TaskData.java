@@ -197,9 +197,26 @@ public final class TaskData extends WorldSavedData {
         if(liveFinance())finance().finish(j,true);
         markDirty();
     }
+    /** Explicit hardware/topology loss is a latched pause, not temporary resource starvation.
+     * Keep contract progress and retained storage. Service interruption keeps its existing SLA. */
+    void pauseForLoss(Job j,boolean planned,String reason,Category category){
+        if(!j.enabled||j.terms.hasKey("End"))return;
+        if(j.periodic()){
+            interrupt(j,planned);
+            if(!j.enabled)return;
+            // Financially unresolved tasks must still stop; do not invent a debit.
+        }else settle(j,now());
+        if(j.terms.hasKey("End"))return;
+        j.enabled=false;j.served=true;j.cachedRate=0;j.lastAccounting=now();j.promised=0;j.notice=0;j.machines=Collections.emptySet();
+        j.work=j.usedCPU=j.usedGPU=j.usedRAM=j.usedDisk=j.usedNet=0;j.full=false;
+        jobEvent(j,Level.WARNING,category,"task_paused","Task paused: "+reason);
+        jobEvent(j,Level.INFO,Category.RESOURCE,"compute_released","Compute reservations released; storage retained");
+        checkpoint(j);markDirty();
+    }
     void serverStopped(UUID server,boolean planned) {
         if(liveFinance())finance();
-        for(Job j:jobs) if(j.enabled && j.periodic() && (j.machines.contains(server)||FixedResources.hosts(j.bindings).contains(server))) interrupt(j,planned);
+        for(Job j:jobs) if(j.enabled&&(j.machines.contains(server)||FixedResources.hosts(j.bindings).contains(server)))
+            pauseForLoss(j,planned,"Server stopped or damaged",Category.RESOURCE);
     }
     // -1 = no service, 0 = ready to stop, positive = remaining seconds, MAX = no notice.
     int maintenance(UUID server,boolean announce) {

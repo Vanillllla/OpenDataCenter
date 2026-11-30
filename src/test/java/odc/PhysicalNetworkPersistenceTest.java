@@ -15,7 +15,9 @@ public final class PhysicalNetworkPersistenceTest {
         original.topology.put(f,new PhysicalTopology.Cell(PhysicalTopology.Kind.FIBER,Collections.emptyList()));
         original.topology.put(a,new PhysicalTopology.Cell(PhysicalTopology.Kind.ANTENNA,Collections.singletonList(r),1<<4));
         LogicalLinks.Link link=original.uplinks.add(gateway,UUID.randomUUID(),3);
+        UUID controller=UUID.randomUUID();original.controllers.put(p,controller);
         NBTTagCompound saved=original.writeToNBT(new NBTTagCompound());PhysicalNetwork loaded=new PhysicalNetwork();loaded.readFromNBT(saved);
+        if(!controller.equals(loaded.controllers.get(p)))throw new AssertionError("Controller identity persistence");
         if(loaded.uplinks.all().size()!=1||!loaded.uplinks.all().iterator().next().id.equals(link.id)||loaded.uplinks.all().iterator().next().tier!=3)throw new AssertionError("Uplink persistence");
         if(!loaded.topology.cells().equals(original.topology.cells()))throw new AssertionError("Persistent cells or UUIDs changed");
         PhysicalTopology.View v=loaded.topology.view(p,x->false);

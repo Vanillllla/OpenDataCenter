@@ -82,6 +82,8 @@ public final class PhysicalTopology {
         if(visited==null||visited.isEmpty())return null;d=new Domain(visited);for(Pos x:visited)cache.put(x,d);return d;
     }
     public Domain lanDomain(Pos p){return component(p,lanCache,this::lan);}
+    /** Known physical separation, never inferred from chunk availability or power. */
+    boolean separated(Pos a,Pos b){if(a==null||b==null)return false;Domain x=lanDomain(a),y=lanDomain(b);return x!=null&&y!=null&&x!=y;}
     private Domain fiberDomain(Pos p){return component(p,fiberCache,this::fiber);}
     /** Fiber endpoints are not transit nodes. Only a continuous fiber cable run links endpoints. */
     private Set<Pos> antennas(Pos terminal){return opticalPeers(terminal,Kind.ANTENNA);}
