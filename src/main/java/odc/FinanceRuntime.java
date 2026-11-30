@@ -18,6 +18,7 @@ final class FinanceRuntime {
     private TaskData.Job active;
     private final List<Operation> pending=new ArrayList<>();
     private boolean force,cycling;
+    private long pendingScore,cycleScore;
     private final List<Operation> cycleOps=new ArrayList<>();
     private final Map<UUID,TaskMark> cycleMarks=new LinkedHashMap<>();
     private final Map<UUID,Integer> cycleCounts=new HashMap<>();
@@ -140,12 +141,12 @@ final class FinanceRuntime {
         if(!cycling||active!=null)throw new IllegalStateException("Incomplete finance cycle");
         try{
             if(!cycleMarks.isEmpty()){
-                List<Receipt> result=store.postTaskBatch(cycleOps,cycleMarks.values());
+                List<Receipt> result=store.postTaskBatch(cycleOps,cycleMarks.values(),cycleScore);
                 if(result.size()!=cycleOps.size()||result.stream().anyMatch(r->!r.ok()))throw new IOException("Financial cycle rejected");
                 data.markDirty();
             }
         }catch(IOException|RuntimeException ex){throw failure(ex);}
-        finally{cycling=false;cycleOps.clear();cycleMarks.clear();cycleCounts.clear();projectedDebt.clear();projectedNC.clear();}
+        finally{cycling=false;cycleScore=0;cycleOps.clear();cycleMarks.clear();cycleCounts.clear();projectedDebt.clear();projectedNC.clear();}
     }
     private long debt(UUID id){return cycling?projectedDebt.getOrDefault(id,store.account(id).debt):store.account(id).debt;}
     private long nc(UUID id){return cycling?projectedNC.getOrDefault(id,store.account(id).nc):store.account(id).nc;}
@@ -193,7 +194,11 @@ final class FinanceRuntime {
     }
     void begin(TaskData.Job j){
         if(active!=null||!bound(j))throw new IllegalStateException("Unresolved financial task");
-        active=j;pending.clear();force=false;
+        active=j;pending.clear();pendingScore=0;force=false;
+    }
+    void recordScore(TaskData.Job j,long subunits){
+        if(active!=j||!cycling)throw new IllegalStateException("Score outside confirmed simulation cycle");
+        pendingScore=EconomyStore.addScore(pendingScore,subunits);
     }
     private String key(TaskData.Job j,String event){
         UUID task=j.terms.getUniqueId("Key");
@@ -239,7 +244,7 @@ final class FinanceRuntime {
     void finish(TaskData.Job j,boolean always){
         if(active!=j)throw new IllegalStateException("Mismatched financial task");
         try{
-            if(always||force||!pending.isEmpty()){
+            if(always||force||!pending.isEmpty()||pendingScore>0){
                 UUID task=j.terms.getUniqueId("Key");
                 long previous=j.financeRevision;
                 if(!cycleMarks.containsKey(task))j.financeRevision=Math.addExact(previous,1);
@@ -250,7 +255,7 @@ final class FinanceRuntime {
                 CompressedStreamTools.writeCompressed(state,bytes);
                 TaskMark mark=new TaskMark(task,j.financeRevision,bytes.toByteArray());
                 if(cycling){
-                    cycleMarks.put(task,mark);cycleOps.addAll(pending);
+                    cycleMarks.put(task,mark);cycleOps.addAll(pending);cycleScore=EconomyStore.addScore(cycleScore,pendingScore);
                     cycleCounts.put(task,Math.addExact(cycleCounts.getOrDefault(task,0),pending.size()));
                 }else{
                     List<Receipt> result=store.postSystemBatch(pending,mark,previous);
@@ -259,6 +264,6 @@ final class FinanceRuntime {
                 data.markDirty();
             }
         }catch(IOException|RuntimeException ex){throw failure(ex);}
-        finally{active=null;pending.clear();force=false;}
+        finally{active=null;pending.clear();pendingScore=0;force=false;}
     }
 }

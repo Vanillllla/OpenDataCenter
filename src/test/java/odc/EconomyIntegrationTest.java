@@ -31,10 +31,11 @@ public final class EconomyIntegrationTest {
             d.attachFinanceForTest(store,"dimension:0");center=store.binding(member("controller",anchor));
             check(center!=null&&store.account(center).nc==10000&&store.account(center).kc==3000&&store.account(center).debt==100,"legacy balances and debt");
             d.clock();check(d.financialJob(mining,center),"bind mining");d.account(mining,result(host,false));d.finishCycle();
-            check(store.account(center).kc==3000&&mining.pending==967,"unconfirmed resources produce no reward");
+            check(store.account(center).kc==3000&&mining.pending==967&&store.totalScore()==0,"unconfirmed resources produce no reward or score");
             d.clock();check(d.financialJob(mining,center)&&d.financialJob(contract,center),"bind tasks");
             d.account(mining,result(host,true));d.account(mining,result(host,true));d.account(contract,result(host,true));d.finishCycle();
             check(store.account(center).nc==11900&&store.account(center).kc==4000&&store.account(center).debt==0,"one funded interval, contract and debt repayment");
+            check(store.totalScore()==2*EconomyStore.SCORE_SCALE,"confirmed mining equivalent and capped contract score counted once");
             check(store.taskMark(mineKey).revision==1&&store.taskMark(contractKey).revision==1,"durable task revisions");
             check(!d.jobs.contains(contract),"completed contract removed");
         }
@@ -46,6 +47,7 @@ public final class EconomyIntegrationTest {
             check(store.account(center).kc==4000,"no income without a simulation tick");
             recovered.clock();check(recovered.financialJob(m,center),"rebind same center");recovered.account(m,result(host,true));recovered.finishCycle();
             check(store.account(center).kc==4000&&store.account(center).nc==11900,"next second does not repay same interval");
+            check(store.totalScore()==3*EconomyStore.SCORE_SCALE,"global score persisted and continues");
             UUID other=store.resolveCenter(owner,Collections.singletonList(member("controller",id())),true);
             check(!recovered.financialJob(m,other),"task cannot change financial center");
         }

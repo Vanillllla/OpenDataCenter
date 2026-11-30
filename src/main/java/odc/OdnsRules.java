@@ -13,6 +13,18 @@ final class OdnsRules {
         if(m.signum()<=0||m.compareTo(new BigDecimal("1000"))>0)throw new IllegalArgumentException("Invalid multiplier");
         return m;
     }
+    /** Additive steps relative to the configured base multiplier, not compounding. */
+    static BigDecimal inflation(long score,int step,BigDecimal percent){
+        if(score<0||step<=0||percent==null||percent.signum()<0)throw new IllegalArgumentException("Invalid inflation");
+        long steps=score/(step*EconomyStore.SCORE_SCALE);
+        return BigDecimal.ONE.add(percent.multiply(BigDecimal.valueOf(steps)).movePointLeft(2));
+    }
+    static long inflatedPrice(long base,BigDecimal m){
+        if(base<=0||m==null||m.signum()<=0)throw new IllegalArgumentException("Invalid price");
+        BigDecimal value=BigDecimal.valueOf(base).multiply(m).setScale(0,RoundingMode.HALF_UP);
+        if(value.signum()<=0)throw new IllegalArgumentException("Zero price");
+        return value.min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
+    }
     static long price(long base,BigDecimal m){
         if(base<=0||m==null||m.signum()<=0)throw new IllegalArgumentException("Invalid price");
         long result=BigDecimal.valueOf(base).multiply(m).setScale(0,RoundingMode.HALF_UP).longValueExact();

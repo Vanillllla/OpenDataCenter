@@ -138,7 +138,9 @@ public final class TaskData extends WorldSavedData {
             j.remainder=scaled%(period*TaskEngine.SCALE);
             remainingMs-=step;
             if(Workload.contract(j.type)) {
+                long before=j.progress;
                 j.progress=Math.min(j.terms.getLong("Goal"),j.progress+whole);
+                if(liveFinance()&&j.progress>before)finance().recordScore(j,EconomyStore.scoreForMillis(j.progress-before,EconomyStore.SCORE_SCALE*1000));
                 if(j.progress==j.terms.getLong("Goal")) {
                     j.earned=jobCredit(j,0,ContractMarket.payout(j,now()));
                     j.enabled=false;
@@ -147,6 +149,9 @@ public final class TaskData extends WorldSavedData {
                 }
                 continue;
             }
+            // Mining and services have no contract Score counter: use their
+            // confirmed compute rate before monetary factors, in score-equivalent units.
+            if(liveFinance())finance().recordScore(j,EconomyStore.scoreForMillis(previous,step));
             j.pending+=whole;
             j.elapsed+=step;
             if(j.elapsed==interval) {

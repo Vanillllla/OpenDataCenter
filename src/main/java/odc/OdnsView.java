@@ -34,6 +34,7 @@ final class OdnsView {
     private Product selected;
     private UUID nonce;
     private long balance;
+    private String priceMultiplier="1";
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
@@ -67,7 +68,7 @@ final class OdnsView {
     private void send(int action,UUID token,String item,int qty,long quote){OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,action,token,item,qty,quote));}
     void update(NBTTagCompound tag){
         pending=false;nonce=tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null;
-        if(tag.hasKey("Balance"))balance=tag.getLong("Balance");result=tag.getString("Result");
+        if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
         if(tag.hasKey("Products")){
             products.clear();names.clear();labels.clear();icons.clear();
             NBTTagList list=tag.getTagList("Products",10);
@@ -153,6 +154,7 @@ final class OdnsView {
         field(search,tr("search"),"search",126,9,131);
         button(">",259,9,18,16,BORDER,INK,()->{focus="";search();});
         label(money(balance),282,12,122,INK);
+        button("R",408,9,24,16,BORDER,INK,pending?null:this::open);
         if(products.isEmpty()){
             label(status(),12,46,410,INK);button(tr("refresh"),12,66,90,20,ORANGE,WHITE,this::open);return;
         }
@@ -163,7 +165,7 @@ final class OdnsView {
     }
     private void drawHome(){
         round(9,40,422,32,0xffffedda);
-        label("\u00a7lODNS Market",17,47,180,0xffa25100);label(tr("tagline"),17,59,398,MUTED);
+        label("\u00a7lODNS Market",17,47,180,0xffa25100);label("×"+priceMultiplier,225,47,196,0xffa25100);label(tr("tagline"),17,59,398,MUTED);
         int x=10;
         for(String g:groups()){
             final String v=g;button(tr("group."+g),x,78,68,19,WHITE,INK,()->{group=v;catalogue();});x+=70;if(x>430)break;

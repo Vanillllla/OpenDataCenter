@@ -17,7 +17,7 @@ import java.util.zip.CRC32;
  */
 final class EconomyStore implements Closeable {
     static final int SCALE=1000, HISTORY_LIMIT=512;
-    private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431;
+    private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431, SCORE_EXTENSION=0x53434f31;
     private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
     enum Currency { NCOIN, KRIPTOCOIN }
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
@@ -124,6 +124,7 @@ final class EconomyStore implements Closeable {
     }
     private static final class Frame {
         ExchangeMarket.State market;
+        Long score; // absolute cumulative confirmed score, in SCORE_SCALE subunits
         final Map<UUID,Account> accounts=new LinkedHashMap<>();
         final Map<UUID,byte[]> crypto=new LinkedHashMap<>();
         final Map<String,UUID> bindings=new LinkedHashMap<>();
@@ -133,6 +134,8 @@ final class EconomyStore implements Closeable {
         final Map<UUID,ArrayDeque<History>> retained=new LinkedHashMap<>();
     }
 
+    static final long SCORE_SCALE=100000L;
+    private long score;
     private ExchangeMarket.State market;
     private final Map<UUID,Account> accounts=new HashMap<>();
     private final Map<UUID,byte[]> crypto=new HashMap<>();
@@ -171,6 +174,13 @@ final class EconomyStore implements Closeable {
     synchronized Receipt receipt(String operationKey){usable();return receipts.get(operationKey);}
     synchronized TaskMark taskMark(UUID task){usable();return marks.get(task);}
     synchronized List<TaskMark> taskMarks(){usable();return new ArrayList<>(marks.values());}
+    synchronized long totalScore(){usable();return score;}
+    static long addScore(long a,long b){if(a<0||b<0)throw new IllegalArgumentException("Negative score");return Long.MAX_VALUE-a<b?Long.MAX_VALUE:a+b;}
+    static long scoreForMillis(long rate,long millis){
+        if(rate<0||millis<0)throw new IllegalArgumentException("Negative work");
+        try{return Math.multiplyExact(rate,millis)/1000;}
+        catch(ArithmeticException ex){return java.math.BigInteger.valueOf(rate).multiply(java.math.BigInteger.valueOf(millis)).divide(java.math.BigInteger.valueOf(1000)).min(java.math.BigInteger.valueOf(Long.MAX_VALUE)).longValueExact();}
+    }
     synchronized int accountCount(){usable();return accounts.size();}
     synchronized UUID binding(String member){usable();return bindings.get(member);}
     synchronized List<History> history(UUID account,int offset,int count){
@@ -318,8 +328,9 @@ final class EconomyStore implements Closeable {
         return batch(ops,Collections.emptyList(),true);
     }
     /** Commit multiple independently versioned task checkpoints in one durable frame. */
-    synchronized List<Receipt> postTaskBatch(List<Operation> ops,Collection<TaskMark> checkpoints)throws IOException{
-        usable();Map<UUID,TaskMark> unique=new LinkedHashMap<>();
+    synchronized List<Receipt> postTaskBatch(List<Operation> ops,Collection<TaskMark> checkpoints)throws IOException{return postTaskBatch(ops,checkpoints,0);}
+    synchronized List<Receipt> postTaskBatch(List<Operation> ops,Collection<TaskMark> checkpoints,long scoreDelta)throws IOException{
+        usable();if(scoreDelta<0||scoreDelta>0&&checkpoints.isEmpty())throw new IllegalArgumentException("Score requires a task checkpoint");Map<UUID,TaskMark> unique=new LinkedHashMap<>();
         for(TaskMark mark:checkpoints){
             TaskMark old=marks.get(mark.task);long revision=old==null?0:old.revision;
             if(mark.revision!=Math.addExact(revision,1)||unique.put(mark.task,mark)!=null)throw new IllegalStateException("Task checkpoint conflict");
@@ -331,9 +342,10 @@ final class EconomyStore implements Closeable {
             if(center==null||!center.equals(op.from==null?op.to:op.from)||op.from!=null&&op.to!=null)
                 throw new IllegalArgumentException("Task operation must use its bound center");
         }
-        return batch(ops,unique.values(),true);
+        return batch(ops,unique.values(),true,scoreDelta);
     }
-    private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing)throws IOException{
+    private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing)throws IOException{return batch(ops,checkpoints,allOrNothing,0);}
+    private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing,long scoreDelta)throws IOException{
         if(ops.size()>100000)throw new IllegalArgumentException("Batch too large");
         Frame f=new Frame();List<Receipt> results=new ArrayList<>();
         for(Operation op:ops){
@@ -350,7 +362,8 @@ final class EconomyStore implements Closeable {
             f.receipts.put(op.key,r);f.history.add(new History(op,r));results.add(r);
         }
         for(TaskMark mark:checkpoints)f.marks.put(mark.task,mark);
-        if(!f.receipts.isEmpty()||!f.marks.isEmpty())commit(f);
+        if(scoreDelta>0)f.score=addScore(score,scoreDelta);
+        if(!f.receipts.isEmpty()||!f.marks.isEmpty()||f.score!=null)commit(f);
         return Collections.unmodifiableList(results);
     }
     private Account lookup(Frame f,UUID id){Account a=f.accounts.get(id);return a==null?accounts.get(id):a;}
@@ -428,7 +441,8 @@ final class EconomyStore implements Closeable {
         try{apply(f,false);sequence=next;}catch(RuntimeException ex){failed=true;throw ex;}
     }
     private void apply(Frame f,boolean snapshot){
-        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();market=null;}
+        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();market=null;score=0;}
+        if(f.score!=null){if(f.score<score)throw new IllegalStateException("Score rolled back");score=f.score;}
         if(f.market!=null){if(market!=null&&(f.market.period<market.period||f.market.cursor<market.cursor))throw new IllegalStateException("Market state rolled back");market=f.market;}
         for(Account a:f.accounts.values()){
             Account old=accounts.get(a.id);
@@ -498,7 +512,7 @@ final class EconomyStore implements Closeable {
     /** Retain all retry receipts and latest task marks; compact account history to the bounded display window. */
     synchronized long journalBytes()throws IOException{usable();return file.length();}
     synchronized boolean checkpoint()throws IOException{
-        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);f.market=market;
+        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);f.market=market;if(score>0)f.score=score;
         // Reconstruct history in original sequence order per account, without reintroducing expired records
         // from a different account: snapshot encodes each account's retained history separately below.
         byte[] bytes=encodeSnapshot(f,sequence,history);
@@ -545,6 +559,7 @@ final class EconomyStore implements Closeable {
                 for(Map.Entry<UUID,byte[]> e:f.crypto.entrySet()){uuid(out,e.getKey());out.write(e.getValue());}
             }
             if(f.market!=null){out.writeInt(MARKET_EXTENSION);ExchangeMarket.write(out,f.market);}
+            if(f.score!=null){out.writeInt(SCORE_EXTENSION);out.writeLong(f.score);}
         }
         if(bytes.size()>MAX_FRAME)throw new IOException("Economy frame too large; split batches or archive store");
         return bytes.toByteArray();
@@ -564,6 +579,7 @@ final class EconomyStore implements Closeable {
         while(in.available()>0){
             int extension=in.readInt();
             if(extension==MARKET_EXTENSION&&f.market==null){f.market=ExchangeMarket.read(in);continue;}
+            if(extension==SCORE_EXTENSION&&f.score==null){long n=in.readLong();if(n<0)throw new IOException("Invalid cumulative score");f.score=n;continue;}
             if(extension!=CRYPTO_EXTENSION||!f.crypto.isEmpty())throw new IOException("Unknown or repeated economy frame extension");
             int n=count(in);if(n==0)throw new IOException("Empty crypto extension");
             while(n-->0){UUID id=uuid(in);byte[] hash=new byte[32];in.readFully(hash);

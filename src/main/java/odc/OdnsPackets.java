@@ -48,8 +48,8 @@ public final class OdnsPackets {
         try{
             EconomyStore store=EconomyAccess.get(p.world);EconomyStore.Account bank=EconomyAccess.bank(p);
             String status=m.action==0?OdnsMarket.recover(p,store,bank):OdnsMarket.buy(p,store,bank,m.nonce,m.item,m.quantity,m.quote);
-            tag.setLong("Balance",store.account(bank.id).nc);tag.setString("Result",status);
-            if(m.action==0||"PRICE_CHANGED".equals(status))tag.setTag("Products",OdnsMarket.wireCatalogue());
+            tag.setLong("Balance",store.account(bank.id).nc);tag.setString("Result",status);tag.setString("PriceMultiplier",OdnsMarket.worldMultiplier(store).stripTrailingZeros().toPlainString());
+            if(m.action==0||"PRICE_CHANGED".equals(status))tag.setTag("Products",OdnsMarket.wireCatalogue(store));
             if(!"RECOVERY".equals(status)){menu.marketNonce=UUID.randomUUID();tag.setUniqueId("Nonce",menu.marketNonce);}
         }catch(Exception e){tag.setString("Result","ERROR");System.err.println("[ODC] ODNS operation failed for "+p.getName()+": "+e);}
         channel.sendTo(new View(m.window,tag),p);

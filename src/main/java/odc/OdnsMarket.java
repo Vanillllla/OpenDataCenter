@@ -14,16 +14,22 @@ import net.minecraftforge.common.config.Configuration;
 import static odc.OdnsRules.*;
 
 final class OdnsMarket {
-    private static BigDecimal multiplier=BigDecimal.ONE;
+    private static BigDecimal multiplier=BigDecimal.ONE,inflationPercent=new BigDecimal("5");
+    private static int inflationScoreStep=4000;
+    private static BigDecimal cachedMultiplier;
+    private static Map<String,Product> pricedCatalogue;
     private static File pricesFile;
     private static Map<String,Product> catalogue;
     private OdnsMarket(){}
     static void configure(Configuration c,File dir){
         String raw=c.getString("worldPriceMultiplier","odns","1.0","Global ODNS price multiplier, positive decimal, 0.000001 to 1000; restart to apply.");
-        multiplier=OdnsRules.multiplier(raw);pricesFile=new File(dir,"odns-prices.properties");catalogue=null;
+        multiplier=OdnsRules.multiplier(raw);
+        inflationScoreStep=c.getInt("inflationScoreStep","odns",4000,1,Integer.MAX_VALUE,"Confirmed global score per inflation step; restart to apply.");
+        inflationPercent=new BigDecimal(Float.toString(c.getFloat("inflationPercent","odns",5f,0f,100f,"Additive percent of base price per score step; 0 disables inflation; restart to apply.")));
+        pricesFile=new File(dir,"odns-prices.properties");reset();
     }
-    static void reset(){catalogue=null;}
-    static BigDecimal worldMultiplier(){return multiplier;}
+    static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;}
+    static BigDecimal worldMultiplier(EconomyStore store){return multiplier.multiply(inflation(store.totalScore(),inflationScoreStep,inflationPercent));}
     private static Map<String,String> stats(Object... pairs){
         Map<String,String> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],String.valueOf(pairs[i+1]));return m;
     }
@@ -32,7 +38,7 @@ final class OdnsMarket {
         if(!id.startsWith("odc:")||item==net.minecraft.init.Items.AIR)throw new IllegalStateException("Invalid ODNS registered item");
         String raw=prices.getProperty(id);
         if(raw==null){raw=EconomyStore.format(base);prices.setProperty(id,raw);}
-        long p=OdnsRules.price(EconomyStore.amount(raw),worldMultiplier());
+        long p=EconomyStore.amount(raw);OdnsRules.price(p,multiplier); // validate configured base price
         Product product=new Product(id,group,category,name,p,0,1,specs,perf);
         if(map.put(id,product)!=null)throw new IllegalStateException("Duplicate product "+id);
     }
@@ -69,7 +75,7 @@ final class OdnsMarket {
         if(p.electronic())m.putAll(stats("criticalC",p.criticalC,"heatCapacity",p.heatCapacity));
         return m;
     }
-    static Map<String,Product> catalogue()throws IOException{
+    private static Map<String,Product> baseCatalogue()throws IOException{
         if(catalogue!=null)return catalogue;
         Properties prices=new Properties();
         if(pricesFile.isFile())try(InputStream in=new FileInputStream(pricesFile)){prices.load(in);}
@@ -105,12 +111,19 @@ final class OdnsMarket {
             put(map,prices,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),patch?5000:item==Hardware.LAPTOP?80000:item==Hardware.CRYPTO_KEY?20000:30000,
                 patch?stats("mbps",item==Hardware.PATCH?100:item==Hardware.PATCH2?1000:100000):stats(),patch?"mbps":"");
         }
-        if(prices.size()!=oldSize)try(OutputStream out=new FileOutputStream(pricesFile)){prices.store(out,"ODNS provisional BASE prices in NCoin; restart server after editing. No dynamic inflation.");}
+        if(prices.size()!=oldSize)try(OutputStream out=new FileOutputStream(pricesFile)){prices.store(out,"ODNS provisional BASE prices in NCoin; restart server after editing. Dynamic inflation is applied at runtime; these values stay unchanged.");}
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
-    static NBTTagList wireCatalogue()throws IOException{
+    static Map<String,Product> catalogue(EconomyStore store)throws IOException{
+        BigDecimal effective=worldMultiplier(store);
+        if(pricedCatalogue!=null&&effective.compareTo(cachedMultiplier)==0)return pricedCatalogue;
+        Map<String,Product> map=new TreeMap<>();
+        for(Product p:baseCatalogue().values())map.put(p.id,new Product(p.id,p.group,p.category,p.name,inflatedPrice(p.price,effective),p.metadata,p.pack,p.specs,p.performance));
+        cachedMultiplier=effective;pricedCatalogue=Collections.unmodifiableMap(map);return pricedCatalogue;
+    }
+    static NBTTagList wireCatalogue(EconomyStore store)throws IOException{
         NBTTagList rows=new NBTTagList();
-        for(Product p:catalogue().values()){
+        for(Product p:catalogue(store).values()){
             NBTTagCompound row=new NBTTagCompound();row.setString("Id",p.id);row.setString("Name",p.name);row.setString("Group",p.group);row.setString("Category",p.category);row.setLong("Price",p.price);row.setInteger("Meta",p.metadata);row.setInteger("Pack",p.pack);row.setString("Performance",p.performance);
             NBTTagList fields=new NBTTagList();for(Map.Entry<String,String> e:p.specs.entrySet()){NBTTagCompound f=new NBTTagCompound();f.setString("Key",e.getKey());f.setString("Value",e.getValue());fields.appendTag(f);}row.setTag("Specs",fields);rows.appendTag(row);
         }return rows;
@@ -137,7 +150,7 @@ final class OdnsMarket {
         return deliver(p,j,o);
     }
     static String buy(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,String id,int quantity,long quoted)throws IOException{
-        Product product=catalogue().get(id);
+        Product product=catalogue(store).get(id);
         if(product==null)return "INVALID";
         if(product.price!=quoted)return "PRICE_CHANGED";
         long total;

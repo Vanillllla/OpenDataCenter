@@ -11,6 +11,17 @@ public final class OdnsTest {
         check(price(1001,multiplier("1.5"))==1502);check(price(1000,multiplier("1.0"))==1000);
         rejects(()->multiplier("0"));rejects(()->multiplier("-1"));rejects(()->multiplier("NaN"));rejects(()->price(1,multiplier("0.000001")));rejects(()->price(Long.MAX_VALUE,multiplier("2")));
         rejects(()->total(1000,-1));rejects(()->total(1000,65));rejects(()->total(Long.MAX_VALUE,2));check(total(1502,4)==6008);
+        java.math.BigDecimal five=new java.math.BigDecimal("5");
+        long step=4000*EconomyStore.SCORE_SCALE;
+        check(inflation(0,4000,five).compareTo(java.math.BigDecimal.ONE)==0);
+        check(inflation(step-1,4000,five).compareTo(java.math.BigDecimal.ONE)==0);
+        check(inflatedPrice(100000,inflation(step,4000,five))==105000);
+        check(inflatedPrice(100000,inflation(2*step,4000,five))==110000);
+        check(inflatedPrice(100000,inflation(2*step,4000,five).multiply(multiplier("2")))==220000);
+        check(inflation(Long.MAX_VALUE,4000,java.math.BigDecimal.ZERO).compareTo(java.math.BigDecimal.ONE)==0);
+        check(inflatedPrice(Long.MAX_VALUE,inflation(Long.MAX_VALUE,1,five))==Long.MAX_VALUE);
+        check(inflatedPrice(100000,inflation(2000*EconomyStore.SCORE_SCALE,2000,new java.math.BigDecimal("2.5")))==102500);
+        check(EconomyStore.scoreForMillis(EconomyStore.SCORE_SCALE,500)==50000);
         Map<String,String> a=new LinkedHashMap<>();a.put("cores","4");a.put("socket","A");
         Map<String,String> b=new LinkedHashMap<>();b.put("cores","16");b.put("socket","B");
         Product p=new Product("odc:cpu_a","parts","CPU","A",1000,0,1,a,"cores"),q=new Product("odc:cpu_b","parts","CPU","B",2000,0,1,b,"cores");
@@ -38,10 +49,17 @@ public final class OdnsTest {
         prices.move(f,1,0);check(query(all,"CPU","",names,f,PRICE_ASC).equals(Collections.singletonList(p)));f.clear();
         check(productOffset(100,9)==4&&productOffset(1,5)==0&&productOffset(-1,15)==0&&productOffset(2,15)==2);
         Path path=Files.createTempDirectory("odns-test");
-        UUID bank,nonce=UUID.randomUUID();OdnsJournal.Order o;
+        UUID bank,nonce=UUID.randomUUID();OdnsJournal.Order o;UUID taskId=UUID.randomUUID();
         try{
             try(EconomyStore store=EconomyStore.open(path.resolve("finance"))){
                 bank=store.bank("Player",UUID.randomUUID()).id;
+                check(store.totalScore()==0);
+                EconomyStore.TaskMark mark=new EconomyStore.TaskMark(taskId,1,new byte[]{1});
+                store.postTaskBatch(Collections.emptyList(),Collections.singletonList(mark),step);
+                check(store.totalScore()==step);
+                try{store.postTaskBatch(Collections.emptyList(),Collections.singletonList(mark),step);throw new AssertionError("Replayed score");}catch(IllegalStateException expected){checks++;}
+                store.postTaskBatch(Collections.emptyList(),Collections.singletonList(new EconomyStore.TaskMark(taskId,2,new byte[]{2})),step);
+                check(store.totalScore()==2*step);store.checkpoint();
                 store.postSystem(EconomyStore.Operation.credit("grant",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,10000,bank,"test",0,null));
                 OdnsJournal j=new OdnsJournal(path.resolve("orders"));o=new OdnsJournal.Order(bank,nonce,p.id,0,3,3000,OdnsJournal.Stage.PREPARED);j.prepare(o);
                 check(store.receipt(o.key())==null);check(j.pending(bank).stage==OdnsJournal.Stage.PREPARED);
@@ -51,6 +69,7 @@ public final class OdnsTest {
                 check(store.account(bank).nc==7000);
             }
             try(EconomyStore store=EconomyStore.open(path.resolve("finance"))){
+                check(store.totalScore()==2*step);
                 OdnsJournal j=new OdnsJournal(path.resolve("orders"));check(store.receipt(o.key()).ok());check(j.pending(bank).stage==OdnsJournal.Stage.PREPARED);
                 j.transition(o,OdnsJournal.Stage.DELIVERING);
                 check(new OdnsJournal(path.resolve("orders")).pending(bank).stage==OdnsJournal.Stage.DELIVERING);
