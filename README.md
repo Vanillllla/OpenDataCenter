@@ -83,7 +83,8 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | **0.7.2.x** | Portable laptop and ODNS Market | **ODNS catalogue and purchases implemented; game checks pending** |
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | **0.7.4.x** | Cryptocurrency exchange | **Open by Biit implemented; game checks pending** |
-| 0.7.5.x | Progression, Balance & Polish | Planned |
+| 0.7.5.x | Bugfixes & Economy Improvements | Planned |
+| 0.7.6.x | Balance & Polish (survival progression) | Planned |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
 | 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
@@ -157,7 +158,8 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.2.x** | Ноутбук и ODNS Market | **Каталог и покупки реализованы; игровые проверки впереди** |
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | **0.7.4.x** | Криптовалютная биржа | **Open by Biit реализована; игровые проверки впереди** |
-| 0.7.5.x | Прогрессия, баланс и доработки | Запланировано |
+| 0.7.5.x | Исправление ошибок и доработка экономики | Запланировано |
+| 0.7.6.x | Баланс, прогрессия выживания и финальная полировка | Запланировано |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
