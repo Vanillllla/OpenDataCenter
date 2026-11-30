@@ -19,6 +19,7 @@ final class LaptopMenu extends Container {
     private final UUID sessionId=UUID.randomUUID();
     private boolean closed;
     final CryptoSession crypto=new CryptoSession();
+    final ExchangeSession exchange=new ExchangeSession();
     final net.minecraft.tileentity.TileEntity placedTile;
     UUID marketNonce;
     long lastMarketRequest=Long.MIN_VALUE;
@@ -58,5 +59,5 @@ final class LaptopMenu extends Container {
     UUID sessionId(){return sessionId;}
     @Override public ItemStack transferStackInSlot(EntityPlayer player,int index){return ItemStack.EMPTY;}
     @Override public boolean enchantItem(EntityPlayer player,int id){return false;}
-    @Override public void onContainerClosed(EntityPlayer p){closed=true;crypto.invalidate();super.onContainerClosed(p);}
+    @Override public void onContainerClosed(EntityPlayer p){closed=true;crypto.invalidate();exchange.close();super.onContainerClosed(p);}
 }

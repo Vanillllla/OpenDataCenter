@@ -68,9 +68,10 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
 "$JAVA" -cp "$TMP" odc.CoolingRegressionTest
 
-"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/CryptoCredential.java src/main/java/odc/EconomyStore.java src/test/java/odc/EconomyStoreTest.java src/test/java/odc/CryptoCredentialTest.java
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/CryptoCredential.java src/main/java/odc/ExchangeMarket.java src/main/java/odc/ExchangeSession.java src/test/java/odc/ExchangeEngineTest.java src/main/java/odc/EconomyStore.java src/test/java/odc/EconomyStoreTest.java src/test/java/odc/CryptoCredentialTest.java
 "$JAVA" -cp "$TMP" odc.EconomyStoreTest
 "$JAVA" -cp "$TMP" odc.CryptoCredentialTest
+"$JAVA" -cp "$TMP" odc.ExchangeEngineTest
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/LaptopShell.java src/test/java/odc/LaptopShellTest.java
 "$JAVA" -cp "$TMP" odc.LaptopShellTest

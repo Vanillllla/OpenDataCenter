@@ -14,3 +14,6 @@ Verification: existing CryptoCredentialTest covers durable transfers, replay, ow
 
 ## 0.7.3.3 — Withdrawal audit
 DataOS shows the current KC source balance, enables amount withdrawal only for an authorized positive in-range amount and all only with funds and a valid key. Both routes require the current powered wallet session. NCoin reserve protects NCoin debt; it does not convert or reserve KC. See the updated game checklist for live verification.
+
+## 0.7.4.1 — Exchange Engine
+Open by Biit uses the existing economy WAL for market state and single-record two-currency transactions. Existing account types and old kind ordinals remain unchanged. No player-facing exchange packet is registered yet. See [EXCHANGE_ENGINE.md](EXCHANGE_ENGINE.md).

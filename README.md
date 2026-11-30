@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.3.3-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.4.1-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -82,7 +82,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | **0.7.1.x** | Economy core, persistent accounts and task payments | **Integrated in source; game checks pending** |
 | **0.7.2.x** | Portable laptop and ODNS Market | **ODNS catalogue and purchases implemented; game checks pending** |
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
-| 0.7.4.x | Cryptocurrency exchange | Planned |
+| **0.7.4.x** | Cryptocurrency exchange | **Server engine implemented; application pending** |
 | 0.7.5.x | Survival progression and balance | Planned |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
 | 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
@@ -156,7 +156,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Интеграция в исходниках; игровые проверки впереди** |
 | **0.7.2.x** | Ноутбук и ODNS Market | **Каталог и покупки реализованы; игровые проверки впереди** |
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
-| 0.7.4.x | Криптовалютная биржа | Запланировано |
+| **0.7.4.x** | Криптовалютная биржа | **Серверное ядро реализовано; приложение впереди** |
 | 0.7.5.x | Прогрессия и баланс выживания | Запланировано |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
@@ -170,3 +170,5 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 [Crypto Key: server architecture / серверная архитектура](docs/CRYPTO_KEY.md)
 
 [Crypto wallet integration / интеграция криптокошельков](docs/CRYPTO_WALLET_INTEGRATION.md)
+
+[Open by Biit — Exchange Engine](docs/EXCHANGE_ENGINE.md)

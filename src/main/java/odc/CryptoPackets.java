@@ -85,7 +85,7 @@ public final class CryptoPackets {
                 NBTTagList list=new NBTTagList();for(EconomyStore.History h:rows){
                     EconomyStore.Operation op=h.operation;NBTTagCompound row=new NBTTagCompound();
                     row.setString("Kind",op.kind.name());row.setString("Status",h.receipt.status.name());
-                    row.setLong("Amount",wallet.id.equals(op.from)?-op.amount:op.amount);
+                    long value=op.amountFor(wallet.id);row.setLong("Amount",wallet.id.equals(op.from)?-value:value);
                     row.setLong("Time",op.time);row.setString("Other",String.valueOf(wallet.id.equals(op.from)?op.to:op.from));row.setUniqueId("Id",h.receipt.id);list.appendTag(row);
                 }out.setTag("Rows",list);
                 out.setBoolean("More",rows.size()==4&&r.page<127);out.setInteger("Page",r.page);

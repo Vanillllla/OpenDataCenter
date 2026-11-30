@@ -17,13 +17,13 @@ import java.util.zip.CRC32;
  */
 final class EconomyStore implements Closeable {
     static final int SCALE=1000, HISTORY_LIMIT=512;
-    private static final int CRYPTO_EXTENSION=0x4b455931;
+    private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431;
     private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
     enum Currency { NCOIN, KRIPTOCOIN }
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
     enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
         DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
-        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE }
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL }
     enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
 
     interface Identity { String key(String username, UUID profile); }
@@ -77,8 +77,14 @@ final class EconomyStore implements Closeable {
         final Kind kind;
         final Currency currency;
         final UUID from,to,task;
-        final long amount,time;
+        final long amount,time,cryptoAmount,rate,marketPeriod;
+        boolean exchange(){return kind==Kind.EXCHANGE_BUY||kind==Kind.EXCHANGE_SELL;}
+        long amountFor(UUID id){return exchange()&&(kind==Kind.EXCHANGE_BUY?id.equals(to):id.equals(from))?cryptoAmount:amount;}
         Operation(String key,Kind kind,Currency currency,long amount,UUID from,UUID to,String actor,long time,UUID task){
+            this(key,kind,currency,amount,from,to,actor,time,task,0,0,0);
+        }
+        Operation(String key,Kind kind,Currency currency,long amount,UUID from,UUID to,String actor,long time,UUID task,long cryptoAmount,long rate,long marketPeriod){
+            this.cryptoAmount=cryptoAmount;this.rate=rate;this.marketPeriod=marketPeriod;
             this.key=checked(key,512);this.actor=checked(actor,256);this.kind=Objects.requireNonNull(kind);
             this.currency=Objects.requireNonNull(currency);this.amount=amount;this.from=from;this.to=to;this.time=time;this.task=task;
         }
@@ -117,6 +123,7 @@ final class EconomyStore implements Closeable {
         byte[] state(){return state.clone();}
     }
     private static final class Frame {
+        ExchangeMarket.State market;
         final Map<UUID,Account> accounts=new LinkedHashMap<>();
         final Map<UUID,byte[]> crypto=new LinkedHashMap<>();
         final Map<String,UUID> bindings=new LinkedHashMap<>();
@@ -126,6 +133,7 @@ final class EconomyStore implements Closeable {
         final Map<UUID,ArrayDeque<History>> retained=new LinkedHashMap<>();
     }
 
+    private ExchangeMarket.State market;
     private final Map<UUID,Account> accounts=new HashMap<>();
     private final Map<UUID,byte[]> crypto=new HashMap<>();
     private final Map<String,UUID> banks=new HashMap<>(),bindings=new HashMap<>();
@@ -214,6 +222,38 @@ final class EconomyStore implements Closeable {
         Operation op=new Operation("crypto-deposit:"+center+":"+nonce,Kind.TRANSFER,Currency.KRIPTOCOIN,amount,center,target.id,owner.toString(),tick,null);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
+    synchronized ExchangeMarket.State market(){usable();return market;}
+    synchronized ExchangeMarket.State advanceMarket(ExchangeMarket.Config config,long now)throws IOException{
+        usable();ExchangeMarket.State next=market==null?ExchangeMarket.initial(config,now,CryptoCredential.generate()):ExchangeMarket.advance(market,config,now);
+        if(next!=market){Frame f=new Frame();f.market=next;commit(f);}
+        return market;
+    }
+    /** Trusted server adapter: caller must consume a current laptop/USB-bound quote. */
+    synchronized Receipt exchange(UUID bankId,UUID player,UUID wallet,byte[] secret,UUID nonce,boolean buy,long kc,long rate,long period,long tick)throws IOException{
+        usable();Objects.requireNonNull(nonce);Account bank=accounts.get(bankId),key=authenticateCrypto(wallet,secret);
+        if(bank==null||bank.type!=Type.BANK_ACCOUNT||!Objects.equals(bank.profile,player)||key==null)
+            return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
+        long nc;
+        try{nc=ExchangeMarket.cost(kc,rate);}
+        catch(IllegalArgumentException ex){return new Receipt(UUID.randomUUID(),Status.INVALID,new byte[32]);}
+        catch(ArithmeticException ex){return new Receipt(UUID.randomUUID(),Status.OVERFLOW,new byte[32]);}
+        Operation op=new Operation("exchange:"+nonce,buy?Kind.EXCHANGE_BUY:Kind.EXCHANGE_SELL,Currency.NCOIN,nc,
+            buy?bank.id:key.id,buy?key.id:bank.id,player.toString(),tick,null,kc,rate,period);
+        Receipt old=receipts.get(op.key);
+        if(old!=null)return Arrays.equals(fingerprint(op),old.digest)?old:new Receipt(old.id,Status.CONFLICT,fingerprint(op));
+        if(market==null||market.rate!=rate||market.period!=period)return new Receipt(UUID.randomUUID(),Status.CONFLICT,new byte[32]);
+        return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
+    }
+    synchronized List<History> exchangeHistory(UUID bank,UUID wallet,int offset,int count){
+        usable();if(offset<0||count<0||count>128)throw new IllegalArgumentException("Invalid exchange page");
+        List<History> result=new ArrayList<>();ArrayDeque<History> q=history.get(bank);
+        if(q==null)return result;
+        Iterator<History> it=q.descendingIterator();
+        while(it.hasNext()&&result.size()<count){History h=it.next();Operation o=h.operation;
+            if(!o.exchange()||!wallet.equals(o.kind==Kind.EXCHANGE_BUY?o.to:o.from))continue;
+            if(offset>0){offset--;continue;}result.add(h);
+        }return Collections.unmodifiableList(result);
+    }
     static String member(String kind,UUID id){
         if(!Arrays.asList("rack","controller","server","task","network").contains(kind))throw new IllegalArgumentException("Invalid member kind");
         return kind+":"+Objects.requireNonNull(id);
@@ -250,11 +290,11 @@ final class EconomyStore implements Closeable {
      * All effects and receipt keys in one batch are durably recorded in one frame.
      */
     synchronized Receipt postSystem(Operation op)throws IOException{
-        usable();if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
+        usable();if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT||op.exchange())throw new IllegalArgumentException("Use dedicated operation API");
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
     synchronized List<Receipt> postSystemBatch(List<Operation> ops,TaskMark mark,long expectedRevision)throws IOException{
-        usable();for(Operation op:ops)if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
+        usable();for(Operation op:ops)if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT||op.exchange())throw new IllegalArgumentException("Use dedicated operation API");
         if(mark!=null){
             TaskMark old=marks.get(mark.task);long rev=old==null?0:old.revision;
             if(expectedRevision!=rev||mark.revision!=Math.addExact(rev,1))throw new IllegalStateException("Task checkpoint conflict");
@@ -285,7 +325,7 @@ final class EconomyStore implements Closeable {
             if(mark.revision!=Math.addExact(revision,1)||unique.put(mark.task,mark)!=null)throw new IllegalStateException("Task checkpoint conflict");
         }
         for(Operation op:ops){
-            if(op.task==null||!unique.containsKey(op.task)||op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)
+            if(op.task==null||!unique.containsKey(op.task)||op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT||op.exchange())
                 throw new IllegalArgumentException("Operation must belong to a checkpointed task");
             UUID center=bindings.get(member("task",op.task));
             if(center==null||!center.equals(op.from==null?op.to:op.from)||op.from!=null&&op.to!=null)
@@ -318,6 +358,20 @@ final class EconomyStore implements Closeable {
         if(o.amount<=0||o.time<0)return Status.INVALID;
         Account a=lookup(f,o.from),b=lookup(f,o.to);
         if(o.from!=null&&a==null||o.to!=null&&b==null)return Status.NOT_FOUND;
+        if(o.exchange()){
+            boolean buy=o.kind==Kind.EXCHANGE_BUY;
+            if(a==null||b==null||a.type!=(buy?Type.BANK_ACCOUNT:Type.CRYPTO_WALLET)||b.type!=(buy?Type.CRYPTO_WALLET:Type.BANK_ACCOUNT)||o.currency!=Currency.NCOIN)return Status.INVALID;
+            if(market==null||o.rate!=market.rate||o.marketPeriod!=market.period)return Status.CONFLICT;
+            try{
+                if(o.amount!=ExchangeMarket.cost(o.cryptoAmount,o.rate))return Status.INVALID;
+                Currency debit=buy?Currency.NCOIN:Currency.KRIPTOCOIN,credit=buy?Currency.KRIPTOCOIN:Currency.NCOIN;
+                long spend=buy?o.amount:o.cryptoAmount,receive=buy?o.cryptoAmount:o.amount;
+                if(a.balance(debit)<spend)return Status.INSUFFICIENT;
+                Account nextA=a.change(debit,-spend,0,true),nextB=b.change(credit,receive,0,true);
+                f.accounts.put(nextA.id,nextA);f.accounts.put(nextB.id,nextB);return Status.OK;
+            }catch(ArithmeticException ex){return Status.OVERFLOW;}
+            catch(IllegalArgumentException ex){return Status.INVALID;}
+        }
         if(a!=null&&!a.accepts(o.currency)||b!=null&&!b.accepts(o.currency))return Status.INVALID;
         long v=o.amount;
         Account nextA=null,nextB=null;
@@ -374,7 +428,8 @@ final class EconomyStore implements Closeable {
         try{apply(f,false);sequence=next;}catch(RuntimeException ex){failed=true;throw ex;}
     }
     private void apply(Frame f,boolean snapshot){
-        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();}
+        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();market=null;}
+        if(f.market!=null){if(market!=null&&(f.market.period<market.period||f.market.cursor<market.cursor))throw new IllegalStateException("Market state rolled back");market=f.market;}
         for(Account a:f.accounts.values()){
             Account old=accounts.get(a.id);
             if(old!=null&&(old.type!=a.type||!Objects.equals(old.owner,a.owner)
@@ -443,7 +498,7 @@ final class EconomyStore implements Closeable {
     /** Retain all retry receipts and latest task marks; compact account history to the bounded display window. */
     synchronized long journalBytes()throws IOException{usable();return file.length();}
     synchronized boolean checkpoint()throws IOException{
-        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);
+        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);f.market=market;
         // Reconstruct history in original sequence order per account, without reintroducing expired records
         // from a different account: snapshot encodes each account's retained history separately below.
         byte[] bytes=encodeSnapshot(f,sequence,history);
@@ -489,6 +544,7 @@ final class EconomyStore implements Closeable {
                 out.writeInt(CRYPTO_EXTENSION);out.writeInt(f.crypto.size());
                 for(Map.Entry<UUID,byte[]> e:f.crypto.entrySet()){uuid(out,e.getKey());out.write(e.getValue());}
             }
+            if(f.market!=null){out.writeInt(MARKET_EXTENSION);ExchangeMarket.write(out,f.market);}
         }
         if(bytes.size()>MAX_FRAME)throw new IOException("Economy frame too large; split batches or archive store");
         return bytes.toByteArray();
@@ -505,8 +561,10 @@ final class EconomyStore implements Closeable {
             // apply() clears history on snapshot replay; stage these account-specific lists until after apply.
             for(int n=retained;n>0;n--){UUID id=uuid(in);int len=count(in);if(len>HISTORY_LIMIT||f.retained.containsKey(id))throw new IOException("Invalid history page");ArrayDeque<History> q=new ArrayDeque<>();while(len-->0)q.add(readHistory(in));f.retained.put(id,q);}
         }
-        if(in.available()>0){
-            if(in.readInt()!=CRYPTO_EXTENSION)throw new IOException("Unknown economy frame extension");
+        while(in.available()>0){
+            int extension=in.readInt();
+            if(extension==MARKET_EXTENSION&&f.market==null){f.market=ExchangeMarket.read(in);continue;}
+            if(extension!=CRYPTO_EXTENSION||!f.crypto.isEmpty())throw new IOException("Unknown or repeated economy frame extension");
             int n=count(in);if(n==0)throw new IOException("Empty crypto extension");
             while(n-->0){UUID id=uuid(in);byte[] hash=new byte[32];in.readFully(hash);
                 if(id==null||f.crypto.put(id,hash)!=null)throw new IOException("Duplicate crypto verifier");
@@ -528,11 +586,12 @@ final class EconomyStore implements Closeable {
     private static void writeReceipt(DataOutputStream out,Receipt r)throws IOException{uuid(out,r.id);out.writeByte(r.status.ordinal());out.write(r.digest);}
     private static Receipt readReceipt(DataInputStream in)throws IOException{UUID id=uuid(in);Status s=Status.values()[in.readUnsignedByte()];byte[] hash=new byte[32];in.readFully(hash);return new Receipt(Objects.requireNonNull(id),s,hash);}
     private static void writeOperation(DataOutputStream out,Operation o,boolean time)throws IOException{
-        out.writeUTF(o.key);out.writeUTF(o.actor);out.writeByte(o.kind.ordinal());out.writeByte(o.currency.ordinal());out.writeLong(o.amount);uuid(out,o.from);uuid(out,o.to);uuid(out,o.task);if(time)out.writeLong(o.time);
+        out.writeUTF(o.key);out.writeUTF(o.actor);out.writeByte(o.kind.ordinal());out.writeByte(o.currency.ordinal());out.writeLong(o.amount);uuid(out,o.from);uuid(out,o.to);uuid(out,o.task);if(time)out.writeLong(o.time);if(o.exchange()){out.writeLong(o.cryptoAmount);out.writeLong(o.rate);out.writeLong(o.marketPeriod);}
     }
     private static Operation readOperation(DataInputStream in)throws IOException{
         String key=in.readUTF(),actor=in.readUTF();Kind kind=Kind.values()[in.readUnsignedByte()];Currency c=Currency.values()[in.readUnsignedByte()];
         long amount=in.readLong();UUID from=uuid(in),to=uuid(in),task=uuid(in);long time=in.readLong();
+        if(kind==Kind.EXCHANGE_BUY||kind==Kind.EXCHANGE_SELL)return new Operation(key,kind,c,amount,from,to,actor,time,task,in.readLong(),in.readLong(),in.readLong());
         return new Operation(key,kind,c,amount,from,to,actor,time,task);
     }
     private static void writeHistory(DataOutputStream out,History h)throws IOException{writeOperation(out,h.operation,true);writeReceipt(out,h.receipt);}

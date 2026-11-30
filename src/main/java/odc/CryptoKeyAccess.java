@@ -60,6 +60,11 @@ final class CryptoKeyAccess {
         if(state(stack)!=State.ACTIVE)return store.depositCrypto(center,owner,nonce,null,null,amount,tick);
         return store.depositCrypto(center,owner,nonce,publicId(stack),secret(stack),amount,tick);
     }
+    static EconomyStore.Receipt exchange(World world,ItemStack stack,UUID bank,UUID player,UUID nonce,boolean buy,long kc,long rate,long period,long tick)throws IOException{
+        EconomyStore store=EconomyAccess.get(world);
+        if(state(stack)!=State.ACTIVE)return store.exchange(bank,player,null,null,nonce,buy,kc,rate,period,tick);
+        return store.exchange(bank,player,publicId(stack),secret(stack),nonce,buy,kc,rate,period,tick);
+    }
     static List<EconomyStore.History> history(World world,ItemStack stack,int offset,int count)throws IOException{
         EconomyStore store=EconomyAccess.get(world);
         return state(stack)==State.ACTIVE?store.cryptoHistory(publicId(stack),secret(stack),offset,count):Collections.emptyList();

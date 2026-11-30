@@ -41,3 +41,6 @@ Replace TaskData wallet/credit/transfer/exchange, ContractMarket debt/fee and ol
 
 ## 0.7.3.1 — Crypto Key
 Account authorization verifiers are now persisted in an optional versioned extension of the existing WAL frame; account and verifier commit together. Old crypto accounts without verifiers are not accessible via keys. See [CRYPTO_KEY.md](CRYPTO_KEY.md) for precise recovery and compatibility guarantees.
+
+## 0.7.4.1 — Exchange Engine
+Open by Biit uses the existing economy WAL for market state and single-record two-currency transactions. Existing account types and old kind ordinals remain unchanged. No player-facing exchange packet is registered yet. See [EXCHANGE_ENGINE.md](EXCHANGE_ENGINE.md).
