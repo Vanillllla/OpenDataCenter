@@ -1,0 +1,29 @@
+# 0.7.2.1-alpha — Laptop Shell
+
+## Implementation
+
+The new item is odc:laptop, single-stack, no durability/FE/charge, available in the normal ODC creative tab. Its original cuboid model uses three 32x32 textures (case, keyboard, screen); the preliminary shaped recipe uses iron, glass pane, redstone and precision chip. No first-login grants or changes to existing recipes.
+
+LaptopItem.onItemRightClick opens Forge GUI ID Menus.LAPTOP on the logical server, with the selected hand ordinal as x argument (not a block position). LaptopMenu is a slotless server container. Its canInteractWith checks exact player object, original world, alive/non-spectator state, held laptop, original hotbar slot when main hand is used, and closed state. There are no per-world maps, no persistent laptop identity, no tile searches, no custom packets and no financial calls. Minecraft closes invalid windows using normal container lifecycle. Any laptop in the original hand is accepted; individual laptop identity is not used for banking.
+
+LaptopShell is side-independent application registry and navigation state. Only MARKET is enabled. LaptopScreen is client-only rendering code opened by the existing client GUI handler; no GUI class is referenced by LaptopItem or LaptopMenu. The virtual 440x250 canvas is centered and scales to the available GUI size, with the exact inverse transform used for clicks. The desktop displays four original icons and game-time clock; ODNS uses a separate light/orange palette, original wordmark and placeholder landing page. The other three icons never open any view, display notifications or send packets. Closing/reopening the window resets to desktop; switching pages within a session retains the shell object. No external websites are contacted.
+
+## Future ODNS marketplace integration
+
+In 0.7.2.2, replace LaptopScreen.market() with an application view/controller (may be split into separate classes). Keep the shell and navigation. Add catalogue, filter, product and purchase actions only then. On the server, schedule packet processing on the server thread and obtain EntityPlayerMP from the connection. Call LaptopMenu.active(player, windowId) before any action. It validates the current container, world, player and held item. sessionId() is a server-side session UUID, currently not synchronized to the client. The next update must implement a server-issued quote/request nonce and durable purchase idempotency; window IDs can be reused and are not a standalone replay defense. Use EconomyAccess.bank(player) and existing EconomyStore for NCoin, not a new balance. No payment or market logic exists in this release.
+
+## Verification
+
+LaptopShellTest is included in Gradle check and both core scripts; covers unique app IDs, disabled navigation, game clock, scaling/hitboxes across dimensions and session admission predicate. Resource validator includes laptop registry/model/recipe/translation checks. These are not live client or server tests.
+
+Manual game checklist (not yet run):
+- [ ] Forge and Cleanroom client and dedicated server startup.
+- [ ] Craft laptop, creative tab, model in GUI, both hands, ground and item frame.
+- [ ] Right click in either hand; desktop, clock, open ODNS, return home and close with X/Escape.
+- [ ] No actions from DataOS, NetOS or Exchange icons.
+- [ ] Change GUI Scale and resolution; mouse alignment and no clipped UI.
+- [ ] Server closes session if laptop is removed, hotbar slot changes, player dies or changes world.
+- [ ] Two simultaneous players have independent windows; no finance/scheduler side effects.
+- [ ] English and Russian text, no missing textures.
+
+No catalogue, purchases, power, networks, Crypto Key, exchange, inflation or automatic gift in this release. Recipe and detailed visual polish may be adjusted after real game tests. See [future ideas](MARKETPLACE_BACKLOG.md).

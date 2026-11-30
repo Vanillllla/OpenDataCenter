@@ -1,0 +1,47 @@
+package odc;
+
+import java.util.*;
+
+/** Side-independent desktop state, app registry and virtual canvas geometry. */
+final class LaptopShell {
+    static final int WIDTH=440, HEIGHT=250;
+    enum App {
+        DATA("dataos","DataOS",false,0xff4385c9),
+        NET("netos","NetOS",false,0xff288f86),
+        MARKET("odns","ODNS Market",true,0xffff8b10),
+        EXCHANGE("exchange","Exchange",false,0xff8163bc);
+        final String id,title;
+        final boolean available;
+        final int color;
+        App(String id,String title,boolean available,int color){this.id=id;this.title=title;this.available=available;this.color=color;}
+    }
+    private App current;
+    App current(){return current;}
+    boolean open(App app){if(app==null||!app.available)return false;current=app;return true;}
+    void home(){current=null;}
+    static boolean sessionValid(boolean closed,boolean alive,boolean spectator,boolean held,boolean slotMatches){
+        return !closed&&alive&&!spectator&&held&&slotMatches;
+    }
+    static String clock(long worldTime){
+        long t=Math.floorMod(worldTime,24000L);
+        long minutes=(t*1440/24000+360)%1440;
+        return String.format(Locale.ROOT,"%02d:%02d",minutes/60,minutes%60);
+    }
+    static final class Rect {
+        final int x,y,w,h;
+        Rect(int x,int y,int w,int h){this.x=x;this.y=y;this.w=w;this.h=h;}
+        boolean hit(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
+    }
+    static final Rect HOME=new Rect(10,220,78,23), CLOSE=new Rect(408,5,25,21);
+    static Rect app(App app){return new Rect(18+app.ordinal()*103,76,95,83);}
+    static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
+    static final class View {
+        final double scale,left,top;
+        View(int width,int height){
+            scale=Math.min(2.0,Math.min(Math.max(1,width-8)/(double)WIDTH,Math.max(1,height-8)/(double)HEIGHT));
+            left=(width-WIDTH*scale)/2;top=(height-HEIGHT*scale)/2;
+        }
+        double x(double screenX){return (screenX-left)/scale;}
+        double y(double screenY){return (screenY-top)/scale;}
+    }
+}

@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.7.1.2-alpha'
+version = '0.7.2.1-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -290,3 +290,10 @@ task verifyEconomyIntegration(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.EconomyIntegrationTest'
 }
 check.dependsOn verifyEconomyIntegration
+
+// Portable desktop state, geometry and session admission (no game runtime needed).
+task verifyLaptopShell(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.LaptopShellTest'
+}
+check.dependsOn verifyLaptopShell

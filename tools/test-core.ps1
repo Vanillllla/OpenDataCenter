@@ -75,4 +75,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Economy store compilation failed.' }
     & $java -cp $tmp odc.EconomyStoreTest
     if ($LASTEXITCODE -ne 0) { throw 'Economy store tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/LaptopShell.java' 'src/test/java/odc/LaptopShellTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Laptop shell compilation failed.' }
+    & $java -cp $tmp odc.LaptopShellTest
+    if ($LASTEXITCODE -ne 0) { throw 'Laptop shell tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

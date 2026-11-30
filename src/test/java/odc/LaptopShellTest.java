@@ -1,0 +1,48 @@
+package odc;
+import java.util.*;
+
+public final class LaptopShellTest {
+    private static int checks;
+    private static void check(boolean yes){checks++;if(!yes)throw new AssertionError("Laptop shell check "+checks);}
+    public static void main(String[] args){
+        LaptopShell shell=new LaptopShell();
+        check(shell.current()==null);
+        Set<String> ids=new HashSet<>();
+        for(LaptopShell.App app:LaptopShell.App.values()){
+            check(ids.add(app.id));
+            check(app.available==(app==LaptopShell.App.MARKET));
+            check(shell.open(app)==app.available);
+            check(shell.current()==(app.available?app:null));
+            shell.home();
+        }
+        check(ids.size()==4);
+        check(shell.open(LaptopShell.App.MARKET));check(!shell.open(LaptopShell.App.DATA));
+        check(shell.current()==LaptopShell.App.MARKET);shell.home();check(!shell.open(null));
+        check(LaptopShell.clock(0).equals("06:00"));
+        check(LaptopShell.clock(6000).equals("12:00"));
+        check(LaptopShell.clock(12000).equals("18:00"));
+        check(LaptopShell.clock(18000).equals("00:00"));
+        check(LaptopShell.clock(24000).equals("06:00"));
+        check(LaptopShell.clock(-6000).equals("00:00"));
+        for(int w:new int[]{160,240,320,427,640,854,1920})for(int h:new int[]{100,180,240,480,1080}){
+            LaptopShell.View v=new LaptopShell.View(w,h);
+            check(v.scale>0&&v.left>=0&&v.top>=0);
+            check(v.left+LaptopShell.WIDTH*v.scale<=w&&v.top+LaptopShell.HEIGHT*v.scale<=h);
+            for(LaptopShell.App app:LaptopShell.App.values()){
+                LaptopShell.Rect r=LaptopShell.app(app);
+                check(r.x>=0&&r.y>=0&&r.x+r.w<=LaptopShell.WIDTH&&r.y+r.h<=LaptopShell.HEIGHT);
+                check(LaptopShell.appAt(v.x(v.left+(r.x+r.w/2.0)*v.scale),v.y(v.top+(r.y+r.h/2.0)*v.scale))==app);
+                check(!r.hit(r.x+r.w,r.y));
+                check(!LaptopShell.HOME.hit(r.x,r.y)&&!LaptopShell.CLOSE.hit(r.x,r.y));
+            }
+            check(LaptopShell.HOME.hit(v.x(v.left+30*v.scale),v.y(v.top+230*v.scale)));
+            check(LaptopShell.CLOSE.hit(v.x(v.left+420*v.scale),v.y(v.top+15*v.scale)));
+            check(LaptopShell.appAt(0,0)==null);
+        }
+        for(int mask=0;mask<32;mask++){
+            boolean closed=(mask&1)!=0,alive=(mask&2)!=0,spectator=(mask&4)!=0,held=(mask&8)!=0,slot=(mask&16)!=0;
+            check(LaptopShell.sessionValid(closed,alive,spectator,held,slot)==(mask==26));
+        }
+        System.out.println("PASS LaptopShell: "+checks+" desktop, layout, clock and session checks");
+    }
+}
