@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
 
 /** Light DataOS shell with virtualized, vertically scrolling tables. Coordinates are logical pixels. */
 final class DataOSScreen extends GuiContainer {
-    private static final int W=474, ROW=20, TOP=48, HEADER=20, OVERVIEW_FIXED=463, SERVER_TOP=TOP+22, RESOURCE_FIXED=225, WALLET_FIXED=449, POWER_FIXED=286, POWER_ROW=30;
+    private static final int W=474, ROW=20, TOP=48, HEADER=20, OVERVIEW_FIXED=463, SERVER_TOP=TOP+22, RESOURCE_FIXED=225, WALLET_FIXED=DataOSUiState.CryptoLayout.HISTORY_TOP, POWER_FIXED=286, POWER_ROW=30;
     private static final int FG=0xff26323d, MUTED=0xff65717e, BLUE=0xff245790, WHITE=0xfffafbfc, EDGE=0xff9faebb, ALT=0xffedf2f7;
     private static final int[] COL={0,84,109,157,189,246,300,343,401,450};
     private final PanelMenu menu;private final CryptoPanel crypto;private boolean wasPowered;
@@ -186,11 +186,11 @@ final class DataOSScreen extends GuiContainer {
         widgets.button(walletConfirm==0?tr("Confirm","Подтвердить"):tr("Withdraw","Вывести"),174,y+183,130,17,false,withdraw&&walletAmountValid(d));
         widgets.button(walletConfirm==1?tr("Confirm all","Подтвердить всё"):tr("Withdraw all","Вывести всё"),308,y+183,142,17,false,withdraw);
         text(d.getString("FinanceResult").isEmpty()?tr("NCoin transfer to personal account","Перевод NCoin на личный счёт"):financeStatus(d.getString("FinanceResult")),16,y+205,430,MUTED);
-        crypto.draw(16,y+222);
+        crypto.draw(16,y+DataOSUiState.CryptoLayout.PANEL_TOP);
         int coin=d.getInteger("FinanceCoin"),kind=d.getInteger("FinanceKind");
-        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],12,y+413,150,17,false,true);
-        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),166,y+413,150,17,false,true);
-        section(tr("Transaction history","История транзакций"),y+432);
+        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],12,y+DataOSUiState.CryptoLayout.FILTER_TOP,150,17,false,true);
+        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),166,y+DataOSUiState.CryptoLayout.FILTER_TOP,150,17,false,true);
+        section(tr("Transaction history","История транзакций"),y+DataOSUiState.CryptoLayout.HISTORY_TITLE);
         int base=y+WALLET_FIXED;
         for(int i=Math.max(0,(TOP-base)/ROW);i<count()&&base+i*ROW<TOP+viewHeight;i++){
             int yy=base+i*ROW;NBTTagCompound e=row(i);widgets.row(i,11,yy,440,ROW-1,false);if(e==null)continue;
@@ -204,7 +204,7 @@ final class DataOSScreen extends GuiContainer {
     private void walletClick(int x,int y){
         if(!DataOSUiState.hit(x,y,11,TOP,440,viewHeight))return;
         int yy=y-TOP+scroll;NBTTagCompound d=data();
-        if(yy>=222&&yy<222+CryptoPanel.HEIGHT&&crypto.click(x-16,yy-222)){focus=0;walletConfirm=-1;return;}
+        if(yy>=DataOSUiState.CryptoLayout.PANEL_TOP&&yy<DataOSUiState.CryptoLayout.PANEL_TOP+DataOSUiState.CryptoLayout.TERMINAL.height&&crypto.click(x-16,yy-DataOSUiState.CryptoLayout.PANEL_TOP)){focus=0;walletConfirm=-1;return;}
         crypto.blur();
         if(yy>=183&&yy<200){
             if(x>=12&&x<170){if(walletEnabled(d))focus=4;walletConfirm=-1;return;}
@@ -216,7 +216,7 @@ final class DataOSScreen extends GuiContainer {
             walletSentNonce=nonce;walletConfirm=-1;return;
         }
         walletConfirm=-1;focus=0;
-        if(yy>=413&&yy<430){
+        if(yy>=DataOSUiState.CryptoLayout.FILTER_TOP&&yy<DataOSUiState.CryptoLayout.FILTER_TOP+17){
             if(x<164){int next=d.getInteger("FinanceCoin")+1;if(next>=2)next=-1;send(21,next,TaskConsole.NONE);}
             else if(x<317){int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.values().length)next=-1;send(22,next,TaskConsole.NONE);}
             scroll=0;tabScroll[6]=0;requestNow();

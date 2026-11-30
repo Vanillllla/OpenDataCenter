@@ -64,6 +64,15 @@ public final class DataOSUiStateTest {
         check(DataOSUiState.edit("abc",'\n',false,false,9).equals("abc"));
         check(DataOSUiState.hit(10,10,10,10,5,5));check(!DataOSUiState.hit(15,14,10,10,5,5));
         for(int view=1;view<=360;view+=7)for(int content=0;content<=9000;content+=113){DataOSUiState.Scroll s=new DataOSUiState.Scroll(view,content);check(s.thumb<=s.view&&s.thumb>=1);check(s.position(0)==0&&s.value(0)==0);check(s.position(s.max)==s.room);if(s.room>0)check(s.value(s.room)==s.max);check(s.value(-10)==0);check(s.value(s.room+20)<=s.max);int last=0;for(int i=0;i<=s.room;i++){int n=s.value(i);check(n>=last&&n<=s.max);last=n;}}
+        DataOSUiState.CryptoLayout terminal=DataOSUiState.CryptoLayout.TERMINAL,laptop=DataOSUiState.CryptoLayout.LAPTOP;
+        check(terminal.height==137&&laptop.height==181);
+        check(terminal.transferY==54&&terminal.pagerY==82&&terminal.rowsY==97);
+        check(laptop.transferY==98&&laptop.pagerY==126&&laptop.rowsY==141);
+        check(terminal.transferY+16<=terminal.resultY&&terminal.resultY+9<=terminal.pagerY);
+        check(terminal.pagerY+14<=terminal.rowsY&&terminal.rowsY+4*9<=terminal.height);
+        check(DataOSUiState.CryptoLayout.FILTER_TOP==369&&DataOSUiState.CryptoLayout.HISTORY_TOP==405);
+        check(DataOSUiState.CryptoLayout.PANEL_TOP+terminal.height<DataOSUiState.CryptoLayout.FILTER_TOP);
+        check(DataOSUiState.hit(5,54,5,terminal.transferY,130,16)&&!DataOSUiState.hit(5,98,5,terminal.transferY,130,16));
         // Equal primary values preserve a stable secondary ID, including descending sorting.
         List<Integer> nums=new ArrayList<>(Arrays.asList(4,1,5,0,2,3));nums.sort(DataOSUiState.ordered(Comparator.comparingInt((Integer i)->i%2),Comparator.naturalOrder(),false));check(nums.equals(Arrays.asList(0,2,4,1,3,5)));nums.sort(DataOSUiState.ordered(Comparator.comparingInt((Integer i)->i%2),Comparator.naturalOrder(),true));check(nums.equals(Arrays.asList(1,3,5,0,2,4)));
         DataOSUiState.History<UUID> nav=new DataOSUiState.History<>();UUID a=UUID.randomUUID(),b=UUID.randomUUID();nav.push(a);nav.push(b);check(nav.available());check(nav.pop().equals(b));check(nav.pop().equals(a));check(!nav.available());check(nav.pop()==null);for(int i=0;i<40;i++)nav.push(new UUID(0,i));for(int i=39;i>=8;i--)check(nav.pop().equals(new UUID(0,i)));check(!nav.available());

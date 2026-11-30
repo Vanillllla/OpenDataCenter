@@ -35,6 +35,22 @@ final class DataOSUiState {
             originY=(int)((screenHeight-height*scale)/2);
         }
     }
+    /** Wallet panel geometry shared by drawing, hit testing and scrolling. */
+    static final class CryptoLayout {
+        static final int PANEL_TOP=222, HINT_SPACE=44, ORIGINAL_HEIGHT=181;
+        final boolean terminal;
+        final int height,transferY,resultY,historyY,pagerY,rowsY;
+        CryptoLayout(boolean terminal){
+            this.terminal=terminal;
+            int shift=terminal?HINT_SPACE:0;
+            height=ORIGINAL_HEIGHT-shift;
+            transferY=98-shift;resultY=117-shift;historyY=130-shift;pagerY=126-shift;rowsY=141-shift;
+        }
+        static final CryptoLayout TERMINAL=new CryptoLayout(true);
+        static final CryptoLayout LAPTOP=new CryptoLayout(false);
+        static final int FILTER_TOP=PANEL_TOP+TERMINAL.height+10;
+        static final int HISTORY_TITLE=FILTER_TOP+19, HISTORY_TOP=HISTORY_TITLE+17;
+    }
     static final class TaskLayout {
         static final int ROW_TOP=84,ROW_HEIGHT=16,FOOTER=52;
         static int bottom(int height){return height-FOOTER;}
