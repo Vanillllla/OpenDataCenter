@@ -11,7 +11,7 @@ def check(ok,msg):
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
 blocks={'laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
-items={'laptop','chassis_1u','chassis_2u','chassis_4u','precision_chip','switch_basic','switch_pro','switch_2p_100','switch_2p_500','switch_2p_1000','switch_2p_10000','switch_4p_1000','switch_4p_10000','switch_8p_10000','switch_8p_50000','ethernet_patch','ethernet_patch_t2','ethernet_patch_t3','liquid_manifold'}
+items={'crypto_key','laptop','chassis_1u','chassis_2u','chassis_4u','precision_chip','switch_basic','switch_pro','switch_2p_100','switch_2p_500','switch_2p_1000','switch_2p_10000','switch_4p_1000','switch_4p_10000','switch_8p_10000','switch_8p_50000','ethernet_patch','ethernet_patch_t2','ethernet_patch_t3','liquid_manifold'}
 catalog=(root.parents[4]/'src/main/java/odc/Part.java').read_text(encoding='utf8')
 for family,drive,name in re.findall(r'^        (board|cpu|ram|gpu|nic|psu|drive|fan|cooler)\((?:Kind\.([A-Z_]+), )?"([^"]+)"',catalog,re.M):
     items.add(re.sub('[^a-z0-9]+','_',((drive or family)+'_'+name).lower()))
@@ -353,3 +353,13 @@ for src,dst in zip(laptop['elements'],placed['elements']):
         check(all(abs(a-b)<1e-8 for a,b in zip(expected,dst[key])),'uniform laptop geometry')
 check(set(read(root/'blockstates/laptop.json')['variants'])=={'facing='+f for f in ('north','east','south','west')},'laptop four orientations')
 print('PASS: placed laptop geometry and facing')
+
+# Crypto Key remains an item; active indicator is a model override only.
+key=read(root/'models/item/crypto_key.json')
+active=read(root/'models/block/crypto_key_active.json')
+check(key['overrides']==[{'predicate':{'odc:activated':1},'model':'odc:block/crypto_key_active'}],'key active override')
+check(len(key['elements'])==len(active['elements'])==4,'key cuboid geometry')
+check(all(e['from']==a['from'] and e['to']==a['to'] for e,a in zip(key['elements'],active['elements'])),'key state preserves geometry')
+check(not (root/'recipes/crypto_key.json').exists(),'key market-only')
+check(all(all('tooltip.odc.crypto_key.'+k in lang for k in ('empty','pending','active','invalid','address')) for lang in langs),'key localization')
+print('PASS: Crypto Key model and localization')

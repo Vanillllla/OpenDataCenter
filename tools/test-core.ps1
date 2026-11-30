@@ -71,8 +71,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Rack power mesh tests failed.' }
     & $java -cp $tmp odc.CoolingRegressionTest
     if ($LASTEXITCODE -ne 0) { throw 'Cooling regression failed.' }
-    & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/EconomyStore.java' 'src/test/java/odc/EconomyStoreTest.java'
+    & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/CryptoCredential.java' 'src/main/java/odc/EconomyStore.java' 'src/test/java/odc/EconomyStoreTest.java' 'src/test/java/odc/CryptoCredentialTest.java'
     if ($LASTEXITCODE -ne 0) { throw 'Economy store compilation failed.' }
+    & $java -cp $tmp odc.CryptoCredentialTest
+    if ($LASTEXITCODE -ne 0) { throw 'Crypto credential tests failed.' }
     & $java -cp $tmp odc.EconomyStoreTest
     if ($LASTEXITCODE -ne 0) { throw 'Economy store tests failed.' }
     & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/LaptopShell.java' 'src/test/java/odc/LaptopShellTest.java'

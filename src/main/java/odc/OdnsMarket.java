@@ -100,9 +100,9 @@ final class OdnsMarket {
             long base=cat.endsWith("_cable")||cat.equals("pipe")?5000:group.equals("server")?120000:10000;
             put(map,prices,item,group,cat,id,base,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.DATAOS_WATTS):stats(),"");
         }
-        for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP}){
+        for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP,Hardware.CRYPTO_KEY}){
             boolean patch=item==Hardware.PATCH||item==Hardware.PATCH2||item==Hardware.PATCH3;
-            put(map,prices,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),patch?5000:item==Hardware.LAPTOP?80000:30000,
+            put(map,prices,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),patch?5000:item==Hardware.LAPTOP?80000:item==Hardware.CRYPTO_KEY?20000:30000,
                 patch?stats("mbps",item==Hardware.PATCH?100:item==Hardware.PATCH2?1000:100000):stats(),patch?"mbps":"");
         }
         if(prices.size()!=oldSize)try(OutputStream out=new FileOutputStream(pricesFile)){prices.store(out,"ODNS provisional BASE prices in NCoin; restart server after editing. No dynamic inflation.");}

@@ -20,3 +20,6 @@ OdnsTest checks pricing, overflow, quantity, search, multi-filter/sorting, dupli
 
 ## Placed laptop (0.7.2.3)
 The same ODNS window is accessible from a placed laptop. LaptopMenu.active validates the placed block, loaded chunk, world and distance, or the original portable hand session. The catalogue skips the block's duplicate registry ID and retains the original laptop product and price. No purchase/ledger changes.
+
+## Crypto Key (0.7.3.1)
+ODNS offers a new blank `odc:crypto_key` for a provisional base price of 20 NCoin (configurable; multiplied by worldPriceMultiplier). Purchases do not create wallets. Initialization is reserved for the USB integration stage; no recipe or exchange is added.

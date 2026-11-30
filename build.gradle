@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.7.2.3-alpha'
+version = '0.7.3.1-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -304,3 +304,13 @@ task verifyOdns(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.OdnsTest'
 }
 check.dependsOn verifyOdns
+
+task verifyCryptoKey(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.CryptoCredentialTest'
+}
+task verifyCryptoKeyNBT(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.CryptoKeyNBTTest'
+}
+check.dependsOn verifyCryptoKey, verifyCryptoKeyNBT

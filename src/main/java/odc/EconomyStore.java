@@ -17,6 +17,7 @@ import java.util.zip.CRC32;
  */
 final class EconomyStore implements Closeable {
     static final int SCALE=1000, HISTORY_LIMIT=512;
+    private static final int CRYPTO_EXTENSION=0x4b455931;
     private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
     enum Currency { NCOIN, KRIPTOCOIN }
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
@@ -115,6 +116,7 @@ final class EconomyStore implements Closeable {
     }
     private static final class Frame {
         final Map<UUID,Account> accounts=new LinkedHashMap<>();
+        final Map<UUID,byte[]> crypto=new LinkedHashMap<>();
         final Map<String,UUID> bindings=new LinkedHashMap<>();
         final Map<String,Receipt> receipts=new LinkedHashMap<>();
         final List<History> history=new ArrayList<>();
@@ -123,6 +125,7 @@ final class EconomyStore implements Closeable {
     }
 
     private final Map<UUID,Account> accounts=new HashMap<>();
+    private final Map<UUID,byte[]> crypto=new HashMap<>();
     private final Map<String,UUID> banks=new HashMap<>(),bindings=new HashMap<>();
     private final Map<String,Receipt> receipts=new HashMap<>();
     private final Map<UUID,ArrayDeque<History>> history=new HashMap<>();
@@ -178,6 +181,36 @@ final class EconomyStore implements Closeable {
     /** No player-facing creation or spending capability is exposed yet. */
     synchronized Account newCryptoWallet()throws IOException{
         usable();Account a=Account.empty(Type.CRYPTO_WALLET,null,null,null);Frame f=new Frame();f.accounts.put(a.id,a);commit(f);return a;
+    }
+    /** Create only the wallet derived from a server-generated pending credential.
+     * Account and verifier share one fsynced frame. Reusing the pending credential is idempotent.
+     * Never invoke from a packet with caller-provided bytes.
+     */
+    synchronized Account initializeCrypto(byte[] secret)throws IOException{
+        usable();UUID id=CryptoCredential.id(secret);byte[] verifier=CryptoCredential.verifier(secret);
+        Account old=accounts.get(id);
+        if(old!=null)return authenticateCrypto(id,secret);
+        if(crypto.containsKey(id))throw new IllegalStateException("Orphan crypto verifier");
+        Account a=new Account(id,Type.CRYPTO_WALLET,null,null,null,0,0,0,0,0,0,0);
+        Frame f=new Frame();f.accounts.put(id,a);f.crypto.put(id,verifier);commit(f);return a;
+    }
+    synchronized Account authenticateCrypto(UUID id,byte[] secret){
+        usable();
+        if(id==null||!CryptoCredential.valid(secret)||!id.equals(CryptoCredential.id(secret)))return null;
+        byte[] expected=crypto.get(id);Account a=accounts.get(id);
+        return expected!=null&&a!=null&&a.type==Type.CRYPTO_WALLET&&MessageDigest.isEqual(expected,CryptoCredential.verifier(secret))?a:null;
+    }
+    synchronized List<History> cryptoHistory(UUID id,byte[] secret,int offset,int count){
+        return authenticateCrypto(id,secret)==null?Collections.emptyList():history(id,offset,count);
+    }
+    /** Trusted adapter only: UI must separately validate live device, owner and current slot/nonce. */
+    synchronized Receipt depositCrypto(UUID center,UUID owner,UUID nonce,UUID wallet,byte[] secret,long amount,long tick)throws IOException{
+        usable();Objects.requireNonNull(nonce);
+        Account dc=accounts.get(center),target=authenticateCrypto(wallet,secret);
+        if(dc==null||dc.type!=Type.DATA_CENTER||!dc.owner.equals(owner)||target==null)
+            return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
+        Operation op=new Operation("crypto-deposit:"+center+":"+nonce,Kind.TRANSFER,Currency.KRIPTOCOIN,amount,center,target.id,owner.toString(),tick,null);
+        return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
     static String member(String kind,UUID id){
         if(!Arrays.asList("rack","controller","server","task","network").contains(kind))throw new IllegalArgumentException("Invalid member kind");
@@ -338,13 +371,18 @@ final class EconomyStore implements Closeable {
         try{apply(f,false);sequence=next;}catch(RuntimeException ex){failed=true;throw ex;}
     }
     private void apply(Frame f,boolean snapshot){
-        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();}
+        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();}
         for(Account a:f.accounts.values()){
             Account old=accounts.get(a.id);
             if(old!=null&&(old.type!=a.type||!Objects.equals(old.owner,a.owner)
                     ||a.type==Type.BANK_ACCOUNT&&!normalize(old.name).equals(normalize(a.name))))throw new IllegalStateException("Account identity changed");
             if(a.type==Type.BANK_ACCOUNT){UUID prev=banks.put(normalize(a.name),a.id);if(prev!=null&&!prev.equals(a.id))throw new IllegalStateException("Duplicate bank identity");}
             accounts.put(a.id,a);
+        }
+        for(Map.Entry<UUID,byte[]> e:f.crypto.entrySet()){
+            Account a=accounts.get(e.getKey());
+            if(a==null||a.type!=Type.CRYPTO_WALLET||e.getValue().length!=32||crypto.containsKey(e.getKey()))throw new IllegalStateException("Invalid or repeated crypto verifier");
+            crypto.put(e.getKey(),e.getValue().clone());
         }
         for(Map.Entry<String,UUID> e:f.bindings.entrySet()){
             memberCheck(e.getKey());Account a=accounts.get(e.getValue());
@@ -402,7 +440,7 @@ final class EconomyStore implements Closeable {
     /** Retain all retry receipts and latest task marks; compact account history to the bounded display window. */
     synchronized long journalBytes()throws IOException{usable();return file.length();}
     synchronized boolean checkpoint()throws IOException{
-        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);
+        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);
         // Reconstruct history in original sequence order per account, without reintroducing expired records
         // from a different account: snapshot encodes each account's retained history separately below.
         byte[] bytes=encodeSnapshot(f,sequence,history);
@@ -443,6 +481,11 @@ final class EconomyStore implements Closeable {
             if(retained!=null)for(Map.Entry<UUID,ArrayDeque<History>> e:retained.entrySet()){
                 uuid(out,e.getKey());out.writeInt(e.getValue().size());for(History h:e.getValue())writeHistory(out,h);
             }
+            // Optional, versioned extension after the original v1 payload. Legacy frames end here.
+            if(!f.crypto.isEmpty()){
+                out.writeInt(CRYPTO_EXTENSION);out.writeInt(f.crypto.size());
+                for(Map.Entry<UUID,byte[]> e:f.crypto.entrySet()){uuid(out,e.getKey());out.write(e.getValue());}
+            }
         }
         if(bytes.size()>MAX_FRAME)throw new IOException("Economy frame too large; split batches or archive store");
         return bytes.toByteArray();
@@ -458,6 +501,13 @@ final class EconomyStore implements Closeable {
         if(retained!=0) {
             // apply() clears history on snapshot replay; stage these account-specific lists until after apply.
             for(int n=retained;n>0;n--){UUID id=uuid(in);int len=count(in);if(len>HISTORY_LIMIT||f.retained.containsKey(id))throw new IOException("Invalid history page");ArrayDeque<History> q=new ArrayDeque<>();while(len-->0)q.add(readHistory(in));f.retained.put(id,q);}
+        }
+        if(in.available()>0){
+            if(in.readInt()!=CRYPTO_EXTENSION)throw new IOException("Unknown economy frame extension");
+            int n=count(in);if(n==0)throw new IOException("Empty crypto extension");
+            while(n-->0){UUID id=uuid(in);byte[] hash=new byte[32];in.readFully(hash);
+                if(id==null||f.crypto.put(id,hash)!=null)throw new IOException("Duplicate crypto verifier");
+            }
         }
         return f;
     }

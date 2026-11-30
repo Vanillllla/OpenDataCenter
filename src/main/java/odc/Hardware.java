@@ -87,11 +87,11 @@ final class Hardware {
     static {for(ChassisSpec c:ChassisSpec.values())CHASSIS.put(c,new Chassis(c));}
     static final Item CHASSIS1=CHASSIS.get(ChassisSpec.BASIC_1),CHASSIS2=CHASSIS.get(ChassisSpec.BASIC_2),CHASSIS4=CHASSIS.get(ChassisSpec.BASIC_4);
     static final Item CHIP=item("precision_chip",""), PATCH=item("ethernet_patch","100 Mb/s"), PATCH2=item("ethernet_patch_t2","1000 Mb/s"), PATCH3=item("ethernet_patch_t3","100000 Mb/s");
-    static final Item LAPTOP=new LaptopItem(LAPTOP_BLOCK);
+    static final Item LAPTOP=new LaptopItem(LAPTOP_BLOCK),CRYPTO_KEY=new CryptoKeyItem();
     static final Item MANIFOLD=item("liquid_manifold","0U | Rack liquid cooling");
     static final Item[] SWITCHES=new Item[SwitchLimits.count()+1];
     static final java.util.Map<Item,Part> MODELS=new java.util.IdentityHashMap<>();
-    static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD));
+    static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD,CRYPTO_KEY));
     static {
         for(ChassisSpec c:ChassisSpec.values())if(c!=ChassisSpec.legacy(c.units))ITEMS.add(CHASSIS.get(c));
         for(int i=1;i<SWITCHES.length;i++){SwitchLimits.Model m=SwitchLimits.model(i);SWITCHES[i]=item(m.id,m.ports+" ports | "+m.total+" Mb/s total\n"+m.port+" Mb/s per port\n"+m.power+" W");ITEMS.add(SWITCHES[i]);}

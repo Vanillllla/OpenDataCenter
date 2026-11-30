@@ -38,3 +38,6 @@ EconomyStoreTest is included in tools/test-core.sh, tools/test-core.ps1 and Grad
 ## Next stage
 
 Replace TaskData wallet/credit/transfer/exchange, ContractMarket debt/fee and old Market.Ledger entry points with single authority. Preserve payout formulas and actual funded computation. Bind tasks to financial UUID rather than ClusterScheduler's mutable anchor. Preserve OfflineState's conservative policy and use durable job checkpoints for live/virtual settlement. Add authenticated DataOS finance packets and read model; use current player profile for NCoin withdrawal. Integrate migrations, benchmarks and multiplayer regression. Physical key, laptop, market, pricing and exchange remain future series.
+
+## 0.7.3.1 — Crypto Key
+Account authorization verifiers are now persisted in an optional versioned extension of the existing WAL frame; account and verifier commit together. Old crypto accounts without verifiers are not accessible via keys. See [CRYPTO_KEY.md](CRYPTO_KEY.md) for precise recovery and compatibility guarantees.
