@@ -101,12 +101,18 @@ final class LaptopScreen extends GuiContainer {
         if(button!=0)return;
         LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
         if(LaptopShell.CLOSE.hit(x,y)){if(mc.player!=null)mc.player.closeScreen();return;}
-        if(menu.hasUsb()&&x>=263&&x<388&&y>=220&&y<243){usbOpen=!usbOpen;if(usbOpen)exchange.cancelTrade();else crypto.hide();return;}
+        if(menu.hasUsb()&&x>=263&&x<388&&y>=220&&y<243){usbOpen=!usbOpen;if(usbOpen){exchange.cancelTrade();odns.release();}else crypto.hide();return;}
         if(usbOpen){if(crypto.click((int)x-10,(int)y-32))return;if(!LaptopShell.HOME.hit(x,y))return;}
         if(LaptopShell.HOME.hit(x,y)){home();return;}
         if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();}}
         else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.click((int)x,(int)y);
+    }
+    @Override protected void mouseClickMove(int x,int y,int button,long time){
+        if(button==0&&!usbOpen&&shell.current()==LaptopShell.App.MARKET){LaptopShell.View v=new LaptopShell.View(width,height);odns.drag((int)v.x(x));}
+    }
+    @Override protected void mouseReleased(int x,int y,int state){
+        if(state==0&&shell.current()==LaptopShell.App.MARKET){odns.release();return;}super.mouseReleased(x,y,state);
     }
     private void home(){if(shell.current()==LaptopShell.App.MARKET)odns.close();exchange.close();shell.home();usbOpen=false;crypto.hide();}
     void exchangeUpdate(ExchangePackets.View view){exchange.update(view);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}

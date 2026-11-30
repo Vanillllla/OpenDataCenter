@@ -23,7 +23,10 @@ final class OdnsView {
     private final List<String> featured=new ArrayList<>();
     private final Filter filter=new Filter();
     private final List<FilterRow> filterRows=new ArrayList<>();
-    private final Map<String,SortedSet<String>> facets=new TreeMap<>();
+    private final Map<String,NumericFacet> numericFacets=new LinkedHashMap<>();
+    private static final int LIST_TOP=65, CARD_STEP=29, CARD_HEIGHT=27, CARD_X=143, FILTER_TOP=87, FILTER_BOTTOM=207, TRACK_X=19, TRACK_WIDTH=105;
+    private NumericFacet dragFacet;
+    private int dragHandle,clickX;
     private final List<Hit> hits=new ArrayList<>();
     private final Properties english=new Properties(),russian=new Properties();
     private List<Product> results=Collections.emptyList();
@@ -31,7 +34,7 @@ final class OdnsView {
     private Product selected;
     private UUID nonce;
     private long balance;
-    private int sort,scroll,filterScroll,detailScroll,catalogScroll;
+    private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
     private void loadNames(String lang,Properties p){
@@ -60,7 +63,7 @@ final class OdnsView {
         hit(x,y,w,16,()->focus=key);
     }
     void open(){pending=true;nonce=null;send(0,null,"",0,0);}
-    void close(){send(2,null,"",0,0);nonce=null;focus="";pending=false;}
+    void close(){release();send(2,null,"",0,0);nonce=null;focus="";pending=false;}
     private void send(int action,UUID token,String item,int qty,long quote){OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,action,token,item,qty,quote));}
     void update(NBTTagCompound tag){
         pending=false;nonce=tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null;
@@ -92,29 +95,54 @@ final class OdnsView {
     }
     private Set<String> groups(){Set<String> g=new TreeSet<>();for(Product p:products.values())g.add(p.group);return g;}
     private Set<String> categories(String g){Set<String> c=new TreeSet<>();for(Product p:products.values())if(g.isEmpty()||g.equals(p.group))c.add(p.category);return c;}
-    private void home(){page="home";focus="";}
-    private void catalogue(){page="catalog";focus="";catalogScroll=0;if(group.isEmpty()&&!groups().isEmpty())group=groups().iterator().next();}
-    private void category(String c){category=c;page="list";filter.clear();search="";sort=0;scroll=filterScroll=0;focus="";rebuildFacets();refresh();}
+    private void home(){release();page="home";focus="";}
+    private void catalogue(){release();page="catalog";focus="";catalogScroll=0;if(group.isEmpty()&&!groups().isEmpty())group=groups().iterator().next();}
+    private void category(String c){category=c;page="list";filter.clear();search="";sort=PRICE_ASC;scroll=filterScroll=0;focus="";rebuildFacets();refresh();}
     private void search(){category="";page="list";filter.clear();scroll=filterScroll=0;rebuildFacets();refresh();}
     private void product(Product p){selected=p;previous=page;page="product";quantity="1";detailScroll=0;focus="";}
-    private void back(){focus="";if(page.equals("product"))page=previous;else if(page.equals("list"))catalogue();else home();}
-    private void refresh(){results=OdnsRules.query(products.values(),category,search,names,filter,sort);scroll=Math.max(0,Math.min(scroll,Math.max(0,results.size()-3)));}
+    private void back(){release();focus="";if(page.equals("product"))page=previous;else if(page.equals("list"))catalogue();else home();}
+    private void refresh(){results=OdnsRules.query(products.values(),category,search,names,filter,sort);scroll=productOffset(scroll,results.size());}
     private void rebuildFacets(){
-        facets.clear();filterRows.clear();
-        if(category.isEmpty()){facets.put("price",new TreeSet<>());}
+        release();numericFacets.clear();filterRows.clear();
+        Map<String,SortedSet<String>> facets=new LinkedHashMap<>();
+        for(String key:filterKeys(category))facets.put(key,new TreeSet<>());
         for(Product p:products.values())if(category.isEmpty()||category.equals(p.category)){
-            facets.computeIfAbsent("price",k->new TreeSet<>()).add(p.value("price"));
-            if(!category.isEmpty())for(Map.Entry<String,String> s:p.specs.entrySet())facets.computeIfAbsent(s.getKey(),k->new TreeSet<>()).add(s.getValue());
+            for(Map.Entry<String,SortedSet<String>> e:facets.entrySet()){
+                String value=p.value(e.getKey());if(value!=null&&!value.isEmpty())e.getValue().add(value);
+            }
         }
+        Set<String> choices=new HashSet<>();
         for(Map.Entry<String,SortedSet<String>> e:facets.entrySet()){
-            filterRows.add(new FilterRow(e.getKey(),"",0));
-            if(!e.getValue().isEmpty()&&e.getValue().stream().allMatch(v->number(v)!=null))filterRows.add(new FilterRow(e.getKey(),"",1));
-            if(!e.getKey().equals("price"))for(String value:e.getValue())filterRows.add(new FilterRow(e.getKey(),value,2));
+            String key=e.getKey();SortedSet<String> values=e.getValue();
+            if(values.size()<2)continue; // a constant does not help narrow the catalogue
+            if(values.stream().allMatch(v->number(v)!=null)){
+                NumericFacet facet=new NumericFacet(key,values);numericFacets.put(key,facet);
+                if(filter.ranges.containsKey(key)){int[] b=facet.bounds(filter);facet.set(filter,b[0],b[1]);}
+                filterRows.add(new FilterRow(key,"",1));
+            }else{
+                choices.add(key);filterRows.add(new FilterRow(key,"",0));
+                for(String value:values)filterRows.add(new FilterRow(key,value,2));
+                Set<String> active=filter.choices.get(key);if(active!=null){active.retainAll(values);if(active.isEmpty())filter.choices.remove(key);}
+            }
         }
-        filterScroll=Math.min(filterScroll,Math.max(0,filterRows.size()-8));
+        filter.ranges.keySet().retainAll(numericFacets.keySet());filter.choices.keySet().retainAll(choices);
+        filterScroll=clamp(filterScroll,maxFilterScroll());
+        if(focus.startsWith("range:")&&!numericFacets.containsKey(focus.split(":")[1]))focus="";
     }
     private static final class FilterRow{
         final String key,value;final int type;FilterRow(String k,String v,int t){key=k;value=v;type=t;}
+        int height(){return type==1?30:13;}
+    }
+    private int maxFilterScroll(){
+        int h=0,i=filterRows.size();while(i>0&&h+filterRows.get(i-1).height()<=FILTER_BOTTOM-FILTER_TOP)h+=filterRows.get(--i).height();
+        return i;
+    }
+    private String shortSpec(String key){
+        String shortKey="gui.odc.odns.filter."+key;return I18n.hasKey(shortKey)?I18n.format(shortKey):tr("spec."+key);
+    }
+    private String displayValue(String key,String value){
+        if("liquid".equals(key))return tr("value."+value);
+        return value;
     }
     private String spec(String k,String v){return tr("spec."+k)+": "+v;}
     private String status(){if(pending)return tr("loading");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
@@ -162,38 +190,70 @@ final class OdnsView {
         }
     }
     private void drawList(){
-        label(tr("catalog")+" > "+(category.isEmpty()?tr("all"):tr("cat."+category)),10,37,420,MUTED);
-        label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,50,232,INK);
-        button(tr("sort."+sort),250,46,179,17,WHITE,BLUE,()->{sort=(sort+1)%4;scroll=0;refresh();});
-        round(9,68,138,140,WHITE);
-        button(tr("reset"),15,72,126,16,BG,BLUE,()->{filter.clear();focus="";scroll=0;refresh();});
-        for(int i=filterScroll;i<Math.min(filterRows.size(),filterScroll+8);i++){
-            FilterRow r=filterRows.get(i);int yy=90+(i-filterScroll)*14;
-            if(r.type==0)label(tr("spec."+r.key),15,yy+2,124,INK);
-            else if(r.type==1){
-                String[] range=filter.ranges.getOrDefault(r.key,new String[]{"",""});
-                rangeField(r.key,0,range[0],15,yy,59);rangeField(r.key,1,range[1],79,yy,59);
-            }else{
+        label(tr("catalog")+" > "+(category.isEmpty()?tr("all"):tr("cat."+category)),10,36,420,MUTED);
+        label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
+        button(tr("sort."+sort),265,44,164,16,WHITE,BLUE,()->{sort=sort==PRICE_ASC?PRICE_DESC:PRICE_ASC;scroll=0;refresh();});
+        round(9,LIST_TOP,130,146,WHITE);
+        button(tr("reset"),14,69,120,15,BG,BLUE,()->{filter.clear();focus="";scroll=0;refresh();});
+        int yy=FILTER_TOP;
+        for(int i=filterScroll;i<filterRows.size();i++){
+            FilterRow r=filterRows.get(i);if(yy+r.height()>FILTER_BOTTOM)break;
+            if(r.type==0)label(shortSpec(r.key),15,yy+2,112,INK);
+            else if(r.type==1)drawRange(numericFacets.get(r.key),yy);
+            else{
                 boolean checked=filter.choices.getOrDefault(r.key,Collections.emptySet()).contains(r.value);
-                label((checked?"[x] ":"[ ] ")+r.value,15,yy+2,124,checked?ORANGE:INK);
-                hit(15,yy,125,14,()->{filter.toggle(r.key,r.value);scroll=0;refresh();});
+                label((checked?"[x] ":"[ ] ")+displayValue(r.key,r.value),15,yy+2,112,checked?ORANGE:INK);
+                hit(14,yy,115,r.height(),()->{filter.toggle(r.key,r.value);scroll=0;refresh();});
             }
+            yy+=r.height();
         }
-        for(int i=scroll;i<Math.min(results.size(),scroll+3);i++){
-            Product p=results.get(i);int y=68+(i-scroll)*47;round(153,y,278,44,WHITE);icon(p,158,y+5,32);
-            label(name(p),195,y+5,153,INK);
-            int line=0;for(Map.Entry<String,String> s:p.specs.entrySet()){
-                if(line>=3)break;label(spec(s.getKey(),s.getValue()),195,y+16+line*9,153,MUTED);line++;
-            }
-            label(money(p.price),349,y+7,78,INK);label(tr("details")+">",349,y+26,78,BLUE);
-            hit(153,y,278,44,()->product(p));
+        if(maxFilterScroll()>0){
+            int h=FILTER_BOTTOM-FILTER_TOP,thumb=Math.max(9,h/(maxFilterScroll()+1));
+            rect(133,FILTER_TOP,3,h,BORDER);rect(133,FILTER_TOP+(h-thumb)*filterScroll/maxFilterScroll(),3,thumb,0xffa4b8c5);
         }
-        if(results.isEmpty())label(tr("empty"),161,82,260,MUTED);
+        for(int i=scroll;i<Math.min(results.size(),scroll+VISIBLE_PRODUCTS);i++){
+            Product p=results.get(i);int y=LIST_TOP+(i-scroll)*CARD_STEP;
+            round(CARD_X,y,288,CARD_HEIGHT,WHITE);icon(p,CARD_X+3,y+2,23);
+            label(name(p),CARD_X+29,y+3,165,INK);
+            label(money(p.price),337,y+3,91,INK);
+            String summary=cardSummary(p);label(summary,CARD_X+29,y+15,250,MUTED);
+            hit(CARD_X,y,288,CARD_HEIGHT,()->product(p));
+        }
+        if(results.isEmpty())label(tr("empty"),153,82,260,MUTED);
+        if(results.size()>VISIBLE_PRODUCTS){
+            int h=VISIBLE_PRODUCTS*CARD_STEP-2,thumb=Math.max(8,h*VISIBLE_PRODUCTS/results.size());
+            rect(434,LIST_TOP,3,h,BORDER);rect(434,LIST_TOP+(h-thumb)*scroll/(results.size()-VISIBLE_PRODUCTS),3,thumb,0xffa4b8c5);
+        }
     }
-    private void rangeField(String key,int bound,String value,int x,int y,int w){
-        String f="range:"+key+":"+bound;
-        round(x,y,w,13,focus.equals(f)?0xffffe1bb:BG);label(value.isEmpty()?tr(bound==0?"min":"max"):value,x+3,y+2,w-6,INK);hit(x,y,w,13,()->focus=f);
+    private String cardSummary(Product p){
+        List<String> parts=new ArrayList<>();
+        for(String key:filterKeys(p.category)){
+            if("price".equals(key))continue;String value=p.value(key);if(value==null)continue;
+            parts.add(shortSpec(key)+" "+displayValue(key,value));if(parts.size()==3)break;
+        }
+        return parts.isEmpty()?tr("details")+" >":String.join(" · ",parts);
     }
+    private void drawRange(NumericFacet facet,int y){
+        int[] b=facet.bounds(filter);int a=facet.position(b[0],TRACK_X,TRACK_WIDTH),z=facet.position(b[1],TRACK_X,TRACK_WIDTH);
+        label(shortSpec(facet.key),15,y+1,113,INK);
+        String low=facet.text(b[0]),high=facet.text(b[1]);
+        label(low,15,y+11,54,MUTED);label(high,128-Math.min(54,mc.fontRenderer.getStringWidth(high)),y+11,54,MUTED);
+        rect(TRACK_X,y+23,TRACK_WIDTH+1,2,BORDER);rect(a,y+23,z-a+1,2,ORANGE);
+        boolean active=focus.startsWith("range:"+facet.key+":");
+        round(a-3,y+20,7,8,active&&focus.endsWith(":0")?BLUE:0xff9d5900);
+        round(z-3,y+20,7,8,active&&focus.endsWith(":1")?BLUE:0xff9d5900);
+        hit(14,y+19,115,11,()->{
+            int[] current=facet.bounds(filter);dragFacet=facet;dragHandle=facet.handle(clickX,TRACK_X,TRACK_WIDTH,current[0],current[1]);
+            focus="range:"+facet.key+":"+dragHandle;drag(clickX);
+        });
+    }
+    void drag(int x){
+        if(dragFacet==null||!page.equals("list"))return;
+        int index=dragFacet.indexAt(x,TRACK_X,TRACK_WIDTH);
+        int[] old=dragFacet.bounds(filter);dragFacet.move(filter,dragHandle,index);
+        if(!Arrays.equals(old,dragFacet.bounds(filter))){scroll=0;refresh();}
+    }
+    void release(){dragFacet=null;}
     private void drawProduct(){
         Product p=selected;
         button("<",10,36,19,15,WHITE,BLUE,this::back);label(tr("catalog")+" > "+tr("cat."+p.category),34,39,390,MUTED);
@@ -221,13 +281,13 @@ final class OdnsView {
     private int qty(){try{return Integer.parseInt(quantity);}catch(NumberFormatException e){return 0;}}
     private void buy(Product p){int q=qty();if(nonce==null||pending||q<1||q>MAX_QUANTITY)return;UUID token=nonce;nonce=null;pending=true;focus="";send(1,token,p.id,q,p.price);}
     void click(int x,int y){
-        if(y<0||y>=216)return;
-        for(int i=hits.size()-1;i>=0;i--)if(hits.get(i).hit(x,y)){hits.get(i).action.run();return;}focus="";
+        release();focus="";clickX=x;if(y<0||y>=216)return;
+        for(int i=hits.size()-1;i>=0;i--)if(hits.get(i).hit(x,y)){hits.get(i).action.run();return;}
     }
     void wheel(int x,int y,int sign){
-        if(y<36||y>=216)return;
+        if(y<36||y>=216||dragFacet!=null)return;
         if(page.equals("list")){
-            if(x<150)filterScroll=clamp(filterScroll-sign*2,filterRows.size()-8);else scroll=clamp(scroll-sign,results.size()-3);
+            if(x<CARD_X)filterScroll=clamp(filterScroll-sign,maxFilterScroll());else scroll=productOffset(scroll-sign,results.size());
         }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*5,categories(group).size()-10);
         else if(page.equals("product")&&selected!=null)detailScroll=clamp(detailScroll-sign,selected.specs.size()-4);
     }
@@ -246,8 +306,11 @@ final class OdnsView {
         else if(focus.equals("quantity"))quantity=edit(quantity,ch,key,2,true).replace(".","");
         else if(focus.startsWith("range:")){
             String[] parts=focus.split(":");int bound=Integer.parseInt(parts[2]);
-            String[] range=filter.ranges.computeIfAbsent(parts[1],k->new String[]{"",""});
-            range[bound]=edit(range[bound],ch,key,18,true);scroll=0;refresh();
+            NumericFacet facet=numericFacets.get(parts[1]);if(facet!=null){
+                int n=facet.bounds(filter)[bound];
+                if(key==Keyboard.KEY_LEFT)n--;else if(key==Keyboard.KEY_RIGHT)n++;else if(key==Keyboard.KEY_HOME)n=0;else if(key==Keyboard.KEY_END)n=facet.last();else return true;
+                facet.move(filter,bound,n);scroll=0;refresh();
+            }
         }
         return true;
     }

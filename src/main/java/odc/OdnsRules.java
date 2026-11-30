@@ -5,7 +5,8 @@ import java.util.*;
 
 /** Fixed-point pricing and side-independent filtering. No client prices are authoritative. */
 final class OdnsRules {
-    static final int MAX_QUANTITY=64;
+    static final int MAX_QUANTITY=64, VISIBLE_PRODUCTS=5;
+    static final int PRICE_ASC=1, PRICE_DESC=2;
     static BigDecimal multiplier(String s){
         if(s==null||!s.matches("[0-9]{1,4}(\\.[0-9]{1,6})?"))throw new IllegalArgumentException("Invalid multiplier");
         BigDecimal m=new BigDecimal(s);
@@ -31,6 +32,70 @@ final class OdnsRules {
         String value(String key){return "price".equals(key)?EconomyStore.format(price):specs.get(key);}
     }
     static BigDecimal number(String s){try{return s==null?null:new BigDecimal(s);}catch(NumberFormatException e){return null;}}
+    /** Ordered, category-specific buying criteria; detailed specs stay on the product page. */
+    static List<String> filterKeys(String category){
+        List<String> keys=new ArrayList<>(Arrays.asList("price","tier"));
+        switch(category){
+        case "BOARD":Collections.addAll(keys,"socket","ddr","sockets","ramSlots","pciSlots","m2Slots","sataSlots");break;
+        case "CPU":Collections.addAll(keys,"socket","cores","mhz");break;
+        case "RAM":Collections.addAll(keys,"ddr","gb","mhz");break;
+        case "GPU":Collections.addAll(keys,"gb","chips","mhz");break;
+        case "HDD":case "SSD":case "NVME":case "PCIE":Collections.addAll(keys,"gb","speed");break;
+        case "PSU":Collections.addAll(keys,"watts","efficiency");break;
+        case "NIC":case "terminal":case "radio":case "patch":keys.add("mbps");break;
+        case "switch":Collections.addAll(keys,"ports","mbps","portMbps");break;
+        case "FAN":keys.add("conductance");break;
+        case "CPU_COOLER":case "GPU_COOLER":Collections.addAll(keys,"cooling","coolingWatts");break;
+        case "chiller":keys.add("coolingWatts");break;
+        case "transformer":keys.add("watts");break;
+        case "chassis":Collections.addAll(keys,"units","sockets","pciSlots","psuSlots","liquid");break;
+        default:break;
+        }
+        if(category.isEmpty())return Collections.singletonList("price");
+        return keys;
+    }
+    static int productOffset(int offset,int size){return Math.max(0,Math.min(offset,Math.max(0,size-VISIBLE_PRODUCTS)));}
+    /** Handles snap to real catalogue values, not arbitrary rounded prices or capacities. */
+    static final class NumericFacet {
+        final String key;
+        final List<BigDecimal> values;
+        NumericFacet(String key,Collection<String> raw){
+            this.key=key;SortedSet<BigDecimal> sorted=new TreeSet<>();
+            for(String s:raw){BigDecimal n=number(s);if(n==null)throw new IllegalArgumentException("Non-numeric facet");sorted.add(n);}
+            if(sorted.isEmpty())throw new IllegalArgumentException("Empty facet");
+            values=Collections.unmodifiableList(new ArrayList<>(sorted));
+        }
+        int last(){return values.size()-1;}
+        int clamp(int n){return Math.max(0,Math.min(last(),n));}
+        int indexAt(int x,int left,int width){
+            if(width<=0||last()==0)return 0;
+            return clamp((int)Math.round((Math.max(0,Math.min(width,x-left))/(double)width)*last()));
+        }
+        int position(int index,int left,int width){return left+(last()==0?0:(int)Math.round(clamp(index)*(double)width/last()));}
+        String text(int index){return values.get(clamp(index)).stripTrailingZeros().toPlainString();}
+        int[] bounds(Filter filter){
+            String[] r=filter.ranges.get(key);if(r==null)return new int[]{0,last()};
+            BigDecimal min=number(r[0]),max=number(r[1]);int lo=0,hi=last();
+            while(lo<last()&&min!=null&&values.get(lo).compareTo(min)<0)lo++;
+            while(hi>0&&max!=null&&values.get(hi).compareTo(max)>0)hi--;
+            return new int[]{lo,Math.max(lo,hi)};
+        }
+        void set(Filter filter,int low,int high){
+            low=clamp(low);high=Math.max(low,clamp(high));
+            if(low==0&&high==last())filter.ranges.remove(key);
+            else filter.ranges.put(key,new String[]{low==0?"":text(low),high==last()?"":text(high)});
+        }
+        void move(Filter filter,int handle,int index){
+            int[] b=bounds(filter);index=clamp(index);
+            if(handle==0)b[0]=Math.min(index,b[1]);else b[1]=Math.max(index,b[0]);
+            set(filter,b[0],b[1]);
+        }
+        int handle(int x,int left,int width,int low,int high){
+            int a=position(low,left,width),b=position(high,left,width);
+            if(a==b)return x<a||x==a&&high==last()?0:1;
+            return Math.abs(x-a)<=Math.abs(x-b)?0:1;
+        }
+    }
     static final class Filter {
         final Map<String,Set<String>> choices=new LinkedHashMap<>();
         final Map<String,String[]> ranges=new LinkedHashMap<>();
@@ -50,10 +115,8 @@ final class OdnsRules {
         for(Product p:products)if((category.isEmpty()||category.equals(p.category))&&
             (p.name+" "+p.id+" "+names.getOrDefault(p.id,"")).toLowerCase(Locale.ROOT).contains(q)&&filter.matches(p))out.add(p);
         Comparator<Product> cmp;
-        if(sort==1)cmp=Comparator.comparingLong(p->p.price);
-        else if(sort==2)cmp=Comparator.<Product>comparingLong(p->p.price).reversed();
-        else if(sort==3)cmp=Comparator.<Product,BigDecimal>comparing(p->{BigDecimal n=number(p.value(p.performance));return n==null?BigDecimal.ZERO:n;}).reversed();
-        else cmp=Comparator.comparing(p->p.name.toLowerCase(Locale.ROOT));
+        if(sort==PRICE_DESC)cmp=Comparator.<Product>comparingLong(p->p.price).reversed();
+        else cmp=Comparator.comparingLong(p->p.price);
         out.sort(cmp.thenComparing(p->p.id));return out;
     }
 }

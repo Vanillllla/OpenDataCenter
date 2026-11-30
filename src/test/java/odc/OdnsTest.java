@@ -16,9 +16,27 @@ public final class OdnsTest {
         Product p=new Product("odc:cpu_a","parts","CPU","A",1000,0,1,a,"cores"),q=new Product("odc:cpu_b","parts","CPU","B",2000,0,1,b,"cores");
         Filter f=new Filter();List<Product> all=Arrays.asList(p,q);Map<String,String> names=new HashMap<>();names.put(q.id,"Процессор Б");
         check(query(all,"CPU","процессор",names,f,0).equals(Collections.singletonList(q)));
-        check(query(all,"CPU","",names,f,2).get(0)==q);check(query(all,"CPU","",names,f,3).get(0)==q);
+        check(query(all,"CPU","",names,f,PRICE_DESC).get(0)==q);check(query(all,"CPU","",names,f,PRICE_ASC).get(0)==p);
         f.toggle("socket","A");f.toggle("socket","B");f.ranges.put("cores",new String[]{"8","20"});check(query(all,"CPU","",names,f,0).equals(Collections.singletonList(q)));
         f.toggle("socket","B");check(query(all,"CPU","",names,f,0).isEmpty());f.clear();check(query(all,"CPU","",names,f,0).size()==2);
+        check(filterKeys("PSU").equals(Arrays.asList("price","tier","watts","efficiency")));
+        check(filterKeys("CPU").containsAll(Arrays.asList("socket","cores","mhz"))&&!filterKeys("CPU").contains("criticalC")&&!filterKeys("CPU").contains("heatCapacity"));
+        check(filterKeys("HDD").containsAll(Arrays.asList("gb","speed"))&&!filterKeys("HDD").contains("interface"));
+        check(filterKeys("").equals(Collections.singletonList("price")));
+        NumericFacet power=new NumericFacet("watts",Arrays.asList("1000","500","650","1500","750","1000.0"));
+        check(power.values.size()==5&&power.text(0).equals("500")&&power.text(power.last()).equals("1500"));
+        check(power.indexAt(-100,19,105)==0&&power.indexAt(999,19,105)==power.last());
+        for(int i=0;i<=power.last();i++)check(power.indexAt(power.position(i,19,105),19,105)==i);
+        check(power.handle(19,19,105,0,4)==0&&power.handle(124,19,105,0,4)==1);
+        power.move(f,0,2);power.move(f,1,3);check(Arrays.equals(power.bounds(f),new int[]{2,3}));
+        power.move(f,0,4);check(Arrays.equals(power.bounds(f),new int[]{3,3}));
+        power.move(f,1,0);check(Arrays.equals(power.bounds(f),new int[]{3,3}));
+        power.move(f,0,0);power.move(f,1,4);check(!f.ranges.containsKey("watts"));
+        NumericFacet cores=new NumericFacet("cores",Arrays.asList("4","16"));
+        cores.move(f,0,1);check(query(all,"CPU","",names,f,PRICE_ASC).equals(Collections.singletonList(q)));
+        f.clear();NumericFacet prices=new NumericFacet("price",Arrays.asList("1.000","2.000"));
+        prices.move(f,1,0);check(query(all,"CPU","",names,f,PRICE_ASC).equals(Collections.singletonList(p)));f.clear();
+        check(productOffset(100,9)==4&&productOffset(1,5)==0&&productOffset(-1,15)==0&&productOffset(2,15)==2);
         Path path=Files.createTempDirectory("odns-test");
         UUID bank,nonce=UUID.randomUUID();OdnsJournal.Order o;
         try{
