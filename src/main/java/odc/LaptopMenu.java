@@ -6,6 +6,7 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
+import net.minecraft.util.math.BlockPos;
 import java.util.UUID;
 
 /** Forge window is the server session. It exposes no inventory slots or monetary operations. */
@@ -14,12 +15,18 @@ final class LaptopMenu extends Container {
     private final World world;
     private final EnumHand hand;
     private final int slot;
+    private final BlockPos placed;
     private final UUID sessionId=UUID.randomUUID();
     private boolean closed;
     UUID marketNonce;
     long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){
-        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;
+        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;placed=null;
+    }
+    private LaptopMenu(EntityPlayer player,World world,BlockPos placed){this.player=player;this.world=world;this.placed=placed.toImmutable();hand=null;slot=-1;}
+    static LaptopMenu openPlaced(EntityPlayer player,World world,BlockPos pos){
+        if(player==null||world==null||pos==null||player.world!=world)return null;
+        LaptopMenu menu=new LaptopMenu(player,world,pos);return menu.canInteractWith(player)?menu:null;
     }
     static LaptopMenu open(EntityPlayer player,World world,int handIndex){
         if(player==null||world==null||player.world!=world||handIndex<0||handIndex>=EnumHand.values().length)return null;
@@ -28,6 +35,9 @@ final class LaptopMenu extends Container {
     }
     @Override public boolean canInteractWith(EntityPlayer p){
         if(p!=player||p.world!=world)return false;
+        if(placed!=null)return LaptopShell.placedSessionValid(closed,p.isEntityAlive(),p.isSpectator(),
+            world.isBlockLoaded(placed)&&world.getBlockState(placed).getBlock()==Hardware.LAPTOP_BLOCK,
+            p.getDistanceSq(placed.getX()+.5,placed.getY()+.5,placed.getZ()+.5));
         ItemStack stack=p.getHeldItem(hand);
         return LaptopShell.sessionValid(closed,p.isEntityAlive(),p.isSpectator(),!stack.isEmpty()&&stack.getItem()==Hardware.LAPTOP,
             hand!=EnumHand.MAIN_HAND||slot==p.inventory.currentItem);

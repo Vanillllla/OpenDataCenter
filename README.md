@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.2.2-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.2.3-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -89,7 +89,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio follows the economy in 0.8.1. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The craftable laptop provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
+The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio follows the economy in 0.8.1. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The craftable, placeable laptop (right-click to use; Shift+right-click in air for portable use) provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 

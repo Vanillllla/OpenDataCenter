@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "odc:laptop"
+    },
+    "facing=east": {
+      "model": "odc:laptop",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "odc:laptop",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "odc:laptop",
+      "y": 270
+    }
+  }
+}

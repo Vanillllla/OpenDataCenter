@@ -627,3 +627,4 @@ gui.odc.odns.spec.psuSlots=PSU slots
 gui.odc.odns.spec.fanSlots=Fan slots
 gui.odc.odns.spec.liquid=Liquid support
 gui.odc.odns.spec.ports=Ports
+tile.odc.laptop.name=Laptop

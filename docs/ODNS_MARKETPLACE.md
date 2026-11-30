@@ -17,3 +17,6 @@ OdnsJournal stores a CRC-checked active record per bank and archived order files
 ## Checks and limitations
 
 OdnsTest checks pricing, overflow, quantity, search, multi-filter/sorting, duplicate debit, insufficient funds and journal stages/reopen. Real Forge/Cleanroom gameplay, actual packet replay, registry/asset appearance, full inventory and crash tests still require the manual checklist. No real MSPT benchmark. Catalogue characteristics and price view are cached, only visible cards are rendered. Future dynamic inflation, remote apps and delivery remain in MARKETPLACE_BACKLOG.md.
+
+## Placed laptop (0.7.2.3)
+The same ODNS window is accessible from a placed laptop. LaptopMenu.active validates the placed block, loaded chunk, world and distance, or the original portable hand session. The catalogue skips the block's duplicate registry ID and retains the original laptop product and price. No purchase/ledger changes.

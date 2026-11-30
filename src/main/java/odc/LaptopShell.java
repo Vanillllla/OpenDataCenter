@@ -22,6 +22,9 @@ final class LaptopShell {
     static boolean sessionValid(boolean closed,boolean alive,boolean spectator,boolean held,boolean slotMatches){
         return !closed&&alive&&!spectator&&held&&slotMatches;
     }
+    static boolean placedSessionValid(boolean closed,boolean alive,boolean spectator,boolean present,double distanceSq){
+        return !closed&&alive&&!spectator&&present&&distanceSq>=0&&distanceSq<=64;
+    }
     static String clock(long worldTime){
         long t=Math.floorMod(worldTime,24000L);
         long minutes=(t*1440/24000+360)%1440;

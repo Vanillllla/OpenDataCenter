@@ -627,3 +627,4 @@ gui.odc.odns.spec.psuSlots=Слоты БП
 gui.odc.odns.spec.fanSlots=Слоты вентиляторов
 gui.odc.odns.spec.liquid=Поддержка СЖО
 gui.odc.odns.spec.ports=Порты
+tile.odc.laptop.name=Ноутбук

@@ -85,7 +85,7 @@ final class OdnsMarket {
             SwitchLimits.Model p=SwitchLimits.model(i);put(map,prices,Hardware.SWITCHES[i],"network","switch",p.id,(40+p.ports*10L+p.total/100L)*1000,stats("ports",p.ports,"mbps",p.total,"portMbps",p.port,"watts",p.power),"mbps");
         }
         for(Block b:Hardware.BLOCKS){
-            if(b==Hardware.TEST_RACK||b==Hardware.BATTERY)continue;
+            if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
             String id=b.getRegistryName().getPath();Item item=Item.getItemFromBlock(b);
             NetworkEquipment net=NetworkEquipment.byId(id);
             if(net!=null){put(map,prices,item,"network",net.terminal()?"terminal":"radio",id,(100+net.mbps/50L)*1000,stats("mbps",net.mbps,"watts",net.watts),"mbps");continue;}

@@ -29,3 +29,7 @@ Manual game checklist (not yet run):
 - [ ] English and Russian text, no missing textures.
 
 No catalogue, purchases, power, networks, Crypto Key, exchange, inflation or automatic gift in this release. Recipe and detailed visual polish may be adjusted after real game tests. See [future ideas](MARKETPLACE_BACKLOG.md).
+
+## Placeable laptop — 0.7.2.3
+
+The item registry ID and recipe remain odc:laptop; it is now an ItemBlock bound to the laptop block. The original inventory model remains unchanged. The placed model scales all existing cuboids by 0.8 around the horizontal center and shifts the base to y=0. Its outer dimensions are 0.70 × 0.57 × 0.65 blocks (W/H/D); collision boxes follow base, screen and hinges. Facing follows the placing player. Placement needs a solid top surface; loss of support drops the item. Right-click on the placed laptop opens the existing desktop; Shift+right-click in air opens the portable mode. No power, tile data or ownership is stored in the block. The placed container checks loaded block, original world, alive/non-spectator player and squared distance ≤64. Both modes reuse the same ODNS session validation and personal account. Old laptop ItemStacks keep their registry ID; verify upgrade on a backup. No economy changes.

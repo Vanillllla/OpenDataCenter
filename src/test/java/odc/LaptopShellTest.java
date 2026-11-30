@@ -43,6 +43,14 @@ public final class LaptopShellTest {
             boolean closed=(mask&1)!=0,alive=(mask&2)!=0,spectator=(mask&4)!=0,held=(mask&8)!=0,slot=(mask&16)!=0;
             check(LaptopShell.sessionValid(closed,alive,spectator,held,slot)==(mask==26));
         }
+        check(LaptopShell.placedSessionValid(false,true,false,true,0));
+        check(LaptopShell.placedSessionValid(false,true,false,true,64));
+        check(!LaptopShell.placedSessionValid(false,true,false,true,64.01));
+        check(!LaptopShell.placedSessionValid(false,true,false,false,0));
+        check(!LaptopShell.placedSessionValid(true,true,false,true,0));
+        check(!LaptopShell.placedSessionValid(false,false,false,true,0));
+        check(!LaptopShell.placedSessionValid(false,true,true,true,0));
+        check(!LaptopShell.placedSessionValid(false,true,false,true,Double.NaN));
         System.out.println("PASS LaptopShell: "+checks+" desktop, layout, clock and session checks");
     }
 }

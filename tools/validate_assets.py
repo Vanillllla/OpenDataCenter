@@ -10,7 +10,7 @@ def check(ok,msg):
     if not ok: raise AssertionError(msg)
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
-blocks={'rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
+blocks={'laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
 items={'laptop','chassis_1u','chassis_2u','chassis_4u','precision_chip','switch_basic','switch_pro','switch_2p_100','switch_2p_500','switch_2p_1000','switch_2p_10000','switch_4p_1000','switch_4p_10000','switch_8p_10000','switch_8p_50000','ethernet_patch','ethernet_patch_t2','ethernet_patch_t3','liquid_manifold'}
 catalog=(root.parents[4]/'src/main/java/odc/Part.java').read_text(encoding='utf8')
 for family,drive,name in re.findall(r'^        (board|cpu|ram|gpu|nic|psu|drive|fan|cooler)\((?:Kind\.([A-Z_]+), )?"([^"]+)"',catalog,re.M):
@@ -341,3 +341,15 @@ check(any(e['faces'].get('up',{}).get('texture')=='#keyboard' for e in laptop['e
 check(read(root/'recipes/laptop.json')['result']['item']=='odc:laptop','laptop recipe output')
 check(all('gui.odc.laptop.market_pending' in lang and 'gui.odc.laptop.home' in lang for lang in langs),'laptop GUI translations')
 print('PASS: laptop model, recipe and localization')
+
+# Placed laptop must preserve every original face/UV and scale uniformly.
+placed=read(root/'models/block/laptop.json')
+check(placed['textures']==laptop['textures'],'same laptop textures')
+check(len(placed['elements'])==len(laptop['elements']),'same laptop cuboids')
+for src,dst in zip(laptop['elements'],placed['elements']):
+    check(src['faces']==dst['faces'],'laptop faces and UV preserved')
+    for key in ('from','to'):
+        expected=[8+(src[key][0]-8)*.8,(src[key][1]-2)*.8,8+(src[key][2]-8)*.8]
+        check(all(abs(a-b)<1e-8 for a,b in zip(expected,dst[key])),'uniform laptop geometry')
+check(set(read(root/'blockstates/laptop.json')['variants'])=={'facing='+f for f in ('north','east','south','west')},'laptop four orientations')
+print('PASS: placed laptop geometry and facing')
