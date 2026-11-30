@@ -73,6 +73,18 @@ public final class DataOSUiStateTest {
         check(DataOSUiState.CryptoLayout.FILTER_TOP==369&&DataOSUiState.CryptoLayout.HISTORY_TOP==405);
         check(DataOSUiState.CryptoLayout.PANEL_TOP+terminal.height<DataOSUiState.CryptoLayout.FILTER_TOP);
         check(DataOSUiState.hit(5,54,5,terminal.transferY,130,16)&&!DataOSUiState.hit(5,98,5,terminal.transferY,130,16));
+        for(int h=312;h<=540;h++){
+            int top=DataOSUiState.TaskPreviewLayout.top(h),rows=DataOSUiState.TaskPreviewLayout.detailRows(h,true);
+            check(rows>=1&&53+rows*13<=top);
+            check(top+DataOSUiState.TaskPreviewLayout.HEIGHT<h-27);
+        }
+        int sx=DataOSUiState.TaskPreviewLayout.SLIDER_X,sw=DataOSUiState.TaskPreviewLayout.SLIDER_WIDTH;
+        check(DataOSUiState.TaskPreviewLayout.unitsAt(sx-100,100)==1);
+        check(DataOSUiState.TaskPreviewLayout.unitsAt(sx+sw+100,100)==100);
+        for(int n=1;n<=100;n++){
+            int x=sx+4+(int)Math.round((n-1)*(sw-8)/99.0);
+            check(DataOSUiState.TaskPreviewLayout.unitsAt(x,100)==n);
+        }
         // Equal primary values preserve a stable secondary ID, including descending sorting.
         List<Integer> nums=new ArrayList<>(Arrays.asList(4,1,5,0,2,3));nums.sort(DataOSUiState.ordered(Comparator.comparingInt((Integer i)->i%2),Comparator.naturalOrder(),false));check(nums.equals(Arrays.asList(0,2,4,1,3,5)));nums.sort(DataOSUiState.ordered(Comparator.comparingInt((Integer i)->i%2),Comparator.naturalOrder(),true));check(nums.equals(Arrays.asList(1,3,5,0,2,4)));
         DataOSUiState.History<UUID> nav=new DataOSUiState.History<>();UUID a=UUID.randomUUID(),b=UUID.randomUUID();nav.push(a);nav.push(b);check(nav.available());check(nav.pop().equals(b));check(nav.pop().equals(a));check(!nav.available());check(nav.pop()==null);for(int i=0;i<40;i++)nav.push(new UUID(0,i));for(int i=39;i>=8;i--)check(nav.pop().equals(new UUID(0,i)));check(!nav.available());

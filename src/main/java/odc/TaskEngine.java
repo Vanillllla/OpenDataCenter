@@ -83,7 +83,7 @@ public final class TaskEngine {
         Task(int id,int type) {
             this.id=id; this.type=type;
             Workload w=Workload.ALL[type];
-            cpu=w.cpu;gpus=w.gpu;ram=w.ram;disk=w.disk;net=(int)Math.round(w.net*80);
+            cpu=w.cpu;gpus=w.gpu;ram=w.ram;disk=w.disk;net=w.netTenths();
 
         }
     }

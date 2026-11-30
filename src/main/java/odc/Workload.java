@@ -8,6 +8,19 @@ final class Workload {
     Workload(int tier,int cpu,int gpu,int vram,int ram,int disk,int io,double net,double x,int score,double[] weights){
         this.tier=tier;this.cpu=cpu;this.gpu=gpu;this.vram=vram;this.ram=ram;this.disk=disk;this.io=io;this.net=net;this.x=x;this.score=score;this.weights=weights;
     }
+    static final int MAX_PREVIEW_UNITS=100;
+    /** Network demand in tenths of a megabit/s, as used by TaskEngine.Task. */
+    int netTenths(){return (int)Math.round(net*80);}
+    /** Catalogue-only requirements; no hardware, reservations or income assumptions. */
+    Requirements preview(int units){return new Requirements(this,Math.max(1,Math.min(MAX_PREVIEW_UNITS,units)));}
+    static final class Requirements {
+        final int units,cpu,gpu,vramPerGpu,ram,disk,io,netTenths,netReserved;
+        Requirements(Workload w,int units){
+            this.units=units;cpu=w.cpu*units;gpu=w.gpu*units;vramPerGpu=w.gpu==0?0:w.vram;
+            ram=w.ram*units;disk=w.disk*units;io=w.io*units;netTenths=w.netTenths()*units;
+            netReserved=(netTenths+9)/10;
+        }
+    }
     static final double[] W0={3,0,0,1,0}; // CPU-майнинг
     static final double[] W1={1,1,1,1,0}; // GPU-майнинг
     static final double[] W2={1,3,1,1,0.5}; // Рендеринг

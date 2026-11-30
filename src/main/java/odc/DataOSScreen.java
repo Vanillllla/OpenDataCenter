@@ -20,7 +20,7 @@ final class DataOSScreen extends GuiContainer {
     private UUID editing,serverDetail;private int editAction=2,focus;private String serverSearch="",serverPool="";private int powerFilter,serverSort=1;private boolean serverDescending;
     private DataOSWidgets widgets;private NBTTagCompound rendered;private boolean listDrag;private int listDragOffset;private int popup=-1,popupScroll;private List<String> popupItems=Collections.emptyList();
     private final DataOSUiState.History<NavState> navigation=new DataOSUiState.History<>();
-    private static final class NavState {int tab,scroll,taskScroll,detailScroll,serverScroll,section,type;UUID server,task,pool,event;boolean details,oldest,serverDesc;String eventSearch,eventCategory,eventLevel,serverSearch,serverPool;int powerFilter,serverSort;}
+    private static final class NavState {int tab,scroll,taskScroll,detailScroll,serverScroll,section,type,previewUnits;UUID server,task,pool,event;boolean details,oldest,serverDesc;String eventSearch,eventCategory,eventLevel,serverSearch,serverPool;int powerFilter,serverSort;}
     private String walletAmount="";private int walletConfirm=-1;private UUID walletConfirmNonce,walletSentNonce;
     private String eventSearch="",eventCategory="",eventLevel="";private boolean eventOldest;private UUID eventDetail;private static final int LOG_TOP=TOP+22;
     private UUID expectedTask;private boolean taskDraftOpen;private int modalDrag,drawnScroll,drawnTaskScroll,drawnDetailScroll,drawnServerScroll;private String groupText="";private int poolPicker=-1,poolScroll,serverScroll;private boolean dragging;private int dragOffset;
@@ -45,9 +45,9 @@ final class DataOSScreen extends GuiContainer {
     private void request(){if(!menu.terminalPowered())return;int start=tab==0?Math.max(0,(scroll-OVERVIEW_FIXED-HEADER)/ROW):tab==3?Math.max(0,(scroll-RESOURCE_FIXED)/ROW):tab==6?Math.max(0,(scroll-WALLET_FIXED)/ROW):tab==5?Math.max(0,(scroll-POWER_FIXED)/POWER_ROW):tab==4?CoolingUiState.offset(scroll,ready()?data().getTagList("ThermalEvents",10).tagCount():0):Math.max(0,scroll/ROW);if(start==requested)return;requested=start;RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),0,0,null,tab==1?query().encode():tab==7?eventQuery().encode():""));}
     private void send(int action,int value,UUID id){RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),action,value,id));}
     private void setScroll(int value){int next=Math.max(0,Math.min(maxScroll(),value));if(tab==6&&next!=scroll){crypto.blur();focus=0;walletConfirm=-1;}scroll=next;tabScroll[tab]=scroll;request();}
-    private void changeTab(int next){if(next==tab||pending)return;crypto.hide();walletConfirm=-1;focus=0;poolPicker=-1;popup=-1;confirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];requestNow();}
-    private void localTab(int next){crypto.hide();walletConfirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];focus=0;poolPicker=-1;popup=-1;confirm=-1;requestNow();}
-    private NavState capture(){NavState n=new NavState();n.tab=tab;n.scroll=scroll;n.event=eventDetail;n.eventSearch=eventSearch;n.eventCategory=eventCategory;n.eventLevel=eventLevel;n.oldest=eventOldest;n.serverSearch=serverSearch;n.serverPool=serverPool;n.powerFilter=powerFilter;n.serverSort=serverSort;n.serverDesc=serverDescending;n.server=serverDetail;n.serverScroll=serverScroll;n.taskScroll=taskScroll;n.detailScroll=detailScroll;n.details=detailsOpen;n.section=data().getInteger("Section");n.type=data().getInteger("SelectedType");n.task=data().getUniqueId("Selected");n.pool=data().hasUniqueId("Pool")?data().getUniqueId("Pool"):TaskConsole.NONE;return n;}
+    private void changeTab(int next){if(next==tab||pending)return;previewDrag=false;crypto.hide();walletConfirm=-1;focus=0;poolPicker=-1;popup=-1;confirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];requestNow();}
+    private void localTab(int next){previewDrag=false;crypto.hide();walletConfirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];focus=0;poolPicker=-1;popup=-1;confirm=-1;requestNow();}
+    private NavState capture(){NavState n=new NavState();n.tab=tab;n.scroll=scroll;n.event=eventDetail;n.eventSearch=eventSearch;n.eventCategory=eventCategory;n.eventLevel=eventLevel;n.oldest=eventOldest;n.serverSearch=serverSearch;n.serverPool=serverPool;n.powerFilter=powerFilter;n.serverSort=serverSort;n.serverDesc=serverDescending;n.server=serverDetail;n.serverScroll=serverScroll;n.taskScroll=taskScroll;n.detailScroll=detailScroll;n.previewUnits=previewUnits;n.details=detailsOpen;n.section=data().getInteger("Section");n.type=data().getInteger("SelectedType");n.task=data().getUniqueId("Selected");n.pool=data().hasUniqueId("Pool")?data().getUniqueId("Pool"):TaskConsole.NONE;return n;}
     private void navServer(UUID id){if(id==null||TaskConsole.NONE.equals(id)||pending||!data().getBoolean("Online"))return;navigation.push(capture());serverDetail=id;serverScroll=0;send(9,0,id);localTab(1);}
     private void navTask(UUID id){if(taskDraftOpen||id==null||TaskConsole.NONE.equals(id)||pending||!data().getBoolean("Online"))return;navigation.push(capture());clearTaskContext();expectedTask=id;detailsOpen=true;taskScroll=0;send(6,0,id);localTab(2);}
     private void navPool(UUID id){if(id==null||pending||!data().getBoolean("Online"))return;navigation.push(capture());send(8,0,id);tabScroll[3]=0;localTab(3);scroll=0;requestNow();}
@@ -58,7 +58,7 @@ final class DataOSScreen extends GuiContainer {
         if(dest==7){eventSearch=eventCategory="";eventLevel=errors?"ERRORS":"";eventOldest=false;eventDetail=null;}
         tabScroll[dest]=0;localTab(dest);if(dest==1)send(5,0,TaskConsole.NONE);if(dest==7)send(10,0,TaskConsole.NONE);
     }
-    private void goBack(){if(pending||taskDraftOpen)return;NavState n=navigation.pop();if(n==null)return;focus=0;editing=null;poolPicker=popup=-1;confirm=-1;eventDetail=n.event;eventSearch=n.eventSearch;eventCategory=n.eventCategory;eventLevel=n.eventLevel;eventOldest=n.oldest;serverSearch=n.serverSearch;serverPool=n.serverPool;powerFilter=n.powerFilter;serverSort=n.serverSort;serverDescending=n.serverDesc;serverDetail=n.server;serverScroll=n.serverScroll;taskScroll=n.taskScroll;detailScroll=n.detailScroll;detailsOpen=n.details;expectedTask=null;
+    private void goBack(){if(pending||taskDraftOpen)return;NavState n=navigation.pop();if(n==null)return;focus=0;editing=null;poolPicker=popup=-1;confirm=-1;eventDetail=n.event;eventSearch=n.eventSearch;eventCategory=n.eventCategory;eventLevel=n.eventLevel;eventOldest=n.oldest;serverSearch=n.serverSearch;serverPool=n.serverPool;powerFilter=n.powerFilter;serverSort=n.serverSort;serverDescending=n.serverDesc;serverDetail=n.server;serverScroll=n.serverScroll;taskScroll=n.taskScroll;detailScroll=n.detailScroll;previewUnits=Math.max(1,n.previewUnits);previewDrag=false;detailsOpen=n.details;expectedTask=null;
         if(n.tab==2){expectedTask=n.task;RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),7,n.section,n.task,Integer.toString(n.type)));}
         else if(n.tab==1&&n.server!=null)send(9,0,n.server);else if(n.tab==3)send(8,0,n.pool);
         localTab(n.tab);scroll=n.scroll;requestNow();if(n.tab==1&&n.server==null)send(5,0,TaskConsole.NONE);if(n.tab==7)send(10,0,n.event==null?TaskConsole.NONE:n.event);
@@ -75,7 +75,7 @@ final class DataOSScreen extends GuiContainer {
     private String pair(long a,long b){return num(a)+" / "+num(b);}
     private String ids(NBTTagCompound r){int[] a=r.getIntArray("Jobs");if(a.length==0)return "—";StringBuilder s=new StringBuilder();for(int id:a){if(s.length()>0)s.append(", ");s.append(id);}return s.toString();}
     private String[] headers(){return new String[]{tr("Name","Название"),"ID","CPU","GPU","RAM",tr("Disk","Диск"),tr("Tasks","Задачи"),tr("Properties","Свойства"),tr("Power","Питание")};}
-    @Override public void drawScreen(int mx,int my,float partial){drawDefaultBackground();layout();if(tab!=6||!menu.terminalPowered())crypto.hide();if(!menu.terminalPowered()){walletConfirm=-1;wasPowered=false;dragging=listDrag=editorScrollbarDrag=false;modalDrag=0;editDrag=null;confirm=-1;focus=0;input=0;popup=poolPicker=-1;DataOSWidgets.powerOff(fontRenderer,originX,originY,Math.round(W*scale),Math.round(h*scale));return;}if(!wasPowered){wasPowered=true;requestNow();}rendered=menu.view;if(tab==1&&serverDetail!=null&&rendered.getInteger("Tab")==1&&rendered.hasUniqueId("DetailRequest")&&serverDetail.equals(rendered.getUniqueId("DetailRequest"))&&!rendered.hasKey("ServerDetail")){serverDetail=null;editing=null;}if(ready()&&scroll>maxScroll())setScroll(maxScroll());if(tab==4&&ready())request();int x=lx(mx),y=ly(my);widgets=new DataOSWidgets(fontRenderer,x,y);GlStateManager.pushMatrix();GlStateManager.translate(originX,originY,0);GlStateManager.scale(scale,scale,1);
+    @Override public void drawScreen(int mx,int my,float partial){drawDefaultBackground();layout();if(tab!=6||!menu.terminalPowered())crypto.hide();if(!menu.terminalPowered()){walletConfirm=-1;wasPowered=false;dragging=listDrag=editorScrollbarDrag=previewDrag=false;modalDrag=0;editDrag=null;confirm=-1;focus=0;input=0;popup=poolPicker=-1;DataOSWidgets.powerOff(fontRenderer,originX,originY,Math.round(W*scale),Math.round(h*scale));return;}if(!wasPowered){wasPowered=true;requestNow();}rendered=menu.view;if(tab==1&&serverDetail!=null&&rendered.getInteger("Tab")==1&&rendered.hasUniqueId("DetailRequest")&&serverDetail.equals(rendered.getUniqueId("DetailRequest"))&&!rendered.hasKey("ServerDetail")){serverDetail=null;editing=null;}if(ready()&&scroll>maxScroll())setScroll(maxScroll());if(tab==4&&ready())request();int x=lx(mx),y=ly(my);widgets=new DataOSWidgets(fontRenderer,x,y);GlStateManager.pushMatrix();GlStateManager.translate(originX,originY,0);GlStateManager.scale(scale,scale,1);
         rect(0,0,W,h,0xff63788d);rect(1,1,W-2,h-2,0xffe7ebef);rect(3,3,W-6,h-6,0xfff2f4f6);rect(4,4,W-8,19,0xff3269a8);text("DataOS",11,10,100,0xffffffff);if(navigation.available())button(tr("< Back","< Назад"),92,6,74,15,false,false);text(data().getBoolean("Online")?"ONLINE":"OFFLINE",W-62,10,56,0xffffffff);
         String[] names=tabs();for(int i=0;i<names.length;i++){int tx=DataOSUiState.TAB_LEFT+i*DataOSUiState.TAB_STEP;button(names[i],tx,27,DataOSUiState.TAB_STEP-1,17,DataOSUiState.tabId(i)==tab,DataOSUiState.tabAt(x,y)==DataOSUiState.tabId(i));}
         rect(5,TOP,W-10,viewHeight,WHITE);rect(5,TOP,W-10,1,EDGE);rect(5,TOP+viewHeight-1,W-10,1,EDGE);
@@ -397,7 +397,7 @@ final class DataOSScreen extends GuiContainer {
     private UUID host=TaskConsole.NONE;
     private String ui(String key){return net.minecraft.client.resources.I18n.format("tasks.odc."+key);}
     private final String[] sections={"active","permanent","offers","contracts","services","history"};
-    private void clearTaskContext(){expectedTask=null;confirm=-1;input=0;entry="";host=TaskConsole.NONE;detailsOpen=false;detailScroll=0;editScroll=0;editDrag=null;numberKey=null;editorScrollbarDrag=false;}
+    private void clearTaskContext(){expectedTask=null;confirm=-1;input=0;entry="";host=TaskConsole.NONE;detailsOpen=false;detailScroll=0;previewUnits=1;previewDrag=false;editScroll=0;editDrag=null;numberKey=null;editorScrollbarDrag=false;}
     private void syncTaskContext(){
         int rev=data().getInteger("Revision"),actions=data().getInteger("Actions");
         if(pending&&rev!=sentRevision)pending=false;
@@ -446,7 +446,8 @@ final class DataOSScreen extends GuiContainer {
     private UUID rowKey(NBTTagCompound r){return r.hasUniqueId("Key")?r.getUniqueId("Key"):TaskConsole.NONE;}
     private String title(int type){return net.minecraft.client.resources.I18n.format("task.odc."+type);}
     private boolean detailsOpen;
-    private int detailScroll;
+    private int detailScroll,previewUnits=1;
+    private boolean previewDrag;
     private String decimal(double v){return String.format(Locale.ROOT,"%.3f",v);}
     private final List<UUID> detailLinks=new ArrayList<>();
     private List<String> detailLines(){detailLinks.clear();
@@ -578,11 +579,41 @@ final class DataOSScreen extends GuiContainer {
     }
     private void editorDragScroll(int y){int top=editorTop();DataOSUiState.Scroll s=new DataOSUiState.Scroll(editorBottom()-top,editorRows().size()*EDIT_ROW);editScroll=s.value(y-top-s.thumb/2);}
     private void editorNumberKey(char c,int k){if(k==Keyboard.KEY_ESCAPE){numberKey=null;return;}if(k==Keyboard.KEY_BACK){if(!numberText.isEmpty())numberText=numberText.substring(0,numberText.length()-1);return;}if(k==Keyboard.KEY_DELETE){numberText="";return;}if(k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){try{int n=Integer.parseInt(numberText);if(n>=0&&n<=numberMax){UUID key=numberKey;numberKey=null;cmd(12,n,key,null);}}catch(NumberFormatException ignored){}return;}if(c>='0'&&c<='9'&&numberText.length()<10)numberText+=c;}
+    private boolean previewAvailable(){
+        if(tab!=2||!ready()||!detailsOpen||pending||expectedTask!=null||data().getBoolean("Assign"))return false;
+        NBTTagCompound row=detail();
+        return row.hasKey("Type")&&row.getInteger("Type")>=0&&row.getInteger("Type")<Workload.ALL.length;
+    }
+    private void previewPanel(){
+        int y=DataOSUiState.TaskPreviewLayout.top(h),x=DataOSUiState.TaskPreviewLayout.LEFT,w=DataOSUiState.TaskPreviewLayout.WIDTH;
+        NBTTagCompound row=detail();Workload.Requirements req=Workload.ALL[row.getInteger("Type")].preview(previewUnits);
+        rect(x,y,w,DataOSUiState.TaskPreviewLayout.HEIGHT,0xffedf2f7);
+        text(tr("Resource calculator (preview only)","Предварительный расчёт ресурсов"),x+5,y+5,w-10,BLUE);
+        text(tr("Units: ","Единиц: ")+req.units+" / "+Workload.MAX_PREVIEW_UNITS,x+5,y+20,109,FG);
+        int sx=DataOSUiState.TaskPreviewLayout.SLIDER_X,sw=DataOSUiState.TaskPreviewLayout.SLIDER_WIDTH;
+        widgets.slider(sx,y+17,sw,req.units-1,Workload.MAX_PREVIEW_UNITS-1,true);
+        taskButton("-",sx-20,y+16,16,15,false,req.units>1);
+        taskButton("+",sx+sw+4,y+16,16,15,false,req.units<Workload.MAX_PREVIEW_UNITS);
+        text("CPU "+req.cpu+" "+tr("cores","ядер")+"    GPU "+req.gpu+" "+tr("chips","чипов")+"    RAM "+req.ram+" GB",x+5,y+34,w-10,FG);
+        text("VRAM "+req.vramPerGpu+" GB / GPU    "+tr("Disk: ","Диск: ")+req.disk+" GB    I/O "+req.io+" MB/s",x+5,y+45,w-10,FG);
+        text("NET "+(req.netTenths/10.0)+" Mb/s   ("+tr("reserve at least ","резерв от ")+req.netReserved+" Mb/s)",x+5,y+56,w-10,FG);
+        text(row.getBoolean("Single")?tr("Contract: all units on one server.","Контракт: все единицы на одном сервере."):tr("Each unit must fit one server; NET rounds up per server.","Единица целиком на одном сервере; сеть округляется по серверам."),x+5,y+70,w-10,MUTED);
+    }
+    private boolean previewClick(int x,int y){
+        if(!previewAvailable())return false;
+        int top=DataOSUiState.TaskPreviewLayout.top(h),sx=DataOSUiState.TaskPreviewLayout.SLIDER_X,sw=DataOSUiState.TaskPreviewLayout.SLIDER_WIDTH;
+        if(!DataOSUiState.hit(x,y,DataOSUiState.TaskPreviewLayout.LEFT,top,DataOSUiState.TaskPreviewLayout.WIDTH,DataOSUiState.TaskPreviewLayout.HEIGHT))return false;
+        if(DataOSUiState.hit(x,y,sx-20,top+16,16,15))previewUnits=Math.max(1,previewUnits-1);
+        else if(DataOSUiState.hit(x,y,sx+sw+4,top+16,16,15))previewUnits=Math.min(Workload.MAX_PREVIEW_UNITS,previewUnits+1);
+        else if(DataOSUiState.hit(x,y,sx,top+15,sw,17)){previewDrag=true;previewUnits=DataOSUiState.TaskPreviewLayout.unitsAt(x,Workload.MAX_PREVIEW_UNITS);}
+        return true;
+    }
     private void taskPanel(){
         syncTaskContext();boolean draft=data().getBoolean("Assign");taskDraftOpen=draft;if(draft){draftPanel();return;}int section=data().getInteger("Section");NBTTagList rows=taskRows();
         if(detailsOpen){
             List<String> lines=detailLines();if(expectedTask!=null||detail().getKeySet().isEmpty()){lines=Collections.singletonList(tr("Loading or task unavailable","Загрузка или задача недоступна"));detailLinks.clear();}int count=detailVisible();detailScroll=Math.max(0,Math.min(detailScroll,Math.max(0,lines.size()-count)));
             for(int i=detailScroll;i<Math.min(lines.size(),detailScroll+count);i++){int yy=55+(i-detailScroll)*13;widgets.row(i,8,yy-2,449,13,false);text(lines.get(i),12,yy,440,i<detailLinks.size()?BLUE:FG);}widgets.scroll(459,53,7,new DataOSUiState.Scroll(count*13,lines.size()*13),detailScroll*13);
+            if(previewAvailable())previewPanel();
             button(ui("back"),8,h-27,100,18,false,false);return;
         }
         boolean online=!pending&&data().getBoolean("Online");
@@ -615,11 +646,11 @@ final class DataOSScreen extends GuiContainer {
     }
     private void taskClick(int x,int y){
         syncTaskContext();
-        if(detailsOpen){if(y>=h-27&&y<h-9&&x>=8&&x<108){if(navigation.available())goBack();else{detailsOpen=false;expectedTask=null;}return;}if(x>=459&&x<467&&y>=53&&y<53+detailVisible()*13){listDrag=true;listDragOffset=detailListScroll().thumb/2;dragTaskList(y);return;}if(detailScroll==drawnDetailScroll&&x>=8&&x<457&&y>=53&&y<53+detailVisible()*13){int i=detailScroll+(y-53)/13;if(i<detailLinks.size())navServer(detailLinks.get(i));}return;}
+        if(detailsOpen){if(previewClick(x,y))return;if(y>=h-27&&y<h-9&&x>=8&&x<108){if(navigation.available())goBack();else{detailsOpen=false;expectedTask=null;previewDrag=false;}return;}if(x>=459&&x<467&&y>=53&&y<53+detailVisible()*13){listDrag=true;listDragOffset=detailListScroll().thumb/2;dragTaskList(y);return;}if(detailScroll==drawnDetailScroll&&x>=8&&x<457&&y>=53&&y<53+detailVisible()*13){int i=detailScroll+(y-53)/13;if(i<detailLinks.size())navServer(detailLinks.get(i));}return;}
         if(pending||!data().getBoolean("Online"))return;
         boolean draft=data().getBoolean("Assign");
         if(draft){draftClick(x,y);return;}
-        if(x>=361&&x<461&&y>=h-48&&y<h-32){if(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()){detailsOpen=true;detailScroll=0;}return;}
+        if(x>=361&&x<461&&y>=h-48&&y<h-32){if(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()){detailsOpen=true;detailScroll=0;previewUnits=1;previewDrag=false;}return;}
         if(DataOSUiState.hit(x,y,7,49,88,17)){taskSection(0);return;}
         if(DataOSUiState.hit(x,y,98,49,88,17)){taskSection(5);return;}
         if(DataOSUiState.hit(x,y,189,49,267,17)){openTaskCatalog();return;}
@@ -659,7 +690,7 @@ final class DataOSScreen extends GuiContainer {
     private int thumbY(){return scrollTop()+mainScroll().position(scroll);}
     private void scrollbar(){widgets.scroll(459,scrollTop(),8,mainScroll(),scroll);}
     private DataOSUiState.Scroll mainScroll(){return new DataOSUiState.Scroll(visibleHeight(),content());}
-    private int detailVisible(){return Math.max(1,(h-91)/13);}
+    private int detailVisible(){return DataOSUiState.TaskPreviewLayout.detailRows(h,previewAvailable());}
     private DataOSUiState.Scroll taskListScroll(){return new DataOSUiState.Scroll(DataOSUiState.TaskLayout.listHeight(h),DataOSUiState.TaskLayout.contentHeight(h,taskRows().tagCount()));}
     private DataOSUiState.Scroll detailListScroll(){return new DataOSUiState.Scroll(detailVisible()*13,detailLines().size()*13);}
     private void dragTaskList(int y){if(detailsOpen)detailScroll=detailListScroll().value(y-53-listDragOffset)/13;else{DataOSUiState.Scroll bar=taskListScroll();taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),(bar.value(y-rowTop()-listDragOffset)+8)/16);}}
@@ -671,7 +702,7 @@ final class DataOSScreen extends GuiContainer {
     private void performTaskAction(int op,UUID key){confirm=-1;if(op==2||op==3&&!detail().hasKey("Job")){poolPicker=op==3?13:2;poolScroll=0;return;}cmd(op,0,key,null);}
     private void confirmWindow(){int x=87,y=TOP+28;rect(5,TOP,W-10,viewHeight,0x55000000);widgets.modal(x,y,300,77,tr("Confirm action","Подтвердите действие"));text(ui(confirm==2?"accept":confirm==7?"pause":confirm==8?"maintenance":confirm==9?"undo":"cancel")+" — "+title(data().getInteger("SelectedType")),x+8,y+25,284,FG);if(confirm==2)text(ui("fee")+" "+decimal(detail().getLong("Fee")/1000.)+" NCoin",x+8,y+37,284,MUTED);button(tr("Confirm","Подтвердить"),x+8,y+51,138,18,false,false);button(tr("Back","Назад"),x+154,y+51,138,18,false,false);}
     private void confirmClick(int x,int y){int op=confirm;confirm=-1;int top=TOP+28;if(DataOSUiState.hit(x,y,95,top+51,138,18)&&TaskActions.has(data().getInteger("Actions"),op)&&!detail().getKeySet().isEmpty()&&data().getBoolean("Online"))performTaskAction(op,data().getUniqueId("Selected"));}
-    @Override public void handleMouseInput() throws IOException{if(!menu.terminalPowered())return;super.handleMouseInput();int wheel=Mouse.getEventDWheel();if(wheel==0)return;int step=Integer.signum(wheel)*3;if(popup>=0){popupScroll=DataOSUiState.clamp(popupScroll-step,0,Math.max(0,popupItems.size()-popupVisible()));return;}if(tab==2&&confirm>=0)return;if(poolPicker>=0){poolScroll=DataOSUiState.clamp(poolScroll-step,0,Math.max(0,poolCount()-poolVisible()));return;}if(tab==1&&serverDetail!=null){serverScroll=DataOSUiState.clamp(serverScroll-step,0,Math.max(0,serverLineCount-serverLineVisible));return;}if(tab==2){if(data().getBoolean("Assign")){editScroll=DataOSUiState.clamp(editScroll-step*EDIT_ROW,0,editorMax(editorRows()));return;}if(detailsOpen)detailScroll=Math.max(0,detailScroll-step);else taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),taskScroll-step);return;}if(tab==7&&eventDetail!=null)return;if(ready()&&(tab==0||tab==1||tab==3||tab==4||tab==5||tab==6||tab==7)){int x=lx(Mouse.getEventX()*width/mc.displayWidth),y=ly(height-Mouse.getEventY()*height/mc.displayHeight-1);if(x>=5&&x<W-5&&y>=TOP&&y<TOP+viewHeight)setScroll(scroll-step*ROW);}}
+    @Override public void handleMouseInput() throws IOException{if(!menu.terminalPowered())return;super.handleMouseInput();int wheel=Mouse.getEventDWheel();if(wheel==0)return;int step=Integer.signum(wheel)*3;if(popup>=0){popupScroll=DataOSUiState.clamp(popupScroll-step,0,Math.max(0,popupItems.size()-popupVisible()));return;}if(tab==2&&confirm>=0)return;if(poolPicker>=0){poolScroll=DataOSUiState.clamp(poolScroll-step,0,Math.max(0,poolCount()-poolVisible()));return;}if(tab==1&&serverDetail!=null){serverScroll=DataOSUiState.clamp(serverScroll-step,0,Math.max(0,serverLineCount-serverLineVisible));return;}if(tab==2){if(data().getBoolean("Assign")){editScroll=DataOSUiState.clamp(editScroll-step*EDIT_ROW,0,editorMax(editorRows()));return;}if(detailsOpen){if(previewAvailable()&&ly(height-Mouse.getEventY()*height/mc.displayHeight-1)>=DataOSUiState.TaskPreviewLayout.top(h))return;detailScroll=Math.max(0,detailScroll-step);}else taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),taskScroll-step);return;}if(tab==7&&eventDetail!=null)return;if(ready()&&(tab==0||tab==1||tab==3||tab==4||tab==5||tab==6||tab==7)){int x=lx(Mouse.getEventX()*width/mc.displayWidth),y=ly(height-Mouse.getEventY()*height/mc.displayHeight-1);if(x>=5&&x<W-5&&y>=TOP&&y<TOP+viewHeight)setScroll(scroll-step*ROW);}}
     @Override protected void mouseClicked(int mx,int my,int b)throws IOException{if(!menu.terminalPowered())return;int x=lx(mx),y=ly(my);if(b!=0)return;
         if(popup>=0){popupClick(x,y);return;}if(poolPicker>=0){poolClick(x,y);return;}if(tab==2&&confirm>=0){confirmClick(x,y);return;}
         if(DataOSUiState.hit(x,y,92,6,74,15)&&navigation.available()){goBack();return;}
@@ -690,8 +721,8 @@ final class DataOSScreen extends GuiContainer {
             if(ready()&&scroll==drawnScroll&&x>=6&&x<456&&y>=SERVER_TOP+HEADER&&y<TOP+viewHeight){NBTTagCompound r=row((y-SERVER_TOP-HEADER+scroll)/ROW);if(r!=null){if(x>=6+COL[8]){if(r.getBoolean("Editable")&&data().getBoolean("Online"))send(1,r.getBoolean("Enabled")?0:1,r.getUniqueId("Key"));return;}editing=null;openServer(r.getUniqueId("Key"));return;}}}
     }
     private void drag(int y){setScroll(mainScroll().value(y-scrollTop()-dragOffset));}
-    @Override protected void mouseClickMove(int x,int y,int button,long time){if(!menu.terminalPowered())return;if(modalDrag!=0){dragModal(ly(y));return;}if(listDrag){dragTaskList(ly(y));return;}if(editorScrollbarDrag){editorDragScroll(ly(y));return;}if(editDrag!=null){dragValue=sliderValue(lx(x),dragMax);return;}if(dragging)drag(ly(y));}
-    @Override protected void mouseReleased(int x,int y,int state){if(!menu.terminalPowered())return;dragging=false;listDrag=false;modalDrag=0;editorScrollbarDrag=false;if(editDrag!=null){UUID key=editDrag;int value=dragValue;editDrag=null;if(tab==2&&data().getBoolean("Assign"))cmd(12,value,key,null);}}
+    @Override protected void mouseClickMove(int x,int y,int button,long time){if(!menu.terminalPowered())return;if(previewDrag){if(previewAvailable())previewUnits=DataOSUiState.TaskPreviewLayout.unitsAt(lx(x),Workload.MAX_PREVIEW_UNITS);else previewDrag=false;return;}if(modalDrag!=0){dragModal(ly(y));return;}if(listDrag){dragTaskList(ly(y));return;}if(editorScrollbarDrag){editorDragScroll(ly(y));return;}if(editDrag!=null){dragValue=sliderValue(lx(x),dragMax);return;}if(dragging)drag(ly(y));}
+    @Override protected void mouseReleased(int x,int y,int state){previewDrag=false;if(!menu.terminalPowered())return;dragging=false;listDrag=false;modalDrag=0;editorScrollbarDrag=false;if(editDrag!=null){UUID key=editDrag;int value=dragValue;editDrag=null;if(tab==2&&data().getBoolean("Assign"))cmd(12,value,key,null);}}
     @Override protected void keyTyped(char c,int k)throws IOException{if(!menu.terminalPowered()){if(k==Keyboard.KEY_ESCAPE)super.keyTyped(c,k);return;}if(popup>=0){if(k==Keyboard.KEY_ESCAPE)popup=-1;return;}if(poolPicker>=0){if(k==Keyboard.KEY_ESCAPE)poolPicker=-1;return;}if(tab==2&&confirm>=0){if(k==Keyboard.KEY_ESCAPE)confirm=-1;return;}
         if(tab==7&&eventDetail!=null){if(k==Keyboard.KEY_ESCAPE)closeEvent();return;}
         if(tab==1&&editing!=null){if(k==Keyboard.KEY_ESCAPE){editing=null;return;}if(k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){commitServerEdit();return;}groupText=DataOSUiState.edit(groupText,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,32);return;}

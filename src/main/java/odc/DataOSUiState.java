@@ -51,6 +51,16 @@ final class DataOSUiState {
         static final int FILTER_TOP=PANEL_TOP+TERMINAL.height+10;
         static final int HISTORY_TITLE=FILTER_TOP+19, HISTORY_TOP=HISTORY_TITLE+17;
     }
+    /** Fixed planning panel below the independently scrollable task details. */
+    static final class TaskPreviewLayout {
+        static final int LEFT=8, WIDTH=449, SLIDER_X=125, SLIDER_WIDTH=282, HEIGHT=88;
+        static int top(int windowHeight){return windowHeight-122;}
+        static int detailRows(int windowHeight,boolean preview){return Math.max(1,preview?(top(windowHeight)-53-4)/13:(windowHeight-91)/13);}
+        static int unitsAt(int x,int maxUnits){
+            int travel=SLIDER_WIDTH-8;
+            return 1+(int)Math.round(clamp(x-SLIDER_X-4,0,travel)*(double)(maxUnits-1)/travel);
+        }
+    }
     static final class TaskLayout {
         static final int ROW_TOP=84,ROW_HEIGHT=16,FOOTER=52;
         static int bottom(int height){return height-FOOTER;}
