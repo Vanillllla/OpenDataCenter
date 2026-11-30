@@ -1,5 +1,7 @@
 # 0.6.2.1 — Power Engine
 
+**Статус / Status (0.6.4.16-alpha):** игровые проверки пройдённых обновлений подтверждены владельцем проекта / gameplay checks for completed updates confirmed by the project owner. Исторические сведения о тестировании при выпуске сохранены / historical release-time test reports retained.
+
 PowerGrid discovers loaded physical components using power cable and closed relay, not LAN. Rack upper halves and DataOS upper blocks alias their base; sources and consumers are unique. Adjacent consumers alone do not form a connection. A shared input can connect cable branches. Oversized components fail closed. Network invalidation handles block, relay and chunk changes.
 
 PowerEngine budgets one 20-tick simulation cycle, using integer watt-ticks (1/20 J). Preview reservations share the same budget per domain and are non-mutating. The scheduler first accounts for always-on devices and rack switches, then plans server consumption, excluding unfunded servers before crediting work. No FE input capability remains on consuming devices. Creative batteries sum their configured watts; numerical defaults are retained for this stage. No conversion, persistent shared trip or storage blocks yet.

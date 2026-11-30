@@ -1,5 +1,7 @@
 # External energy — 0.6.2.5
 
+**Статус / Status (0.6.4.16-alpha):** игровые проверки пройдённых обновлений подтверждены владельцем проекта / gameplay checks for completed updates confirmed by the project owner. Исторические сведения о тестировании при выпуске сохранены / historical release-time test reports retained.
+
 ## Verified upstream contracts
 
 - HBM Extended official repository, Custom-1.12.2, source commit a9afe4900bdae1a522b55f6168b38320329ed7c7, RefStrings version 3.0.3, mod id hbm: https://github.com/Alcatergit/Hbm-s-Nuclear-Tech-GIT/tree/a9afe4900bdae1a522b55f6168b38320329ed7c7/src/main/java/api/hbm/energy
@@ -15,4 +17,4 @@ At the next cycle, a matching live physical grid closes the window and verifies 
 
 Configuration: heMilliJoulesPerUnit and feMilliJoulesPerUnit (default 50 each, provisional; 1 W at 20 TPS is 1 J per 20-tick cycle). Default tier output ratings 5/25/100 kW remain unchanged. Native HBM API declarations in src/compileOnlyHbm are minimal compile-time signatures only, excluded from packaged JAR. Forge Optional.Interface removes the connector interface without HBM; the HBM-only bridge runs only when hbm is loaded. Use the packaged mod for runtime tests, not the compile-only ABI classes in development output.
 
-Manual validation still required: Forge only, dedicated server without HBM, actual HBM Extended 3.0.3 or installed release, HE cable and direct battery, FE push/pull, Ender IO conduit, IE connector, mixed source, tier cap, no load, insufficient power, breaker reset, removal and reconnection. No real game tests were performed.
+Manual validation scope (subsequently confirmed by project owner): Forge only, dedicated server without HBM, actual HBM Extended 3.0.3 or installed release, HE cable and direct battery, FE push/pull, Ender IO conduit, IE connector, mixed source, tier cap, no load, insufficient power, breaker reset, removal and reconnection. No real game tests were performed during original source preparation.

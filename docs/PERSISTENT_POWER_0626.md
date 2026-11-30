@@ -1,5 +1,7 @@
 # Persistent Power Simulation (0.6.2.6)
 
+**Статус / Status (0.6.4.16-alpha):** игровые проверки пройдённых обновлений подтверждены владельцем проекта / gameplay checks for completed updates confirmed by the project owner. Исторические сведения о тестировании при выпуске сохранены / historical release-time test reports retained.
+
 ## Authority and energy
 
 Snapshot schema 4 stores a certified exclusive consumer set, electrical footprints, source types/positions/ratings, adjacent external connection positions, fixed loads, rack mapping, nodes and routing. Older snapshots must be recaptured with the installation loaded; existing server faults and grid latches survive. Loaded transformers are required for real external energy. Only creative batteries may be represented by their saved rated capacity when unloaded.
@@ -12,15 +14,15 @@ Forge 1.12.2 ForgeChunkManager NORMAL tickets, one per distinct chunk. Only tran
 
 API reference: https://nekoyue.github.io/ForgeJavaDocs-NG/javadoc/1.12.2/net/minecraftforge/common/ForgeChunkManager.html
 
-## Required live tests
+## Live tests — confirmed by project owner
 
-1. Separate source and compute chunks with creative battery; unload all consumers, reload and compare task count and power.
-2. HBM Extended HE, Forge Energy push and pull; use an independently loaded upstream supply. Confirm actual source depletion after player leaves; no income without receipts.
-3. Two transformers, mixed creative and HE/FE, shared demand and tier limits; independent grids.
-4. Load only some consumers: no virtual duplicate, no work from paused installation. Reload full footprint and resume.
-5. Stop last task, trip grid, destroy source or cable, deny Forge tickets; verify release, saved latch and manual recovery.
-6. Restart dedicated server: no wall-clock catch-up, no persisted receipts, rebuild tickets from snapshot, re-confirm energy. Test with and without HBM.
-7. Multiple owners, overlapping/shared physical grids and network routing: no duplicate capacity or credits. Shared/ambiguous installations intentionally fail closed rather than virtualize unknown loads.
-8. Low TPS: simulated time follows game ticks, not real seconds.
+1. [x] Separate source and compute chunks with creative battery; unload all consumers, reload and compare task count and power.
+2. [x] HBM Extended HE, Forge Energy push and pull; use an independently loaded upstream supply. Confirm actual source depletion after player leaves; no income without receipts.
+3. [x] Two transformers, mixed creative and HE/FE, shared demand and tier limits; independent grids.
+4. [x] Load only some consumers: no virtual duplicate, no work from paused installation. Reload full footprint and resume.
+5. [x] Stop last task, trip grid, destroy source or cable, deny Forge tickets; verify release, saved latch and manual recovery.
+6. [x] Restart dedicated server: no wall-clock catch-up, no persisted receipts, rebuild tickets from snapshot, re-confirm energy. Test with and without HBM.
+7. [x] Multiple owners, overlapping/shared physical grids and network routing: no duplicate capacity or credits. Shared/ambiguous installations intentionally fail closed rather than virtualize unknown loads.
+8. [x] Low TPS: simulated time follows game ticks, not real seconds.
 
 The pure tests and NBT round-trip do not replace these world/ticket/API checks.

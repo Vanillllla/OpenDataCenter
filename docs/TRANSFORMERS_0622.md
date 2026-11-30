@@ -1,5 +1,7 @@
 # Transformers — 0.6.2.2
 
+**Статус / Status (0.6.4.16-alpha):** игровые проверки пройдённых обновлений подтверждены владельцем проекта / gameplay checks for completed updates confirmed by the project owner. Исторические сведения о тестировании при выпуске сохранены / historical release-time test reports retained.
+
 | Tier | Default rated output |
 |---|---:|
 | T1 | 5000 W |

@@ -1,5 +1,7 @@
 # Grid protection — 0.6.2.4
 
+**Статус / Status (0.6.4.16-alpha):** игровые проверки пройдённых обновлений подтверждены владельцем проекта / gameplay checks for completed updates confirmed by the project owner. Исторические сведения о тестировании при выпуске сохранены / historical release-time test reports retained.
+
 The source switch belongs to the physical electrical domain. ON, OFF and TRIPPED are persistent cell latches in dimension-local PowerState; merges inherit the strongest state and splits inherit each member's state. A reset clears the verified connected component; known partial footprints cannot be reset. Creative battery per-block power is saved in NBT; older batteries use the existing config default. Range 1–100000000 W. A battery reset button appears only when off/tripped. Transformers remain unfunded until 0.6.2.5.
 
 On a failed budget reservation, the grid trips, source output becomes zero, fixed devices and switches stop, all enabled servers are disabled; PSU overload is still local. Server task settlement is deferred until all loaded grids have been evaluated; results involving an unpowered controller, server, switch or unfunded network route are not credited. The journal records grid transitions at rack/controller scopes. With requireEnergy=false the physical breaker still works, but power capacity is bypassed.
