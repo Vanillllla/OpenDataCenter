@@ -19,6 +19,11 @@ final class LaptopShell {
     App current(){return current;}
     boolean open(App app){return open(app,false);}
     static boolean available(App app,boolean authorized){return app!=null&&(app.available||app==App.EXCHANGE&&authorized);}
+    /** Localized hint prefix; the exchange is implemented, not a future app. */
+    static String disabledHint(App app,boolean authorized,boolean hasUsb){
+        if(app==null||available(app,authorized&&hasUsb))return "";
+        return app==App.EXCHANGE?(hasUsb?"insert_key":"place_laptop"):"inactive";
+    }
     boolean open(App app,boolean authorized){if(!available(app,authorized))return false;current=app;return true;}
     void home(){current=null;}
     static boolean sessionValid(boolean closed,boolean alive,boolean spectator,boolean held,boolean slotMatches){

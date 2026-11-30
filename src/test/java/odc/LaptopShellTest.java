@@ -16,6 +16,12 @@ public final class LaptopShellTest {
             shell.home();
         }
         check(ids.size()==4);
+        for(boolean usb:new boolean[]{false,true})for(boolean key:new boolean[]{false,true}){
+            check(LaptopShell.disabledHint(LaptopShell.App.DATA,key,usb).equals("inactive"));
+            check(LaptopShell.disabledHint(LaptopShell.App.NET,key,usb).equals("inactive"));
+            check(LaptopShell.disabledHint(LaptopShell.App.MARKET,key,usb).isEmpty());
+            check(LaptopShell.disabledHint(LaptopShell.App.EXCHANGE,key,usb).equals(!usb?"place_laptop":key?"":"insert_key"));
+        }
         check(LaptopShell.App.EXCHANGE.title.equals("Open by Biit"));
         check(!LaptopShell.available(LaptopShell.App.EXCHANGE,false));check(LaptopShell.available(LaptopShell.App.EXCHANGE,true));
         check(shell.open(LaptopShell.App.EXCHANGE,true));shell.home();check(!shell.open(LaptopShell.App.EXCHANGE,false));

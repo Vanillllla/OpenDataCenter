@@ -12,3 +12,6 @@ STATUS without opened session returns only availability. During application use 
 
 ## Verification
 ExchangeChartTest covers empty/single-point and uneven-time scale, axis and nearest-point logic, invalid/repeated page rejection, cap and cancellation. LaptopShellTest covers authorization-dependent availability and existing ODNS navigation. Existing ExchangeEngineTest covers atomic trades, stale/replayed quotes, wallet authorization, concurrency and persistence. Actual visual layout, input, server networking and Cleanroom require in-game checks. See EXCHANGE_GAME_CHECKLIST.md. The 0.7.5.1 physical USB interaction does not change exchange arithmetic or market state.
+
+## 0.7.5.3 — Desktop hint
+The disabled exchange card says “Insert a Crypto Key” on a placed laptop (no valid key), or “Place the laptop” in portable mode. DataOS/NetOS still say “Coming later”. Authorization is unchanged. The two-line labels are localized in RU/EN; actual GUI rendering remains to be verified in game.

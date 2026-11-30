@@ -60,7 +60,13 @@ final class LaptopScreen extends GuiContainer {
             round(x,y,38,38,enabled?app.color:0xff536172);
             icon(app,x,y);
             center(app.title,r.x+3,r.y+54,r.w-6,WHITE);
-            if(!enabled)center(tr("inactive"),r.x+3,r.y+69,r.w-6,0xffaebccd);
+            String hint=LaptopShell.disabledHint(app,exchange.available(),menu.hasUsb());
+            if("inactive".equals(hint))center(tr(hint),r.x+3,r.y+69,r.w-6,0xffaebccd);
+            else if(!hint.isEmpty()){
+                // Two short localized lines fit the existing 95x83 desktop card.
+                center(tr(hint+"_1"),r.x+3,r.y+65,r.w-6,0xffaebccd);
+                center(tr(hint+"_2"),r.x+3,r.y+74,r.w-6,0xffaebccd);
+            }
         }
         label(tr("select_app"),18,169,400,0xffbacbdd);
         if(!exchange.desktopMessage().isEmpty())label(exchange.desktopMessage(),18,181,400,0xffffbd48);
