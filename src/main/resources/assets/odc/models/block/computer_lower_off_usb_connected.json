@@ -512,15 +512,6 @@
             16
           ]
         },
-        "south": {
-          "texture": "#usb_key",
-          "uv": [
-            8,
-            12,
-            16,
-            16
-          ]
-        },
         "east": {
           "texture": "#usb_key",
           "uv": [
@@ -639,15 +630,6 @@
             8
           ]
         },
-        "south": {
-          "texture": "#usb_key",
-          "uv": [
-            0,
-            0,
-            8,
-            8
-          ]
-        },
         "east": {
           "texture": "#usb_key",
           "uv": [
@@ -735,15 +717,6 @@
           ]
         },
         "up": {
-          "texture": "#usb_key",
-          "uv": [
-            12,
-            8,
-            16,
-            12
-          ]
-        },
-        "down": {
           "texture": "#usb_key",
           "uv": [
             12,
