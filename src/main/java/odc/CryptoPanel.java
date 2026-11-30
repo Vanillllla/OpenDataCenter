@@ -4,11 +4,10 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import org.lwjgl.input.Keyboard;
 
-/** Shared client panel with explicit server-validated inventory-slot selection. No hidden vanilla slots. */
+/** Wallet display and transfers; physical USB manipulation is exclusively in-world. */
 final class CryptoPanel {
     static final int WIDTH=420,HEIGHT=181;
     private static final int FG=0xff26323d,MUTED=0xff65717e,BG=0xfff0f4f8,WHITE=0xfffafbfc,EDGE=0xff9faebb,BLUE=0xff245790;
@@ -45,17 +44,12 @@ final class CryptoPanel {
         tick();boolean valid=view.getBoolean("Valid"),present=view.getBoolean("Present"),usable=token()!=null&&!waiting;
         rect(x,y,WIDTH,HEIGHT,BG);
         text(tr("title"),x+5,y+4,250,FG);
-        text(present?(valid?tr("active"):tr("invalid")):tr("empty"),x+5,y+17,275,MUTED);
-        button(tr("extract"),x+310,y+4,104,17,present&&usable);
+        text(present?(valid?tr("active"):tr("invalid")):tr("empty"),x+5,y+17,410,MUTED);
         if(valid){text(view.getString("Address"),x+5,y+29,406,FG);text(EconomyStore.format(view.getLong("Balance"))+" KriptoCoin",x+5,y+40,195,BLUE);}
         if(terminal&&view.hasKey("SourceKC"))text(tr("source")+": "+EconomyStore.format(view.getLong("SourceKC"))+" KC",x+205,y+40,209,FG);
-        // Exact player inventory indices, not a copied item. Only single Crypto Key slots are selectable.
-        text(tr("inventory"),x+5,y+53,410,MUTED);
-        if(mc.player!=null)for(int i=0;i<36;i++){
-            int xx=x+5+(i%18)*22,yy=y+64+(i/18)*16;ItemStack s=mc.player.inventory.mainInventory.get(i);
-            boolean key=CryptoKeyAccess.isKey(s);rect(xx,yy,20,14,key?BLUE:EDGE);
-            text(key?"K":Integer.toString(i+1),xx+2,yy+3,17,WHITE);
-        }
+        rect(x+5,y+54,409,36,WHITE);
+        text(tr("physical_insert"),x+10,y+60,399,MUTED);
+        text(tr("physical_extract"),x+10,y+73,399,MUTED);
         if(terminal){
             boolean enabled=usable&&view.getBoolean("CanDeposit");
             rect(x+5,y+98,130,16,focus?EDGE:WHITE);text(amount.isEmpty()?tr("amount"):amount,x+8,y+102,124,FG);
@@ -74,10 +68,7 @@ final class CryptoPanel {
     boolean click(int x,int y){
         if(!hit(x,y,0,0,WIDTH,HEIGHT))return false;
         focus=false;UUID t=token();boolean usable=t!=null&&!waiting;
-        if(hit(x,y,310,4,104,17)&&view.getBoolean("Present")){act(2,0);return true;}
-        if(y>=64&&y<96&&x>=5&&x<401&&!view.getBoolean("Present")&&usable){
-            int i=(y-64)/16*18+(x-5)/22;if(i<36&&CryptoKeyAccess.isKey(mc.player.inventory.mainInventory.get(i)))act(1,i);
-        }else if(terminal&&usable&&view.getBoolean("CanDeposit")&&hit(x,y,5,98,130,16)){focus=true;confirm=-1;}
+        if(terminal&&usable&&view.getBoolean("CanDeposit")&&hit(x,y,5,98,130,16)){focus=true;confirm=-1;}
         else if(terminal&&usable&&view.getBoolean("CanDeposit")&&(hit(x,y,139,98,132,16)&&canAmount()||hit(x,y,275,98,139,16))){
             int a=x<273?3:4;if(confirm==a&&t.equals(confirmToken))act(a,0);else{confirm=a;confirmToken=t;}
         }else if(hit(x,y,365,126,22,14)&&page>0){page--;lastPoll=Long.MIN_VALUE;view.removeTag("Rows");}

@@ -84,3 +84,6 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$TMP" -d "$TMP" src/main/java/odc/ExchangeChart.java src/test/java/odc/ExchangeChartTest.java
 "$JAVA" -cp "$TMP" odc.ExchangeChartTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/CryptoInteractionRules.java src/test/java/odc/CryptoInteractionRulesTest.java
+"$JAVA" -cp "$TMP" odc.CryptoInteractionRulesTest

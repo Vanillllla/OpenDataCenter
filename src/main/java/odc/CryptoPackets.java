@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.network.*;
 import net.minecraftforge.fml.common.network.simpleimpl.*;
 import net.minecraftforge.fml.relauncher.Side;
 
-/** Client sends slot index, action and amount only. Never accepts wallet credentials or recipient ID. */
+/** Wallet snapshots and deposits only. Former GUI insertion/extraction opcodes are permanently rejected. */
 public final class CryptoPackets {
     static SimpleNetworkWrapper channel;
     static void register(){
@@ -37,7 +37,7 @@ public final class CryptoPackets {
         public IMessage onMessage(Request r,MessageContext ctx){EntityPlayerMP p=ctx.getServerHandler().player;p.getServerWorld().addScheduledTask(()->process(p,r));return null;}
     }
     private static void process(EntityPlayerMP p,Request r){
-        if(p.isDead||p.isSpectator()||p.connection==null||r.action<0||r.action>4||r.page<0||r.page>127)return;
+        if(p.isDead||p.isSpectator()||p.connection==null||!CryptoInteractionRules.walletAction(r.action)||r.page<0||r.page>127)return;
         Container c=p.openContainer;if(c.windowId!=r.window)return;
         CryptoPort port;TileEntity tile;CryptoSession session;PanelMenu terminal=null;
         if(c instanceof PanelMenu){
@@ -57,8 +57,6 @@ public final class CryptoPackets {
             UUID center=terminal==null?null:TaskData.get(p.world).financialCenter((Tiles.Computer)tile);
             if(r.action!=0){
                 if(!session.consume(r.token,port,port.revision(),center))status="STALE";
-                else if(r.action==1)status=port.insert(tile,p,r.index);
-                else if(r.action==2)status=port.extract(tile,p);
                 else if(terminal==null||center==null)status="DENIED";
                 else{
                     EconomyStore store=EconomyAccess.get(p.world);

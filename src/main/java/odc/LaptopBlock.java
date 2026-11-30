@@ -81,6 +81,7 @@ final class LaptopBlock extends Block {
     }
     @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){
         if(player.isSpectator())return false;
+        if(CryptoInteraction.handles(player,hand))return CryptoInteraction.interact(w,p,player);
         if(!w.isRemote){LaptopTile.ensure(w,p);player.openGui(ODC.instance,Menus.LAPTOP_BLOCK,w,p.getX(),p.getY(),p.getZ());}
         return true;
     }

@@ -95,4 +95,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Exchange chart compilation failed.' }
     & $java -cp $tmp odc.ExchangeChartTest
     if ($LASTEXITCODE -ne 0) { throw 'Exchange chart tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/CryptoInteractionRules.java' 'src/test/java/odc/CryptoInteractionRulesTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Crypto interaction compilation failed.' }
+    & $java -cp $tmp odc.CryptoInteractionRulesTest
+    if ($LASTEXITCODE -ne 0) { throw 'Crypto interaction tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

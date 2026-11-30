@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraft.util.EnumHand;
 
 /** One actual item, stored only by its physical tile. Client tile updates contain presence only. */
 final class CryptoPort {
@@ -32,15 +33,14 @@ final class CryptoPort {
         World w=tile.getWorld();
         if(w!=null&&!w.isRemote){net.minecraft.block.state.IBlockState state=w.getBlockState(tile.getPos());w.notifyBlockUpdate(tile.getPos(),state,state,3);}
     }
-    String insert(TileEntity tile,EntityPlayerMP p,int index)throws IOException{
+    String insertHeld(TileEntity tile,EntityPlayerMP p)throws IOException{
         if(!stack.isEmpty())return "OCCUPIED";
-        if(index<0||index>=p.inventory.mainInventory.size())return "INVALID";
-        ItemStack held=p.inventory.mainInventory.get(index);if(!accepts(held))return "INVALID";
+        ItemStack held=p.getHeldItemMainhand();if(!accepts(held))return "INVALID";
         // Save the pending credential before transferring possession. Vanilla saves are not transactional.
         if(CryptoKeyAccess.prepare(p.world,held)==CryptoKeyAccess.State.PENDING){
             p.inventory.markDirty();p.getServerWorld().getSaveHandler().getPlayerNBTManager().writePlayerData(p);
         }
-        p.inventory.mainInventory.set(index,ItemStack.EMPTY);stack=held;changed(tile);
+        p.setHeldItem(EnumHand.MAIN_HAND,ItemStack.EMPTY);stack=held;changed(tile);
         p.inventory.markDirty();p.inventoryContainer.detectAndSendChanges();
         return activate(tile);
     }
@@ -54,11 +54,11 @@ final class CryptoPort {
         }
         return CryptoKeyAccess.authenticate(tile.getWorld(),stack)!=null?"OK":"INVALID";
     }
-    String extract(TileEntity tile,EntityPlayerMP p){
+    String extractHeld(TileEntity tile,EntityPlayerMP p){
         if(stack.isEmpty())return "EMPTY";
-        int index=p.inventory.getFirstEmptyStack();if(index<0||index>=p.inventory.mainInventory.size())return "FULL";
+        if(!p.getHeldItemMainhand().isEmpty())return "OCCUPIED";
         ItemStack value=stack;stack=ItemStack.EMPTY;changed(tile);
-        p.inventory.mainInventory.set(index,value);p.inventory.markDirty();p.inventoryContainer.detectAndSendChanges();return "OK";
+        p.setHeldItem(EnumHand.MAIN_HAND,value);p.inventory.markDirty();p.inventoryContainer.detectAndSendChanges();return "OK";
     }
     void drop(TileEntity tile){
         World w=tile.getWorld();if(w==null||w.isRemote||stack.isEmpty())return;
