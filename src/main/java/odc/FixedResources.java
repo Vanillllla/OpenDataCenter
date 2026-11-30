@@ -129,13 +129,13 @@ final class MaxResourceAllocator {
         this.task=task;this.workload=Workload.ALL[task.type];this.ledger=ledger;
         if(pinned!=null)required.addAll(pinned);
         for(PoolResources.Binding b:keep){
-            if(!b.storage()){impossible=true;return;}
-            final PoolResources.Device device=ledger.devices.get(FixedResources.key(b));
-            if(device==null){impossible=true;return;}
-            if(!b.matches(device)){impossible=true;return;}
-            if(pinned!=null&&!pinned.contains(b.server)){impossible=true;return;}
-            final int available=ledger.free(device,task.pool,Collections.<String,Integer>emptyMap(),false);
-            if(b.amount>available){impossible=true;return;}
+            PoolResources.Device device=ledger.devices.get(FixedResources.key(b));
+            if(!b.storage()||device==null||!b.matches(device)||pinned!=null&&!pinned.contains(b.server)){
+                impossible=true;continue;
+            }
+            if(b.amount>ledger.free(device,task.pool,Collections.<String,Integer>emptyMap(),false)){
+                impossible=true;continue;
+            }
             retained.put(device.key(),b.amount);required.add(b.server);
         }
         Map<UUID,Host> grouped=new TreeMap<>();
@@ -170,7 +170,7 @@ final class MaxResourceAllocator {
         }
         minimum=new int[hosts.size()];int found=0;
         for(int i=0;i<hosts.size();i++)if(required.contains(hosts.get(i).id)){minimum[i]=1;found++;}
-        impossible=found!=required.size();
+        impossible|=found!=required.size();
     }
     static List<PoolResources.Binding> allocate(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single){
         return allocate(task,ledger,single,null,Collections.emptyList());
