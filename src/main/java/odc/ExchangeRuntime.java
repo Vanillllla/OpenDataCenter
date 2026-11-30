@@ -67,8 +67,8 @@ public final class ExchangeRuntime {
     static void open(EntityPlayerMP p,int window)throws IOException{Access a=new Access(p,window,false);a.menu.exchange.open(a.port.revision());}
     static void close(EntityPlayerMP p,int window){LaptopMenu m=LaptopMenu.active(p,window);if(m!=null)m.exchange.close();}
     static final class View {
-        final long rate,period,last,bank,wallet,step;
-        View(Access a){rate=a.market.rate;period=a.market.period;last=a.market.last;bank=a.bank.nc;wallet=a.wallet.kc;step=ExchangeMarket.stepSize(rate);}
+        final long rate,period,last,bank,wallet,step,first;final int pointCount;
+        View(Access a){rate=a.market.rate;period=a.market.period;last=a.market.last;bank=a.bank.nc;wallet=a.wallet.kc;step=ExchangeMarket.stepSize(rate);first=a.market.history.get(0).time;pointCount=a.market.history.size();}
     }
     static View view(EntityPlayerMP p,int window)throws IOException{return new View(new Access(p,window,true));}
     static List<ExchangeMarket.Point> history(EntityPlayerMP p,int window,int offset,int count)throws IOException{return new Access(p,window,true).market.page(offset,count);}

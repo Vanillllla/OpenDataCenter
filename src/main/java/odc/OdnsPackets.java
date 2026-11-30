@@ -37,6 +37,7 @@ public final class OdnsPackets {
     private static void process(EntityPlayerMP p,Request m){
         LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null||m.action<0||m.action>2)return;
         if(m.action==2){menu.marketNonce=null;return;}
+        if(m.action==0)menu.exchange.close();
         long now=p.getServerWorld().getTotalWorldTime();
         // At most one catalogue request per tick; purchases are independently nonce-bound.
         if(m.action==0&&menu.lastMarketRequest==now&&menu.marketNonce!=null)return;

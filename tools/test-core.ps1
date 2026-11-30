@@ -91,4 +91,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Crypto session compilation failed.' }
     & $java -cp $tmp odc.CryptoSessionTest
     if ($LASTEXITCODE -ne 0) { throw 'Crypto session tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -cp $tmp -d $tmp 'src/main/java/odc/ExchangeChart.java' 'src/test/java/odc/ExchangeChartTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Exchange chart compilation failed.' }
+    & $java -cp $tmp odc.ExchangeChartTest
+    if ($LASTEXITCODE -ne 0) { throw 'Exchange chart tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

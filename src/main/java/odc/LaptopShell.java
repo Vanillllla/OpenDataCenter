@@ -9,7 +9,7 @@ final class LaptopShell {
         DATA("dataos","DataOS",false,0xff4385c9),
         NET("netos","NetOS",false,0xff288f86),
         MARKET("odns","ODNS Market",true,0xffff8b10),
-        EXCHANGE("exchange","Exchange",false,0xff8163bc);
+        EXCHANGE("exchange","Open by Biit",false,0xffe6a531);
         final String id,title;
         final boolean available;
         final int color;
@@ -17,7 +17,9 @@ final class LaptopShell {
     }
     private App current;
     App current(){return current;}
-    boolean open(App app){if(app==null||!app.available)return false;current=app;return true;}
+    boolean open(App app){return open(app,false);}
+    static boolean available(App app,boolean authorized){return app!=null&&(app.available||app==App.EXCHANGE&&authorized);}
+    boolean open(App app,boolean authorized){if(!available(app,authorized))return false;current=app;return true;}
     void home(){current=null;}
     static boolean sessionValid(boolean closed,boolean alive,boolean spectator,boolean held,boolean slotMatches){
         return !closed&&alive&&!spectator&&held&&slotMatches;

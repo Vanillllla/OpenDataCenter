@@ -36,3 +36,6 @@ The item registry ID and recipe remain odc:laptop; it is now an ItemBlock bound 
 
 ## 0.7.3.2 — USB integration
 The placed laptop and DataOS terminal now persist one physical Crypto Key each. Only presence is included in public tile sync. Wallet transfers require the current server slot and one-use revision-bound token. Portable laptop market stays available without USB. See [integration details](CRYPTO_WALLET_INTEGRATION.md).
+
+## 0.7.4.2 — Open by Biit
+The installed laptop now exposes the exchange only after server validation of the physical Crypto Key. The application uses ExchangeRuntime and the existing ledger; its navigation, paged chart and trades, quote/confirm protocol and limits are documented in [OPEN_BY_BIIT.md](OPEN_BY_BIIT.md). Portable ODNS remains unchanged. Game verification is pending.

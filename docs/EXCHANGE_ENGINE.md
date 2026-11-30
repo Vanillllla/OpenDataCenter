@@ -27,3 +27,6 @@ ExchangeRuntime.open(player,window) only from validated Open by Biit navigation;
 ## Verification and limits
 
 Standalone ExchangeEngineTest covers clock alignment, trends, bounds, retention, deterministic catch-up and serialization, exact arithmetic, atomic purchase/sale, replay, stale quotes, authentication, concurrent debit and checkpoint/reopen. Actual Forge/Cleanroom runtime, time commands, sleep, GUI and dedicated-server integration require game checks. No change to marketplace backlog or economic balance beyond the provisional market defaults. 
+
+## 0.7.4.2 — Open by Biit
+The installed laptop now exposes the exchange only after server validation of the physical Crypto Key. The application uses ExchangeRuntime and the existing ledger; its navigation, paged chart and trades, quote/confirm protocol and limits are documented in [OPEN_BY_BIIT.md](OPEN_BY_BIIT.md). Portable ODNS remains unchanged. Game verification is pending.

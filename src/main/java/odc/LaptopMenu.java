@@ -21,6 +21,8 @@ final class LaptopMenu extends Container {
     final CryptoSession crypto=new CryptoSession();
     final ExchangeSession exchange=new ExchangeSession();
     final net.minecraft.tileentity.TileEntity placedTile;
+    int lastExchangeSerial;
+    long lastExchangeRead=Long.MIN_VALUE;
     UUID marketNonce;
     long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){

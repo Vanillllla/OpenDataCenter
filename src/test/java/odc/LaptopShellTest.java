@@ -16,6 +16,11 @@ public final class LaptopShellTest {
             shell.home();
         }
         check(ids.size()==4);
+        check(LaptopShell.App.EXCHANGE.title.equals("Open by Biit"));
+        check(!LaptopShell.available(LaptopShell.App.EXCHANGE,false));check(LaptopShell.available(LaptopShell.App.EXCHANGE,true));
+        check(shell.open(LaptopShell.App.EXCHANGE,true));shell.home();check(!shell.open(LaptopShell.App.EXCHANGE,false));
+        check(!shell.open(LaptopShell.App.DATA,true));check(!shell.open(LaptopShell.App.NET,true));
+        check(shell.open(LaptopShell.App.MARKET,false));shell.home();
         check(shell.open(LaptopShell.App.MARKET));check(!shell.open(LaptopShell.App.DATA));
         check(shell.current()==LaptopShell.App.MARKET);shell.home();check(!shell.open(null));
         check(LaptopShell.clock(0).equals("06:00"));

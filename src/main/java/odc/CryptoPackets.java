@@ -94,6 +94,7 @@ public final class CryptoPackets {
                 EconomyStore.Account dc=EconomyAccess.get(p.world).account(center);
                 if(dc!=null){out.setLong("SourceKC",dc.kc);out.setBoolean("CanDeposit",wallet!=null&&dc.kc>0&&p.getUniqueID().equals(dc.owner));}
             }
+            if(c instanceof LaptopMenu&&!((LaptopMenu)c).exchange.isOpenFor(port.revision()))((LaptopMenu)c).exchange.close();
             out.setUniqueId("Token",session.quote(port,port.revision(),center));
         }catch(IOException|RuntimeException ex){session.invalidate();out=new NBTTagCompound();status="ERROR";}
         out.setString("Result",status);channel.sendTo(new View(r.window,out),p);
