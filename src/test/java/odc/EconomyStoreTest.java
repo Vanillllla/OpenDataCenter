@@ -4,6 +4,7 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
+import odc.EconomyStore.Currency;
 import static odc.EconomyStore.*;
 
 public final class EconomyStoreTest {

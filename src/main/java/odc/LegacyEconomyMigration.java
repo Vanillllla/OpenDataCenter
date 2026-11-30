@@ -3,6 +3,7 @@ package odc;
 import java.io.IOException;
 import java.util.*;
 import net.minecraft.nbt.NBTTagCompound;
+import odc.EconomyStore.Currency;
 import static odc.EconomyStore.*;
 
 /**
