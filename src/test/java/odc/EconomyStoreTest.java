@@ -19,7 +19,7 @@ public final class EconomyStoreTest {
     }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-economy-test-");
-        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
+        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));walletWithdrawals(root.resolve("withdrawals"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
         finally{cleanup(root);}
     }
     static void functional(Path p)throws Exception{
@@ -89,6 +89,45 @@ public final class EconomyStoreTest {
         try(RandomAccessFile f=new RandomAccessFile(p.resolve("economy-v1.wal").toFile(),"rw")){f.seek(f.length());f.writeInt(30);f.write(new byte[]{1,2,3});}
         try(EconomyStore s=open(p)){eq(s.account(dc).nc,4520);check(s.postSystem(credit("after-torn",Currency.NCOIN,1,dc)).ok());}
         try(EconomyStore s=open(p)){eq(s.account(dc).nc,4521);}
+    }
+    static void walletWithdrawals(Path p)throws Exception{
+        UUID owner=id(),other=id(),center,bank,otherBank,nonce=id(),full=id();
+        try(EconomyStore s=open(p)){
+            center=s.resolveCenter(owner,Arrays.asList(member("controller",id()),member("controller",id())),true);
+            bank=s.bank("Owner",owner).id;otherBank=s.bank("Visitor",other).id;
+            check(s.postSystem(credit("fund",Currency.NCOIN,10000,center)).ok());
+            check(s.importLegacy(Collections.singletonList(Operation.credit("legacy:v1:wallet-test:debt",Kind.IMPORT_DEBT,Currency.NCOIN,2000,center,"migration:v1",0,null))).get(0).ok());
+            eq(s.account(center).withdrawable(Currency.NCOIN),8000);
+            check(s.withdraw(center,"Visitor",other,id(),1000,1).status==Status.DENIED);
+            check(s.withdraw(center,"Owner",owner,id(),8001,1).status==Status.INSUFFICIENT);
+            check(s.withdraw(center,"Owner",owner,nonce,3000,1).ok());
+            check(s.withdraw(center,"OWNER",owner,nonce,3000,2).ok());
+            eq(s.account(center).nc,7000);eq(s.account(bank).nc,3000);eq(s.account(otherBank).nc,0);
+            check(s.withdraw(center,"Owner",owner,nonce,3001,2).status==Status.CONFLICT);
+            ExecutorService pool=Executors.newFixedThreadPool(2);
+            try{
+                Callable<Receipt> transfer=()->s.withdraw(center,"Owner",owner,id(),3000,3);
+                Future<Receipt> a=pool.submit(transfer),b=pool.submit(transfer);
+                check(a.get().ok()!=b.get().ok());
+            }finally{pool.shutdownNow();}
+            long available=s.account(center).withdrawable(Currency.NCOIN);eq(available,2000);
+            check(s.withdraw(center,"Owner",owner,full,available,4).ok());
+            check(s.withdraw(center,"Owner",owner,full,available,5).ok());
+            eq(s.account(center).nc,2000);eq(s.account(center).debt,2000);eq(s.account(bank).nc,8000);
+            eq(s.account(center).withdrawable(Currency.NCOIN),0);
+            check(s.withdraw(center,"Owner",owner,id(),1,5).status==Status.INSUFFICIENT);
+            check(s.postSystem(Operation.debit("repay",Kind.DEBT_PAYMENT,Currency.NCOIN,2000,center,"test",6,null)).ok());
+            eq(s.account(center).nc,0);eq(s.account(center).debt,0);
+            check(s.postSystem(credit("overflow-fund",Currency.NCOIN,1,center)).ok());
+            // Destination total at Long.MAX_VALUE: rejected transfer must leave source intact.
+            check(s.postSystem(credit("max-bank",Currency.NCOIN,Long.MAX_VALUE-8000,bank)).ok());
+            check(s.withdraw(center,"Owner",owner,id(),1,7).status==Status.OVERFLOW);
+            eq(s.account(center).nc,1);eq(s.account(bank).nc,Long.MAX_VALUE);
+        }
+        try(EconomyStore s=open(p)){
+            eq(s.account(center).nc,1);eq(s.account(center).debt,0);eq(s.account(bank).nc,Long.MAX_VALUE);
+            check(s.withdraw(center,"Owner",owner,nonce,3000,8).ok());eq(s.account(center).nc,1);
+        }
     }
     static void corruption(Path p)throws Exception{
         try(EconomyStore s=open(p)){s.bank("Player",id());}

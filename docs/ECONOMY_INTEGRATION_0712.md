@@ -31,3 +31,6 @@ Account authorization verifiers are now persisted in an optional versioned exten
 
 ## 0.7.3.2 — USB integration
 The placed laptop and DataOS terminal now persist one physical Crypto Key each. Only presence is included in public tile sync. Wallet transfers require the current server slot and one-use revision-bound token. Portable laptop market stays available without USB. See [integration details](CRYPTO_WALLET_INTEGRATION.md).
+
+## 0.7.3.3 — Wallet withdrawals
+DataOS now separates the center, personal bank and USB wallet panels. NCoin withdrawal uses max(0, center.nc - center.debt) as its available amount; the ledger enforces the reserve even for trusted DATA_CENTER -> BANK_ACCOUNT transfers. The existing debt payment system is unchanged; KC is independent. Exact or all amounts are transferred atomically, with current owner and live terminal checks. NCoin authorization is invalidated on tab change, power loss, invalid terminal and container closure; wallet snapshots remove stale quotes on storage errors. No new ledger format or account types. Actual Minecraft GUI/server testing remains pending.

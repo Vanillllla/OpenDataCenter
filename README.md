@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.3.2-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.3.3-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -81,7 +81,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.6.4.x | Models, textures, interfaces, visual polish and bug fixes | Completed (owner-confirmed) |
 | **0.7.1.x** | Economy core, persistent accounts and task payments | **Integrated in source; game checks pending** |
 | **0.7.2.x** | Portable laptop and ODNS Market | **ODNS catalogue and purchases implemented; game checks pending** |
-| **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and wallet transfers implemented; game checks pending** |
+| **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | 0.7.4.x | Cryptocurrency exchange | Planned |
 | 0.7.5.x | Survival progression and balance | Planned |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
@@ -155,7 +155,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | 0.6.4.x | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | Завершено (подтверждено владельцем) |
 | **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Интеграция в исходниках; игровые проверки впереди** |
 | **0.7.2.x** | Ноутбук и ODNS Market | **Каталог и покупки реализованы; игровые проверки впереди** |
-| **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и переводы реализованы; игровые проверки впереди** |
+| **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | 0.7.4.x | Криптовалютная биржа | Запланировано |
 | 0.7.5.x | Прогрессия и баланс выживания | Запланировано |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |

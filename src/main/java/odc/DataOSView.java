@@ -36,7 +36,7 @@ final class DataOSView {
         NBTTagCompound out=new NBTTagCompound();out.setBoolean("Online",c.online);out.setInteger("Tab",menu.tab);if(menu.tab==7){EventSystem.snapshot(menu,data,out);return out;}if(menu.tab==5)return PowerMonitor.snapshot(menu,out);if(menu.tab==4)return CoolingView.snapshot(menu,out,servers(c),data);
         List<Menus.Target> servers=servers(c);List<TaskData.Job> jobs=jobs(c,data);DashboardView dashboard=new DashboardView(c,data,servers,jobs);
         UUID pool=null;if(menu.tab==3){out.setTag("Pools",poolRows(dashboard.pools));if(!TaskConsole.NONE.equals(menu.resourcePool)&&!dashboard.pools.containsValue(menu.resourcePool))menu.resourcePool=TaskConsole.NONE;out.setUniqueId("Pool",menu.resourcePool);if(!TaskConsole.NONE.equals(menu.resourcePool))pool=menu.resourcePool;out.setString("PoolName",pool==null?"":poolName(c,data,pool));}
-        dashboard.statistics(out,pool);if(menu.tab==0||menu.tab==6)dashboard.finances(out);if(menu.tab==0)dashboard.recent(out);
+        dashboard.statistics(out,pool);if(menu.tab==0)dashboard.finances(out);if(menu.tab==6)dashboard.forecast(out);if(menu.tab==0)dashboard.recent(out);
         List<NBTTagCompound> listing=new ArrayList<>();
         if(menu.tab==1){out.setTag("Pools",poolRows(dashboard.pools));out.setString("Query",menu.serverQuery.encode());DataOSUiState.Query q=menu.serverQuery;
             for(int i=0;i<servers.size();i++){Menus.Target t=servers.get(i);if(!t.rack.networkConnected(t.bay))continue;NBTTagCompound summary=serverSummary(menu,c,data,t,i,dashboard);if(q.accepts(summary.getString("Name"),i,summary.getString("Pool"),summary.getBoolean("Enabled"),summary.getBoolean("Powered")))listing.add(summary);}

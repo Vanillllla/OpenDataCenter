@@ -11,3 +11,6 @@ A pending credential is prepared and player data saved before insertion when pos
 Future Exchange should use LaptopMenu.active and usbTile().usb.stack(), then CryptoKeyAccess.authenticate and existing bank resolver, validating a fresh session/quote against the actual slot revision. No exchange operations exposed yet. DataOS/NetOS/Exchange laptop icons remain inactive.
 
 Verification: existing CryptoCredentialTest covers durable transfers, replay, ownership, concurrency and WAL reopen. CryptoSessionTest covers token invalidation/port and center binding; CryptoPortTest checks blank legacy state, accepted type/count and public sync. Full inventory movement, drops, GUI scale, visual appearance, real Minecraft restart, dedicated and Cleanroom require manual tests.
+
+## 0.7.3.3 — Withdrawal audit
+DataOS shows the current KC source balance, enables amount withdrawal only for an authorized positive in-range amount and all only with funds and a valid key. Both routes require the current powered wallet session. NCoin reserve protects NCoin debt; it does not convert or reserve KC. See the updated game checklist for live verification.

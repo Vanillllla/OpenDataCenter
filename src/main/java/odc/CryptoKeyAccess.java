@@ -54,7 +54,7 @@ final class CryptoKeyAccess {
     static EconomyStore.Account authenticateTrusted(EconomyStore store,ItemStack stack){
         return state(stack)==State.ACTIVE?store.authenticateCrypto(publicId(stack),secret(stack)):null;
     }
-    /** Not exposed to packets in 0.7.3.1. Caller must check current device access and issue a one-use nonce. */
+    /** Caller must check current powered device access and consume a one-use nonce bound to the port. */
     static EconomyStore.Receipt deposit(World world,ItemStack stack,UUID center,UUID owner,UUID nonce,long amount,long tick)throws IOException{
         EconomyStore store=EconomyAccess.get(world);
         if(state(stack)!=State.ACTIVE)return store.depositCrypto(center,owner,nonce,null,null,amount,tick);

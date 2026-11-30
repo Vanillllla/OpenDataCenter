@@ -13,3 +13,9 @@
 - [ ] Передача, смерть, keepInventory, потеря/уничтожение и копирование NBT; один серверный баланс.
 - [ ] Ноутбук: USB на рабочем столе/ODNS, портативный ODNS без USB, остальные иконки неактивны.
 - [ ] Аварийное завершение на этапах инициализации/перевода/извлечения в копии мира; нет создания денег.
+
+## 0.7.3.3 additional checks (pending in Minecraft)
+- [ ] Withdraw NCoin with no USB key; partial and all, current player's personal bank only; NCoin debt reserve.
+- [ ] Withdraw KC partial/all; missing/invalid key and zero balance disable actions; replace/extract before confirmation.
+- [ ] Switch tabs, disconnect power, restore power, close GUI, unload terminal, repeat old requests; no stale withdrawal authorization.
+- [ ] Scroll wallet at small GUI Scale; exact button boundaries, input focus, empty history, fresh balances and visible result messages.

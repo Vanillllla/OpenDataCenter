@@ -53,6 +53,18 @@ public final class CryptoCredentialTest {
                 check(store.authenticateCrypto(wallet,secret.clone()).kc==7000);check(store.cryptoHistory(wallet,secret,0,128).size()==3);
                 check(store.initializeCrypto(secret).kc==7000);check(store.account(legacy)!=null);
             }
+            // Withdraw the remaining live server balance; missing key, invalid amount and replay cannot alter it twice.
+            UUID full=UUID.randomUUID();
+            try(EconomyStore store=open(path)){
+                long remaining=store.account(center).kc;check(remaining==3000);
+                check(store.depositCrypto(center,owner,UUID.randomUUID(),null,null,remaining,4).status==Status.DENIED);
+                check(store.depositCrypto(center,owner,UUID.randomUUID(),wallet,secret,remaining+1,4).status==Status.INSUFFICIENT);
+                check(store.depositCrypto(center,owner,UUID.randomUUID(),wallet,secret,0,4).status==Status.INVALID);
+                check(store.depositCrypto(center,owner,full,wallet,secret,remaining,5).ok());
+                check(store.depositCrypto(center,owner,full,wallet,secret.clone(),remaining,6).ok());
+                check(store.account(center).kc==0&&store.account(wallet).kc==10000&&store.account(wallet).nc==0);
+            }
+            try(EconomyStore store=open(path)){check(store.account(center).kc==0&&store.authenticateCrypto(wallet,secret).kc==10000);}
             // Simulate crash with a torn activation frame and retry the same persisted pending credential.
             Path torn=root.resolve("torn");
             try(EconomyStore store=open(torn)){store.initializeCrypto(secret);}

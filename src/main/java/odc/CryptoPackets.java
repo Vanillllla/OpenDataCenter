@@ -42,7 +42,7 @@ public final class CryptoPackets {
         CryptoPort port;TileEntity tile;CryptoSession session;PanelMenu terminal=null;
         if(c instanceof PanelMenu){
             terminal=(PanelMenu)c;
-            if(terminal.type!=0||terminal.tab!=6||!p.world.isBlockLoaded(terminal.tile.getPos())||!terminal.canOperate(p)){terminal.crypto.invalidate();return;}
+            if(!terminal.canUseWallet(p)){terminal.crypto.invalidate();return;}
             tile=terminal.tile;port=((Tiles.Computer)tile).usb;session=terminal.crypto;
         }else if(c instanceof LaptopMenu){
             LaptopMenu laptop=LaptopMenu.active(p,r.window);
@@ -68,7 +68,7 @@ public final class CryptoPackets {
                         long amount=0;
                         try{amount=r.action==4?source.kc:EconomyStore.amount(r.amount);}
                         catch(IllegalArgumentException|ArithmeticException bad){status="INVALID";}
-                        if(amount<=0)status="INVALID";
+                        if(amount<=0)status=r.action==4?"INSUFFICIENT":"INVALID";
                         else{
                             EconomyStore.Receipt receipt=CryptoKeyAccess.deposit(p.world,port.stack(),center,p.getUniqueID(),r.token,amount,TaskData.get(p.world).ticks);
                             status=receipt.status.name();terminal.lastRefresh=Long.MIN_VALUE;
@@ -90,9 +90,9 @@ public final class CryptoPackets {
                 }out.setTag("Rows",list);
                 out.setBoolean("More",rows.size()==4&&r.page<127);out.setInteger("Page",r.page);
             }
-            if(center!=null&&wallet!=null){
+            if(center!=null){
                 EconomyStore.Account dc=EconomyAccess.get(p.world).account(center);
-                out.setBoolean("CanDeposit",dc!=null&&p.getUniqueID().equals(dc.owner));
+                if(dc!=null){out.setLong("SourceKC",dc.kc);out.setBoolean("CanDeposit",wallet!=null&&dc.kc>0&&p.getUniqueID().equals(dc.owner));}
             }
             out.setUniqueId("Token",session.quote(port,port.revision(),center));
         }catch(IOException|RuntimeException ex){session.invalidate();out=new NBTTagCompound();status="ERROR";}

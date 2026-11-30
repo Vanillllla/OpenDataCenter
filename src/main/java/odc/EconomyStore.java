@@ -61,6 +61,8 @@ final class EconomyStore implements Closeable {
             return new Account(UUID.randomUUID(),type,owner,name,profile,0,0,0,0,0,0,0);
         }
         long balance(Currency c){return c==Currency.NCOIN?nc:kc;}
+        // NCoin debt is reserved before a player can withdraw; KC is independent.
+        long withdrawable(Currency c){return type==Type.DATA_CENTER&&c==Currency.NCOIN?Math.max(0,nc-debt):balance(c);}
         boolean accepts(Currency c){return type==Type.DATA_CENTER||type==Type.BANK_ACCOUNT&&c==Currency.NCOIN||type==Type.CRYPTO_WALLET&&c==Currency.KRIPTOCOIN;}
         Account profile(String n,UUID p){return new Account(id,type,owner,n,p,nc,kc,debt,ncIn,kcIn,ncOut,kcOut);}
         Account change(Currency c,long delta,long debtDelta,boolean count) {
@@ -340,6 +342,7 @@ final class EconomyStore implements Closeable {
                 case TRANSFER:
                     if(a==null||b==null||a.id.equals(b.id))return Status.INVALID;
                     if(a.balance(o.currency)<v)return Status.INSUFFICIENT;
+                    if(a.type==Type.DATA_CENTER&&b.type==Type.BANK_ACCOUNT&&v>a.withdrawable(o.currency))return Status.INSUFFICIENT;
                     nextA=a.change(o.currency,-v,0,true);nextB=b.change(o.currency,v,0,true);break;
                 case PENALTY:
                     if(a==null||b!=null||a.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;

@@ -19,27 +19,31 @@ final class FinanceView {
     static List<NBTTagCompound> snapshot(PanelMenu m,TaskData data,NBTTagCompound out){
         List<NBTTagCompound> rows=new ArrayList<>();
         out.setBoolean("FinanceAvailable",false);out.setLong("Balance0",0);out.setLong("Balance1",0);
-        out.setBoolean("CanWithdraw",false);
+        out.setBoolean("CanWithdraw",false);out.setLong("AvailableNC",0);out.removeTag("FinanceNonceMost");out.removeTag("FinanceNonceLeast");
         out.setString("FinanceResult",m.financeResult);
         out.setInteger("FinanceCoin",m.financeCoin);out.setInteger("FinanceKind",m.financeKind);
-        if(!(m.player instanceof EntityPlayerMP)||!m.canOperate(m.player))return rows;
+        if(!(m.player instanceof EntityPlayerMP)||!m.canUseWallet(m.player)){m.invalidateFinance();return rows;}
         EntityPlayerMP player=(EntityPlayerMP)m.player;
         try{
             Account bank=EconomyAccess.bank(player);out.setLong("PersonalNC",bank.nc);
             UUID center=data.financialCenter((Tiles.Computer)m.tile);
-            if(!Objects.equals(center,m.financeQuotedCenter)){m.financeQuotedCenter=center;m.financeNonce=UUID.randomUUID();}
-            if(center==null)return rows;
+            if(center==null){m.invalidateFinance();return rows;}
             EconomyStore store=data.finance().store;
             Account account=store.account(center);
-            if(account==null)return rows;
+            if(account==null){m.invalidateFinance();return rows;}
             out.setBoolean("FinanceAvailable",true);
             out.setLong("Balance0",account.nc);out.setLong("Balance1",account.kc);
             out.setLong("Debt",account.debt);
             out.setLong("Income0",account.ncIn);out.setLong("Income1",account.kcIn);
             out.setLong("Expense0",account.ncOut);out.setLong("Expense1",account.kcOut);
             boolean owner=player.getUniqueID().equals(account.owner);
-            out.setBoolean("CanWithdraw",owner);
-            if(owner)out.setUniqueId("FinanceNonce",m.financeNonce);
+            long available=account.withdrawable(Currency.NCOIN);
+            out.setLong("AvailableNC",available);
+            out.setBoolean("CanWithdraw",owner&&available>0);
+            if(owner&&available>0){
+                if(!Objects.equals(center,m.financeQuotedCenter)){m.financeQuotedCenter=center;m.financeNonce=UUID.randomUUID();}
+                out.setUniqueId("FinanceNonce",m.financeNonce);
+            }else m.invalidateFinance();
             long penalties=0;
             for(int offset=0;offset<HISTORY_LIMIT;offset+=128){
                 List<History> page=store.history(center,offset,128);
@@ -64,32 +68,38 @@ final class FinanceView {
             }
             out.setLong("RecentPenalties",penalties);
             return rows;
-        }catch(IOException e){throw new IllegalStateException("Finance snapshot unavailable",e);}
+        }catch(IOException|IllegalStateException e){
+            m.invalidateFinance();rows.clear();out.setBoolean("FinanceAvailable",false);out.setBoolean("CanWithdraw",false);
+            out.removeTag("FinanceNonceMost");out.removeTag("FinanceNonceLeast");out.setLong("AvailableNC",0);
+            out.setString("FinanceResult","ERROR");return rows;
+        }
     }
     static boolean action(PanelMenu m,TaskData data,UUID nonce,int action,int value,String text){
-        if(m.tab!=6||m.type!=0||!m.canOperate(m.player)||!(m.player instanceof EntityPlayerMP))return false;
+        if(!m.canUseWallet(m.player)||!(m.player instanceof EntityPlayerMP)){m.invalidateFinance();return false;}
         if(action==21){if(value< -1||value>=Currency.values().length)return false;m.financeCoin=value;m.scrollRow=0;return true;}
         if(action==22){if(value< -1||value>=Kind.values().length)return false;m.financeKind=value;m.scrollRow=0;return true;}
         if(action!=20||value<0||value>1)return false;
         EntityPlayerMP player=(EntityPlayerMP)m.player;
-        if(!m.financeNonce.equals(nonce)){m.financeResult="STALE";return false;}
+        if(m.financeQuotedCenter==null||!m.financeNonce.equals(nonce)){m.financeResult="STALE";return false;}
         // Consume the request token before attempting anything; another request needs a fresh snapshot.
         m.financeNonce=UUID.randomUUID();
-        UUID center=data.financialCenter((Tiles.Computer)m.tile);
-        if(center==null||!center.equals(m.financeQuotedCenter)){m.financeResult="UNAVAILABLE";return false;}
         try{
+            UUID center=data.financialCenter((Tiles.Computer)m.tile);
+            if(center==null||!center.equals(m.financeQuotedCenter)){m.invalidateFinance();m.financeResult="UNAVAILABLE";return false;}
             EconomyStore store=data.finance().store;
             Account account=store.account(center);
             if(account==null||!player.getUniqueID().equals(account.owner)){m.financeResult="DENIED";return false;}
             long amount;
-            try{amount=value==1?account.nc:EconomyStore.amount(text);}
+            try{amount=value==1?account.withdrawable(Currency.NCOIN):EconomyStore.amount(text);}
             catch(IllegalArgumentException|ArithmeticException invalid){m.financeResult="INVALID";return false;}
-            if(amount<=0){m.financeResult="INVALID";return false;}
+            if(amount<=0){m.financeResult=value==1?"INSUFFICIENT":"INVALID";return false;}
+            if(amount>account.withdrawable(Currency.NCOIN)){m.financeResult="INSUFFICIENT";return false;}
             EconomyAccess.bank(player); // resolve/import the authenticated player's own bank only
             Receipt result=store.withdraw(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
             m.financeResult=result.status.name();
-            if(result.ok())data.record(account.owner,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_transfer","NCoin transferred to personal account",0,-amount);
+            if(result.ok())try{data.record(account.owner,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_transfer","NCoin transferred to personal account",0,-amount);}
+            catch(RuntimeException eventFailure){System.err.println("[ODC] Withdrawal committed but notification failed: "+eventFailure.getClass().getSimpleName());}
             return result.ok();
-        }catch(IOException e){throw new IllegalStateException("Withdrawal durability uncertain; recover journal before retry",e);}
+        }catch(IOException|IllegalStateException e){m.invalidateFinance();m.financeResult="ERROR";return false;}
     }
 }
