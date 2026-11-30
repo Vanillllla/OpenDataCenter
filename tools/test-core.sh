@@ -67,3 +67,6 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 "$JAVA" -cp "$TMP" odc.ThermalBenchmark
 
 "$JAVA" -cp "$TMP" odc.CoolingRegressionTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/EconomyStore.java src/test/java/odc/EconomyStoreTest.java
+"$JAVA" -cp "$TMP" odc.EconomyStoreTest

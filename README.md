@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.6.4.16-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.1.1-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -79,13 +79,17 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.6.2.x | Power infrastructure, transformers, energy monitoring and protection | Implemented in source |
 | 0.6.3.x | Thermal simulation, air/liquid cooling and overheating protection | Implemented in source |
 | 0.6.4.x | Models, textures, interfaces, visual polish and bug fixes | Completed (owner-confirmed) |
-| **0.7.x** | Economy, banking, organizations, marketplace, exchange and survival balancing | **Next major milestone** |
+| **0.7.1.x** | Economy core, persistent accounts and task payments | **Foundation implemented; integration pending** |
+| 0.7.2.x | Laptop, DataOS/NetOS, marketplace | Planned |
+| 0.7.3.x | Wallets and physical Crypto Key | Planned |
+| 0.7.4.x | Cryptocurrency exchange | Planned |
+| 0.7.5.x | Survival progression and balance | Planned |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
 | 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. Future version numbers may change; economy and balancing are next, followed by audio in 0.8.1.
+The project owner has confirmed in-game checks for completed milestones. The economy foundation is in development: existing gameplay still uses legacy balances until the integration milestone. Audio follows the economy in 0.8.1. [Economy core technical notes](docs/ECONOMY_CORE_0711.md).
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -149,12 +153,16 @@ The project owner has confirmed in-game checks for completed milestones. Future 
 | 0.6.2.x | Электропитание, трансформаторы, мониторинг и защита энергосетей | Реализовано в исходниках |
 | 0.6.3.x | Температурная симуляция, воздушное и жидкостное охлаждение, защита от перегрева | Реализовано в исходниках |
 | 0.6.4.x | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | Завершено (подтверждено владельцем) |
-| **0.7.x** | Экономика, банки, организации, магазин, биржа и баланс выживания | **Следующий крупный этап** |
+| **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Ядро реализовано; интеграция впереди** |
+| 0.7.2.x | Ноутбук, DataOS/NetOS, маркет | Запланировано |
+| 0.7.3.x | Кошельки и физический Crypto Key | Запланировано |
+| 0.7.4.x | Криптовалютная биржа | Запланировано |
+| 0.7.5.x | Прогрессия и баланс выживания | Запланировано |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 
-Игровые проверки завершённых этапов подтверждены владельцем проекта. Номера будущих версий могут меняться. Далее — экономика и баланс; звуковое оформление перенесено в 0.8.1.
+Игровые проверки завершённых этапов подтверждены владельцем проекта. Экономическое ядро реализовано в исходниках; игровые начисления пока используют прежние балансы до этапа интеграции. Звуковое оформление — в 0.8.1. [Техническая документация ядра](docs/ECONOMY_CORE_0711.md).
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)

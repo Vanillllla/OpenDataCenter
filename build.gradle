@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.6.4.16-alpha'
+version = '0.7.1.1-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -276,3 +276,10 @@ task generateLowDetailModuleIcons {
 }
 sourceSets.main.resources.srcDir lowIconRoot
 processResources.dependsOn generateLowDetailModuleIcons
+
+// Durable economy foundation regression, independent of Minecraft runtime.
+task verifyEconomyStore(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.EconomyStoreTest'
+}
+check.dependsOn verifyEconomyStore

@@ -25,6 +25,12 @@ public final class Market {
         private NBTTagCompound balances=new NBTTagCompound();
         public Ledger(){super("odc_wallets");} public Ledger(String name){super(name);}
         static Ledger get(World w){net.minecraft.world.storage.MapStorage s=w.getMapStorage();Ledger l=(Ledger)s.getOrLoadData(Ledger.class,"odc_wallets");if(l==null){l=new Ledger();s.setData("odc_wallets",l);}return l;}
+        // Read-only export for the explicitly frozen stage-2 migration.
+        java.util.Map<UUID,Long> legacyBalances(){
+            java.util.Map<UUID,Long> result=new java.util.LinkedHashMap<>();
+            for(String key:balances.getKeySet())result.put(UUID.fromString(key),balances.getLong(key));
+            return result;
+        }
         int balance(UUID id){return id==null?0:Math.max(0,balances.getInteger(id.toString()));}
         void credit(UUID id,int amount){if(id==null||amount<=0)return;balances.setInteger(id.toString(),(int)Math.min(Integer.MAX_VALUE,(long)balance(id)+amount));markDirty();}
         boolean debit(UUID id,int amount){if(amount<=0||balance(id)<amount)return false;balances.setInteger(id.toString(),balance(id)-amount);markDirty();return true;}

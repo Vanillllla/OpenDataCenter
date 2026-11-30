@@ -1,0 +1,466 @@
+package odc;
+
+import java.io.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.*;
+import java.util.zip.CRC32;
+
+/**
+ * Server-only financial foundation. No client packet or legacy scheduler calls this
+ * in 0.7.1.1. All amounts are milli-coins. One store per save, not per dimension.
+ */
+final class EconomyStore implements Closeable {
+    static final int SCALE=1000, HISTORY_LIMIT=512;
+    private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
+    enum Currency { NCOIN, KRIPTOCOIN }
+    enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
+    enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
+        DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT }
+    enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
+
+    interface Identity { String key(String username, UUID profile); }
+    static final Identity USERNAME=(name,profile)->normalize(name);
+    static String normalize(String name) {
+        if(name==null || !name.matches("[A-Za-z0-9_]{1,16}")) throw new IllegalArgumentException("Invalid player name");
+        return name.toLowerCase(Locale.ROOT);
+    }
+    static long amount(String decimal) {
+        if(decimal==null || decimal.length()>64 || !decimal.matches("-?[0-9]+(?:\\.[0-9]+)?")) throw new IllegalArgumentException("Invalid amount");
+        long value=new BigDecimal(decimal).setScale(3,RoundingMode.UNNECESSARY).movePointRight(3).longValueExact();
+        if(value<0) throw new IllegalArgumentException("Negative amount");
+        return value;
+    }
+    static String format(long value) { return BigDecimal.valueOf(value,3).toPlainString(); }
+
+    static final class Account {
+        final UUID id, owner, profile;
+        final Type type;
+        final String name;
+        final long nc,kc,debt,ncIn,kcIn,ncOut,kcOut;
+        Account(UUID id,Type type,UUID owner,String name,UUID profile,long nc,long kc,long debt,
+                long ncIn,long kcIn,long ncOut,long kcOut) {
+            this.id=Objects.requireNonNull(id);this.type=Objects.requireNonNull(type);
+            this.owner=owner;this.name=name;this.profile=profile;
+            this.nc=nc;this.kc=kc;this.debt=debt;this.ncIn=ncIn;this.kcIn=kcIn;this.ncOut=ncOut;this.kcOut=kcOut;
+            if(nc<0||kc<0||debt<0||ncIn<0||kcIn<0||ncOut<0||kcOut<0
+                    ||type==Type.BANK_ACCOUNT&&(kc!=0||debt!=0||kcIn!=0||kcOut!=0||name==null||profile==null||owner!=null)
+                    ||type==Type.CRYPTO_WALLET&&(nc!=0||debt!=0||ncIn!=0||ncOut!=0||owner!=null||name!=null||profile!=null)
+                    ||type==Type.DATA_CENTER&&(owner==null||name!=null||profile!=null))
+                throw new IllegalArgumentException("Invalid account");
+            if(name!=null)normalize(name);
+        }
+        static Account empty(Type type,UUID owner,String name,UUID profile) {
+            return new Account(UUID.randomUUID(),type,owner,name,profile,0,0,0,0,0,0,0);
+        }
+        long balance(Currency c){return c==Currency.NCOIN?nc:kc;}
+        boolean accepts(Currency c){return type==Type.DATA_CENTER||type==Type.BANK_ACCOUNT&&c==Currency.NCOIN||type==Type.CRYPTO_WALLET&&c==Currency.KRIPTOCOIN;}
+        Account profile(String n,UUID p){return new Account(id,type,owner,n,p,nc,kc,debt,ncIn,kcIn,ncOut,kcOut);}
+        Account change(Currency c,long delta,long debtDelta,boolean count) {
+            long n=nc,k=kc,ni=ncIn,ki=kcIn,no=ncOut,ko=kcOut;
+            if(c==Currency.NCOIN){n=Math.addExact(n,delta);if(count){if(delta>0)ni=Math.addExact(ni,delta);else no=Math.addExact(no,-delta);}}
+            else {k=Math.addExact(k,delta);if(count){if(delta>0)ki=Math.addExact(ki,delta);else ko=Math.addExact(ko,-delta);}}
+            return new Account(id,type,owner,name,profile,n,k,Math.addExact(debt,debtDelta),ni,ki,no,ko);
+        }
+    }
+    static final class Operation {
+        final String key,actor;
+        final Kind kind;
+        final Currency currency;
+        final UUID from,to,task;
+        final long amount,time;
+        Operation(String key,Kind kind,Currency currency,long amount,UUID from,UUID to,String actor,long time,UUID task){
+            this.key=checked(key,512);this.actor=checked(actor,256);this.kind=Objects.requireNonNull(kind);
+            this.currency=Objects.requireNonNull(currency);this.amount=amount;this.from=from;this.to=to;this.time=time;this.task=task;
+        }
+        static Operation credit(String key,Kind kind,Currency c,long amount,UUID to,String actor,long tick,UUID task){
+            return new Operation(key,kind,c,amount,null,to,actor,tick,task);
+        }
+        static Operation debit(String key,Kind kind,Currency c,long amount,UUID from,String actor,long tick,UUID task){
+            return new Operation(key,kind,c,amount,from,null,actor,tick,task);
+        }
+        static String paymentKey(UUID task,long generation,long period,String event){
+            if(generation<0||period<0)throw new IllegalArgumentException("Negative payment sequence");
+            return "payment:"+Objects.requireNonNull(task)+":"+generation+":"+period+":"+checked(event,100);
+        }
+    }
+    static final class Receipt {
+        final UUID id;
+        final Status status;
+        private final byte[] digest;
+        Receipt(UUID id,Status status,byte[] digest){this.id=id;this.status=status;this.digest=digest.clone();}
+        boolean ok(){return status==Status.OK;}
+    }
+    static final class History {
+        final Operation operation;
+        final Receipt receipt;
+        History(Operation o,Receipt r){operation=o;receipt=r;}
+    }
+    /** Optional durable integration checkpoint, written in the same frame as the payments. */
+    static final class TaskMark {
+        final UUID task;
+        final long revision;
+        private final byte[] state;
+        TaskMark(UUID task,long revision,byte[] state){
+            this.task=Objects.requireNonNull(task);this.revision=revision;this.state=state.clone();
+            if(revision<1||state.length>1024*1024)throw new IllegalArgumentException("Invalid task checkpoint");
+        }
+        byte[] state(){return state.clone();}
+    }
+    private static final class Frame {
+        final Map<UUID,Account> accounts=new LinkedHashMap<>();
+        final Map<String,UUID> bindings=new LinkedHashMap<>();
+        final Map<String,Receipt> receipts=new LinkedHashMap<>();
+        final List<History> history=new ArrayList<>();
+        final Map<UUID,TaskMark> marks=new LinkedHashMap<>();
+        final Map<UUID,ArrayDeque<History>> retained=new LinkedHashMap<>();
+    }
+
+    private final Map<UUID,Account> accounts=new HashMap<>();
+    private final Map<String,UUID> banks=new HashMap<>(),bindings=new HashMap<>();
+    private final Map<String,Receipt> receipts=new HashMap<>();
+    private final Map<UUID,ArrayDeque<History>> history=new HashMap<>();
+    private final Map<UUID,TaskMark> marks=new HashMap<>();
+    private final Path path;
+    private final FileChannel lockChannel;
+    private final FileLock lock;
+    private RandomAccessFile file;
+    private boolean failed,closed;
+    private long sequence;
+
+    static EconomyStore open(Path directory)throws IOException {return new EconomyStore(directory);}
+    private EconomyStore(Path directory)throws IOException {
+        Files.createDirectories(directory);
+        path=directory.resolve("economy-v1.wal");
+        Path lockPath=directory.resolve("economy.lock");
+        boolean previouslyOpened=Files.exists(lockPath);
+        lockChannel=FileChannel.open(lockPath,StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+        FileLock acquired;
+        try {acquired=lockChannel.tryLock();if(acquired==null)throw new IOException("Economy already open");}
+        catch(IOException|RuntimeException ex){lockChannel.close();throw ex;}
+        lock=acquired;
+        try {
+            boolean existed=Files.exists(path);
+            if(!existed&&previouslyOpened)throw new IOException("Economy WAL missing; restore from backup instead of starting an empty store");
+            file=new RandomAccessFile(path.toFile(),"rw");
+            if(!existed){file.writeInt(MAGIC);file.writeInt(VERSION);file.getFD().sync();forceDirectory(path.getParent());}
+            replay();
+        } catch(IOException|RuntimeException ex){try{if(file!=null)file.close();}finally{try{lock.release();}finally{lockChannel.close();}}throw ex;}
+    }
+    private void usable(){if(closed||failed)throw new IllegalStateException("Economy store unavailable; reopen and recover");}
+    synchronized Account account(UUID id){usable();return accounts.get(id);}
+    synchronized Receipt receipt(String operationKey){usable();return receipts.get(operationKey);}
+    synchronized TaskMark taskMark(UUID task){usable();return marks.get(task);}
+    synchronized int accountCount(){usable();return accounts.size();}
+    synchronized UUID binding(String member){usable();return bindings.get(member);}
+    synchronized List<History> history(UUID account,int offset,int count){
+        usable();if(offset<0||count<0||count>128)throw new IllegalArgumentException("Invalid page");
+        ArrayDeque<History> list=history.get(account);if(list==null)return Collections.emptyList();
+        List<History> result=new ArrayList<>();Iterator<History> it=list.descendingIterator();
+        while(offset>0&&it.hasNext()){it.next();offset--;}
+        while(result.size()<count&&it.hasNext())result.add(it.next());
+        return Collections.unmodifiableList(result);
+    }
+    synchronized Account bank(String name,UUID profile)throws IOException{
+        usable();Objects.requireNonNull(profile);String key=USERNAME.key(name,profile);
+        UUID id=banks.get(key);Account a=id==null?Account.empty(Type.BANK_ACCOUNT,null,name,profile):accounts.get(id);
+        if(id!=null&&name.equals(a.name)&&profile.equals(a.profile))return a;
+        if(id!=null)a=a.profile(name,profile);
+        Frame f=new Frame();f.accounts.put(a.id,a);commit(f);return a;
+    }
+    /** No player-facing creation or spending capability is exposed yet. */
+    synchronized Account newCryptoWallet()throws IOException{
+        usable();Account a=Account.empty(Type.CRYPTO_WALLET,null,null,null);Frame f=new Frame();f.accounts.put(a.id,a);commit(f);return a;
+    }
+    static String member(String kind,UUID id){
+        if(!Arrays.asList("rack","controller","server","task","network").contains(kind))throw new IllegalArgumentException("Invalid member kind");
+        return kind+":"+Objects.requireNonNull(id);
+    }
+    private static void memberCheck(String value){
+        checked(value,128);int at=value.indexOf(':');if(at<0||!value.equals(member(value.substring(0,at),UUID.fromString(value.substring(at+1)))))throw new IllegalArgumentException("Invalid member");
+    }
+    /**
+     * Caller must provide a complete, verified, single-owner LAN observation.
+     * Split fragments retain the same account; a merge of distinct accounts fails closed.
+     * Bindings survive removal of physical members. Unknown/unverified domains do not allocate.
+     */
+    synchronized UUID resolveCenter(UUID owner,Collection<String> members,boolean verified)throws IOException{
+        usable();Objects.requireNonNull(owner);
+        if(!verified||members.isEmpty())return null;
+        Set<String> unique=new LinkedHashSet<>(members);UUID chosen=null;
+        for(String m:unique){memberCheck(m);UUID id=bindings.get(m);if(id==null)continue;
+            Account a=accounts.get(id);if(a==null||a.type!=Type.DATA_CENTER||!owner.equals(a.owner)||chosen!=null&&!chosen.equals(id))return null;chosen=id;}
+        Frame f=new Frame();
+        if(chosen==null){Account a=Account.empty(Type.DATA_CENTER,owner,null,null);chosen=a.id;f.accounts.put(chosen,a);}
+        for(String m:unique)if(!bindings.containsKey(m))f.bindings.put(m,chosen);
+        if(!f.accounts.isEmpty()||!f.bindings.isEmpty())commit(f);
+        return chosen;
+    }
+    synchronized boolean bindTask(UUID center,UUID owner,UUID task)throws IOException{
+        usable();Account a=accounts.get(center);if(a==null||a.type!=Type.DATA_CENTER||!a.owner.equals(owner))return false;
+        String m=member("task",task);UUID previous=bindings.get(m);
+        if(previous!=null)return previous.equals(center);
+        Frame f=new Frame();f.bindings.put(m,center);commit(f);return true;
+    }
+
+    /**
+     * Trusted server-only API, never deserialize client requests into this method.
+     * All effects and receipt keys in one batch are durably recorded in one frame.
+     */
+    synchronized Receipt postSystem(Operation op)throws IOException{
+        usable();if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
+        return batch(Collections.singletonList(op),null,false).get(0);
+    }
+    synchronized List<Receipt> postSystemBatch(List<Operation> ops,TaskMark mark,long expectedRevision)throws IOException{
+        usable();for(Operation op:ops)if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
+        if(mark!=null){
+            TaskMark old=marks.get(mark.task);long rev=old==null?0:old.revision;
+            if(expectedRevision!=rev||mark.revision!=Math.addExact(rev,1))throw new IllegalStateException("Task checkpoint conflict");
+            for(Operation op:ops)if(!mark.task.equals(op.task))throw new IllegalArgumentException("Mismatched task");
+        }
+        return batch(ops,mark,true);
+    }
+    /** Future GUI adapter must additionally validate session, live terminal, owner, and issued request nonce. */
+    synchronized Receipt withdraw(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{
+        usable();Objects.requireNonNull(nonce);Objects.requireNonNull(player);
+        Account dc=accounts.get(center);
+        if(dc==null||dc.type!=Type.DATA_CENTER||!player.equals(dc.owner))
+            return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
+        Account bank=bank(username,player);
+        Operation op=new Operation("withdraw:"+bank.id+":"+nonce,Kind.TRANSFER,Currency.NCOIN,value,center,bank.id,USERNAME.key(username,player),tick,null);
+        return batch(Collections.singletonList(op),null,false).get(0);
+    }
+    /** Explicit cutover-only API: no import runs while legacy sources remain live. */
+    synchronized List<Receipt> importLegacy(List<Operation> ops)throws IOException{
+        usable();for(Operation op:ops)if(!op.key.startsWith("legacy:v1:")||(op.kind!=Kind.IMPORT_CREDIT&&op.kind!=Kind.IMPORT_DEBT))throw new IllegalArgumentException("Invalid migration operation");
+        return batch(ops,null,true);
+    }
+    private List<Receipt> batch(List<Operation> ops,TaskMark mark,boolean allOrNothing)throws IOException{
+        if(ops.size()>100000)throw new IllegalArgumentException("Batch too large");
+        Frame f=new Frame();List<Receipt> results=new ArrayList<>();
+        for(Operation op:ops){
+            byte[] hash=fingerprint(op);
+            Receipt old=f.receipts.get(op.key);if(old==null)old=receipts.get(op.key);
+            if(old!=null){
+                Receipt r=Arrays.equals(hash,old.digest)?old:new Receipt(old.id,Status.CONFLICT,hash);
+                if(allOrNothing&&!r.ok())return Collections.singletonList(r);
+                results.add(r);continue;
+            }
+            Status status=calculate(f,op);
+            Receipt r=new Receipt(UUID.randomUUID(),status,hash);
+            if(allOrNothing&&status!=Status.OK)return Collections.singletonList(r);
+            f.receipts.put(op.key,r);f.history.add(new History(op,r));results.add(r);
+        }
+        if(mark!=null)f.marks.put(mark.task,mark);
+        if(!f.receipts.isEmpty()||!f.marks.isEmpty())commit(f);
+        return Collections.unmodifiableList(results);
+    }
+    private Account lookup(Frame f,UUID id){Account a=f.accounts.get(id);return a==null?accounts.get(id):a;}
+    private Status calculate(Frame f,Operation o){
+        if(o.amount<=0||o.time<0)return Status.INVALID;
+        Account a=lookup(f,o.from),b=lookup(f,o.to);
+        if(o.from!=null&&a==null||o.to!=null&&b==null)return Status.NOT_FOUND;
+        if(a!=null&&!a.accepts(o.currency)||b!=null&&!b.accepts(o.currency))return Status.INVALID;
+        long v=o.amount;
+        Account nextA=null,nextB=null;
+        try{
+            switch(o.kind){
+                case CREDIT:case TASK_PAYMENT:case CONTRACT_PAYMENT:case SERVICE_PAYMENT:case MINING_PAYMENT:
+                case CORRECTION_CREDIT:case IMPORT_CREDIT:
+                    if(a!=null||b==null)return Status.INVALID;
+                    if((o.kind==Kind.TASK_PAYMENT||o.kind==Kind.CONTRACT_PAYMENT||o.kind==Kind.SERVICE_PAYMENT||o.kind==Kind.MINING_PAYMENT)
+                            &&(b.type!=Type.DATA_CENTER||o.task==null||!b.id.equals(bindings.get(member("task",o.task)))))return Status.DENIED;
+                    nextB=b.change(o.currency,v,0,o.kind!=Kind.IMPORT_CREDIT);break;
+                case IMPORT_DEBT:
+                    if(a!=null||b==null||b.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;
+                    nextB=b.change(o.currency,0,v,false);break;
+                case DEBIT:case CONTRACT_FEE:case CORRECTION_DEBIT:
+                    if(a==null||b!=null)return Status.INVALID;
+                    if(a.balance(o.currency)<v)return Status.INSUFFICIENT;
+                    nextA=a.change(o.currency,-v,0,true);break;
+                case TRANSFER:
+                    if(a==null||b==null||a.id.equals(b.id))return Status.INVALID;
+                    if(a.balance(o.currency)<v)return Status.INSUFFICIENT;
+                    nextA=a.change(o.currency,-v,0,true);nextB=b.change(o.currency,v,0,true);break;
+                case PENALTY:
+                    if(a==null||b!=null||a.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;
+                    long paid=Math.min(v,a.nc);nextA=a.change(o.currency,-paid,v-paid,true);break;
+                case DEBT_PAYMENT:
+                    if(a==null||b!=null||a.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;
+                    if(a.nc<v||a.debt<v)return Status.INSUFFICIENT;
+                    nextA=a.change(o.currency,-v,-v,true);break;
+                default:return Status.INVALID;
+            }
+        }catch(ArithmeticException ex){return Status.OVERFLOW;}
+        if(nextA!=null)f.accounts.put(nextA.id,nextA);
+        if(nextB!=null)f.accounts.put(nextB.id,nextB);
+        return Status.OK;
+    }
+    private static String checked(String s,int max){if(s==null||s.isEmpty()||s.length()>max)throw new IllegalArgumentException("Invalid identifier");return s;}
+    private static byte[] fingerprint(Operation o)throws IOException{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
+        // Wall/simulation time is display metadata, not part of retry identity.
+        writeOperation(out,o,false);out.flush();
+        try{return MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray());}
+        catch(NoSuchAlgorithmException e){throw new AssertionError(e);}
+    }
+
+    private void commit(Frame f)throws IOException{
+        usable();long next=Math.addExact(sequence,1);byte[] data=encode(f,next,false);
+        try{file.seek(file.length());writeFrame(file,data);file.getFD().sync();}
+        catch(IOException ex){failed=true;throw ex;}
+        try{apply(f,false);sequence=next;}catch(RuntimeException ex){failed=true;throw ex;}
+    }
+    private void apply(Frame f,boolean snapshot){
+        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();}
+        for(Account a:f.accounts.values()){
+            Account old=accounts.get(a.id);
+            if(old!=null&&(old.type!=a.type||!Objects.equals(old.owner,a.owner)
+                    ||a.type==Type.BANK_ACCOUNT&&!normalize(old.name).equals(normalize(a.name))))throw new IllegalStateException("Account identity changed");
+            if(a.type==Type.BANK_ACCOUNT){UUID prev=banks.put(normalize(a.name),a.id);if(prev!=null&&!prev.equals(a.id))throw new IllegalStateException("Duplicate bank identity");}
+            accounts.put(a.id,a);
+        }
+        for(Map.Entry<String,UUID> e:f.bindings.entrySet()){
+            memberCheck(e.getKey());Account a=accounts.get(e.getValue());
+            if(a==null||a.type!=Type.DATA_CENTER)throw new IllegalStateException("Invalid binding");
+            UUID previous=bindings.put(e.getKey(),e.getValue());if(previous!=null&&!previous.equals(e.getValue()))throw new IllegalStateException("Binding changed");
+        }
+        for(Map.Entry<String,Receipt> e:f.receipts.entrySet())if(receipts.put(e.getKey(),e.getValue())!=null)throw new IllegalStateException("Duplicate receipt");
+        for(History h:f.history){
+            Receipt r=receipts.get(h.operation.key);if(r==null||!r.id.equals(h.receipt.id))throw new IllegalStateException("Missing history receipt");
+            addHistory(h.operation.from,h);if(!Objects.equals(h.operation.from,h.operation.to))addHistory(h.operation.to,h);
+        }
+        if(!snapshot&&!f.retained.isEmpty())throw new IllegalStateException("Unexpected retained history");
+        for(Map.Entry<UUID,ArrayDeque<History>> e:f.retained.entrySet()){
+            if(!accounts.containsKey(e.getKey()))throw new IllegalStateException("Unknown history account");
+            for(History h:e.getValue()){
+                Receipt r=receipts.get(h.operation.key);
+                if(r==null||!r.id.equals(h.receipt.id)||!e.getKey().equals(h.operation.from)&&!e.getKey().equals(h.operation.to))throw new IllegalStateException("Invalid retained history");
+            }
+            history.put(e.getKey(),e.getValue());
+        }
+        for(TaskMark m:f.marks.values()){TaskMark old=marks.put(m.task,m);if(old!=null&&m.revision!=Math.addExact(old.revision,1))throw new IllegalStateException("Invalid checkpoint revision");}
+    }
+    private void addHistory(UUID id,History h){
+        if(id==null||!accounts.containsKey(id))return;
+        ArrayDeque<History> q=history.computeIfAbsent(id,k->new ArrayDeque<>());
+        q.addLast(h);while(q.size()>HISTORY_LIMIT)q.removeFirst();
+    }
+    private void replay()throws IOException{
+        file.seek(0);if(file.length()<8)throw new IOException("Incomplete economy header");
+        int magic=file.readInt();
+        if((magic!=MAGIC&&magic!=SNAPSHOT_MAGIC)||file.readInt()!=VERSION)throw new IOException("Invalid economy header");
+        boolean expectSnapshot=magic==SNAPSHOT_MAGIC;
+        if(expectSnapshot&&file.length()==8)throw new IOException("Missing economy checkpoint");
+        while(file.getFilePointer()<file.length()){
+            long start=file.getFilePointer(),remaining=file.length()-start;
+            if(remaining<4){if(expectSnapshot)throw new IOException("Incomplete economy checkpoint");truncateTail(start);break;}
+            int len=file.readInt();if(len<=0||len>MAX_FRAME)throw new IOException("Invalid economy record length at "+start);
+            if(file.length()-file.getFilePointer()<(long)len+4){if(expectSnapshot)throw new IOException("Incomplete economy checkpoint");truncateTail(start);break;}
+            byte[] bytes=new byte[len];file.readFully(bytes);int checksum=file.readInt();
+            if(crc(bytes)!=checksum)throw new IOException("Economy checksum mismatch at "+start);
+            try(DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes))){
+                long seq=in.readLong();boolean snap=in.readBoolean();
+                if(snap!=expectSnapshot||(snap?(start!=8||seq<0):seq!=Math.addExact(sequence,1)))throw new IOException("Invalid economy sequence");
+                Frame f=decode(in);if(in.read()!=-1)throw new IOException("Trailing economy data");
+                apply(f,snap);sequence=seq;expectSnapshot=false;
+            }catch(RuntimeException ex){throw new IOException("Invalid economy record at "+start,ex);}
+        }
+    }
+    private void truncateTail(long start)throws IOException{file.setLength(start);file.getFD().sync();}
+    private static void forceDirectory(Path folder){
+        try(FileChannel dir=FileChannel.open(folder,StandardOpenOption.READ)){dir.force(true);}catch(IOException|UnsupportedOperationException ignored){}
+    }
+    private static int crc(byte[] bytes){CRC32 crc=new CRC32();crc.update(bytes);return (int)crc.getValue();}
+    private static void writeFrame(RandomAccessFile out,byte[] data)throws IOException{out.writeInt(data.length);out.write(data);out.writeInt(crc(data));}
+    /** Retain all retry receipts and latest task marks; compact account history to the bounded display window. */
+    synchronized boolean checkpoint()throws IOException{
+        usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);
+        // Reconstruct history in original sequence order per account, without reintroducing expired records
+        // from a different account: snapshot encodes each account's retained history separately below.
+        byte[] bytes=encodeSnapshot(f,sequence,history);
+        Path temp=Files.createTempFile(path.getParent(),"economy-checkpoint-",".tmp");
+        try{
+            try(RandomAccessFile out=new RandomAccessFile(temp.toFile(),"rw")){out.writeInt(SNAPSHOT_MAGIC);out.writeInt(VERSION);writeFrame(out,bytes);out.getFD().sync();}
+            file.close();
+            try{
+                Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                // Some platforms do not allow directory fsync. This is best effort; a process crash
+                // is covered, power loss guarantees depend on the filesystem and storage hardware.
+                forceDirectory(path.getParent());
+            }catch(AtomicMoveNotSupportedException ex){file=new RandomAccessFile(path.toFile(),"rw");return false;}
+            catch(IOException ex){failed=true;throw ex;}
+            try{file=new RandomAccessFile(path.toFile(),"rw");}catch(IOException ex){failed=true;throw ex;}
+            return true;
+        }finally{Files.deleteIfExists(temp);}
+    }
+    @Override public synchronized void close()throws IOException{
+        if(closed)return;closed=true;
+        try{if(file!=null)file.close();}finally{try{lock.release();}finally{lockChannel.close();}}
+    }
+
+    private static byte[] encode(Frame f,long seq,boolean snapshot)throws IOException{
+        return encodeSnapshot(f,seq,snapshot?Collections.emptyMap():null);
+    }
+    private static byte[] encodeSnapshot(Frame f,long seq,Map<UUID,ArrayDeque<History>> retained)throws IOException{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(DataOutputStream out=new DataOutputStream(bytes)){
+            out.writeLong(seq);out.writeBoolean(retained!=null);
+            out.writeInt(f.accounts.size());for(Account a:f.accounts.values())writeAccount(out,a);
+            out.writeInt(f.bindings.size());for(Map.Entry<String,UUID> e:f.bindings.entrySet()){out.writeUTF(e.getKey());uuid(out,e.getValue());}
+            out.writeInt(f.receipts.size());for(Map.Entry<String,Receipt> e:f.receipts.entrySet()){out.writeUTF(e.getKey());writeReceipt(out,e.getValue());}
+            out.writeInt(f.history.size());for(History h:f.history)writeHistory(out,h);
+            out.writeInt(f.marks.size());for(TaskMark m:f.marks.values()){uuid(out,m.task);out.writeLong(m.revision);out.writeInt(m.state.length);out.write(m.state);}
+            // Snapshot histories are stored per account and replayed without adding the counterpart.
+            out.writeInt(retained==null?0:retained.size());
+            if(retained!=null)for(Map.Entry<UUID,ArrayDeque<History>> e:retained.entrySet()){
+                uuid(out,e.getKey());out.writeInt(e.getValue().size());for(History h:e.getValue())writeHistory(out,h);
+            }
+        }
+        if(bytes.size()>MAX_FRAME)throw new IOException("Economy frame too large; split batches or archive store");
+        return bytes.toByteArray();
+    }
+    private Frame decode(DataInputStream in)throws IOException{
+        Frame f=new Frame();
+        for(int n=count(in);n>0;n--){Account a=readAccount(in);if(f.accounts.put(a.id,a)!=null)throw new IOException("Duplicate account");}
+        for(int n=count(in);n>0;n--){String key=in.readUTF();if(f.bindings.put(key,uuid(in))!=null)throw new IOException("Duplicate binding");}
+        for(int n=count(in);n>0;n--){String key=in.readUTF();if(f.receipts.put(key,readReceipt(in))!=null)throw new IOException("Duplicate receipt");}
+        for(int n=count(in);n>0;n--)f.history.add(readHistory(in));
+        for(int n=count(in);n>0;n--){UUID id=uuid(in);long rev=in.readLong();int len=in.readInt();if(len<0||len>1024*1024)throw new IOException("Invalid task state");byte[] b=new byte[len];in.readFully(b);TaskMark m=new TaskMark(id,rev,b);if(f.marks.put(id,m)!=null)throw new IOException("Duplicate task mark");}
+        int retained=count(in);
+        if(retained!=0) {
+            // apply() clears history on snapshot replay; stage these account-specific lists until after apply.
+            for(int n=retained;n>0;n--){UUID id=uuid(in);int len=count(in);if(len>HISTORY_LIMIT||f.retained.containsKey(id))throw new IOException("Invalid history page");ArrayDeque<History> q=new ArrayDeque<>();while(len-->0)q.add(readHistory(in));f.retained.put(id,q);}
+        }
+        return f;
+    }
+    private static int count(DataInputStream in)throws IOException{int n=in.readInt();if(n<0||n>MAX_FRAME/4)throw new IOException("Invalid record count");return n;}
+    private static void uuid(DataOutputStream out,UUID id)throws IOException{out.writeBoolean(id!=null);if(id!=null){out.writeLong(id.getMostSignificantBits());out.writeLong(id.getLeastSignificantBits());}}
+    private static UUID uuid(DataInputStream in)throws IOException{return in.readBoolean()?new UUID(in.readLong(),in.readLong()):null;}
+    private static void writeAccount(DataOutputStream out,Account a)throws IOException{
+        uuid(out,a.id);out.writeByte(a.type.ordinal());uuid(out,a.owner);out.writeUTF(a.name==null?"":a.name);uuid(out,a.profile);
+        out.writeLong(a.nc);out.writeLong(a.kc);out.writeLong(a.debt);out.writeLong(a.ncIn);out.writeLong(a.kcIn);out.writeLong(a.ncOut);out.writeLong(a.kcOut);
+    }
+    private static Account readAccount(DataInputStream in)throws IOException{
+        UUID id=uuid(in);Type type=Type.values()[in.readUnsignedByte()];UUID owner=uuid(in);String name=in.readUTF();UUID profile=uuid(in);
+        return new Account(id,type,owner,name.isEmpty()?null:name,profile,in.readLong(),in.readLong(),in.readLong(),in.readLong(),in.readLong(),in.readLong(),in.readLong());
+    }
+    private static void writeReceipt(DataOutputStream out,Receipt r)throws IOException{uuid(out,r.id);out.writeByte(r.status.ordinal());out.write(r.digest);}
+    private static Receipt readReceipt(DataInputStream in)throws IOException{UUID id=uuid(in);Status s=Status.values()[in.readUnsignedByte()];byte[] hash=new byte[32];in.readFully(hash);return new Receipt(Objects.requireNonNull(id),s,hash);}
+    private static void writeOperation(DataOutputStream out,Operation o,boolean time)throws IOException{
+        out.writeUTF(o.key);out.writeUTF(o.actor);out.writeByte(o.kind.ordinal());out.writeByte(o.currency.ordinal());out.writeLong(o.amount);uuid(out,o.from);uuid(out,o.to);uuid(out,o.task);if(time)out.writeLong(o.time);
+    }
+    private static Operation readOperation(DataInputStream in)throws IOException{
+        String key=in.readUTF(),actor=in.readUTF();Kind kind=Kind.values()[in.readUnsignedByte()];Currency c=Currency.values()[in.readUnsignedByte()];
+        long amount=in.readLong();UUID from=uuid(in),to=uuid(in),task=uuid(in);long time=in.readLong();
+        return new Operation(key,kind,c,amount,from,to,actor,time,task);
+    }
+    private static void writeHistory(DataOutputStream out,History h)throws IOException{writeOperation(out,h.operation,true);writeReceipt(out,h.receipt);}
+    private static History readHistory(DataInputStream in)throws IOException{return new History(readOperation(in),readReceipt(in));}
+}
