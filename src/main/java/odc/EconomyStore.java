@@ -22,7 +22,7 @@ final class EconomyStore implements Closeable {
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
     enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
         DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
-        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT }
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE }
     enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
 
     interface Identity { String key(String username, UUID profile); }
@@ -297,6 +297,9 @@ final class EconomyStore implements Closeable {
                 case IMPORT_DEBT:
                     if(a!=null||b==null||b.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;
                     nextB=b.change(o.currency,0,v,false);break;
+                case MARKET_PURCHASE:
+                    if(a==null||a.type!=Type.BANK_ACCOUNT||o.currency!=Currency.NCOIN)return Status.DENIED;
+                    // fall through: same checked debit arithmetic
                 case DEBIT:case CONTRACT_FEE:case CORRECTION_DEBIT:
                     if(a==null||b!=null)return Status.INVALID;
                     if(a.balance(o.currency)<v)return Status.INSUFFICIENT;

@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.2.1-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.2.2-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -80,7 +80,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.6.3.x | Thermal simulation, air/liquid cooling and overheating protection | Implemented in source |
 | 0.6.4.x | Models, textures, interfaces, visual polish and bug fixes | Completed (owner-confirmed) |
 | **0.7.1.x** | Economy core, persistent accounts and task payments | **Integrated in source; game checks pending** |
-| **0.7.2.x** | Portable laptop and ODNS Market | **Desktop implemented; catalogue and purchases pending** |
+| **0.7.2.x** | Portable laptop and ODNS Market | **ODNS catalogue and purchases implemented; game checks pending** |
 | 0.7.3.x | Wallets and physical Crypto Key | Planned |
 | 0.7.4.x | Cryptocurrency exchange | Planned |
 | 0.7.5.x | Survival progression and balance | Planned |
@@ -89,7 +89,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio follows the economy in 0.8.1. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The craftable laptop provides a portable desktop and an ODNS Market preview; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md).
+The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio follows the economy in 0.8.1. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The craftable laptop provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -154,7 +154,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | 0.6.3.x | Температурная симуляция, воздушное и жидкостное охлаждение, защита от перегрева | Реализовано в исходниках |
 | 0.6.4.x | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | Завершено (подтверждено владельцем) |
 | **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Интеграция в исходниках; игровые проверки впереди** |
-| **0.7.2.x** | Ноутбук и ODNS Market | **Оболочка реализована; каталог и покупки впереди** |
+| **0.7.2.x** | Ноутбук и ODNS Market | **Каталог и покупки реализованы; игровые проверки впереди** |
 | 0.7.3.x | Кошельки и физический Crypto Key | Запланировано |
 | 0.7.4.x | Криптовалютная биржа | Запланировано |
 | 0.7.5.x | Прогрессия и баланс выживания | Запланировано |

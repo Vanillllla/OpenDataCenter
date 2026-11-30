@@ -16,6 +16,8 @@ final class LaptopMenu extends Container {
     private final int slot;
     private final UUID sessionId=UUID.randomUUID();
     private boolean closed;
+    UUID marketNonce;
+    long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){
         this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;
     }

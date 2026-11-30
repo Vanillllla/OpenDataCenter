@@ -9,10 +9,11 @@ import java.io.IOException;
 final class LaptopScreen extends GuiContainer {
     private final LaptopMenu menu;
     private final LaptopShell shell=new LaptopShell();
+    private final OdnsView odns;
     private long clockTick=Long.MIN_VALUE;
     private String clock="06:00";
     private static final int INK=0xff263343, WHITE=0xffffffff, ORANGE=0xffff8b10;
-    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;xSize=0;ySize=0;}
+    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;odns=new OdnsView(menu);xSize=0;ySize=0;}
     private static String tr(String key){return I18n.format("gui.odc.laptop."+key);}
     private void rect(int x,int y,int w,int h,int color){drawRect(x,y,x+w,y+h,color);}
     private void round(int x,int y,int w,int h,int c){
@@ -29,7 +30,7 @@ final class LaptopScreen extends GuiContainer {
         GlStateManager.scale(view.scale,view.scale,1);
         try{
             rect(0,0,440,250,0xff172333);
-            if(shell.current()==LaptopShell.App.MARKET)market();else desktop(mx,my);
+            if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else desktop(mx,my);
             taskbar(mx,my);
             LaptopShell.Rect close=LaptopShell.CLOSE;
             round(close.x,close.y,close.w,close.h,close.hit(mx,my)?0xffb94747:0xff334458);
@@ -73,25 +74,6 @@ final class LaptopScreen extends GuiContainer {
                 rect(x+8,y+27,23,2,pale);rect(x+10,y+20,4,7,pale);rect(x+17,y+14,4,13,pale);rect(x+24,y+8,4,19,pale);break;
         }
     }
-    private void market(){
-        rect(0,0,440,216,0xfff4f4f4);
-        rect(0,0,440,32,WHITE);rect(0,31,440,1,0xffdddddd);
-        round(10,5,79,22,ORANGE);
-        label("\u00a7lODNS",20,12,60,WHITE);
-        label("Market",100,12,100,INK);
-        // This is deliberately a landing page, not fake catalogue controls.
-        round(12,43,416,101,0xfffff0dc);
-        label("\u00a7lODNS Market",24,56,240,0xff703d12);
-        label(tr("market_tagline"),24,75,365,0xff805b3a);
-        label(tr("market_pending"),24,97,365,INK);
-        label(tr("market_no_orders"),24,115,365,0xff805b3a);
-        // Original packaging motif, not a copied retailer asset.
-        round(368,53,47,45,0xffffab46);
-        icon(LaptopShell.App.MARKET,372,56);
-        round(12,153,416,50,WHITE);
-        label(tr("market_catalog_future"),24,164,392,INK);
-        label(tr("market_next"),24,181,392,0xff757575);
-    }
     private void taskbar(double mx,double my){
         rect(0,216,440,34,0xff142236);rect(0,216,440,1,0xff38536c);
         LaptopShell.Rect h=LaptopShell.HOME;
@@ -106,8 +88,23 @@ final class LaptopScreen extends GuiContainer {
         if(button!=0)return;
         LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
         if(LaptopShell.CLOSE.hit(x,y)){if(mc.player!=null)mc.player.closeScreen();return;}
-        if(LaptopShell.HOME.hit(x,y)){shell.home();return;}
-        if(shell.current()==null)shell.open(LaptopShell.appAt(x,y));
+        if(LaptopShell.HOME.hit(x,y)){if(shell.current()==LaptopShell.App.MARKET)odns.close();shell.home();return;}
+        if(shell.current()==null){if(shell.open(LaptopShell.appAt(x,y)))odns.open();}
+        else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);
+    }
+    void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){odns.update(tag);}
+    @Override protected void keyTyped(char ch,int key)throws IOException{
+        if(shell.current()==LaptopShell.App.MARKET&&odns.key(ch,key))return;
+        super.keyTyped(ch,key);
+    }
+    @Override public void handleMouseInput()throws IOException{
+        super.handleMouseInput();int wheel=org.lwjgl.input.Mouse.getEventDWheel();
+        if(wheel!=0&&shell.current()==LaptopShell.App.MARKET){
+            LaptopShell.View v=new LaptopShell.View(width,height);
+            int x=(int)v.x(org.lwjgl.input.Mouse.getX()*width/mc.displayWidth);
+            int y=(int)v.y(height-org.lwjgl.input.Mouse.getY()*height/mc.displayHeight-1);
+            odns.wheel(x,y,Integer.signum(wheel));
+        }
     }
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks,int x,int y){}
     @Override public boolean doesGuiPauseGame(){return false;}

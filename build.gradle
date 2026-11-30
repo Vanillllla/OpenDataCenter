@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.7.2.1-alpha'
+version = '0.7.2.2-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -297,3 +297,10 @@ task verifyLaptopShell(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.LaptopShellTest'
 }
 check.dependsOn verifyLaptopShell
+
+// ODNS pricing, filtering and durable order recovery regression.
+task verifyOdns(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.OdnsTest'
+}
+check.dependsOn verifyOdns

@@ -1,5 +1,7 @@
 # 0.7.2.1-alpha — Laptop Shell
 
+> Historical shell implementation. In 0.7.2.2 the marketplace placeholder was replaced by OdnsView/OdnsPackets. See [ODNS Marketplace](ODNS_MARKETPLACE.md).
+
 ## Implementation
 
 The new item is odc:laptop, single-stack, no durability/FE/charge, available in the normal ODC creative tab. Its original cuboid model uses three 32x32 textures (case, keyboard, screen); the preliminary shaped recipe uses iron, glass pane, redstone and precision chip. No first-login grants or changes to existing recipes.

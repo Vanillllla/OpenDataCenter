@@ -145,6 +145,7 @@ final class DataOSScreen extends GuiContainer {
             case "SERVICE_PAYMENT":return tr("Service","Услуга");
             case "MINING_PAYMENT":return tr("Mining","Майнинг");
             case "DEBIT":return tr("Debit","Списание");
+            case "MARKET_PURCHASE":return tr("Market purchase","Покупка в магазине");
             case "CONTRACT_FEE":return tr("Contract fee","Взнос");
             case "TRANSFER":return tr("Transfer","Перевод");
             case "PENALTY":return tr("Penalty","Штраф");

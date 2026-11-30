@@ -79,4 +79,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Laptop shell compilation failed.' }
     & $java -cp $tmp odc.LaptopShellTest
     if ($LASTEXITCODE -ne 0) { throw 'Laptop shell tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -cp $tmp -d $tmp 'src/main/java/odc/OdnsRules.java' 'src/main/java/odc/OdnsJournal.java' 'src/test/java/odc/OdnsTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'ODNS compilation failed.' }
+    & $java -cp $tmp odc.OdnsTest
+    if ($LASTEXITCODE -ne 0) { throw 'ODNS tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }
