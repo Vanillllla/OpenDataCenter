@@ -2,6 +2,7 @@ package odc;
 
 /** Shared, side-independent task action rules. Packet handling still checks identity and permissions. */
 final class TaskActions {
+    static boolean draftEditable(boolean domainAvailable,boolean canEdit,boolean locked){return domainAvailable&&canEdit&&!locked;}
     static boolean has(int mask,int op){return op>=0&&op<31&&(mask&(1<<op))!=0;}
     static boolean authorized(java.util.UUID selected,java.util.UUID requested,int mask,int op){return selected.equals(requested)&&has(mask,op);}
     static boolean matches(java.util.UUID selected,int type,java.util.UUID key,int rowType){return type>=0&&type==rowType&&selected.equals(key);}

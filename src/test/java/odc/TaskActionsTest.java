@@ -22,6 +22,10 @@ public final class TaskActionsTest {
         UUID a=UUID.randomUUID(),b=UUID.randomUUID(),none=new UUID(0,0);
         check(TaskActions.authorized(a,a,m(8),8));check(!TaskActions.authorized(a,b,m(8),8));check(!TaskActions.authorized(a,a,m(7),8));
         check(TaskActions.matches(a,21,a,21));check(!TaskActions.matches(a,21,b,21));check(!TaskActions.matches(none,1,none,2));check(!TaskActions.matches(none,-1,none,0));
-        System.out.println("PASS TaskActionsTest (21 checks)");
+        check(TaskActions.draftEditable(true,true,false)); // new and paused editable jobs
+        check(!TaskActions.draftEditable(false,true,false));
+        check(!TaskActions.draftEditable(true,false,false));
+        check(!TaskActions.draftEditable(true,true,true));
+        System.out.println("PASS TaskActionsTest (25 checks)");
     }
 }

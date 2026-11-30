@@ -111,6 +111,34 @@ public final class FixedResourcesTest {
         FixedResources.Ledger noHdd=new FixedResources.Ledger(Collections.singletonList(bigger),CAPS,80,NONE,Collections.singletonList(occupied),null);
         diskAuto.bindings.clear();diskAuto.bindings.addAll(MaxResourceAllocator.allocate(diskAuto,noHdd,false));
         check(FixedResources.evaluate(diskAuto,noHdd,true).result.units==2&&diskAuto.bindings.stream().anyMatch(x->x.kind==PoolResources.Kind.SSD)&&diskAuto.bindings.stream().noneMatch(x->x.kind==PoolResources.Kind.HDD||x.kind==PoolResources.Kind.NVME),"retained HDD space falls back to SSD");
+        // Screenshot regression: dual-core Celeron, 8 GB RAM and a 1 Gbit NIC.
+        int[] basic=ServerSpecTest.minimal();
+        basic[ServerSpec.BOARD]=ServerSpecTest.model("ASBrick H81-S");
+        basic[ServerSpec.CPU]=ServerSpecTest.model("InTroll Celoron G1820");
+        basic[ServerSpec.RAM+1]=basic[ServerSpec.RAM];
+        basic[ServerSpec.PCIE]=ServerSpecTest.model("FakeTek G1000");
+        TaskEngine.Node celeron=new TaskEngine.Node(new UUID(0,99),0,1000,basic,POOL);
+        List<TaskEngine.Node> basicNodes=Collections.singletonList(celeron);
+        TaskEngine.Task cpuMine=new TaskEngine.Task(30,0);cpuMine.pool=POOL;
+        FixedResources.Ledger fresh=ledger(basicNodes,Collections.emptyList(),null);
+        cpuMine.bindings.addAll(MaxResourceAllocator.allocate(cpuMine,fresh,false));
+        check(FixedResources.evaluate(cpuMine,fresh,true).result.units==2,"two CPU mining units on dual-core server");
+        check(cpuMine.bindings.stream().filter(x->x.kind==PoolResources.Kind.RAM).mapToInt(x->x.amount).sum()==2,"only two GB RAM selected");
+        check(cpuMine.bindings.stream().filter(x->x.kind==PoolResources.Kind.NETWORK).mapToInt(x->x.amount).sum()==2,"only two Mb/s rounded up");
+        cpuMine.enabled=false;
+        FixedResources.Ledger paused=ledger(basicNodes,Collections.singletonList(cpuMine),cpuMine);
+        List<PoolResources.Binding> resumed=MaxResourceAllocator.allocate(cpuMine,paused,false,null,Collections.emptyList());
+        check(FixedResources.amounts(resumed).equals(FixedResources.amounts(cpuMine.bindings)),"paused task with old bindings can allocate again");
+        // Retained data on a faster disk must not be silently moved to a slower disk.
+        TaskEngine.Task retainedTask=new TaskEngine.Task(31,9);retainedTask.pool=POOL;
+        PoolResources.Device ssd=device(bigger,PoolResources.Kind.SSD,0);
+        PoolResources.Binding saved=FixedResources.binding(ssd,128);
+        List<PoolResources.Binding> safe=MaxResourceAllocator.allocate(retainedTask,oneHost,false,Collections.singleton(bigger.id),Collections.singletonList(saved));
+        retainedTask.bindings.addAll(safe);
+        check(FixedResources.evaluate(retainedTask,oneHost,true).result.units==2,"pinned task can maximize on original server");
+        check(FixedResources.amounts(safe).getOrDefault(FixedResources.key(saved),0)>=128,"retained SSD data preserved");
+        check(FixedResources.hosts(safe).equals(Collections.singleton(bigger.id)),"pinned server preserved");
+        check(MaxResourceAllocator.allocate(retainedTask,oneHost,false,Collections.singleton(b.id),Collections.singletonList(saved)).isEmpty(),"inconsistent pinned/retained allocation rejected");
         System.out.println("PASS fixed resources: "+checks+" assertions");
     }
 }

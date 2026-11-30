@@ -37,7 +37,7 @@ final class TaskConsole {
     void openDraft(UUID pool,TaskData.Job j){draftPool=pool;assigning=true;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();if(j!=null)draft.addAll(j.bindings);commitError="";}
     FixedResources.Ledger ledger(TaskData d,Domain domain,TaskData.Job current){FixedResources.Ledger l=new FixedResources.Ledger(domain.nodes,domain.caps,domain.wan,domain.excluded,d.reservingJobs(),current);NetworkAdmission.Quote q=PhysicalNetwork.quote(domain.world,current);l.networkRoom=(server,draft)->{Map<UUID,Integer> requested=new TreeMap<>();for(PoolResources.Device dev:l.links){int amount=draft.getOrDefault(dev.key(),0);if(amount>0)requested.merge(dev.server,amount,Integer::sum);}return q.additional(server,requested);};l.networkFit=bs->q.failure(NetworkAdmission.amounts(bs)).isEmpty();return l;}
     TaskEngine.Task candidate(TaskData d,TaskData.Job current){TaskEngine.Task t=new TaskEngine.Task(current==null?d.next:current.id,type);t.pool=draftPool;t.enabled=true;t.auto=false;if(current!=null)t.base=current.base;t.bindings.addAll(locked(current)?current.bindings:draft);return t;}
-    boolean canAutoAllocate(TaskData.Job j,long now){return canEdit(j,now)&&!locked(j)&&(j==null||!j.terms.hasKey("Start")&&j.bindings.isEmpty());}
+    boolean draftEditable(Domain domain,TaskData.Job j,long now){return TaskActions.draftEditable(domain!=null,canEdit(j,now),locked(j));}
     boolean locked(TaskData.Job j){return j!=null&&j.terms.hasKey("Start")&&j.terms.getBoolean("Fixed");}
     Map<String,List<PoolResources.Device>> families(FixedResources.Ledger l){Map<String,List<PoolResources.Device>> result=new TreeMap<>();for(PoolResources.Device device:l.devices.values())if(!PoolResources.groupedHardware(device.kind)&&draftPool.equals(l.nodes.get(l.index.get(device.server)).pool))result.computeIfAbsent(device.family(),k->new ArrayList<>()).add(device);return result;}
     Map<String,List<PoolResources.Device>> hardware(FixedResources.Ledger l,PoolResources.Kind kind){
@@ -112,13 +112,18 @@ final class TaskConsole {
             if(Workload.contract(type)||!selected.equals(NONE))return;openDraft(cmd.key,null);return;
         }
         if(cmd.op==16){
-            if(!assigning||domain==null||!selected.equals(cmd.key)||!selectionExists(d,owner,jobs,now)||!canAutoAllocate(current,now))return;
+            if(!assigning||domain==null||!selected.equals(cmd.key)||!selectionExists(d,owner,jobs,now)||!draftEditable(domain,current,now))return;
             PhysicalNetwork.refreshRouting(m.player.world);
-            List<PoolResources.Binding> proposed=MaxResourceAllocator.allocate(candidate(d,current),ledger(d,domain,current),current!=null&&current.terms.getBoolean("Single"));
+            boolean started=current!=null&&current.terms.hasKey("Start");
+            Set<UUID> pinned=started&&current.terms.getBoolean("Pinned")?FixedResources.hosts(current.bindings):null;
+            List<PoolResources.Binding> retained=new ArrayList<>();
+            if(started)for(PoolResources.Binding b:current.bindings)if(b.storage())retained.add(b);
+            List<PoolResources.Binding> proposed=MaxResourceAllocator.allocate(candidate(d,current),ledger(d,domain,current),current!=null&&current.terms.getBoolean("Single"),pinned,retained);
             if(proposed.isEmpty()){commitError="local requirements";return;}
             List<PoolResources.Binding> previous=new ArrayList<>(draft);
             draft.clear();draft.addAll(proposed);
             String error=validate(d,domain,jobs,current,now);
+            if(error.isEmpty()&&!physicalCurrent(m,d,domain))error="unavailable";
             if(!error.isEmpty()){draft.clear();draft.addAll(previous);commitError=error;}
             return;
         }
@@ -213,7 +218,7 @@ final class TaskConsole {
         }
         FixedResources.Evaluation e=FixedResources.evaluate(candidate(d,current),l,!locked(current));TaskEngine.Result p=e.result;
         out.setInteger("CountUnits",p.units);out.setLong("Rate",p.rate);out.setInteger("CPU",p.cpu);out.setInteger("GPU",p.gpus);out.setInteger("RAM",p.ram);out.setInteger("Disk",p.disk);out.setInteger("Net",p.net);
-        String error=validate(d,domain,jobs,current,now);out.setString("Error",commitError.isEmpty()?error:commitError);String networkError=networkFailure(domain,current);if(networkError.isEmpty()&&e.error.equals("local requirements")){Map<UUID,Integer> requested=NetworkAdmission.amounts(draft);int minimum=(candidate(d,current).net+9)/10;NetworkAdmission.Quote quote=PhysicalNetwork.quote(domain.world,current);for(UUID host:FixedResources.hosts(draft))if(requested.getOrDefault(host,0)<minimum){int have=requested.getOrDefault(host,0);int free=quote.additional(host,requested);if(have+free<minimum){Map<UUID,Integer> probe=new TreeMap<>(requested);probe.put(host,minimum);networkError=quote.failure(probe);if(!networkError.isEmpty())break;}else{networkError=host.toString().substring(0,8)+": NET "+have+" / "+minimum+" Mb/s (selected / required)";break;}}}if(!networkError.isEmpty())for(Map.Entry<UUID,String> host:names.entrySet())networkError=networkError.replace(host.getKey().toString().substring(0,8),host.getValue());out.setString("Diagnostic",networkError.isEmpty()?e.detail:networkError);out.setBoolean("DraftAvailable",canEdit(current,now)&&!locked(current));out.setBoolean("CanAutoAllocate",canAutoAllocate(current,now));out.setBoolean("CanCommit",error.isEmpty());
+        String error=validate(d,domain,jobs,current,now);out.setString("Error",commitError.isEmpty()?error:commitError);String networkError=networkFailure(domain,current);if(networkError.isEmpty()&&e.error.equals("local requirements")){Map<UUID,Integer> requested=NetworkAdmission.amounts(draft);int minimum=(candidate(d,current).net+9)/10;NetworkAdmission.Quote quote=PhysicalNetwork.quote(domain.world,current);for(UUID host:FixedResources.hosts(draft))if(requested.getOrDefault(host,0)<minimum){int have=requested.getOrDefault(host,0);int free=quote.additional(host,requested);if(have+free<minimum){Map<UUID,Integer> probe=new TreeMap<>(requested);probe.put(host,minimum);networkError=quote.failure(probe);if(!networkError.isEmpty())break;}else{networkError=host.toString().substring(0,8)+": NET "+have+" / "+minimum+" Mb/s (selected / required)";break;}}}if(!networkError.isEmpty())for(Map.Entry<UUID,String> host:names.entrySet())networkError=networkError.replace(host.getKey().toString().substring(0,8),host.getValue());out.setString("Diagnostic",networkError.isEmpty()?e.detail:networkError);out.setBoolean("DraftAvailable",draftEditable(domain,current,now));out.setBoolean("CanCommit",error.isEmpty());
     }
     NBTTagCompound snapshot(PanelMenu m,TaskData d){
         d.financialCenter((Tiles.Computer)m.tile);

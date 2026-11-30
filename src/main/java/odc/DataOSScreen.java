@@ -519,20 +519,26 @@ final class DataOSScreen extends GuiContainer {
             }
         }return out;
     }
-    private int editorTop(){return TOP+98;}
+    private static final int AUTO_X=310,AUTO_Y=TOP+5,AUTO_W=148,AUTO_H=32;
+    private int editorTop(){return TOP+76;}
     private int editorBottom(){return h-52;}
     private int editorMax(List<EditRow> rows){return Math.max(0,rows.size()*EDIT_ROW-Math.max(1,editorBottom()-editorTop()));}
     private String familyName(EditRow row){NBTTagCompound r=row.data;Part part=Part.at(r.getInteger("Model"));int speed=r.getInteger("Speed");switch(row.kind){case CPU:return part.name+" · "+speed+" MHz";case GPU:return part.name+" · "+speed+" MHz · "+r.getInteger("VRAM")+" GB VRAM";case RAM:return part.name+" · "+speed+" MHz";case NETWORK:return speed+" Mb/s NIC";default:return part.name+" · "+speed+" MB/s";}}
     private String draftError(String key){switch(key){case "":return tr("Ready to apply","Готово к запуску");case "empty":return tr("Select resources below","Выберите ресурсы ниже");case "offline":return tr("Network snapshot unavailable","Нет данных доступной сети");case "bandwidth":return tr("Insufficient network bandwidth","Недостаточно пропускной способности сети");case "unavailable":return tr("Resource unavailable or reserved by another task","Ресурс недоступен или занят другой задачей");case "local requirements":return tr("Each selected server needs a complete work unit (incl. disk I/O and VRAM)","На каждом выбранном сервере нужна полная единица (в т.ч. I/O и VRAM)");case "single":return tr("Contract requires one server","Контракт требует один сервер");case "fixed":return tr("Contract has fixed resources","Контракт запрещает менять ресурсы");case "pinned":return tr("Contract fixes the server set","Контракт фиксирует набор серверов");case "retained":return tr("Retained data cannot be moved or reduced","Сохранённые данные нельзя переносить или уменьшать");default:return tr("Invalid selection","Недопустимый выбор");}}
+    private boolean autoEnabled(NBTTagCompound d){return !pending&&d.getBoolean("Online")&&d.getBoolean("DraftAvailable");}
     private void draftPanel(){
         NBTTagCompound d=data();int t=d.getInteger("SelectedType");if(t<0||t>=Workload.ALL.length)return;Workload w=Workload.ALL[t];int[] sum=d.getIntArray("Totals");if(sum.length!=7)sum=new int[7];
-        rect(7,TOP+1,458,74,0xffedf2f7);text(title(t)+"  |  "+tr("Pool: ","Пул: ")+d.getString("DraftPoolName"),12,TOP+5,450,BLUE);
-        text("CPU "+sum[0]+"   GPU "+sum[1]+"   RAM "+sum[2]+" GB   HDD "+sum[3]+" GB",12,TOP+17,448,FG);
-        text("SSD "+sum[4]+" GB   M.2 "+sum[5]+" GB   NET "+sum[6]+" Mb/s",12,TOP+28,448,FG);
+        rect(7,TOP+1,458,74,0xffedf2f7);text(title(t)+"  |  "+tr("Pool: ","Пул: ")+d.getString("DraftPoolName"),12,TOP+5,AUTO_X-18,BLUE);
+        text("CPU "+sum[0]+"   GPU "+sum[1]+"   RAM "+sum[2]+" GB   HDD "+sum[3]+" GB",12,TOP+17,AUTO_X-18,FG);
+        text("SSD "+sum[4]+" GB   M.2 "+sum[5]+" GB   NET "+sum[6]+" Mb/s",12,TOP+28,AUTO_X-18,FG);
         double rate=d.getLong("Rate")/(double)TaskEngine.SCALE, income=rate*d.getDouble("Factor");text(tr("Units: ","Единиц: ")+d.getInteger("CountUnits")+"    Score "+decimal(rate)+"    "+decimal(income)+(t<9?" KriptoCoin/30 s":t<21?" Score/s":" NCoin/10 min"),12,TOP+39,448,BLUE);
         text(tr("Per unit: ","На единицу: ")+"CPU "+w.cpu+"   GPU "+w.gpu+" / "+w.vram+" GB   RAM "+w.ram+" GB",12,TOP+50,448,FG);
         text("Disk "+w.disk+" GB   I/O "+w.io+" MB/s   NET "+decimal(w.net*8)+" Mb/s",12,TOP+61,448,FG);
-        taskButton(tr("Allocate maximum resources","Выделить максимальное количество ресурсов"),8,TOP+76,450,18,false,!pending&&d.getBoolean("CanAutoAllocate"));
+        boolean auto=autoEnabled(d);
+        taskButton("",AUTO_X,AUTO_Y,AUTO_W,AUTO_H,false,auto);
+        int color=auto?FG:0xff929aa2;
+        widgets.center(tr("Allocate maximum","Выделить максимальное"),AUTO_X,AUTO_Y+6,AUTO_W,color);
+        widgets.center(tr("resources","количество ресурсов"),AUTO_X,AUTO_Y+17,AUTO_W,color);
         List<EditRow> rows=editorRows();editScroll=Math.max(0,Math.min(editScroll,editorMax(rows)));int top=editorTop(),bottom=editorBottom();
         scissor(7,top,454,Math.max(1,bottom-top));int pageRequest=-1;UUID pageKey=TaskConsole.NONE;int first=editScroll/EDIT_ROW;
         for(int i=first;i<rows.size()&&top+i*EDIT_ROW-editScroll<bottom;i++){
@@ -560,7 +566,7 @@ final class DataOSScreen extends GuiContainer {
     }
     private int sliderValue(int x,int max){return (int)Math.max(0,Math.min(max,Math.round((x-254)*max/119.0)));}
     private void draftClick(int x,int y){
-        NBTTagCompound d=data();if(DataOSUiState.hit(x,y,8,TOP+76,450,18)){if(d.getBoolean("CanAutoAllocate")&&!pending){numberKey=null;editDrag=null;cmd(16,0,d.getUniqueId("Selected"),null);}return;}
+        NBTTagCompound d=data();if(DataOSUiState.hit(x,y,AUTO_X,AUTO_Y,AUTO_W,AUTO_H)){if(autoEnabled(d)){numberKey=null;editDrag=null;cmd(16,0,d.getUniqueId("Selected"),null);}return;}
         if(y>=h-27&&y<h-9){if(x>=8&&x<108)cmd(0,d.getInteger("Section"),TaskConsole.NONE,null);else if(x>=114&&x<214&&d.getBoolean("DraftAvailable"))cmd(15,0,TaskConsole.NONE,null);else if(x>=280&&x<464&&d.getBoolean("CanCommit"))cmd(6,0,d.getUniqueId("Selected"),null);return;}
         if(y>=editorTop()&&y<editorBottom()&&x>=460&&x<468){editorScrollbarDrag=true;editorDragScroll(y);return;}
         if(y<editorTop()||y>=editorBottom()||x<8||x>458)return;List<EditRow> rows=editorRows();int i=(y-editorTop()+editScroll)/EDIT_ROW;if(i<0||i>=rows.size())return;EditRow row=rows.get(i);

@@ -121,11 +121,21 @@ final class MaxResourceAllocator {
     private final Workload workload;
     private final FixedResources.Ledger ledger;
     private final List<Host> hosts=new ArrayList<>();
-    private final Map<String,Integer> room=new HashMap<>();
-    private MaxResourceAllocator(TaskEngine.Task task,FixedResources.Ledger ledger){
+    private final Map<String,Integer> room=new HashMap<>(),retained=new HashMap<>();
+    private final Set<UUID> required=new HashSet<>();
+    private boolean impossible;
+    private int[] minimum;
+    private MaxResourceAllocator(TaskEngine.Task task,FixedResources.Ledger ledger,Set<UUID> pinned,Collection<PoolResources.Binding> keep){
         this.task=task;this.workload=Workload.ALL[task.type];this.ledger=ledger;
+        if(pinned!=null)required.addAll(pinned);
+        for(PoolResources.Binding b:keep){
+            PoolResources.Device d=ledger.devices.get(FixedResources.key(b));
+            if(!b.storage()||d==null||!b.matches(d)||pinned!=null&&!pinned.contains(b.server)||b.amount>ledger.free(d,task.pool,Collections.emptyMap(),false)){impossible=true;return;}
+            retained.put(d.key(),b.amount);required.add(b.server);
+        }
         Map<UUID,Host> grouped=new TreeMap<>();
         for(PoolResources.Device d:ledger.devices.values()){
+            if(pinned!=null&&!pinned.contains(d.server))continue;
             int available=ledger.free(d,task.pool,Collections.emptyMap(),false);
             if(available<=0)continue;
             room.put(d.key(),available);
@@ -153,9 +163,15 @@ final class MaxResourceAllocator {
             }
             h.limit=lo;if(lo>0)hosts.add(h);
         }
+        minimum=new int[hosts.size()];int found=0;
+        for(int i=0;i<hosts.size();i++)if(required.contains(hosts.get(i).id)){minimum[i]=1;found++;}
+        impossible=found!=required.size();
     }
     static List<PoolResources.Binding> allocate(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single){
-        return new MaxResourceAllocator(task,ledger).allocate(single);
+        return allocate(task,ledger,single,null,Collections.emptyList());
+    }
+    static List<PoolResources.Binding> allocate(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single,Set<UUID> pinned,Collection<PoolResources.Binding> retained){
+        return new MaxResourceAllocator(task,ledger,pinned,retained).allocate(single);
     }
     private int capacity(List<PoolResources.Device> ds){
         long n=0;for(PoolResources.Device d:ds)n+=room.get(d.key());return (int)Math.min(Integer.MAX_VALUE,n);
@@ -178,7 +194,7 @@ final class MaxResourceAllocator {
     private void take(List<PoolResources.Binding> out,List<PoolResources.Device> ds,int amount){
         for(PoolResources.Device d:ds){int n=Math.min(amount,room.get(d.key()));if(n>0)out.add(FixedResources.binding(d,n));amount-=n;if(amount==0)return;}
     }
-    private void storage(List<PoolResources.Binding> out,Host h,int units){
+    private void newStorage(List<PoolResources.Binding> out,Host h,int units){
         long space=(long)units*task.disk,io=(long)units*workload.io;
         if(space==0)return;
         // Find the least capable prefix that can satisfy both capacity and I/O.
@@ -193,6 +209,25 @@ final class MaxResourceAllocator {
                 out.add(FixedResources.binding(d,n));space-=n;io=leftIO;
             }
         }
+    }
+    private void storage(List<PoolResources.Binding> out,Host h,int units){
+        List<PoolResources.Binding> initial=new ArrayList<>();newStorage(initial,h,units);
+        Map<String,Integer> amounts=FixedResources.amounts(initial);
+        long space=0,io=0;
+        for(PoolResources.Device d:h.disk){
+            int n=Math.max(amounts.getOrDefault(d.key(),0),retained.getOrDefault(d.key(),0));
+            amounts.put(d.key(),n);space+=n;if(n>0)io+=ledger.freeIO(d);
+        }
+        // Keep old data in place; trim any redundant new reservation, fastest first.
+        long needSpace=(long)units*task.disk,needIO=(long)units*workload.io;
+        for(int i=h.disk.size()-1;i>=0;i--){
+            PoolResources.Device d=h.disk.get(i);int n=amounts.get(d.key()),floor=retained.getOrDefault(d.key(),0);
+            if(n==0)continue;
+            if(floor==0&&io-ledger.freeIO(d)<needIO)floor=1;
+            int remove=(int)Math.min(n-floor,Math.max(0,space-needSpace));
+            n-=remove;space-=remove;if(n==0)io-=ledger.freeIO(d);amounts.put(d.key(),n);
+        }
+        for(PoolResources.Device d:h.disk){int n=amounts.get(d.key());if(n>0)out.add(FixedResources.binding(d,n));}
     }
     private int bandwidth(int units){return (int)(((long)units*task.net+9)/10);}
     private List<PoolResources.Binding> network(int[] counts){
@@ -216,12 +251,12 @@ final class MaxResourceAllocator {
         }
     }
     private int[] balanced(int max){
-        int lo=0,hi=max;int[] counts=new int[hosts.size()];
+        int lo=0,hi=max;int[] counts=minimum.clone();
         while(lo<hi){int mid=lo+(hi-lo+1)/2;
-            for(int i=0;i<counts.length;i++)counts[i]=Math.min(mid,hosts.get(i).limit);
+            for(int i=0;i<counts.length;i++)counts[i]=Math.max(minimum[i],Math.min(mid,hosts.get(i).limit));
             if(fits(counts))lo=mid;else hi=mid-1;
         }
-        for(int i=0;i<counts.length;i++)counts[i]=Math.min(lo,hosts.get(i).limit);
+        for(int i=0;i<counts.length;i++)counts[i]=Math.max(minimum[i],Math.min(lo,hosts.get(i).limit));
         fill(counts);return counts;
     }
     private int maxOn(int[] counts,int i,int step){
@@ -230,7 +265,7 @@ final class MaxResourceAllocator {
         counts[i]=old+lo*step;return counts[i];
     }
     private int[] packed(int step){
-        int[] counts=new int[hosts.size()];List<Integer> order=new ArrayList<>();
+        int[] counts=minimum.clone();List<Integer> order=new ArrayList<>();
         for(int i=0;i<counts.length;i++)order.add(i);
         order.sort(Comparator.<Integer>comparingInt(i->hosts.get(i).limit).reversed().thenComparingInt(i->i));
         for(int i:order)maxOn(counts,i,step);
@@ -241,7 +276,7 @@ final class MaxResourceAllocator {
         do{
             changed=false;
             outer:for(int a=0;a<counts.length;a++)for(int b=0;b<counts.length;b++){
-                int delta=Math.min((counts[a]-counts[b])/2,hosts.get(b).limit-counts[b]);
+                int delta=Math.min(counts[a]-minimum[a],Math.min((counts[a]-counts[b])/2,hosts.get(b).limit-counts[b]));
                 if(delta<=0)continue;
                 for(int move:new int[]{delta,Math.min(delta,quantum),1}){
                     counts[a]-=move;counts[b]+=move;
@@ -268,19 +303,20 @@ final class MaxResourceAllocator {
         if(budget<=0||total(best)>=target||used+suffix[i]<=total(best))return;
         if(i==counts.length){if(better(counts,best))best=counts.clone();return;}
         int high=(int)Math.min(hosts.get(i).limit,target-used);
-        for(int n=high;n>=0&&budget>0;n--){
+        for(int n=high;n>=minimum[i]&&budget>0;n--){
             if(used+n+suffix[i+1]<=total(best))break;
             counts[i]=n;budget--;
             if(fits(counts))refine(counts,i+1,used+n,suffix,target);
-            counts[i]=0;if(total(best)>=target)break;
+            counts[i]=minimum[i];if(total(best)>=target)break;
         }
     }
     private List<PoolResources.Binding> allocate(boolean single){
+        if(impossible||single&&required.size()>1||!fits(minimum))return Collections.emptyList();
         int[] counts=new int[hosts.size()];int max=0;
         for(int i=0;i<counts.length;i++){counts[i]=hosts.get(i).limit;max=Math.max(max,counts[i]);}
         if(single){
             int[] winner=new int[counts.length];int[] trial=new int[counts.length];
-            for(int i=0;i<counts.length;i++){maxOn(trial,i,1);if(better(trial,winner))winner=trial.clone();trial[i]=0;}
+            for(int i=0;i<counts.length;i++){if(!required.isEmpty()&&minimum[i]==0)continue;maxOn(trial,i,1);if(better(trial,winner))winner=trial.clone();trial[i]=0;}
             counts=winner;
         }else if(!fits(counts)){
             counts=balanced(max);
@@ -291,7 +327,7 @@ final class MaxResourceAllocator {
                 if(quantum!=1&&total(counts)<target){candidate=packed(1);if(better(candidate,counts))counts=candidate;}
                 if(total(counts)<target&&counts.length<=8){
                     long[] suffix=new long[counts.length+1];for(int i=counts.length-1;i>=0;i--)suffix[i]=suffix[i+1]+hosts.get(i).limit;
-                    budget=256;best=counts;refine(new int[counts.length],0,0,suffix,target);counts=best;
+                    budget=256;best=counts;refine(minimum.clone(),0,0,suffix,target);counts=best;
                 }
                 rebalance(counts,quantum);
             }
