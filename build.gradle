@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.7.1.1-alpha'
+version = '0.7.1.2-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -283,3 +283,10 @@ task verifyEconomyStore(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.EconomyStoreTest'
 }
 check.dependsOn verifyEconomyStore
+
+// Headless Forge/NBT integration regression for the actual task settlement adapter.
+task verifyEconomyIntegration(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.EconomyIntegrationTest'
+}
+check.dependsOn verifyEconomyIntegration

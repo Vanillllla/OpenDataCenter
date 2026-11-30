@@ -49,7 +49,14 @@ public final class ClusterScheduler {
     static void trip(Tiles.Rack r,int b,int reason,TaskData d,boolean journal){d.serverStopped(serverId(r.slots.get(b)),false);r.enabledMask&=~(1<<b);r.poweredMask&=~(1<<b);r.runningMask&=~(1<<b);r.lastPower=Math.max(0,r.lastPower-r.powerUsed[b]);r.powerUsed[b]=0;r.status[b]=reason;r.fault[b]=reason;OfflineState.invalidateAt(r.getWorld(),r.getPos());r.changed();if(journal)EventSystem.rack(r,b,Level.CRITICAL,Category.POWER,reason==11?"psu_overload":"power_loss",reason==11?"PSU output capacity exceeded":"External supply unavailable or insufficient");}
     static void run(World w,TaskData d,OfflineState offline,Set<net.minecraft.util.math.BlockPos> positions,UUID owner,List<Tiles.Owned> devices,BandwidthEngine.Result network,List<Runnable> settlement){List<Tiles.Rack> racks=new ArrayList<>();List<Tiles.Computer> cs=new ArrayList<>();int wan=0,lan=0,servers=0,power=0;boolean online=false;
         for(Tiles.Owned t:devices){if(t instanceof Tiles.NetworkTerminal){Tiles.NetworkTerminal s=(Tiles.NetworkTerminal)t;if(s.operational())power=add(power,s.idlePower());}else if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;cs.add(c);if(c.operational()){online=true;power=add(power,c.idlePower());}}else if(t instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);servers+=r.serverCount();if(r.switchOnline)lan=add(lan,Hardware.switchMbps(r.switchTier()));}}
-        UUID anchor=key(cs);List<TaskData.Job> jobs=new ArrayList<>();if(anchor!=null){d.market.supply(owner,d.now());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&ids.contains(j.anchor)){j.anchor=anchor;jobs.add(j);}for(UUID id:ids)if(!id.equals(anchor)){long[] a=d.wallet(id);for(int k=0;k<2;k++){long amount=Math.min(a[k],EconomyEngine.LIMIT-d.wallet(anchor)[k]);if(amount>0)d.transfer(id,anchor,k,amount);}}}
+        UUID anchor=key(cs);List<TaskData.Job> jobs=new ArrayList<>();if(anchor!=null){
+            d.market.supply(owner,d.now());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
+            UUID financial=d.financialCenter(cs.get(0));
+            for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&ids.contains(j.anchor)){
+                if(d.financialJob(j,financial)){j.anchor=anchor;jobs.add(j);}
+                else d.resourceState(j,true);
+            }
+        }
         if(!cs.isEmpty())d.observeNetwork(cs.get(0),anchor);
         Set<Integer> networkBlocked=new HashSet<>();for(TaskData.Job j:jobs)if(j.enabled){boolean ok=NetworkAdmission.served(network,j.terms.getUniqueId("Key"),j.bindings);if(!ok)networkBlocked.add(j.id);d.routeState(j,ok);}
         List<TaskEngine.Node> nodes=new ArrayList<>();List<Ref> refs=new ArrayList<>();Set<UUID> seen=new HashSet<>();int[] caps=new int[racks.size()];

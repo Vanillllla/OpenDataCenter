@@ -1,5 +1,7 @@
 # 0.7.1.1-alpha — Economy Core & Transaction Engine
 
+> Historical foundation-stage report. Since 0.7.1.2, live task settlement and DataOS use this store; see [integration, migration and limits](ECONOMY_INTEGRATION_0712.md).
+
 ## Status and integration boundary
 
 Stage 1 adds source-level infrastructure, not a second live economy. TaskData.wallets (odc_compute_v053), ContractMarket owner books and Market.Ledger (odc_wallets) remain the only gameplay authority. ClusterScheduler still rewrites the minimum-controller anchor and merges legacy wallet balances; OfflineState still settles through TaskData. No new packet, tick, automatic import, login or payout path calls EconomyAccess. The new store is opened lazily by trusted server integration code; it is closed at FMLServerStopped. Do not enable both engines. Part 2 must replace legacy writers and anchor-based finance together, before activating the new economy.

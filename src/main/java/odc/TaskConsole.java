@@ -102,11 +102,12 @@ final class TaskConsole {
     void command(PanelMenu m,TaskData d,TaskCommand cmd){
         UUID wallet=ClusterScheduler.key((Tiles.Computer)m.tile),owner=m.tile.owner;
         if(owner==null||!m.tile.allows(m.player))return;
+        UUID center=d.financialCenter((Tiles.Computer)m.tile);
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);TaskData.Job j=find(jobs,cmd.key),current=find(jobs,selected);
         Domain domain=live(m,d,wallet);long now=d.now();commitError="";
         if(cmd.op==11){
             if(!DataOSView.hasPool(m.tile,d,cmd.key)||!(cmd.value==2||cmd.value==3)||!TaskActions.has(actionMask(m,d,jobs,now),cmd.value))return;
-            if(cmd.value==2){if(jobs.size()<256&&d.market.accept(d,owner,wallet,selected,now,cmd.key,DataOSView.poolName(m.tile,d,cmd.key))){TaskData.Job accepted=find(jobs,selected);if(accepted==null)accepted=find(DataOSView.jobs(m.tile,d),selected);if(accepted!=null){section=0;openDraft(cmd.key,accepted);}else reset(0);}return;}
+            if(cmd.value==2){if(center!=null&&jobs.size()<256&&d.market.accept(d,owner,wallet,selected,now,cmd.key,DataOSView.poolName(m.tile,d,cmd.key))){TaskData.Job accepted=find(jobs,selected);if(accepted==null)accepted=find(DataOSView.jobs(m.tile,d),selected);if(accepted!=null){section=0;openDraft(cmd.key,accepted);}else reset(0);}return;}
             if(Workload.contract(type)||!selected.equals(NONE))return;openDraft(cmd.key,null);return;
         }
         if(cmd.op>=12&&cmd.op<=15){
@@ -138,10 +139,11 @@ final class TaskConsole {
             PhysicalNetwork.refreshRouting(m.player.world);String error=validate(d,domain,jobs,current,now);if(!error.isEmpty()){commitError=error;if(current!=null)d.jobEvent(current,Level.WARNING,error.equals("bandwidth")?Category.NETWORK:Category.RESOURCE,"allocation_rejected","Resource allocation rejected: "+error);else if(error.equals("bandwidth"))d.record(owner,wallet,wallet,Level.WARNING,Category.NETWORK,Target.NONE,"allocation_rejected","Network bandwidth insufficient",-1,0);return;}
             if(!physicalCurrent(m,d,domain)){commitError="unavailable";return;}
             FixedResources.Evaluation accepted=FixedResources.evaluate(candidate(d,current),ledger(d,domain,current),!locked(current));
-            if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);d.jobs.add(current);}
+            if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="unavailable";return;}d.jobs.add(current);}
+            else if(!d.financialJob(current,center)){commitError="unavailable";return;}
             current.bindings.clear();current.bindings.addAll(accepted.committed);current.auto=false;current.strict=false;current.manual.clear();current.retained.clear();current.unitLimit=Integer.MAX_VALUE;
             d.jobEvent(current,Level.SUCCESS,Category.RESOURCE,"resources_assigned","Physical reservations committed");d.jobEvent(current,Level.SUCCESS,Category.TASK,current.enabled?"task_reconfigured":"task_started",current.enabled?"Task resources updated":"Task started");if(current.notice>0)d.jobEvent(current,Level.INFO,Category.TASK,"maintenance_finished","Maintenance ended");current.enabled=true;current.notice=0;current.cachedRate=0;current.lastAccounting=now;current.promised=0;current.machines=Collections.emptySet();current.terms.setBoolean("Fault",false);
-            selected=current.terms.getUniqueId("Key");assigning=false;section=0;draft.clear();d.markDirty();return;
+            d.checkpoint(current);selected=current.terms.getUniqueId("Key");assigning=false;section=0;draft.clear();d.markDirty();return;
         }
         if(cmd.op<0||cmd.op>10||cmd.op==2||cmd.op==4||cmd.op==5)return;
         if(cmd.op==3||cmd.op>=7){
@@ -160,6 +162,7 @@ final class TaskConsole {
         case 10: if(j!=null){d.market.end(d,j,"cancelled",0);reset(section);}break;
         case 7: if(j!=null&&j.enabled&&(!j.periodic()||j.notice>0&&now>=j.notice)&&(!Workload.contract(j.type)||!ContractMarket.CONTINUOUS[j.terms.getInteger("Rule")])){d.jobEvent(j,Level.INFO,Category.TASK,"task_paused","Task paused");d.jobEvent(j,Level.INFO,Category.RESOURCE,"compute_released","Compute reservations released; storage retained");if(j.notice>0)d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_finished","Maintenance stop completed");j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.notice=0;}break;
         }
+        if(j!=null&&(cmd.op==7||cmd.op==8||cmd.op==9))d.checkpoint(j);
         d.markDirty();
     }
     static NBTTagCompound deviceRow(PoolResources.Device d,UUID id,int amount,int max){NBTTagCompound r=new NBTTagCompound();r.setUniqueId("Key",id);r.setString("Kind",d.kind.name());r.setInteger("Model",d.model);r.setInteger("Speed",d.speed);r.setInteger("VRAM",d.vram);r.setInteger("Amount",amount);r.setInteger("Max",max);return r;}
@@ -201,6 +204,7 @@ final class TaskConsole {
         String error=validate(d,domain,jobs,current,now);out.setString("Error",commitError.isEmpty()?error:commitError);String networkError=networkFailure(domain,current);if(networkError.isEmpty()&&e.error.equals("local requirements")){Map<UUID,Integer> requested=NetworkAdmission.amounts(draft);int minimum=(candidate(d,current).net+9)/10;NetworkAdmission.Quote quote=PhysicalNetwork.quote(domain.world,current);for(UUID host:FixedResources.hosts(draft))if(requested.getOrDefault(host,0)<minimum){int have=requested.getOrDefault(host,0);int free=quote.additional(host,requested);if(have+free<minimum){Map<UUID,Integer> probe=new TreeMap<>(requested);probe.put(host,minimum);networkError=quote.failure(probe);if(!networkError.isEmpty())break;}else{networkError=host.toString().substring(0,8)+": NET "+have+" / "+minimum+" Mb/s (selected / required)";break;}}}if(!networkError.isEmpty())for(Map.Entry<UUID,String> host:names.entrySet())networkError=networkError.replace(host.getKey().toString().substring(0,8),host.getValue());out.setString("Diagnostic",networkError.isEmpty()?e.detail:networkError);out.setBoolean("DraftAvailable",canEdit(current,now)&&!locked(current));out.setBoolean("CanCommit",error.isEmpty());
     }
     NBTTagCompound snapshot(PanelMenu m,TaskData d){
+        d.financialCenter((Tiles.Computer)m.tile);
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);long now=d.now();
         if(type>=0&&!selectionExists(d,m.tile.owner,jobs,now)){reset(section);revision++;}
         NBTTagCompound out=new NBTTagCompound();out.setInteger("Tab",2);out.setTag("Pools",DataOSView.poolRows(m.tile,d));out.setUniqueId("DraftPool",draftPool);out.setString("DraftPoolName",DataOSView.poolName(m.tile,d,draftPool));out.setInteger("Actions",actionMask(m,d,jobs,now));out.setInteger("Revision",revision);out.setLong("Balance",d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0]);out.setInteger("Section",section);out.setInteger("SelectedType",type);out.setUniqueId("Selected",selected);out.setBoolean("Assign",assigning);

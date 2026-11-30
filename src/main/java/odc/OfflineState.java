@@ -173,7 +173,7 @@ public final class OfflineState extends WorldSavedData {
         for(Snapshot s:order){
             if(!validVirtual(w,s)||!seen.add(s.anchor))continue;
             List<TaskData.Job> jobs=new ArrayList<>();
-            for(TaskData.Job j:d.jobs)if(s.anchor.equals(j.anchor)&&s.owner.equals(j.owner))jobs.add(j);
+            for(TaskData.Job j:d.jobs)if(s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&d.finance().bindOffline(j,s))jobs.add(j);
             Set<Integer> excluded=new HashSet<>(),blocked=new HashSet<>();
             int[] caps=s.caps.clone();
             for(int i=0;i<s.nodes.size();i++)if(faults.containsKey(s.nodes.get(i).id))excluded.add(i);

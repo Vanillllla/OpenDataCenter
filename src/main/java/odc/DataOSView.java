@@ -32,7 +32,7 @@ final class DataOSView {
     static boolean hasPool(Tiles.Owned tile,TaskData d,UUID id){return id!=null&&pools(tile,d).containsValue(id);}
     static List<PoolResources.Device> catalog(Tiles.Owned tile,TaskData d,UUID pool){List<PoolResources.Device> result=new ArrayList<>();for(Menus.Target t:servers(tile)){UUID id=ClusterScheduler.serverId(t.item);if(pool==null||d.poolId(tile.owner,id).equals(pool))result.addAll(PoolResources.catalog(id,Hardware.functionalSpec(t.item)));}return result;}
     static NBTTagCompound snapshot(PanelMenu menu){
-        Tiles.Computer c=(Tiles.Computer)menu.tile;TaskData data=TaskData.get(c.getWorld());if(menu.tab==2)return menu.console.snapshot(menu,data);
+        Tiles.Computer c=(Tiles.Computer)menu.tile;TaskData data=TaskData.get(c.getWorld());if(menu.tab==0)data.financialCenter(c);if(menu.tab==2)return menu.console.snapshot(menu,data);
         NBTTagCompound out=new NBTTagCompound();out.setBoolean("Online",c.online);out.setInteger("Tab",menu.tab);if(menu.tab==7){EventSystem.snapshot(menu,data,out);return out;}if(menu.tab==5)return PowerMonitor.snapshot(menu,out);if(menu.tab==4)return CoolingView.snapshot(menu,out,servers(c),data);
         List<Menus.Target> servers=servers(c);List<TaskData.Job> jobs=jobs(c,data);DashboardView dashboard=new DashboardView(c,data,servers,jobs);
         UUID pool=null;if(menu.tab==3){out.setTag("Pools",poolRows(dashboard.pools));if(!TaskConsole.NONE.equals(menu.resourcePool)&&!dashboard.pools.containsValue(menu.resourcePool))menu.resourcePool=TaskConsole.NONE;out.setUniqueId("Pool",menu.resourcePool);if(!TaskConsole.NONE.equals(menu.resourcePool))pool=menu.resourcePool;out.setString("PoolName",pool==null?"":poolName(c,data,pool));}
@@ -44,7 +44,7 @@ final class DataOSView {
             if(!TaskConsole.NONE.equals(menu.detailServer))for(int i=0;i<servers.size();i++)if(servers.get(i).rack.networkConnected(servers.get(i).bay)&&menu.detailServer.equals(ClusterScheduler.serverId(servers.get(i).item))){out.setTag("ServerDetail",serverRow(menu,c,data,servers.get(i),i,jobs,dashboard));break;}out.setUniqueId("DetailRequest",menu.detailServer);
         }else if(menu.tab==0){for(TaskData.Job j:jobs){if(!DashboardView.current(j)||!j.enabled&&!j.terms.hasKey("Start")&&!j.terms.getBoolean("Fault")&&j.bindings.isEmpty())continue;NBTTagCompound row=jobLink(j);row.setBoolean("Enabled",j.enabled);row.setInteger("Work",j.work);row.setLong("Progress",j.progress);row.setLong("Income",j.earned);listing.add(row);}}
         else if(menu.tab==3){for(int i=0;i<servers.size();i++){Menus.Target t=servers.get(i);UUID id=ClusterScheduler.serverId(t.item);if(!TaskConsole.NONE.equals(menu.resourcePool)&&!data.poolId(c.owner,id).equals(menu.resourcePool))continue;NBTTagCompound r=serverSummary(menu,c,data,t,i,dashboard);r.setBoolean("ServerLink",true);listing.add(r);}for(TaskData.Job j:jobs)if(!j.terms.hasKey("End")&&!j.terms.getBoolean("Finished")&&(TaskConsole.NONE.equals(menu.resourcePool)||Objects.equals(j.pool,menu.resourcePool)))listing.add(jobLink(j));}
-        else if(menu.tab==6)listing.addAll(dashboard.financialRows());
+        else if(menu.tab==6)listing.addAll(FinanceView.snapshot(menu,data,out));
         int count=listing.size(),start=Math.min(Math.max(0,menu.scrollRow),Math.max(0,count-1));out.setInteger("Count",count);out.setInteger("Start",start);
         NBTTagList rows=new NBTTagList();for(int i=start;i<Math.min(count,start+WINDOW);i++)rows.appendTag(listing.get(i));out.setTag("Rows",rows);return out;
     }
@@ -62,6 +62,7 @@ final class DataOSView {
     }
     static boolean action(PanelMenu m,UUID id,int action,int value,String text){
         if(m.type!=0||!m.canOperate(m.player))return false;TaskData d=TaskData.get(m.player.world);
+        if(m.tab==6&&action>=20&&action<=22)return FinanceView.action(m,d,id,action,value,text);
         if(action==12&&m.tab==5)return PowerMonitor.select(m,id,value);
         if(action==11&&(m.tab==0||m.tab==4||m.tab==6||m.tab==7)){for(EventJournal.Entry e:d.recentEvents(m.tile,d.journal.limit()))if(e.id.equals(id)){m.setTab(7);m.detailEvent=id;return true;}return false;}
         if(action==10&&m.tab==7){if(TaskConsole.NONE.equals(id)){m.detailEvent=id;return true;}for(EventJournal.Entry e:d.recentEvents(m.tile,d.journal.limit()))if(e.id.equals(id)){m.detailEvent=id;return true;}return false;}

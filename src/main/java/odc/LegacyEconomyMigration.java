@@ -7,9 +7,8 @@ import odc.EconomyStore.Currency;
 import static odc.EconomyStore.*;
 
 /**
- * Read-only legacy inventory and explicit import plan. The live 0.7.1.1 economy
- * remains TaskData/Market. Stage 2 must freeze every legacy writer before invoking
- * apply; this helper is never called by the scheduler or login events.
+ * Read-only legacy inventory and explicit import plan. Stage 2 freezes legacy writers before applying a mapped import.
+ * Unresolved rows remain in the read-only source for recovery.
  */
 final class LegacyEconomyMigration {
     private LegacyEconomyMigration(){}

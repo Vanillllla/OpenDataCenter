@@ -31,14 +31,13 @@ public final class Market {
             for(String key:balances.getKeySet())result.put(UUID.fromString(key),balances.getLong(key));
             return result;
         }
+        long legacyRaw(UUID id){return balances.getLong(id.toString());}
         int balance(UUID id){return id==null?0:Math.max(0,balances.getInteger(id.toString()));}
-        void credit(UUID id,int amount){if(id==null||amount<=0)return;balances.setInteger(id.toString(),(int)Math.min(Integer.MAX_VALUE,(long)balance(id)+amount));markDirty();}
-        boolean debit(UUID id,int amount){if(amount<=0||balance(id)<amount)return false;balances.setInteger(id.toString(),balance(id)-amount);markDirty();return true;}
+        private void credit(UUID id,int amount){if(id==null||amount<=0)return;balances.setInteger(id.toString(),(int)Math.min(Integer.MAX_VALUE,(long)balance(id)+amount));markDirty();}
+        private boolean debit(UUID id,int amount){if(amount<=0||balance(id)<amount)return false;balances.setInteger(id.toString(),balance(id)-amount);markDirty();return true;}
         @Override public void readFromNBT(NBTTagCompound n){balances=n.getCompoundTag("Balances");}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){n.setTag("Balances",balances);return n;}
     }
-    static boolean buy(EntityPlayer p,int index){if(index<0||index>=ODC.market.length)return false;Entry e=ODC.market[index];ItemStack s=e.stack();if(s.isEmpty())return false;Ledger l=Ledger.get(p.world);int room=0;for(ItemStack old:p.inventory.mainInventory){if(old.isEmpty())room+=s.getMaxStackSize();else if(ItemStack.areItemsEqual(old,s)&&ItemStack.areItemStackTagsEqual(old,s))room+=Math.max(0,Math.min(old.getMaxStackSize(),p.inventory.getInventoryStackLimit())-old.getCount());if(room>=s.getCount())break;}if(room<s.getCount()||!l.debit(p.getUniqueID(),e.priceMilli))return false;
-        // Deliver exactly once: remainder is dropped at buyer's feet if inventory is full.
-        p.inventory.addItemStackToInventory(s);if(!s.isEmpty())p.dropItem(s,false);p.inventory.markDirty();return true;
-    }
+    // Old item delivery was not atomic with the financial ledger. Disabled until 0.7.2.
+    static boolean buy(EntityPlayer p,int index){return false;}
 }

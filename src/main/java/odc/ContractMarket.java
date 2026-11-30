@@ -4,7 +4,7 @@ import java.util.*;
 import net.minecraft.nbt.*;
 import net.minecraftforge.common.config.Configuration;
 
-/** Offers, costs and receipts share the WorldSavedData transaction with the company wallet. */
+/** Offers and lifecycle records; monetary effects are committed through TaskData/FinanceRuntime. */
 final class ContractMarket {
     NBTTagCompound data=new NBTTagCompound();
     final Random random=new Random();
@@ -69,11 +69,11 @@ final class ContractMarket {
             NBTTagCompound o=offers.getCompoundTagAt(i);
             if(!o.getUniqueId("Key").equals(key))continue;
             long fee=o.getLong("Fee");
-            if(now>=o.getLong("Expires") || fee>0 && d.wallet(wallet)[0]<fee)return false;
+            if(d.accepted(key)||now>=o.getLong("Expires") || fee>0 && d.wallet(wallet)[0]<fee)return false;
             TaskData.Job j=new TaskData.Job(d.next++,o.getInteger("Type"),wallet,owner);
             j.pool=Objects.requireNonNull(pool);j.poolLabel=poolLabel;j.auto=false;j.terms.merge(o);j.terms.setLong("Accepted",now);
             if(o.getLong("Duration")>0)j.terms.setLong("Deadline",now+o.getLong("Duration"));
-            offers.removeTag(i);d.wallet(wallet)[0]-=fee;d.jobs.add(j);d.jobEvent(j,Level.SUCCESS,Category.TASK,"contract_accepted","Contract accepted");if(fee>0)d.jobEvent(j,Level.INFO,Category.FINANCE,"contract_fee","Contract fee",0,-fee);d.markDirty();return true;
+            if(!d.acceptFee(j,fee))return false;offers.removeTag(i);d.jobs.add(j);d.jobEvent(j,Level.SUCCESS,Category.TASK,"contract_accepted","Contract accepted");if(fee>0)d.jobEvent(j,Level.INFO,Category.FINANCE,"contract_fee","Contract fee",0,-fee);d.markDirty();return true;
         }
         return false;
     }
@@ -89,8 +89,8 @@ final class ContractMarket {
     }
     void end(TaskData d,TaskData.Job j,String status,long penalty){
         if(j.terms.hasKey("End"))return;
-        d.jobEvent(j,"completed".equals(status)?Level.SUCCESS:Level.INFO,Category.TASK,"task_"+status,"Task ended: "+status);if(!j.bindings.isEmpty())d.jobEvent(j,Level.INFO,Category.RESOURCE,"resources_released","All reservations released");j.retained.clear();j.bindings.clear();j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.terms.setBoolean("End",true);
-        record(d,j,status,penalty);
+        d.jobEvent(j,"completed".equals(status)?Level.SUCCESS:Level.INFO,Category.TASK,"task_"+status,"Task ended: "+status);if(!j.bindings.isEmpty())d.jobEvent(j,Level.INFO,Category.RESOURCE,"resources_released","All reservations released");j.retained.clear();j.bindings.clear();j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.terms.setBoolean("End",true);j.terms.setString("FinanceEndStatus",status);j.terms.setLong("FinanceEndPenalty",penalty);
+        record(d,j,status,penalty);d.checkpoint(j);
     }
     void tick(TaskData d,long now){
         d.jobs.removeIf(j->j.terms.hasKey("End"));

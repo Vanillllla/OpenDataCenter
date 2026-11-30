@@ -7,7 +7,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 
-/** World-scoped server adapter. Deliberately not wired to legacy payouts or packets in stage 1. */
+/** World-scoped server adapter; only the dedicated server thread may access the store. */
 final class EconomyAccess {
     private static final Map<MinecraftServer,EconomyStore> STORES=new IdentityHashMap<>();
     private EconomyAccess(){}
@@ -26,12 +26,23 @@ final class EconomyAccess {
     }
     static EconomyStore.Account bank(EntityPlayerMP player)throws IOException{
         if(player==null||player.getGameProfile().getId()==null)throw new IllegalArgumentException("Missing server profile");
-        return get(player.world).bank(player.getGameProfile().getName(),player.getGameProfile().getId());
+        EconomyStore store=get(player.world);
+        EconomyStore.Account a=store.bank(player.getGameProfile().getName(),player.getGameProfile().getId());
+        // The old Market ledger is global, not per dimension. Only import an authenticated
+        // matching UUID; unknown/offline historical profiles remain frozen in the old file.
+        UUID profile=player.getGameProfile().getId();
+        long amount=Market.Ledger.get(player.getServerWorld().getMinecraftServer().getWorld(0)).legacyRaw(profile);
+        String key="legacy:v1:global:market:"+profile+":NCOIN:balance";
+        if(amount>0&&store.receipt(key)==null){
+            EconomyStore.Receipt receipt=store.importLegacy(Collections.singletonList(EconomyStore.Operation.credit(key,EconomyStore.Kind.IMPORT_CREDIT,EconomyStore.Currency.NCOIN,amount,a.id,"migration:v1",0,null))).get(0);
+            if(!receipt.ok())throw new IOException("Legacy bank import rejected: "+receipt.status);
+        }
+        return store.account(a.id);
     }
     /**
      * Resolve a complete, verified single-owner LAN. Do not use a partial domain for financial
      * enrollment; existing task bindings remain authoritative for offline settlement.
-     * No financial writes or membership changes on the legacy scheduler's behalf in stage 1.
+     * Legacy source amounts are never used as live balances.
      */
     static UUID resolve(Tiles.Computer terminal)throws IOException{
         World w=terminal.getWorld();
@@ -70,7 +81,11 @@ final class EconomyAccess {
         return store.resolveCenter(terminal.owner,members,true);
     }
     static synchronized void closeAll(){
-        for(EconomyStore store:STORES.values())try{store.close();}catch(IOException ex){System.err.println("[ODC] Economy close failed: "+ex);}
+        for(EconomyStore store:STORES.values()){
+            try{if(store.journalBytes()>16L*1024*1024&&!store.checkpoint())System.err.println("[ODC] Economy checkpoint unavailable on this filesystem; retaining WAL.");}
+            catch(IOException|IllegalStateException ex){System.err.println("[ODC] Economy checkpoint skipped: "+ex);}
+            try{store.close();}catch(IOException ex){System.err.println("[ODC] Economy close failed: "+ex);}
+        }
         STORES.clear();
     }
 }

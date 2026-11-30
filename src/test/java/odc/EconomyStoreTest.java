@@ -19,7 +19,7 @@ public final class EconomyStoreTest {
     }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-economy-test-");
-        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
+        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
         finally{cleanup(root);}
     }
     static void functional(Path p)throws Exception{
@@ -118,6 +118,30 @@ public final class EconomyStoreTest {
                 int paid=0;for(Future<Receipt> f:pending)if(f.get().ok())paid++;
                 eq(paid,10);eq(s.account(bank).nc,0);
             }finally{pool.shutdownNow();}
+        }
+    }
+    static void taskBatches(Path root)throws Exception{
+        for(int count:new int[]{100,1000,10000}){
+            Path p=root.resolve("task-batch-"+count);UUID owner=id(),dc;
+            List<UUID> tasks=new ArrayList<>();
+            try(EconomyStore s=open(p)){
+                dc=s.resolveCenter(owner,Collections.singletonList(member("controller",id())),true);
+                List<Operation> ops=new ArrayList<>();List<TaskMark> marks=new ArrayList<>();
+                for(int i=0;i<count;i++){
+                    UUID task=id();tasks.add(task);check(s.bindTask(dc,owner,task));
+                    ops.add(Operation.credit(Operation.paymentKey(task,0,1,"confirmed"),Kind.TASK_PAYMENT,Currency.NCOIN,1,dc,"scheduler",20,task));
+                    marks.add(new TaskMark(task,1,new byte[]{1,2,3}));
+                }
+                long start=System.nanoTime();List<Receipt> results=s.postTaskBatch(ops,marks);
+                eq(results.size(),count);check(results.stream().allMatch(Receipt::ok));eq(s.account(dc).nc,count);
+                System.out.println("Economy settlement "+count+" synthetic task payments + checkpoints: "+(System.nanoTime()-start)/1000000+" ms (standalone, not Minecraft MSPT)");
+                UUID first=tasks.get(0);try{s.postTaskBatch(ops,marks);throw new AssertionError("Repeated task revision");}catch(IllegalStateException expected){checks++;}
+                eq(s.account(dc).nc,count);
+                Operation bad=Operation.debit(Operation.paymentKey(first,0,2,"invalid"),Kind.CONTRACT_FEE,Currency.NCOIN,count+1,dc,"scheduler",21,first);
+                check(s.postTaskBatch(Collections.singletonList(bad),Collections.singletonList(new TaskMark(first,2,new byte[]{4}))).get(0).status==Status.INSUFFICIENT);
+                check(s.taskMark(first).revision==1);
+            }
+            try(EconomyStore s=open(p)){eq(s.account(dc).nc,count);for(UUID task:tasks)check(s.taskMark(task).revision==1);}
         }
     }
     static void benchmark(Path root)throws Exception{

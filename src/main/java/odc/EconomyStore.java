@@ -157,6 +157,7 @@ final class EconomyStore implements Closeable {
     synchronized Account account(UUID id){usable();return accounts.get(id);}
     synchronized Receipt receipt(String operationKey){usable();return receipts.get(operationKey);}
     synchronized TaskMark taskMark(UUID task){usable();return marks.get(task);}
+    synchronized List<TaskMark> taskMarks(){usable();return new ArrayList<>(marks.values());}
     synchronized int accountCount(){usable();return accounts.size();}
     synchronized UUID binding(String member){usable();return bindings.get(member);}
     synchronized List<History> history(UUID account,int offset,int count){
@@ -215,7 +216,7 @@ final class EconomyStore implements Closeable {
      */
     synchronized Receipt postSystem(Operation op)throws IOException{
         usable();if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
-        return batch(Collections.singletonList(op),null,false).get(0);
+        return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
     synchronized List<Receipt> postSystemBatch(List<Operation> ops,TaskMark mark,long expectedRevision)throws IOException{
         usable();for(Operation op:ops)if(op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)throw new IllegalArgumentException("Use migration API");
@@ -224,7 +225,7 @@ final class EconomyStore implements Closeable {
             if(expectedRevision!=rev||mark.revision!=Math.addExact(rev,1))throw new IllegalStateException("Task checkpoint conflict");
             for(Operation op:ops)if(!mark.task.equals(op.task))throw new IllegalArgumentException("Mismatched task");
         }
-        return batch(ops,mark,true);
+        return batch(ops,mark==null?Collections.emptyList():Collections.singletonList(mark),true);
     }
     /** Future GUI adapter must additionally validate session, live terminal, owner, and issued request nonce. */
     synchronized Receipt withdraw(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{
@@ -234,14 +235,30 @@ final class EconomyStore implements Closeable {
             return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         Account bank=bank(username,player);
         Operation op=new Operation("withdraw:"+bank.id+":"+nonce,Kind.TRANSFER,Currency.NCOIN,value,center,bank.id,USERNAME.key(username,player),tick,null);
-        return batch(Collections.singletonList(op),null,false).get(0);
+        return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
     /** Explicit cutover-only API: no import runs while legacy sources remain live. */
     synchronized List<Receipt> importLegacy(List<Operation> ops)throws IOException{
         usable();for(Operation op:ops)if(!op.key.startsWith("legacy:v1:")||(op.kind!=Kind.IMPORT_CREDIT&&op.kind!=Kind.IMPORT_DEBT))throw new IllegalArgumentException("Invalid migration operation");
-        return batch(ops,null,true);
+        return batch(ops,Collections.emptyList(),true);
     }
-    private List<Receipt> batch(List<Operation> ops,TaskMark mark,boolean allOrNothing)throws IOException{
+    /** Commit multiple independently versioned task checkpoints in one durable frame. */
+    synchronized List<Receipt> postTaskBatch(List<Operation> ops,Collection<TaskMark> checkpoints)throws IOException{
+        usable();Map<UUID,TaskMark> unique=new LinkedHashMap<>();
+        for(TaskMark mark:checkpoints){
+            TaskMark old=marks.get(mark.task);long revision=old==null?0:old.revision;
+            if(mark.revision!=Math.addExact(revision,1)||unique.put(mark.task,mark)!=null)throw new IllegalStateException("Task checkpoint conflict");
+        }
+        for(Operation op:ops){
+            if(op.task==null||!unique.containsKey(op.task)||op.kind==Kind.IMPORT_CREDIT||op.kind==Kind.IMPORT_DEBT)
+                throw new IllegalArgumentException("Operation must belong to a checkpointed task");
+            UUID center=bindings.get(member("task",op.task));
+            if(center==null||!center.equals(op.from==null?op.to:op.from)||op.from!=null&&op.to!=null)
+                throw new IllegalArgumentException("Task operation must use its bound center");
+        }
+        return batch(ops,unique.values(),true);
+    }
+    private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing)throws IOException{
         if(ops.size()>100000)throw new IllegalArgumentException("Batch too large");
         Frame f=new Frame();List<Receipt> results=new ArrayList<>();
         for(Operation op:ops){
@@ -257,7 +274,7 @@ final class EconomyStore implements Closeable {
             if(allOrNothing&&status!=Status.OK)return Collections.singletonList(r);
             f.receipts.put(op.key,r);f.history.add(new History(op,r));results.add(r);
         }
-        if(mark!=null)f.marks.put(mark.task,mark);
+        for(TaskMark mark:checkpoints)f.marks.put(mark.task,mark);
         if(!f.receipts.isEmpty()||!f.marks.isEmpty())commit(f);
         return Collections.unmodifiableList(results);
     }
@@ -380,6 +397,7 @@ final class EconomyStore implements Closeable {
     private static int crc(byte[] bytes){CRC32 crc=new CRC32();crc.update(bytes);return (int)crc.getValue();}
     private static void writeFrame(RandomAccessFile out,byte[] data)throws IOException{out.writeInt(data.length);out.write(data);out.writeInt(crc(data));}
     /** Retain all retry receipts and latest task marks; compact account history to the bounded display window. */
+    synchronized long journalBytes()throws IOException{usable();return file.length();}
     synchronized boolean checkpoint()throws IOException{
         usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);
         // Reconstruct history in original sequence order per account, without reintroducing expired records

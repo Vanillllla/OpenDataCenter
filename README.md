@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.1.1-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.1.2-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -79,7 +79,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.6.2.x | Power infrastructure, transformers, energy monitoring and protection | Implemented in source |
 | 0.6.3.x | Thermal simulation, air/liquid cooling and overheating protection | Implemented in source |
 | 0.6.4.x | Models, textures, interfaces, visual polish and bug fixes | Completed (owner-confirmed) |
-| **0.7.1.x** | Economy core, persistent accounts and task payments | **Foundation implemented; integration pending** |
+| **0.7.1.x** | Economy core, persistent accounts and task payments | **Integrated in source; game checks pending** |
 | 0.7.2.x | Laptop, DataOS/NetOS, marketplace | Planned |
 | 0.7.3.x | Wallets and physical Crypto Key | Planned |
 | 0.7.4.x | Cryptocurrency exchange | Planned |
@@ -89,7 +89,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. The economy foundation is in development: existing gameplay still uses legacy balances until the integration milestone. Audio follows the economy in 0.8.1. [Economy core technical notes](docs/ECONOMY_CORE_0711.md).
+The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio follows the economy in 0.8.1. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md).
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -142,7 +142,7 @@ The project owner has confirmed in-game checks for completed milestones. The eco
 
 После успешной сборки поместите JAR из `build/libs/` в папку `mods/` игрового профиля. Статус сборок и доступные артефакты: [GitHub Actions](https://github.com/Vanillllla/OpenDataCenter/actions).
 
-> **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Полноценная экономика и баланс выживания ещё не завершены.
+> **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Финансовое ядро интегрировано; маркет и баланс выживания ещё не завершены. [Миграция и технические ограничения](docs/ECONOMY_INTEGRATION_0712.md).
 
 ### Дорожная карта
 
@@ -153,7 +153,7 @@ The project owner has confirmed in-game checks for completed milestones. The eco
 | 0.6.2.x | Электропитание, трансформаторы, мониторинг и защита энергосетей | Реализовано в исходниках |
 | 0.6.3.x | Температурная симуляция, воздушное и жидкостное охлаждение, защита от перегрева | Реализовано в исходниках |
 | 0.6.4.x | Модели, текстуры, интерфейсы, доработка визуала и исправление багов | Завершено (подтверждено владельцем) |
-| **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Ядро реализовано; интеграция впереди** |
+| **0.7.1.x** | Экономическое ядро, постоянные счета и начисления | **Интеграция в исходниках; игровые проверки впереди** |
 | 0.7.2.x | Ноутбук, DataOS/NetOS, маркет | Запланировано |
 | 0.7.3.x | Кошельки и физический Crypto Key | Запланировано |
 | 0.7.4.x | Криптовалютная биржа | Запланировано |
