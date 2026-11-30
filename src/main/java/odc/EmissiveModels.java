@@ -29,7 +29,7 @@ final class EmissiveModels {
             if(!(name.startsWith("transformer_t")||name.startsWith("liquid_chiller_t")||
                 name.startsWith("network_terminal")||name.equals("radio_station")||
                 name.equals("satellite_station")||name.equals("telecom_tower")||
-                name.equals("computer")||name.equals("power_relay")))continue;
+                name.equals("computer")||name.equals("laptop")||name.equals("power_relay")))continue;
             IBakedModel model=e.getModelRegistry().getObject(key);
             if(model==null)continue;
             EnumFacing front=null;
@@ -54,8 +54,11 @@ final class EmissiveModels {
                 List<BakedQuad> out=new ArrayList<>(source.size());
                 for(BakedQuad q:source){
                     String texture=q.getSprite().getIconName();
-                    if(!texture.startsWith(PREFIX)){out.add(q);continue;}
-                    String name=texture.substring(PREFIX.length());
+                    // Laptop art is shared with the item model; only the placed
+                    // screen's viewing face uses the existing emissive pipeline.
+                    String name=texture.equals(ODC.ID+":items/laptop_screen")?"laptop_screen":
+                        texture.startsWith(PREFIX)?texture.substring(PREFIX.length()):null;
+                    if(name==null){out.add(q);continue;}
                     if(IndicatorVisual.litFace(name,front!=null&&q.getFace()==front)){
                         BakedQuad glow=bright(q,null);
                         out.add(glow==null?q:glow);changed|=glow!=null;

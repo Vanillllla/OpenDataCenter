@@ -6,7 +6,8 @@
     "terminal_lower_off": "odc:blocks/terminal_lower_off",
     "rack_side": "odc:blocks/rack_side",
     "particle": "odc:blocks/rack_frame",
-    "usb_key": "odc:items/crypto_key"
+    "usb_key": "odc:items/crypto_key",
+    "usb_led": "odc:blocks/power_lamp_green"
   },
   "elements": [
     {
@@ -552,12 +553,12 @@
     },
     {
       "from": [
-        10.55,
+        10.70833,
         12.35,
         1.32
       ],
       "to": [
-        12.45,
+        12.29167,
         12.9,
         1.8
       ],
@@ -611,12 +612,12 @@
     },
     {
       "from": [
-        10.3,
+        10.5,
         12.2,
         0.1
       ],
       "to": [
-        12.7,
+        12.5,
         13.05,
         1.32
       ],
@@ -670,59 +671,59 @@
     },
     {
       "from": [
-        11,
+        11.08333,
         13.05,
         0.35
       ],
       "to": [
-        11.65,
+        11.625,
         13.11,
         0.8
       ],
       "faces": {
         "north": {
-          "texture": "#usb_key",
+          "texture": "#usb_led",
           "uv": [
-            12,
-            8,
+            0,
+            0,
             16,
-            12
+            16
           ]
         },
         "south": {
-          "texture": "#usb_key",
+          "texture": "#usb_led",
           "uv": [
-            12,
-            8,
+            0,
+            0,
             16,
-            12
+            16
           ]
         },
         "east": {
-          "texture": "#usb_key",
+          "texture": "#usb_led",
           "uv": [
-            12,
-            8,
+            0,
+            0,
             16,
-            12
+            16
           ]
         },
         "west": {
-          "texture": "#usb_key",
+          "texture": "#usb_led",
           "uv": [
-            12,
-            8,
+            0,
+            0,
             16,
-            12
+            16
           ]
         },
         "up": {
-          "texture": "#usb_key",
+          "texture": "#usb_led",
           "uv": [
-            12,
-            8,
+            0,
+            0,
             16,
-            12
+            16
           ]
         }
       }

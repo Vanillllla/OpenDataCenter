@@ -371,4 +371,13 @@ for name in ('laptop','computer_lower_off','computer_lower_on'):
     check(empty['elements'][:len(original['elements'])]==original['elements'],'USB preserves base '+name)
     check(connected['elements'][:len(empty['elements'])]==empty['elements'],'USB preserves socket '+name)
     check(len(connected['elements'])==len(empty['elements'])+3,'USB inserted key '+name)
-print('PASS: USB model variants')
+    check(connected['textures']['usb_led']=='odc:blocks/power_lamp_green','USB emissive lens '+name)
+    check('usb_led' not in empty['textures'],'unoccupied USB is unlit '+name)
+    inserted=connected['elements'][-3:]
+    check(all(f['texture']=='#usb_key' for e in inserted[:2] for f in e['faces'].values()),'ordinary key body '+name)
+    check(all(f['texture']=='#usb_led' for f in inserted[2]['faces'].values()),'only USB lens glows '+name)
+    dims=[tuple(round(e['to'][i]-e['from'][i],4) for i in range(3)) for e in inserted]
+    if name=='laptop': usb_dims=[(z,y,x) for x,y,z in dims]
+    else: check(dims==usb_dims,'matching physical USB dimensions '+name)
+    check(all(0<=v<=16 for e in inserted for k in ('from','to') for v in e[k]),'USB stays inside block '+name)
+print('PASS: USB model variants, equal geometry and emissive lens')

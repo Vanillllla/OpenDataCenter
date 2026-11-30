@@ -13,7 +13,7 @@ final class IndicatorVisual {
     }
     /** Only the viewing face of an active screen is emissive; monitor edges keep ordinary lighting. */
     static boolean litFace(String name,boolean front){
-        return lit(name)||front&&("terminal_screen_on".equals(name)||"net_cabinet_screen".equals(name));
+        return lit(name)||front&&("terminal_screen_on".equals(name)||"net_cabinet_screen".equals(name)||"laptop_screen".equals(name));
     }
     static int[] pixels(String name){
         if("terminal_lower_on".equals(name))return TERMINAL;

@@ -10,3 +10,7 @@
 
 ## 0.6.4.16 — emissive terminal displays
 - [x] In a sealed dark room, toggle DataOS and each network terminal tier. Verify the active front of the animated DataOS display and both halves of the network display remain bright; off screens and monitor edges darken normally. Test all four facings, chunk reload and F3+T. Adjacent block light must remain unchanged.
+
+## Laptop and inserted Crypto Key (0.7.5.4)
+- In a dark room, rotate the placed laptop and computer through all four facings. The laptop display and inserted key's green lens remain visible; casing, keyboard, key body and empty socket retain normal light.
+- Compare connector, body and lens dimensions on both devices, including the unpowered computer. Check insertion/removal and reload. The existing inserted-key visual state is unchanged, and no new world light is emitted.
