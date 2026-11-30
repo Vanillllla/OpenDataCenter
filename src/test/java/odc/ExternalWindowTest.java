@@ -50,6 +50,19 @@ public final class ExternalWindowTest {
         check(index.get(b)==null,"removed source cannot fund new grid");
         ExternalWindow insufficient=new ExternalWindow(100);insufficient.add(a,100);insufficient.offer(a,200,50,he,false);insufficient.close();
         check(!insufficient.sufficient()&&insufficient.claim(a).mj==10000,"actual shortfall is not fabricated funding");
+        // A temporary deficit delays the latch, but never changes paid energy.
+        ExternalWindow brief=new ExternalWindow(100,0);brief.add(a,200);brief.offer(a,1000,50,he,false);
+        try{brief.consecutiveShortfalls();throw new AssertionError("open window counted");}catch(IllegalStateException expected){checks++;}
+        brief.close();check(brief.consecutiveShortfalls()==1&&brief.paidWatts()==50,"first deficit, actual paid watts only");
+        ExternalWindow retry=new ExternalWindow(100,brief.consecutiveShortfalls());retry.add(a,200);retry.close();
+        check(retry.consecutiveShortfalls()==2&&retry.paidWatts()==0,"second deficit remains unpaid");
+        ExternalWindow recovered=new ExternalWindow(100,retry.consecutiveShortfalls());recovered.add(a,200);recovered.offer(a,2000,50,he,false);recovered.close();
+        check(recovered.consecutiveShortfalls()==0&&recovered.sufficient(),"successful receipt resets deficit streak");
+        ExternalWindow failed=new ExternalWindow(100,retry.consecutiveShortfalls());failed.add(a,200);failed.close();
+        check(failed.consecutiveShortfalls()==3&&!failed.sufficient(),"third consecutive deficit reaches default trip threshold");
+        ExternalWindow rebuilt=new ExternalWindow(100,0);rebuilt.add(a,200);rebuilt.close();
+        check(rebuilt.consecutiveShortfalls()==1,"changed topology has fresh deficit evidence");
+        ExternalWindow idle=new ExternalWindow(0,2);idle.close();check(idle.consecutiveShortfalls()==0,"zero demand resets deficit streak");
         System.out.println("ExternalWindow: "+checks+" checks passed");
     }
 }

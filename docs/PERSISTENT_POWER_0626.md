@@ -26,3 +26,5 @@ API reference: https://nekoyue.github.io/ForgeJavaDocs-NG/javadoc/1.12.2/net/min
 8. [x] Low TPS: simulated time follows game ticks, not real seconds.
 
 The pure tests and NBT round-trip do not replace these world/ticket/API checks.
+
+0.7.5.2: exact consecutive external receipt deficits now use the same bounded breaker threshold in live and fully virtual matching electrical domains. Invalid or interrupted partial snapshots keep the existing conservative failure policy. Unpaid virtual simulation cannot settle work during recovery.

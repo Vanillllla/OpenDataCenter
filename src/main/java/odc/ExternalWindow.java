@@ -9,6 +9,7 @@ final class ExternalWindow {
     final long demandMilliJoules;
     private long paidMilliJoules;
     private boolean closed;
+    private final int precedingShortfalls;
     final Map<Object,Receipt> receipts=new IdentityHashMap<>();
     static final class Receipt {
         final long limit;
@@ -16,7 +17,15 @@ final class ExternalWindow {
         boolean claimed;
         Receipt(long limit){this.limit=limit;}
     }
-    ExternalWindow(long demandWatts){demandMilliJoules=TransformerCore.energyMilliJoules(demandWatts,20);}
+    ExternalWindow(long demandWatts){this(demandWatts,0);}
+    ExternalWindow(long demandWatts,int precedingShortfalls){
+        if(precedingShortfalls<0)throw new IllegalArgumentException("shortfall count");
+        this.precedingShortfalls=precedingShortfalls;demandMilliJoules=TransformerCore.energyMilliJoules(demandWatts,20);
+    }
+    int consecutiveShortfalls(){
+        if(!closed)throw new IllegalStateException("Unsettled external window");
+        return sufficient()?0:precedingShortfalls==Integer.MAX_VALUE?Integer.MAX_VALUE:precedingShortfalls+1;
+    }
     void add(Object source,long ratedWatts){if(closed)throw new IllegalStateException();receipts.putIfAbsent(source,new Receipt(TransformerCore.energyMilliJoules(ratedWatts,20)));}
     long remaining(Object source){
         Receipt r=receipts.get(source);

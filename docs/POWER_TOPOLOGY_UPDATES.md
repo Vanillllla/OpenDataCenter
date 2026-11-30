@@ -22,3 +22,13 @@
 - If aggregate demand grows beyond the receipt, fixed terminal/network loads are admitted from one actual funded budget (previously online first). Racks and chillers remain paused on insufficient aggregate funding; virtual settlement still requires full funding. A real grid trip clears all plans immediately.
 - Transformer lamp is based on its own measured receipt, independent of total grid demand confirmation. No receipt means no green lamp.
 - [x] Manual regression: while jobs run, repeatedly add/remove DATA, NET, coolant and power branches; check existing monitors and source lamps do not blink when their own loads are covered. Add an unfunded terminal, remove external input, and overload the grid; verify that unpaid devices remain off and true faults still trip.
+
+## 0.7.5.2 — Power Grid Recovery
+A source-less live domain which has not just lost its previously supplied consumers stays dark without a synthetic TRIPPED latch. A later merge can therefore start supplying a cold terminal/racks without inheriting a false fault. An actual source disconnection from a previously funded live domain, a rated-capacity overload, real saved latches and manual OFF retain protection. Legacy saved false latches cannot be distinguished from actual faults; reset the breaker manually once after joining a healthy installation if necessary.
+External supply failure uses consecutive closed insufficient windows with an exact matching footprint and source identities. Default 3 windows of 20 ticks; config energy.externalShortfallWindows=1..10. A sufficient window resets the streak; changed topology starts a new streak and still claims each surviving source receipt once. The threshold affects the breaker latch only. Actual funding, priority for fixed loads, unpaid rack/chiller pauses and no unpaid compute/rewards remain unchanged. The incomplete/partial unloaded topology path retains its conservative interruption protection. No stored energy buffer or new chunk tickets.
+
+New manual tests (not yet run):
+- [ ] HBM: 1–2 transformers, network terminal and two antennas; separately place four empty racks and DataOS without supply, wait, join via power cable. Cold branch must not pre-trip the live grid; newly funded equipment starts after receipt settlement.
+- [ ] Repeat with FE, mixed supply, source split/merge, temporary one/two-window HBM input deficit and recovery. No duplicate energy, unpaid work or cooling.
+- [ ] Sustained external deficit trips after configured consecutive windows; exceeding nameplate or removing the only supply still protects. Manually switched off and persisted real faults remain latched.
+- [ ] Check old worlds: a previous false latch may require a one-time manual reset; no saved fault is silently erased.

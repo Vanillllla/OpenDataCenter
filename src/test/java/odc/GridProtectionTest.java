@@ -29,6 +29,16 @@ public final class GridProtectionTest {
         PowerEngine.Budget budget=new PowerEngine.Budget(100,20);
         check(budget.use(30)&&budget.use(70)&&!budget.use(1),"cumulative demand triggers trip");
         check(!GridProtection.sufficient(0,1),"missing source");
+        GridProtection cold=new GridProtection();
+        if(GridProtection.tripForCapacity(false,false,false))cold.set(b,GridProtection.TRIPPED);
+        check(cold.state(b)==GridProtection.ON&&cold.state(joined)==GridProtection.ON,"cold terminal cannot poison newly joined powered grid");
+        check(GridProtection.tripForCapacity(false,true,false),"actual loss of previously supplied live branch trips");
+        check(GridProtection.tripForCapacity(true,false,false),"real rated-capacity overload trips immediately");
+        check(GridProtection.tripForCapacity(false,false,true),"virtual unknown supply remains conservative");
+        cold.set(b,GridProtection.TRIPPED);
+        check(cold.state(joined)==GridProtection.TRIPPED,"real saved trip is not auto-reset on join");
+        cold.set(b,GridProtection.OFF);
+        check(cold.state(joined)==GridProtection.OFF,"manual off is not auto-reset on join");
         check(GridProtection.lamp(GridProtection.ON,true)==GridProtection.LAMP_GREEN,"confirmed power green");
         check(GridProtection.lamp(GridProtection.ON,false)==GridProtection.LAMP_OFF,"unconfirmed input dark");
         check(GridProtection.lamp(GridProtection.OFF,true)==GridProtection.LAMP_OFF,"manual off dark");

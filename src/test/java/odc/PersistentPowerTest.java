@@ -20,6 +20,8 @@ public final class PersistentPowerTest {
         ExternalWindow next=new ExternalWindow(60);next.add(t,100);
         check(!PersistentPower.funded(100,40,next.paidWatts(),true),"new cycle cannot reuse receipt");
         check(!PersistentPower.funded(101,40,60,true),"growth requires new receipt");
+        ExternalWindow shortage=new ExternalWindow(100,1);shortage.add(t,200);shortage.offer(t,1000,50,TransformerCore.Input.HE,false);shortage.close();
+        check(shortage.consecutiveShortfalls()==2&&!PersistentPower.funded(100,0,shortage.paidWatts(),true),"breaker grace does not fund unpaid work");
         // New topology or job demand may exceed the previous receipt, but the
         // existing DataOS and network device loads still fit. No energy is reused.
         Object oldTerminal=new Object(),oldNetwork=new Object(),newTerminal=new Object();

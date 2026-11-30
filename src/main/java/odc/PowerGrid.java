@@ -27,7 +27,8 @@ final class PowerGrid {
         int state;
         boolean complete;
         long creativeWatts,paidWatts;
-        boolean external,confirmed;
+        boolean external,confirmed,lostSupply;
+        int externalShortfalls;
         private boolean noiseSeedReady;
         private long noiseSeed;
         int factor(long cycle){
@@ -74,7 +75,11 @@ final class PowerGrid {
             // A changed footprint is not evidence of supply failure. Receipts
             // follow surviving sources, not cable positions, and cannot be spent twice.
             paidWatts=paidMilliJoules/1000;
-            if(exact!=null&&state==GridProtection.ON&&ODC.requireEnergy&&!exact.sufficient())shutdown(GridProtection.TRIPPED);
+            // Only a complete matching request is evidence of this grid's deficit.
+            // A rebuild/merge receives a fresh request, never a reused energy budget.
+            externalShortfalls=exact==null?0:exact.consecutiveShortfalls();
+            if(state==GridProtection.ON&&ODC.requireEnergy&&externalShortfalls>=ODC.externalShortfallWindows)
+                shutdown(GridProtection.TRIPPED);
         }
         ExternalWindow finish(){
             if(state!=GridProtection.ON)return null;
@@ -89,7 +94,7 @@ final class PowerGrid {
             long needed=Math.max(0,nextDemand-creativeWatts);
             confirmed=PersistentPower.funded(demand,creativeWatts,paidWatts,true);
             // No previous receipt can be reused; the next window is a fresh demand.
-            ExternalWindow next=new ExternalWindow(needed);
+            ExternalWindow next=new ExternalWindow(needed,externalShortfalls);
             for(Source source:sources)if(source instanceof Tiles.Transformer){Tiles.Transformer t=(Tiles.Transformer)source;next.add(t,t.ratedWatts());t.openWindow(next);}
             if(confirmed){
                 for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).confirmPowerPlan();
@@ -118,11 +123,15 @@ final class PowerGrid {
             if(watts<0)return false;
             if(!ODC.requireEnergy&&state==GridProtection.ON)return true;
             if(state!=GridProtection.ON)return false;
+            if(sources.isEmpty()&&watts>0){shutdown(GridProtection.TRIPPED);return false;}
             if(budget.use(watts))return true;
             shutdown(GridProtection.TRIPPED);return false;
         }
         void shutdown(int reason){
             if(state!=GridProtection.ON)return;
+            // An isolated, never-supplied load is simply offline. Do not poison a
+            // future energized grid with a synthetic overload latch.
+            if(reason==GridProtection.TRIPPED&&!GridProtection.tripForCapacity(!sources.isEmpty(),lostSupply,virtualGroup!=null))return;
             PowerState.get(world).set(footprint,reason);
             // Include any loaded fragments of this previously verified physical grid.
             for(Domain d:topology(world).domains)if(!Collections.disjoint(footprint,d.footprint))d.applyOff(reason);
@@ -216,6 +225,12 @@ final class PowerGrid {
         for(ExternalWindow window:previous.values())window.close();
         OfflineState.get(w).checkInterruptedWindows(w,previous);
         Network.Cache cache=Network.cache(w);
+        // Remember actual live consumer identities before replacing/resetting the
+        // graph. A real disconnection of a supplied branch must still trip.
+        Set<TileEntity> previouslySupplied=Collections.newSetFromMap(new IdentityHashMap<TileEntity,Boolean>());
+        if(cache.power!=null&&ODC.requireEnergy)for(Domain d:cache.power.domains)
+            if(d.state==GridProtection.ON&&!d.sources.isEmpty()&&d.fundedWatts()>0)
+                previouslySupplied.addAll(d.consumers);
         if(cache.power!=null){OfflineState offline=OfflineState.get(w);Set<OfflineState.Snapshot> active=Collections.newSetFromMap(new IdentityHashMap<OfflineState.Snapshot,Boolean>());if(ODC.requireEnergy)for(OfflineState.Snapshot s:offline.snapshots.values())if(offline.validVirtual(w,s))active.add(s);if(!active.equals(cache.power.virtualOwners))cache.power=null;}
         // Commit graph changes only here, before budgets are reserved. A LAN edit
         // between ticks must not replace a live electrical ledger or reset budgets.
@@ -223,6 +238,7 @@ final class PowerGrid {
         Topology t=topology(w);t.settling=false;for(Domain d:t.domains)d.reset();
         Map<Object,ExternalWindow> bySource=ExternalWindow.bySource(previous.values());
         for(Domain d:t.domains){
+            d.lostSupply=d.sources.isEmpty()&&!Collections.disjoint(d.consumers,previouslySupplied);
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
             // Only the same live sources and exact topology may spend this receipt.

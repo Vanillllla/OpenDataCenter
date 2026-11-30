@@ -24,5 +24,6 @@ final class GridProtection {
     boolean forget(long cell){return cells.remove(cell)!=null;}
     Map<Long,Integer> snapshot(){return new HashMap<>(cells);}
     void restore(Map<Long,Integer> saved){cells.clear();for(Map.Entry<Long,Integer> e:saved.entrySet())if(e.getValue()==OFF||e.getValue()==TRIPPED)cells.put(e.getKey(),e.getValue());}
+    static boolean tripForCapacity(boolean hasSource,boolean lostSupply,boolean virtual){return hasSource||lostSupply||virtual;}
     static boolean sufficient(long capacity,long demand){return capacity>=0&&demand>=0&&demand<=capacity;}
 }
