@@ -580,15 +580,6 @@
             8
           ]
         },
-        "south": {
-          "texture": "#usb_key",
-          "uv": [
-            8,
-            0,
-            16,
-            8
-          ]
-        },
         "east": {
           "texture": "#usb_key",
           "uv": [
