@@ -11,7 +11,7 @@ final class FixedResources {
     static Set<UUID> hosts(Collection<PoolResources.Binding> bs){Set<UUID> s=new HashSet<>();for(PoolResources.Binding b:bs)s.add(b.server);return s;}
     interface NetworkRoom {int free(UUID server,Map<String,Integer> draft);}
     static final class Ledger {
-        NetworkRoom networkRoom;boolean routedNetwork;
+        NetworkRoom networkRoom;java.util.function.Predicate<Collection<PoolResources.Binding>> networkFit;boolean routedNetwork;
         final List<TaskEngine.Node> nodes;final int[] caps;final int wan;final Set<Integer> excluded;
         final Map<UUID,Integer> index=new HashMap<>();final Map<String,PoolResources.Device> devices=new LinkedHashMap<>();final Map<String,Integer> held=new HashMap<>(),heldIO=new HashMap<>();
         final List<PoolResources.Device> links=new ArrayList<>();
@@ -21,15 +21,16 @@ final class FixedResources {
             for(TaskEngine.Task t:jobs)if(t!=ignore)for(PoolResources.Binding b:t.bindings)if(t.enabled||b.storage()){held.merge(key(b),b.amount,(a,c)->(int)Math.min(Integer.MAX_VALUE,(long)a+c));if(t.enabled&&b.storage())heldIO.merge(key(b),b.io,(a,c)->(int)Math.min(Integer.MAX_VALUE,(long)a+c));}
         }
         int capacity(PoolResources.Device d){int i=index.get(d.server);return d.kind==PoolResources.Kind.NETWORK?Math.min(d.capacity,nodes.get(i).net):d.capacity;}
-        int free(PoolResources.Device d,UUID pool,Map<String,Integer> draft){
+        int free(PoolResources.Device d,UUID pool,Map<String,Integer> draft){return free(d,pool,draft,true);}
+        int free(PoolResources.Device d,UUID pool,Map<String,Integer> draft,boolean quote){
             int i=index.get(d.server);if(excluded.contains(i)||!Objects.equals(nodes.get(i).pool,pool))return 0;
             long free=(long)capacity(d)-held.getOrDefault(d.key(),0)-draft.getOrDefault(d.key(),0);
             if(d.kind==PoolResources.Kind.NETWORK&&routedNetwork)return Math.max(0,capacity(d)-draft.getOrDefault(d.key(),0));
-            if(d.kind==PoolResources.Kind.NETWORK){long room=wan,rack=caps[nodes.get(i).rack];for(PoolResources.Device other:links){long n=(long)held.getOrDefault(other.key(),0)+draft.getOrDefault(other.key(),0);room-=n;if(nodes.get(index.get(other.server)).rack==nodes.get(i).rack)rack-=n;}free=Math.min(free,Math.min(room,rack));if(networkRoom!=null)free=Math.min(free,networkRoom.free(d.server,draft));}
+            if(d.kind==PoolResources.Kind.NETWORK){long room=wan,rack=caps[nodes.get(i).rack];for(PoolResources.Device other:links){long n=(long)held.getOrDefault(other.key(),0)+draft.getOrDefault(other.key(),0);room-=n;if(nodes.get(index.get(other.server)).rack==nodes.get(i).rack)rack-=n;}free=Math.min(free,Math.min(room,rack));if(quote&&networkRoom!=null)free=Math.min(free,networkRoom.free(d.server,draft));}
             return (int)Math.max(0,free);
         }
         int freeIO(PoolResources.Device d){return Math.max(0,d.speed-heldIO.getOrDefault(d.key(),0));}
-        boolean valid(UUID pool,Collection<PoolResources.Binding> bs){Map<String,Integer> draft=new HashMap<>();for(PoolResources.Binding b:bs){PoolResources.Device d=devices.get(key(b));if(d==null||draft.containsKey(d.key())||!b.matches(d)||b.amount>free(d,pool,draft))return false;draft.merge(d.key(),b.amount,Integer::sum);}return true;}
+        boolean valid(UUID pool,Collection<PoolResources.Binding> bs){Map<String,Integer> draft=new HashMap<>();for(PoolResources.Binding b:bs){PoolResources.Device d=devices.get(key(b));if(d==null||draft.containsKey(d.key())||!b.matches(d)||b.amount>free(d,pool,draft,networkFit==null))return false;draft.merge(d.key(),b.amount,Integer::sum);}return networkFit==null||networkFit.test(bs);}
         List<PoolResources.Device> family(UUID pool,String family){List<PoolResources.Device> list=new ArrayList<>();for(PoolResources.Device d:devices.values())if(Objects.equals(nodes.get(index.get(d.server)).pool,pool)&&d.family().equals(family))list.add(d);return list;}
         int max(UUID pool,List<PoolResources.Device> list,Collection<PoolResources.Binding> current){Map<String,Integer> chosen=amounts(current);long total=0;for(PoolResources.Device d:list){int n=free(d,pool,chosen);total+=n+chosen.getOrDefault(d.key(),0);chosen.merge(d.key(),n,Integer::sum);}return (int)Math.min(Integer.MAX_VALUE,total);}
         /** Change total of identical devices, keeping existing physical choices whenever possible. */
@@ -67,7 +68,7 @@ final class FixedResources {
             int units=Integer.MAX_VALUE;units=TaskEngine.bound(units,cores.cardinality(),job.cpu);units=TaskEngine.bound(units,chips.size(),job.gpus);units=TaskEngine.bound(units,ram,job.ram);units=TaskEngine.bound(units,disk,job.disk);units=TaskEngine.bound(units,io,w.io);units=TaskEngine.bound(units,net,job.net);
             if(units==Integer.MAX_VALUE||units<=0){e.error="local requirements";e.detail=n.id.toString().substring(0,8)+": CPU "+cores.cardinality()+"/"+job.cpu+" GPU "+chips.size()+"/"+job.gpus+" RAM "+ram+"/"+job.ram+" GB; disk "+disk+"/"+job.disk+" GB; I/O "+io+"/"+w.io+" MB/s; NET "+net/10.0+"/"+job.net/10.0;continue;}
             // I/O is a separate, fixed reservation. A paused task holds disk space, not throughput.
-            if(draft){int need=units*w.io;disks.sort(Comparator.comparingInt((PoolResources.Binding b)->ledger.devices.get(key(b)).speed).reversed().thenComparingInt(b->b.slot));for(PoolResources.Binding b:entry.getValue())if(!b.storage())e.committed.add(b);
+            if(draft){int need=units*w.io;disks.sort(Comparator.comparingInt((PoolResources.Binding b)->b.kind.ordinal()).thenComparingInt(b->ledger.devices.get(key(b)).speed).thenComparingInt(b->b.slot));for(PoolResources.Binding b:entry.getValue())if(!b.storage())e.committed.add(b);
                 for(PoolResources.Binding b:disks){int amount=Math.min(need,ledger.freeIO(ledger.devices.get(key(b))));need-=amount;e.committed.add(new PoolResources.Binding(b.server,b.kind,b.slot,b.unit,b.model,b.amount,amount));}
             }
             // Existing score coefficients; only complete local units perform work.
@@ -99,5 +100,208 @@ final class FixedResources {
         }
         for(int i=0;i<nodes.size();i++)if(!excluded.contains(i)){TaskEngine.Node n=nodes.get(i);int watts=n.watts(runningCores[i],runningGpu[i],p.dcWatts[i]);int input=n.inputWatts(watts);if(input<0)p.overload.add(i);else p.power[i]=input;}
         return p;
+    }
+}
+
+/** On-demand planner for a new job's draft; no reservations are changed here.
+ * Maximize complete local work units, then spread them and use the least capable
+ * sufficient hardware on each host. Network bandwidth is integral Mb/s. */
+final class MaxResourceAllocator {
+    private static final Comparator<PoolResources.Device> PREFERENCE=Comparator
+        .comparingInt((PoolResources.Device d)->d.kind.ordinal())
+        .thenComparingInt(d->d.vram).thenComparingInt(d->d.speed)
+        .thenComparingInt(d->d.slot).thenComparingInt(d->d.unit);
+    private static final class Host {
+        final UUID id;
+        final List<PoolResources.Device> cpu=new ArrayList<>(),gpu=new ArrayList<>(),ram=new ArrayList<>(),disk=new ArrayList<>();
+        PoolResources.Device nic;int limit;
+        Host(UUID id){this.id=id;}
+    }
+    private final TaskEngine.Task task;
+    private final Workload workload;
+    private final FixedResources.Ledger ledger;
+    private final List<Host> hosts=new ArrayList<>();
+    private final Map<String,Integer> room=new HashMap<>();
+    private MaxResourceAllocator(TaskEngine.Task task,FixedResources.Ledger ledger){
+        this.task=task;this.workload=Workload.ALL[task.type];this.ledger=ledger;
+        Map<UUID,Host> grouped=new TreeMap<>();
+        for(PoolResources.Device d:ledger.devices.values()){
+            int available=ledger.free(d,task.pool,Collections.emptyMap(),false);
+            if(available<=0)continue;
+            room.put(d.key(),available);
+            Host h=grouped.computeIfAbsent(d.server,Host::new);
+            switch(d.kind){
+            case CPU:h.cpu.add(d);break;
+            case GPU:if(d.vram>=workload.vram)h.gpu.add(d);break;
+            case RAM:h.ram.add(d);break;
+            case NETWORK:h.nic=d;break;
+            default:h.disk.add(d);break;
+            }
+        }
+        for(Host h:grouped.values()){
+            for(List<PoolResources.Device> ds:Arrays.asList(h.cpu,h.gpu,h.ram,h.disk))ds.sort(PREFERENCE);
+            int cap=TaskEngine.bound(Integer.MAX_VALUE,capacity(h.cpu),task.cpu);
+            cap=TaskEngine.bound(cap,capacity(h.gpu),task.gpus);
+            cap=TaskEngine.bound(cap,capacity(h.ram),task.ram);
+            cap=TaskEngine.bound(cap,capacity(h.disk),task.disk);
+            if(task.net>0)cap=Math.min(cap,h.nic==null?0:(int)Math.min(Integer.MAX_VALUE,(long)room.get(h.nic.key())*10/task.net));
+            if(cap==Integer.MAX_VALUE||cap<=0)continue;
+            // Each disk used for I/O also needs a positive space binding.
+            int lo=0,hi=cap;
+            while(lo<hi){int mid=lo+(hi-lo+1)/2;
+                if(storageFits(h.disk,0,h.disk.size(),(long)mid*task.disk,(long)mid*workload.io))lo=mid;else hi=mid-1;
+            }
+            h.limit=lo;if(lo>0)hosts.add(h);
+        }
+    }
+    static List<PoolResources.Binding> allocate(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single){
+        return new MaxResourceAllocator(task,ledger).allocate(single);
+    }
+    private int capacity(List<PoolResources.Device> ds){
+        long n=0;for(PoolResources.Device d:ds)n+=room.get(d.key());return (int)Math.min(Integer.MAX_VALUE,n);
+    }
+    private int minDisks(List<PoolResources.Device> ds,int start,int end,long io){
+        if(io<=0)return 0;
+        List<Integer> speeds=new ArrayList<>();
+        for(int i=start;i<end;i++)speeds.add(ledger.freeIO(ds.get(i)));
+        speeds.sort(Collections.reverseOrder());
+        for(int i=0;i<speeds.size();i++){io-=speeds.get(i);if(io<=0)return i+1;}
+        return Integer.MAX_VALUE;
+    }
+    private boolean storageFits(List<PoolResources.Device> ds,int start,int end,long space,long io){
+        if(space<0)return false;
+        if(space==0)return io<=0;
+        long capacity=0;for(int i=start;i<end;i++)capacity+=room.get(ds.get(i).key());
+        int needed=minDisks(ds,start,end,io);
+        return capacity>=space&&needed!=Integer.MAX_VALUE&&needed<=space;
+    }
+    private void take(List<PoolResources.Binding> out,List<PoolResources.Device> ds,int amount){
+        for(PoolResources.Device d:ds){int n=Math.min(amount,room.get(d.key()));if(n>0)out.add(FixedResources.binding(d,n));amount-=n;if(amount==0)return;}
+    }
+    private void storage(List<PoolResources.Binding> out,Host h,int units){
+        long space=(long)units*task.disk,io=(long)units*workload.io;
+        if(space==0)return;
+        // Find the least capable prefix that can satisfy both capacity and I/O.
+        int end=0;while(end<h.disk.size()&&!storageFits(h.disk,0,end,space,io))end++;
+        for(int i=0;i<end&&space>0;i++){
+            PoolResources.Device d=h.disk.get(i);
+            long leftIO=Math.max(0,io-ledger.freeIO(d));
+            int needed=minDisks(h.disk,i+1,end,leftIO);
+            if(needed==Integer.MAX_VALUE)continue;
+            int n=(int)Math.max(0,Math.min(room.get(d.key()),space-needed));
+            if(n>0&&storageFits(h.disk,i+1,end,space-n,leftIO)){
+                out.add(FixedResources.binding(d,n));space-=n;io=leftIO;
+            }
+        }
+    }
+    private int bandwidth(int units){return (int)(((long)units*task.net+9)/10);}
+    private List<PoolResources.Binding> network(int[] counts){
+        List<PoolResources.Binding> result=new ArrayList<>();
+        for(int i=0;i<counts.length;i++){int amount=bandwidth(counts[i]);if(amount>0)result.add(FixedResources.binding(hosts.get(i).nic,amount));}
+        return result;
+    }
+    private boolean fits(int[] counts){return ledger.valid(task.pool,network(counts));}
+    private static long total(int[] n){long sum=0;for(int x:n)sum+=x;return sum;}
+    private static long imbalance(int[] n){long sum=0;for(int x:n)sum+=(long)x*x;return sum;}
+    private static boolean better(int[] a,int[] b){return total(a)>total(b)||total(a)==total(b)&&imbalance(a)<imbalance(b);}
+    private void fill(int[] counts){
+        // Lowest current count first, deterministic UUID tie-break. A failed
+        // increment cannot become possible by adding other demands.
+        PriorityQueue<Integer> q=new PriorityQueue<>(Comparator.<Integer>comparingInt(i->counts[i]).thenComparingInt(i->i));
+        for(int i=0;i<counts.length;i++)if(counts[i]<hosts.get(i).limit)q.add(i);
+        while(!q.isEmpty()){
+            int i=q.remove();counts[i]++;
+            if(!fits(counts)){counts[i]--;continue;}
+            if(counts[i]<hosts.get(i).limit)q.add(i);
+        }
+    }
+    private int[] balanced(int max){
+        int lo=0,hi=max;int[] counts=new int[hosts.size()];
+        while(lo<hi){int mid=lo+(hi-lo+1)/2;
+            for(int i=0;i<counts.length;i++)counts[i]=Math.min(mid,hosts.get(i).limit);
+            if(fits(counts))lo=mid;else hi=mid-1;
+        }
+        for(int i=0;i<counts.length;i++)counts[i]=Math.min(lo,hosts.get(i).limit);
+        fill(counts);return counts;
+    }
+    private int maxOn(int[] counts,int i,int step){
+        int old=counts[i],lo=0,hi=(hosts.get(i).limit-old)/step;
+        while(lo<hi){int mid=lo+(hi-lo+1)/2;counts[i]=old+mid*step;if(fits(counts))lo=mid;else hi=mid-1;}
+        counts[i]=old+lo*step;return counts[i];
+    }
+    private int[] packed(int step){
+        int[] counts=new int[hosts.size()];List<Integer> order=new ArrayList<>();
+        for(int i=0;i<counts.length;i++)order.add(i);
+        order.sort(Comparator.<Integer>comparingInt(i->hosts.get(i).limit).reversed().thenComparingInt(i->i));
+        for(int i:order)maxOn(counts,i,step);
+        fill(counts);return counts;
+    }
+    private void rebalance(int[] counts,int quantum){
+        boolean changed;
+        do{
+            changed=false;
+            outer:for(int a=0;a<counts.length;a++)for(int b=0;b<counts.length;b++){
+                int delta=Math.min((counts[a]-counts[b])/2,hosts.get(b).limit-counts[b]);
+                if(delta<=0)continue;
+                for(int move:new int[]{delta,Math.min(delta,quantum),1}){
+                    counts[a]-=move;counts[b]+=move;
+                    if(fits(counts)){changed=true;break outer;}
+                    counts[a]+=move;counts[b]-=move;
+                }
+            }
+        }while(changed);
+    }
+    private long upper(){
+        long sum=0;Map<Integer,Long> byRack=new HashMap<>();long held=0;Map<Integer,Long> heldRack=new HashMap<>();
+        for(Host h:hosts){sum+=h.limit;byRack.merge(ledger.nodes.get(ledger.index.get(h.id)).rack,(long)h.limit,Long::sum);}
+        if(task.net<=0)return sum;
+        for(PoolResources.Device d:ledger.links){long n=ledger.held.getOrDefault(d.key(),0);held+=n;heldRack.merge(ledger.nodes.get(ledger.index.get(d.server)).rack,n,Long::sum);}
+        long rackLimit=0;for(Map.Entry<Integer,Long> e:byRack.entrySet())
+            rackLimit+=Math.min(e.getValue(),Math.max(0,(long)ledger.caps[e.getKey()]-heldRack.getOrDefault(e.getKey(),0L))*10/task.net);
+        return Math.min(sum,Math.min(rackLimit,Math.max(0,(long)ledger.wan-held)*10/task.net));
+    }
+    // Bounded refinement for small, complicated routed networks. Do not run
+    // an unbounded combinatorial search on the Minecraft server thread.
+    private int budget;
+    private int[] best;
+    private void refine(int[] counts,int i,long used,long[] suffix,long target){
+        if(budget<=0||total(best)>=target||used+suffix[i]<=total(best))return;
+        if(i==counts.length){if(better(counts,best))best=counts.clone();return;}
+        int high=(int)Math.min(hosts.get(i).limit,target-used);
+        for(int n=high;n>=0&&budget>0;n--){
+            if(used+n+suffix[i+1]<=total(best))break;
+            counts[i]=n;budget--;
+            if(fits(counts))refine(counts,i+1,used+n,suffix,target);
+            counts[i]=0;if(total(best)>=target)break;
+        }
+    }
+    private List<PoolResources.Binding> allocate(boolean single){
+        int[] counts=new int[hosts.size()];int max=0;
+        for(int i=0;i<counts.length;i++){counts[i]=hosts.get(i).limit;max=Math.max(max,counts[i]);}
+        if(single){
+            int[] winner=new int[counts.length];int[] trial=new int[counts.length];
+            for(int i=0;i<counts.length;i++){maxOn(trial,i,1);if(better(trial,winner))winner=trial.clone();trial[i]=0;}
+            counts=winner;
+        }else if(!fits(counts)){
+            counts=balanced(max);
+            int quantum=1;while((long)quantum*task.net%10!=0)quantum++;
+            long target=upper();
+            if(total(counts)<target){
+                int[] candidate=packed(quantum);if(better(candidate,counts))counts=candidate;
+                if(quantum!=1&&total(counts)<target){candidate=packed(1);if(better(candidate,counts))counts=candidate;}
+                if(total(counts)<target&&counts.length<=8){
+                    long[] suffix=new long[counts.length+1];for(int i=counts.length-1;i>=0;i--)suffix[i]=suffix[i+1]+hosts.get(i).limit;
+                    budget=256;best=counts;refine(new int[counts.length],0,0,suffix,target);counts=best;
+                }
+                rebalance(counts,quantum);
+            }
+        }
+        List<PoolResources.Binding> result=new ArrayList<>();
+        for(int i=0;i<counts.length;i++){
+            int n=counts[i];if(n<=0)continue;Host h=hosts.get(i);
+            take(result,h.cpu,n*task.cpu);take(result,h.gpu,n*task.gpus);take(result,h.ram,n*task.ram);storage(result,h,n);
+        }
+        result.addAll(network(counts));
+        return result;
     }
 }

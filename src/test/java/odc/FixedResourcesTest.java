@@ -73,6 +73,44 @@ public final class FixedResourcesTest {
         p=run(connected,Collections.singletonList(next),5);check(p.tasks.get(5).units==0,"disconnected host cannot run");
         ports[1]=2;connected.add(b);check(PortMap.connected(ports,2,1)&&b.pool.equals(assignments.get(b.id)),"original pool restored");
         p=run(connected,Arrays.asList(disk,next),4,5);check(p.tasks.get(5).units==1&&p.disk[1]==128,"reconnected host resumes with retained data");
+        // Automatic drafts maximize local units rather than summing incompatible resources.
+        TaskEngine.Task auto=new TaskEngine.Task(20,1);auto.pool=POOL;
+        FixedResources.Ledger limited=new FixedResources.Ledger(ns,CAPS,16,NONE,Collections.emptyList(),null);
+        auto.bindings.addAll(MaxResourceAllocator.allocate(auto,limited,false));
+        FixedResources.Evaluation automatic=FixedResources.evaluate(auto,limited,true);
+        check(automatic.error.isEmpty()&&automatic.result.units==2&&automatic.result.machines.size()==2,"automatic GPU units balanced across hosts");
+        for(UUID id:automatic.result.machines){
+            check(auto.bindings.stream().filter(x->x.server.equals(id)&&x.kind==PoolResources.Kind.CPU).count()==1,"local CPU for GPU");
+            check(auto.bindings.stream().filter(x->x.server.equals(id)&&x.kind==PoolResources.Kind.GPU).count()==1,"local GPU");
+        }
+        auto.bindings.clear();auto.bindings.addAll(MaxResourceAllocator.allocate(auto,limited,true));
+        check(FixedResources.evaluate(auto,limited,true).result.units==2&&FixedResources.hosts(auto.bindings).size()==1,"single host contract");
+        FixedResources.Ledger unavailable=new FixedResources.Ledger(ns,CAPS,1000,Collections.singleton(0),Collections.singletonList(two),null);
+        auto.bindings.clear();auto.bindings.addAll(MaxResourceAllocator.allocate(auto,unavailable,false));
+        check(FixedResources.hosts(auto.bindings).equals(Collections.singleton(b.id)),"automatic allocation ignores excluded and foreign pool hosts");
+        int[] more=a.parts.clone();more[ServerSpec.RAM+1]=more[ServerSpec.RAM];
+        more[ServerSpec.SATA+1]=ServerSpecTest.model("KingStoned A400");
+        more[ServerSpec.NVME]=ServerSpecTest.model("KingStoned NV1000");
+        TaskEngine.Node bigger=new TaskEngine.Node(a.id,0,1000,more,POOL);
+        List<TaskEngine.Node> pair=Arrays.asList(bigger,b);
+        TaskEngine.Task fractional=new TaskEngine.Task(21,0);fractional.pool=POOL;
+        FixedResources.Ledger smallWan=new FixedResources.Ledger(pair,CAPS,4,NONE,Collections.emptyList(),null);
+        fractional.bindings.addAll(MaxResourceAllocator.allocate(fractional,smallWan,false));
+        check(FixedResources.evaluate(fractional,smallWan,true).result.units==5,"maximum accounts for integral Mb/s rounding");
+        TaskEngine.Task diskAuto=new TaskEngine.Task(22,9);diskAuto.pool=POOL;
+        FixedResources.Ledger oneHost=new FixedResources.Ledger(Collections.singletonList(bigger),CAPS,80,NONE,Collections.emptyList(),null);
+        diskAuto.bindings.addAll(MaxResourceAllocator.allocate(diskAuto,oneHost,false));
+        check(FixedResources.evaluate(diskAuto,oneHost,true).result.units==2&&diskAuto.bindings.stream().filter(PoolResources.Binding::storage).allMatch(x->x.kind==PoolResources.Kind.HDD),"HDD chosen instead of sufficient faster disk");
+        TaskEngine.Task ioAuto=new TaskEngine.Task(23,11);ioAuto.pool=POOL;
+        ioAuto.bindings.addAll(MaxResourceAllocator.allocate(ioAuto,oneHost,false));
+        FixedResources.Evaluation ioPlan=FixedResources.evaluate(ioAuto,oneHost,true);
+        check(ioPlan.error.isEmpty()&&ioPlan.result.units==2&&ioAuto.bindings.stream().anyMatch(x->x.kind==PoolResources.Kind.SSD)&&ioAuto.bindings.stream().noneMatch(x->x.kind==PoolResources.Kind.NVME),"SSD used only when HDD I/O insufficient");
+        check(ioPlan.committed.stream().filter(x->x.kind==PoolResources.Kind.HDD).mapToInt(x->x.io).sum()==100,"HDD I/O reserved first");
+        TaskEngine.Task occupied=new TaskEngine.Task(24,9);occupied.pool=POOL;occupied.enabled=false;
+        add(occupied,bigger,PoolResources.Kind.HDD,0,256);
+        FixedResources.Ledger noHdd=new FixedResources.Ledger(Collections.singletonList(bigger),CAPS,80,NONE,Collections.singletonList(occupied),null);
+        diskAuto.bindings.clear();diskAuto.bindings.addAll(MaxResourceAllocator.allocate(diskAuto,noHdd,false));
+        check(FixedResources.evaluate(diskAuto,noHdd,true).result.units==2&&diskAuto.bindings.stream().anyMatch(x->x.kind==PoolResources.Kind.SSD)&&diskAuto.bindings.stream().noneMatch(x->x.kind==PoolResources.Kind.HDD||x.kind==PoolResources.Kind.NVME),"retained HDD space falls back to SSD");
         System.out.println("PASS fixed resources: "+checks+" assertions");
     }
 }
