@@ -18,12 +18,14 @@ final class LaptopMenu extends Container {
     private final BlockPos placed;
     private final UUID sessionId=UUID.randomUUID();
     private boolean closed;
+    final CryptoSession crypto=new CryptoSession();
+    final net.minecraft.tileentity.TileEntity placedTile;
     UUID marketNonce;
     long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){
-        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;placed=null;
+        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;placed=null;placedTile=null;
     }
-    private LaptopMenu(EntityPlayer player,World world,BlockPos placed){this.player=player;this.world=world;this.placed=placed.toImmutable();hand=null;slot=-1;}
+    private LaptopMenu(EntityPlayer player,World world,BlockPos placed){this.player=player;this.world=world;this.placed=placed.toImmutable();hand=null;slot=-1;placedTile=world.isRemote?world.getTileEntity(placed):LaptopTile.ensure(world,placed);}
     static LaptopMenu openPlaced(EntityPlayer player,World world,BlockPos pos){
         if(player==null||world==null||pos==null||player.world!=world)return null;
         LaptopMenu menu=new LaptopMenu(player,world,pos);return menu.canInteractWith(player)?menu:null;
@@ -36,7 +38,7 @@ final class LaptopMenu extends Container {
     @Override public boolean canInteractWith(EntityPlayer p){
         if(p!=player||p.world!=world)return false;
         if(placed!=null)return LaptopShell.placedSessionValid(closed,p.isEntityAlive(),p.isSpectator(),
-            world.isBlockLoaded(placed)&&world.getBlockState(placed).getBlock()==Hardware.LAPTOP_BLOCK,
+            world.isBlockLoaded(placed)&&world.getBlockState(placed).getBlock()==Hardware.LAPTOP_BLOCK&&(world.isRemote||placedTile!=null&&world.getTileEntity(placed)==placedTile),
             p.getDistanceSq(placed.getX()+.5,placed.getY()+.5,placed.getZ()+.5));
         ItemStack stack=p.getHeldItem(hand);
         return LaptopShell.sessionValid(closed,p.isEntityAlive(),p.isSpectator(),!stack.isEmpty()&&stack.getItem()==Hardware.LAPTOP,
@@ -51,8 +53,10 @@ final class LaptopMenu extends Container {
         LaptopMenu menu=(LaptopMenu)p.openContainer;
         return menu.windowId==window&&menu.canInteractWith(p)?menu:null;
     }
+    boolean hasUsb(){return placed!=null;}
+    LaptopTile usbTile(){return placedTile instanceof LaptopTile?(LaptopTile)placedTile:null;}
     UUID sessionId(){return sessionId;}
     @Override public ItemStack transferStackInSlot(EntityPlayer player,int index){return ItemStack.EMPTY;}
     @Override public boolean enchantItem(EntityPlayer player,int id){return false;}
-    @Override public void onContainerClosed(EntityPlayer p){closed=true;super.onContainerClosed(p);}
+    @Override public void onContainerClosed(EntityPlayer p){closed=true;crypto.invalidate();super.onContainerClosed(p);}
 }

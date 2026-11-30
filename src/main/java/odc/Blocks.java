@@ -407,8 +407,8 @@ final class Blocks {
     }
     /** One two-block terminal, with the controller and energy buffer in its lower half only. */
     static final class Terminal extends Oriented {
-        Terminal(){super("computer");setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(ACTIVE,false).withProperty(UPPER,false));}
-        @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,ACTIVE,UPPER);}
+        Terminal(){super("computer");setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(ACTIVE,false).withProperty(UPPER,false).withProperty(CryptoPort.CONNECTED,false));}
+        @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,ACTIVE,UPPER,CryptoPort.CONNECTED);}
         @Override public IBlockState getStateFromMeta(int m){return super.getStateFromMeta(m).withProperty(UPPER,(m&4)!=0);}
         @Override public int getMetaFromState(IBlockState s){return super.getMetaFromState(s)|(s.getValue(UPPER)?4:0);}
         @Override public boolean hasTileEntity(IBlockState s){return !s.getValue(UPPER);}
@@ -416,7 +416,7 @@ final class Blocks {
         static BlockPos base(IBlockAccess w,BlockPos p){IBlockState s=w.getBlockState(p);return s.getBlock() instanceof Terminal&&s.getValue(UPPER)?p.down():p;}
         @Override public boolean canPlaceBlockAt(World w,BlockPos p){return p.getY()<w.getHeight()-1&&super.canPlaceBlockAt(w,p)&&w.getBlockState(p.up()).getBlock().isReplaceable(w,p.up());}
         @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase e,ItemStack item){super.onBlockPlacedBy(w,p,s,e,item);if(!w.isRemote&&!s.getValue(UPPER))w.setBlockState(p.up(),s.withProperty(UPPER,true),3);}
-        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){TileEntity t=w.getTileEntity(base(w,p));return s.withProperty(ACTIVE,t instanceof Tiles.Computer&&((Tiles.Computer)t).online);}
+        @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){TileEntity t=w.getTileEntity(base(w,p));return s.withProperty(ACTIVE,t instanceof Tiles.Computer&&((Tiles.Computer)t).online).withProperty(CryptoPort.CONNECTED,!s.getValue(UPPER)&&t instanceof Tiles.Computer&&((Tiles.Computer)t).usb.present());}
         @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){BlockPos q=base(w,p);return super.onBlockActivated(w,q,w.getBlockState(q),player,hand,side,x,y,z);}
         @Override public void onBlockHarvested(World w,BlockPos p,IBlockState s,EntityPlayer player){
             if(!w.isRemote&&player.capabilities.isCreativeMode&&s.getValue(UPPER)){BlockPos low=p.down();IBlockState other=w.getBlockState(low);if(other.getBlock()==this&&!other.getValue(UPPER))w.setBlockToAir(low);}
@@ -424,7 +424,7 @@ final class Blocks {
         }
         @Override public net.minecraft.item.Item getItemDropped(IBlockState s,java.util.Random random,int fortune){return s.getValue(UPPER)?net.minecraft.init.Items.AIR:super.getItemDropped(s,random,fortune);}
         @Override public void breakBlock(World w,BlockPos p,IBlockState s){
-            if(!w.isRemote){boolean upper=s.getValue(UPPER);if(!upper){TileEntity t=w.getTileEntity(p);if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;TaskData d=TaskData.get(w);d.record(c.owner,c.id,c.id,EventJournal.Level.INFO,EventJournal.Category.HARDWARE,EventJournal.Target.NONE,"terminal_removed","DataOS terminal removed",-1,0);d.journal.move(c.owner,c.id,EventSystem.survivor(c));d.markDirty();}}BlockPos other=upper?p.down():p.up();IBlockState os=w.getBlockState(other);
+            if(!w.isRemote){boolean upper=s.getValue(UPPER);if(!upper){TileEntity t=w.getTileEntity(p);if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;c.usb.drop(c);TaskData d=TaskData.get(w);d.record(c.owner,c.id,c.id,EventJournal.Level.INFO,EventJournal.Category.HARDWARE,EventJournal.Target.NONE,"terminal_removed","DataOS terminal removed",-1,0);d.journal.move(c.owner,c.id,EventSystem.survivor(c));d.markDirty();}}BlockPos other=upper?p.down():p.up();IBlockState os=w.getBlockState(other);
                 if(os.getBlock()==this&&os.getValue(UPPER)!=upper){if(upper)w.destroyBlock(other,true);else w.setBlockToAir(other);}}
             super.breakBlock(w,p,s);
         }

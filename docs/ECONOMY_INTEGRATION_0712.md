@@ -28,3 +28,6 @@ No laptop, new marketplace, Crypto Key, exchange, exchange rate changes, banking
 
 ## 0.7.3.1 — Crypto Key
 Account authorization verifiers are now persisted in an optional versioned extension of the existing WAL frame; account and verifier commit together. Old crypto accounts without verifiers are not accessible via keys. See [CRYPTO_KEY.md](CRYPTO_KEY.md) for precise recovery and compatibility guarantees.
+
+## 0.7.3.2 — USB integration
+The placed laptop and DataOS terminal now persist one physical Crypto Key each. Only presence is included in public tile sync. Wallet transfers require the current server slot and one-use revision-bound token. Portable laptop market stays available without USB. See [integration details](CRYPTO_WALLET_INTEGRATION.md).

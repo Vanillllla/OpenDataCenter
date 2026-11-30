@@ -85,4 +85,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'ODNS compilation failed.' }
     & $java -cp $tmp odc.OdnsTest
     if ($LASTEXITCODE -ne 0) { throw 'ODNS tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -d $tmp 'src/main/java/odc/CryptoSession.java' 'src/test/java/odc/CryptoSessionTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Crypto session compilation failed.' }
+    & $java -cp $tmp odc.CryptoSessionTest
+    if ($LASTEXITCODE -ne 0) { throw 'Crypto session tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

@@ -12,10 +12,10 @@ import org.lwjgl.opengl.GL11;
 
 /** Light DataOS shell with virtualized, vertically scrolling tables. Coordinates are logical pixels. */
 final class DataOSScreen extends GuiContainer {
-    private static final int W=474, ROW=20, TOP=48, HEADER=20, OVERVIEW_FIXED=463, SERVER_TOP=TOP+22, RESOURCE_FIXED=225, WALLET_FIXED=226, POWER_FIXED=286, POWER_ROW=30;
+    private static final int W=474, ROW=20, TOP=48, HEADER=20, OVERVIEW_FIXED=463, SERVER_TOP=TOP+22, RESOURCE_FIXED=225, WALLET_FIXED=416, POWER_FIXED=286, POWER_ROW=30;
     private static final int FG=0xff26323d, MUTED=0xff65717e, BLUE=0xff245790, WHITE=0xfffafbfc, EDGE=0xff9faebb, ALT=0xffedf2f7;
     private static final int[] COL={0,84,109,157,189,246,300,343,401,450};
-    private final PanelMenu menu;private boolean wasPowered;
+    private final PanelMenu menu;private final CryptoPanel crypto;private boolean wasPowered;
     private int tab,scroll,requested=-1,viewHeight=220,h=278;private float scale=1;private int originX,originY;
     private UUID editing,serverDetail;private int editAction=2,focus;private String serverSearch="",serverPool="";private int powerFilter,serverSort=1;private boolean serverDescending;
     private DataOSWidgets widgets;private NBTTagCompound rendered;private boolean listDrag;private int listDragOffset;private int popup=-1,popupScroll;private List<String> popupItems=Collections.emptyList();
@@ -25,7 +25,7 @@ final class DataOSScreen extends GuiContainer {
     private String eventSearch="",eventCategory="",eventLevel="";private boolean eventOldest;private UUID eventDetail;private static final int LOG_TOP=TOP+22;
     private UUID expectedTask;private boolean taskDraftOpen;private int modalDrag,drawnScroll,drawnTaskScroll,drawnDetailScroll,drawnServerScroll;private String groupText="";private int poolPicker=-1,poolScroll,serverScroll;private boolean dragging;private int dragOffset;
     private final int[] tabScroll=new int[8];
-    DataOSScreen(PanelMenu menu){super(menu);this.menu=menu;}
+    DataOSScreen(PanelMenu menu){super(menu);this.menu=menu;crypto=new CryptoPanel(menu,true);}
     private String tr(String en,String ru){return mc.getLanguageManager().getCurrentLanguage().getLanguageCode().equals("ru_ru")?ru:en;}
     private String[] tabs(){return new String[]{tr("Overview","Обзор"),tr("Servers","Серверы"),tr("Tasks","Задачи"),tr("Resources","Ресурсы"),tr("Power","Питание"),tr("Cooling","Охлажд."),tr("Wallet","Кошелёк"),tr("Log","Журнал")};}
     @Override public void initGui(){super.initGui();layout();requested=-1;request();}
@@ -45,7 +45,7 @@ final class DataOSScreen extends GuiContainer {
     private void request(){if(!menu.terminalPowered())return;int start=tab==0?Math.max(0,(scroll-OVERVIEW_FIXED-HEADER)/ROW):tab==3?Math.max(0,(scroll-RESOURCE_FIXED)/ROW):tab==6?Math.max(0,(scroll-WALLET_FIXED)/ROW):tab==5?Math.max(0,(scroll-POWER_FIXED)/POWER_ROW):tab==4?CoolingUiState.offset(scroll,ready()?data().getTagList("ThermalEvents",10).tagCount():0):Math.max(0,scroll/ROW);if(start==requested)return;requested=start;RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),0,0,null,tab==1?query().encode():tab==7?eventQuery().encode():""));}
     private void send(int action,int value,UUID id){RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,tab,Math.max(0,requested),action,value,id));}
     private void setScroll(int value){scroll=Math.max(0,Math.min(maxScroll(),value));tabScroll[tab]=scroll;request();}
-    private void changeTab(int next){if(next==tab||pending)return;walletConfirm=-1;focus=0;poolPicker=-1;popup=-1;confirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];requestNow();}
+    private void changeTab(int next){if(next==tab||pending)return;crypto.hide();walletConfirm=-1;focus=0;poolPicker=-1;popup=-1;confirm=-1;tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];requestNow();}
     private void localTab(int next){tabScroll[tab]=scroll;tab=next;scroll=tabScroll[tab];focus=0;poolPicker=-1;popup=-1;confirm=-1;requestNow();}
     private NavState capture(){NavState n=new NavState();n.tab=tab;n.scroll=scroll;n.event=eventDetail;n.eventSearch=eventSearch;n.eventCategory=eventCategory;n.eventLevel=eventLevel;n.oldest=eventOldest;n.serverSearch=serverSearch;n.serverPool=serverPool;n.powerFilter=powerFilter;n.serverSort=serverSort;n.serverDesc=serverDescending;n.server=serverDetail;n.serverScroll=serverScroll;n.taskScroll=taskScroll;n.detailScroll=detailScroll;n.details=detailsOpen;n.section=data().getInteger("Section");n.type=data().getInteger("SelectedType");n.task=data().getUniqueId("Selected");n.pool=data().hasUniqueId("Pool")?data().getUniqueId("Pool"):TaskConsole.NONE;return n;}
     private void navServer(UUID id){if(id==null||TaskConsole.NONE.equals(id)||pending||!data().getBoolean("Online"))return;navigation.push(capture());serverDetail=id;serverScroll=0;send(9,0,id);localTab(1);}
@@ -75,7 +75,7 @@ final class DataOSScreen extends GuiContainer {
     private String pair(long a,long b){return num(a)+" / "+num(b);}
     private String ids(NBTTagCompound r){int[] a=r.getIntArray("Jobs");if(a.length==0)return "—";StringBuilder s=new StringBuilder();for(int id:a){if(s.length()>0)s.append(", ");s.append(id);}return s.toString();}
     private String[] headers(){return new String[]{tr("Name","Название"),"ID","CPU","GPU","RAM",tr("Disk","Диск"),tr("Tasks","Задачи"),tr("Properties","Свойства"),tr("Power","Питание")};}
-    @Override public void drawScreen(int mx,int my,float partial){drawDefaultBackground();layout();if(!menu.terminalPowered()){wasPowered=false;dragging=listDrag=editorScrollbarDrag=false;modalDrag=0;editDrag=null;confirm=-1;focus=0;input=0;popup=poolPicker=-1;DataOSWidgets.powerOff(fontRenderer,originX,originY,Math.round(W*scale),Math.round(h*scale));return;}if(!wasPowered){wasPowered=true;requestNow();}rendered=menu.view;if(tab==1&&serverDetail!=null&&rendered.getInteger("Tab")==1&&rendered.hasUniqueId("DetailRequest")&&serverDetail.equals(rendered.getUniqueId("DetailRequest"))&&!rendered.hasKey("ServerDetail")){serverDetail=null;editing=null;}if(ready()&&scroll>maxScroll())setScroll(maxScroll());if(tab==4&&ready())request();int x=lx(mx),y=ly(my);widgets=new DataOSWidgets(fontRenderer,x,y);GlStateManager.pushMatrix();GlStateManager.translate(originX,originY,0);GlStateManager.scale(scale,scale,1);
+    @Override public void drawScreen(int mx,int my,float partial){drawDefaultBackground();layout();if(tab!=6||!menu.terminalPowered())crypto.hide();if(!menu.terminalPowered()){wasPowered=false;dragging=listDrag=editorScrollbarDrag=false;modalDrag=0;editDrag=null;confirm=-1;focus=0;input=0;popup=poolPicker=-1;DataOSWidgets.powerOff(fontRenderer,originX,originY,Math.round(W*scale),Math.round(h*scale));return;}if(!wasPowered){wasPowered=true;requestNow();}rendered=menu.view;if(tab==1&&serverDetail!=null&&rendered.getInteger("Tab")==1&&rendered.hasUniqueId("DetailRequest")&&serverDetail.equals(rendered.getUniqueId("DetailRequest"))&&!rendered.hasKey("ServerDetail")){serverDetail=null;editing=null;}if(ready()&&scroll>maxScroll())setScroll(maxScroll());if(tab==4&&ready())request();int x=lx(mx),y=ly(my);widgets=new DataOSWidgets(fontRenderer,x,y);GlStateManager.pushMatrix();GlStateManager.translate(originX,originY,0);GlStateManager.scale(scale,scale,1);
         rect(0,0,W,h,0xff63788d);rect(1,1,W-2,h-2,0xffe7ebef);rect(3,3,W-6,h-6,0xfff2f4f6);rect(4,4,W-8,19,0xff3269a8);text("DataOS",11,10,100,0xffffffff);if(navigation.available())button(tr("< Back","< Назад"),92,6,74,15,false,false);text(data().getBoolean("Online")?"ONLINE":"OFFLINE",W-62,10,56,0xffffffff);
         String[] names=tabs();for(int i=0;i<names.length;i++){int tx=DataOSUiState.TAB_LEFT+i*DataOSUiState.TAB_STEP;button(names[i],tx,27,DataOSUiState.TAB_STEP-1,17,DataOSUiState.tabId(i)==tab,DataOSUiState.tabAt(x,y)==DataOSUiState.tabId(i));}
         rect(5,TOP,W-10,viewHeight,WHITE);rect(5,TOP,W-10,1,EDGE);rect(5,TOP+viewHeight-1,W-10,1,EDGE);
@@ -178,11 +178,12 @@ final class DataOSScreen extends GuiContainer {
         widgets.field(walletAmount,tr("Amount NCoin","Сумма NCoin"),12,y+154,158,17,focus==4);
         widgets.button(walletConfirm==0?tr("Confirm","Подтвердить"):tr("Transfer","Перевести"),174,y+154,130,17,false,withdraw);
         widgets.button(walletConfirm==1?tr("Confirm all","Подтвердить всё"):tr("Transfer all","Перевести всё"),308,y+154,142,17,false,withdraw);
-        text(d.getString("FinanceResult").isEmpty()?tr("KriptoCoin withdrawal requires a future Crypto Key.","Для вывода KriptoCoin потребуется Crypto Key."):financeStatus(d.getString("FinanceResult")),16,y+176,430,MUTED);
+        text(d.getString("FinanceResult").isEmpty()?tr("NCoin transfer to personal account","Перевод NCoin на личный счёт"):financeStatus(d.getString("FinanceResult")),16,y+176,430,MUTED);
+        crypto.draw(16,y+191);
         int coin=d.getInteger("FinanceCoin"),kind=d.getInteger("FinanceKind");
-        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],12,y+192,150,17,false,true);
-        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),166,y+192,150,17,false,true);
-        section(tr("Transaction history","История транзакций"),y+211);
+        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],12,y+382,150,17,false,true);
+        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),166,y+382,150,17,false,true);
+        section(tr("Transaction history","История транзакций"),y+401);
         int base=y+WALLET_FIXED;
         for(int i=Math.max(0,(TOP-base)/ROW);i<count()&&base+i*ROW<TOP+viewHeight;i++){
             int yy=base+i*ROW;NBTTagCompound e=row(i);widgets.row(i,11,yy,440,ROW-1,false);if(e==null)continue;
@@ -196,6 +197,8 @@ final class DataOSScreen extends GuiContainer {
     private void walletClick(int x,int y){
         if(!DataOSUiState.hit(x,y,11,TOP,440,viewHeight))return;
         int yy=y-TOP+scroll;NBTTagCompound d=data();
+        if(yy>=191&&yy<191+CryptoPanel.HEIGHT&&crypto.click(x-16,yy-191)){focus=0;walletConfirm=-1;return;}
+        crypto.blur();
         if(yy>=154&&yy<171){
             if(x<171){focus=4;walletConfirm=-1;return;}
             if(!d.getBoolean("CanWithdraw")||!d.hasUniqueId("FinanceNonce"))return;
@@ -205,7 +208,7 @@ final class DataOSScreen extends GuiContainer {
             walletConfirm=-1;return;
         }
         walletConfirm=-1;focus=0;
-        if(yy>=192&&yy<209){
+        if(yy>=382&&yy<399){
             if(x<164){int next=d.getInteger("FinanceCoin")+1;if(next>=2)next=-1;send(21,next,TaskConsole.NONE);}
             else if(x<317){int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.values().length)next=-1;send(22,next,TaskConsole.NONE);}
             scroll=0;tabScroll[6]=0;requestNow();
@@ -677,9 +680,11 @@ final class DataOSScreen extends GuiContainer {
         if(tab==7&&eventDetail!=null){if(k==Keyboard.KEY_ESCAPE)closeEvent();return;}
         if(tab==1&&editing!=null){if(k==Keyboard.KEY_ESCAPE){editing=null;return;}if(k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){commitServerEdit();return;}groupText=DataOSUiState.edit(groupText,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,32);return;}
         if(tab==1&&serverDetail!=null){if(k==Keyboard.KEY_ESCAPE)closeServer();return;}
+        if(tab==6&&crypto.key(c,k))return;
         if(focus==4){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}walletConfirm=-1;if(k==Keyboard.KEY_BACK||k==Keyboard.KEY_DELETE||c>='0'&&c<='9'||c=='.')walletAmount=DataOSUiState.edit(walletAmount,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,22);return;}
         if(focus!=0){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}if(focus==1){String n=DataOSUiState.edit(serverSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(serverSearch)){serverSearch=n;queryChanged();}}else if(focus==3){String n=DataOSUiState.edit(eventSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(eventSearch)){eventSearch=n;queryChanged();}}return;}
         if(tab==2&&data().getBoolean("Assign")&&numberKey!=null){editorNumberKey(c,k);return;}if(tab==2&&data().getBoolean("Assign")&&k==Keyboard.KEY_ESCAPE){cmd(0,data().getInteger("Section"),TaskConsole.NONE,null);return;}if(tab==2&&input!=0){taskKey(c,k);return;}if(k==Keyboard.KEY_ESCAPE&&navigation.available()){goBack();return;}super.keyTyped(c,k);}
+    void cryptoUpdate(NBTTagCompound tag){if(tab==6&&menu.terminalPowered())crypto.update(tag);}
     @Override protected void drawGuiContainerBackgroundLayer(float f,int x,int y){}
     @Override public boolean doesGuiPauseGame(){return false;}
 }

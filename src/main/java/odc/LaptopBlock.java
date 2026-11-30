@@ -37,7 +37,7 @@ final class LaptopBlock extends Block {
         setRegistryName(ODC.ID,"laptop");setTranslationKey("odc.laptop");
         setCreativeTab(Hardware.TAB);setHardness(1.0f);setResistance(3.0f);
         setSoundType(SoundType.METAL);setLightOpacity(0);
-        setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH));
+        setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(CryptoPort.CONNECTED,false));
     }
     private static AxisAlignedBB box(double x,double y,double z,double X,double Y,double Z){return new AxisAlignedBB(x/16,y/16,z/16,X/16,Y/16,Z/16);}
     private static AxisAlignedBB rotate(AxisAlignedBB b,EnumFacing f){
@@ -48,7 +48,7 @@ final class LaptopBlock extends Block {
             default:return b;
         }
     }
-    @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING);}
+    @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,FACING,CryptoPort.CONNECTED);}
     @Override public IBlockState getStateFromMeta(int m){return getDefaultState().withProperty(FACING,EnumFacing.byHorizontalIndex(m&3));}
     @Override public int getMetaFromState(IBlockState s){return s.getValue(FACING).getHorizontalIndex();}
     @Override public IBlockState withRotation(IBlockState s,Rotation r){return s.withProperty(FACING,r.rotate(s.getValue(FACING)));}
@@ -68,9 +68,20 @@ final class LaptopBlock extends Block {
     @Override public void addCollisionBoxToList(IBlockState s,World w,BlockPos p,AxisAlignedBB query,List<AxisAlignedBB> out,@Nullable Entity entity,boolean actual){
         for(AxisAlignedBB b:SOLIDS)addCollisionBoxToList(p,query,out,rotate(b,s.getValue(FACING)));
     }
+    @Override public boolean hasTileEntity(IBlockState s){return true;}
+    @Override public net.minecraft.tileentity.TileEntity createTileEntity(World w,IBlockState s){return new LaptopTile();}
+    @Override public IBlockState getActualState(IBlockState s,IBlockAccess w,BlockPos p){
+        net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
+        return s.withProperty(CryptoPort.CONNECTED,t instanceof LaptopTile&&((LaptopTile)t).usb.present());
+    }
+    @Override public void breakBlock(World w,BlockPos p,IBlockState s){
+        net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
+        if(!w.isRemote&&t instanceof LaptopTile)((LaptopTile)t).usb.drop(t);
+        super.breakBlock(w,p,s);w.removeTileEntity(p);
+    }
     @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState s,EntityPlayer player,EnumHand hand,EnumFacing side,float x,float y,float z){
         if(player.isSpectator())return false;
-        if(!w.isRemote)player.openGui(ODC.instance,Menus.LAPTOP_BLOCK,w,p.getX(),p.getY(),p.getZ());
+        if(!w.isRemote){LaptopTile.ensure(w,p);player.openGui(ODC.instance,Menus.LAPTOP_BLOCK,w,p.getX(),p.getY(),p.getZ());}
         return true;
     }
 }

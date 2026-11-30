@@ -64,7 +64,7 @@ for name in ('data_cable','power_cable','power_relay','fiber_cable'):
         for face,axis,side in [('down',1,0),('up',1,16),('north',2,0),('south',2,16),('west',0,0),('east',0,16)]:
             if bits[props.index(face)]=='true':check(not any(face in e['faces'] and e['from' if side==0 else 'to'][axis]==side for e in m['elements']),f'no cap at connected end {name}:{key}:{face}')
 for name in ('computer','creative_battery'):
-    data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};check(set(data)==expected,f'machine states {name}')
+    data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};expected={k+',usb='+v for k in expected for v in ('false','true')} if name=='computer' else expected;check(set(data)==expected,f'machine states {name}')
 # Active screen textures must be used only by powered model variants.
 for name in ('computer_upper','network_terminal','network_terminal_t2','network_terminal_t3'):
     parts=('',) if name=='computer_upper' else ('_p2','_p3')
@@ -351,7 +351,7 @@ for src,dst in zip(laptop['elements'],placed['elements']):
     for key in ('from','to'):
         expected=[8+(src[key][0]-8)*.8,(src[key][1]-2)*.8,8+(src[key][2]-8)*.8]
         check(all(abs(a-b)<1e-8 for a,b in zip(expected,dst[key])),'uniform laptop geometry')
-check(set(read(root/'blockstates/laptop.json')['variants'])=={'facing='+f for f in ('north','east','south','west')},'laptop four orientations')
+check(set(read(root/'blockstates/laptop.json')['variants'])=={'facing='+f+',usb='+v for f in ('north','east','south','west') for v in ('false','true')},'laptop four orientations')
 print('PASS: placed laptop geometry and facing')
 
 # Crypto Key remains an item; active indicator is a model override only.
@@ -363,3 +363,12 @@ check(all(e['from']==a['from'] and e['to']==a['to'] for e,a in zip(key['elements
 check(not (root/'recipes/crypto_key.json').exists(),'key market-only')
 check(all(all('tooltip.odc.crypto_key.'+k in lang for k in ('empty','pending','active','invalid','address')) for lang in langs),'key localization')
 print('PASS: Crypto Key model and localization')
+
+for name in ('laptop','computer_lower_off','computer_lower_on'):
+    original=read(root/'models/block'/f'{name}.json')
+    empty=read(root/'models/block'/f'{name}_usb_empty.json')
+    connected=read(root/'models/block'/f'{name}_usb_connected.json')
+    check(empty['elements'][:len(original['elements'])]==original['elements'],'USB preserves base '+name)
+    check(connected['elements'][:len(empty['elements'])]==empty['elements'],'USB preserves socket '+name)
+    check(len(connected['elements'])==len(empty['elements'])+3,'USB inserted key '+name)
+print('PASS: USB model variants')

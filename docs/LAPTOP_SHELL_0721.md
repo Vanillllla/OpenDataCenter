@@ -33,3 +33,6 @@ No catalogue, purchases, power, networks, Crypto Key, exchange, inflation or aut
 ## Placeable laptop — 0.7.2.3
 
 The item registry ID and recipe remain odc:laptop; it is now an ItemBlock bound to the laptop block. The original inventory model remains unchanged. The placed model scales all existing cuboids by 0.8 around the horizontal center and shifts the base to y=0. Its outer dimensions are 0.70 × 0.57 × 0.65 blocks (W/H/D); collision boxes follow base, screen and hinges. Facing follows the placing player. Placement needs a solid top surface; loss of support drops the item. Right-click on the placed laptop opens the existing desktop; Shift+right-click in air opens the portable mode. No power, tile data or ownership is stored in the block. The placed container checks loaded block, original world, alive/non-spectator player and squared distance ≤64. Both modes reuse the same ODNS session validation and personal account. Old laptop ItemStacks keep their registry ID; verify upgrade on a backup. No economy changes.
+
+## 0.7.3.2 — USB integration
+The placed laptop and DataOS terminal now persist one physical Crypto Key each. Only presence is included in public tile sync. Wallet transfers require the current server slot and one-use revision-bound token. Portable laptop market stays available without USB. See [integration details](CRYPTO_WALLET_INTEGRATION.md).

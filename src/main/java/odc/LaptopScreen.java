@@ -7,13 +7,13 @@ import java.io.IOException;
 
 /** Client-only portable desktop; applications can render in their own visual style. */
 final class LaptopScreen extends GuiContainer {
-    private final LaptopMenu menu;
+    private final LaptopMenu menu;private final CryptoPanel crypto;private boolean usbOpen;
     private final LaptopShell shell=new LaptopShell();
     private final OdnsView odns;
     private long clockTick=Long.MIN_VALUE;
     private String clock="06:00";
     private static final int INK=0xff263343, WHITE=0xffffffff, ORANGE=0xffff8b10;
-    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;odns=new OdnsView(menu);xSize=0;ySize=0;}
+    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;crypto=new CryptoPanel(menu,false);odns=new OdnsView(menu);xSize=0;ySize=0;}
     private static String tr(String key){return I18n.format("gui.odc.laptop."+key);}
     private void rect(int x,int y,int w,int h,int color){drawRect(x,y,x+w,y+h,color);}
     private void round(int x,int y,int w,int h,int c){
@@ -31,6 +31,7 @@ final class LaptopScreen extends GuiContainer {
         try{
             rect(0,0,440,250,0xff172333);
             if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else desktop(mx,my);
+            if(usbOpen&&menu.hasUsb())crypto.draw(10,32);
             taskbar(mx,my);
             LaptopShell.Rect close=LaptopShell.CLOSE;
             round(close.x,close.y,close.w,close.h,close.hit(mx,my)?0xffb94747:0xff334458);
@@ -79,7 +80,8 @@ final class LaptopScreen extends GuiContainer {
         LaptopShell.Rect h=LaptopShell.HOME;
         round(h.x,h.y,h.w,h.h,h.hit(mx,my)?0xff405d79:0xff2a4058);
         center(tr("home"),h.x,h.y+7,h.w,WHITE);
-        if(shell.current()!=null)label(shell.current().title,100,228,215,0xffc8d6e5);
+        if(shell.current()!=null)label(shell.current().title,100,228,155,0xffc8d6e5);
+        if(menu.hasUsb()){round(263,220,125,23,usbOpen?0xff405d79:0xff2a4058);center("USB / Crypto Key",263,227,125,WHITE);}
         long tick=mc.world==null?0:mc.world.getWorldTime();
         if(clockTick!=tick){clockTick=tick;clock=LaptopShell.clock(tick);}
         label(clock,396,228,40,WHITE);
@@ -88,18 +90,23 @@ final class LaptopScreen extends GuiContainer {
         if(button!=0)return;
         LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
         if(LaptopShell.CLOSE.hit(x,y)){if(mc.player!=null)mc.player.closeScreen();return;}
+        if(menu.hasUsb()&&x>=263&&x<388&&y>=220&&y<243){usbOpen=!usbOpen;if(!usbOpen)crypto.hide();return;}
+        if(usbOpen&&crypto.click((int)x-10,(int)y-32))return;
         if(LaptopShell.HOME.hit(x,y)){if(shell.current()==LaptopShell.App.MARKET)odns.close();shell.home();return;}
         if(shell.current()==null){if(shell.open(LaptopShell.appAt(x,y)))odns.open();}
         else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);
     }
+    void cryptoUpdate(net.minecraft.nbt.NBTTagCompound tag){if(usbOpen)crypto.update(tag);}
     void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){odns.update(tag);}
     @Override protected void keyTyped(char ch,int key)throws IOException{
+        if(usbOpen&&crypto.key(ch,key))return;
+        if(usbOpen&&key==org.lwjgl.input.Keyboard.KEY_ESCAPE){usbOpen=false;crypto.hide();return;}
         if(shell.current()==LaptopShell.App.MARKET&&odns.key(ch,key))return;
         super.keyTyped(ch,key);
     }
     @Override public void handleMouseInput()throws IOException{
         super.handleMouseInput();int wheel=org.lwjgl.input.Mouse.getEventDWheel();
-        if(wheel!=0&&shell.current()==LaptopShell.App.MARKET){
+        if(wheel!=0&&!usbOpen&&shell.current()==LaptopShell.App.MARKET){
             LaptopShell.View v=new LaptopShell.View(width,height);
             int x=(int)v.x(org.lwjgl.input.Mouse.getX()*width/mc.displayWidth);
             int y=(int)v.y(height-org.lwjgl.input.Mouse.getY()*height/mc.displayHeight-1);

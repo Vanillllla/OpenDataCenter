@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "odc:laptop"
+    "facing=north,usb=false": {
+      "model": "odc:laptop_usb_empty"
     },
-    "facing=east": {
-      "model": "odc:laptop",
+    "facing=north,usb=true": {
+      "model": "odc:laptop_usb_connected"
+    },
+    "facing=east,usb=false": {
+      "model": "odc:laptop_usb_empty",
       "y": 90
     },
-    "facing=south": {
-      "model": "odc:laptop",
+    "facing=east,usb=true": {
+      "model": "odc:laptop_usb_connected",
+      "y": 90
+    },
+    "facing=south,usb=false": {
+      "model": "odc:laptop_usb_empty",
       "y": 180
     },
-    "facing=west": {
-      "model": "odc:laptop",
+    "facing=south,usb=true": {
+      "model": "odc:laptop_usb_connected",
+      "y": 180
+    },
+    "facing=west,usb=false": {
+      "model": "odc:laptop_usb_empty",
+      "y": 270
+    },
+    "facing=west,usb=true": {
+      "model": "odc:laptop_usb_connected",
       "y": 270
     }
   }

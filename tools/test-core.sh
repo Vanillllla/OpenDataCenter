@@ -77,3 +77,6 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$TMP" -d "$TMP" src/main/java/odc/OdnsRules.java src/main/java/odc/OdnsJournal.java src/test/java/odc/OdnsTest.java
 "$JAVA" -cp "$TMP" odc.OdnsTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/CryptoSession.java src/test/java/odc/CryptoSessionTest.java
+"$JAVA" -cp "$TMP" odc.CryptoSessionTest

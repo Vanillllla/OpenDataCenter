@@ -198,6 +198,9 @@ public final class Tiles {
         }
     }
     public static final class Computer extends Powered {
+        final CryptoPort usb=new CryptoPort();
+        @Override public boolean onlyOpsCanSetNbt(){return true;}
+        @Override public NBTTagCompound getUpdateTag(){return usb.publicTag(super.getUpdateTag());}
         UUID id=UUID.randomUUID();
         @Override void setOwner(UUID player){
             super.setOwner(player);
@@ -213,8 +216,8 @@ public final class Tiles {
         int racks, servers, uplink, switching, networkUsed, clusterPower;
         @Override int idlePower(){return NetworkEquipment.DATAOS_WATTS;}
         void resetCycle(){Arrays.fill(miningStats,0);racks=servers=uplink=switching=networkUsed=clusterPower=0;}
-        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setUniqueId("ControllerId",id);return n;}
-        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);if(n.hasUniqueId("ControllerId"))id=n.getUniqueId("ControllerId");}
+        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setUniqueId("ControllerId",id);usb.write(n);return n;}
+        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);if(n.hasUniqueId("ControllerId"))id=n.getUniqueId("ControllerId");usb.read(n);}
     }
     
     public static abstract class NetworkDevice extends Powered {
