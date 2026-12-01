@@ -26,7 +26,7 @@ public final class ClusterScheduler {
         List<TileEntity> loaded=new ArrayList<>();List<Tiles.Rack> racks=new ArrayList<>();Map<Tiles.Rack,Integer> old=new IdentityHashMap<>();
         for(TileEntity t:powerOrder)if(Network.isDataDevice(t)&&Network.live(w,t)){
             loaded.add(t);if(t instanceof Tiles.Computer)((Tiles.Computer)t).resetCycle();
-            if(t instanceof Tiles.Rack&&((Tiles.Rack)t).role!=-1){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);old.put(r,r.poweredMask|(r.runningMask<<9)|(r.switchOnline?1<<18:0));r.poweredMask=r.runningMask=r.lastPower=0;r.switchOnline=false;Arrays.fill(r.work,0);Arrays.fill(r.status,0);Arrays.fill(r.cpuUsed,0);Arrays.fill(r.diskUsed,0);r.activeJobs.clear();Arrays.fill(r.gpuUsed,0);Arrays.fill(r.ramUsed,0);Arrays.fill(r.netUsed,0);Arrays.fill(r.powerUsed,0);int st=r.switchTier();if(st>0&&r.energy.useWatts(Hardware.switchPower(st))){r.switchOnline=true;r.lastPower=Hardware.switchPower(st);}for(int b=0;b<r.capacity();b++)if(r.isServer(b)){int thermalFault=HardwareDamage.fault(r.slots.get(b));if(thermalFault!=0){r.enabledMask&=~(1<<b);r.fault[b]=r.status[b]=thermalFault;}Integer f=offline.faults.remove(serverId(r.slots.get(b)));if(f!=null){trip(r,b,f,d,false);offline.markDirty();}else if((r.enabledMask&(1<<b))!=0&&!r.energy.fed()){r.energy.tripGrid();if((r.enabledMask&(1<<b))!=0)trip(r,b,6,d);}}}}
+            if(t instanceof Tiles.Rack&&((Tiles.Rack)t).role!=-1){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);old.put(r,r.poweredMask|(r.runningMask<<9)|(r.switchOnline?1<<18:0));r.poweredMask=r.runningMask=r.lastPower=0;r.switchOnline=false;Arrays.fill(r.work,0);Arrays.fill(r.status,0);Arrays.fill(r.cpuUsed,0);Arrays.fill(r.diskUsed,0);r.activeJobs.clear();Arrays.fill(r.gpuUsed,0);Arrays.fill(r.ramUsed,0);Arrays.fill(r.netUsed,0);Arrays.fill(r.powerUsed,0);int st=r.switchTier();if(st>0&&r.energy.useWatts(Hardware.switchPower(st))){r.switchOnline=true;r.lastPower=Hardware.switchPower(st);}for(int b=0;b<r.capacity();b++)if(r.isServer(b)){int thermalFault=HardwareDamage.fault(r.slots.get(b));if(thermalFault!=0){if((r.enabledMask&(1<<b))!=0)d.serverStopped(serverId(r.slots.get(b)),false);r.enabledMask&=~(1<<b);r.fault[b]=r.status[b]=thermalFault;}Integer f=offline.faults.remove(serverId(r.slots.get(b)));if(f!=null){trip(r,b,f,d,false);offline.markDirty();}else if((r.enabledMask&(1<<b))!=0&&!r.energy.fed()){r.energy.tripGrid();if((r.enabledMask&(1<<b))!=0)trip(r,b,6,d);}}}}
         PhysicalNetwork.refreshRouting(w);BandwidthEngine.Result network=PhysicalNetwork.bandwidth(w);
         List<Runnable> settlement=new ArrayList<>();List<EventSystem.Topology> observed=new ArrayList<>();loaded.sort(Network.ORDER);for(Network.Domain domain:Network.domains(w,loaded)){Map<UUID,List<Tiles.Owned>> owners=new LinkedHashMap<>();for(Tiles.Owned t:domain.devices)if(t.owner!=null&&!paused.contains(t.getPos()))owners.computeIfAbsent(t.owner,k->new ArrayList<>()).add(t);for(Map.Entry<UUID,List<Tiles.Owned>> o:owners.entrySet()){Set<UUID> ids=new HashSet<>();for(Tiles.Owned t:o.getValue()){UUID scope=EventSystem.scope(t);if(scope!=null)ids.add(scope);}if(!ids.isEmpty())observed.add(new EventSystem.Topology(o.getKey(),ids,domain.positions));run(w,d,offline,domain.positions,o.getKey(),o.getValue(),network,settlement);}}EventSystem.observe(w,d,observed);
         // Disconnected racks still consume idle energy; no job can run without controller.
@@ -59,12 +59,21 @@ public final class ClusterScheduler {
         }
         BalanceReservations.revalidate(d,jobs,racks);
         if(!cs.isEmpty())d.observeNetwork(cs.get(0),anchor);
-        Set<Integer> networkBlocked=new HashSet<>();for(TaskData.Job j:jobs)if(j.enabled){boolean ok=NetworkAdmission.served(network,j.terms.getUniqueId("Key"),j.bindings);if(!ok)networkBlocked.add(j.id);d.routeState(j,ok);}
         List<TaskEngine.Node> nodes=new ArrayList<>();List<Ref> refs=new ArrayList<>();Set<UUID> seen=new HashSet<>();int[] caps=new int[racks.size()];
         for(int ri=0;ri<racks.size();ri++){Tiles.Rack r=racks.get(ri);int st=r.switchTier();caps[ri]=r.switchOnline?Hardware.switchMbps(st):0;
             for(int b=0;b<r.capacity();b++)if(r.isServer(b)){if((r.enabledMask&(1<<b))==0){r.status[b]=r.fault[b];continue;}ItemStack s=r.slots.get(b);if(Hardware.state(s)!=ServerSpec.READY){r.status[b]=ComputeEngine.INCOMPLETE;continue;}UUID id=serverId(s);if(!seen.add(id)){r.status[b]=ComputeEngine.INCOMPATIBLE;continue;}if(!r.networkConnected(b)){d.networkState(r,b,false);continue;}int[] p=Hardware.spec(s);int net=online&&r.switchOnline?r.patchLimit(b):0;
                 d.networkState(r,b,net>0&&PhysicalNetwork.hasWanRoute(w,id));nodes.add(new TaskEngine.Node(id,ri,net,p,d.poolId(owner,id),Hardware.chassis(s)));refs.add(new Ref(r,b));}}
         Set<Integer> excluded=new HashSet<>();TaskEngine.Plan plan;
+        if(jobs.stream().anyMatch(TaskData.Job::failoverPending)){
+            Set<Integer> unavailable=new HashSet<>();
+            for(int i=0;i<nodes.size();i++)if(!refs.get(i).rack.energy.closed()||!refs.get(i).rack.switchOnline)unavailable.add(i);
+            d.recoverFailover(w,jobs,nodes,caps,online?Integer.MAX_VALUE:0,unavailable);
+        }
+        BandwidthEngine.Result admitted=PhysicalNetwork.bandwidth(w);
+        Set<Integer> networkBlocked=new HashSet<>();for(TaskData.Job j:jobs)if(j.enabled){
+            boolean ok=NetworkAdmission.served(admitted,j.terms.getUniqueId("Key"),j.bindings);
+            if(!ok||j.failoverPending())networkBlocked.add(j.id);d.routeState(j,ok);
+        }
         while(true){plan=d.plan(anchor,nodes,jobs,caps,online?Integer.MAX_VALUE:0,excluded,networkBlocked);boolean repeat=false;for(int i:plan.overload)if(excluded.add(i)){Ref f=refs.get(i);trip(f.rack,f.bay,11,d);repeat=true;}if(repeat)continue;
             PowerEngine.Preview budget=new PowerEngine.Preview();
             for(int i=0;i<nodes.size();i++)if(!excluded.contains(i)){
@@ -77,7 +86,7 @@ public final class ClusterScheduler {
             if(repeat){online=cs.stream().anyMatch(Tiles.Computer::operational);for(int ri=0;ri<racks.size();ri++)caps[ri]=racks.get(ri).switchOnline?Hardware.switchMbps(racks.get(ri).switchTier()):0;}
             if(!repeat)break;}
         // All allocations committed only after power reservation was validated.
-        boolean paid=true;for(int i=0;i<nodes.size();i++)if(!excluded.contains(i)){Ref f=refs.get(i);Tiles.Rack r=f.rack;int b=f.bay;if((r.enabledMask&(1<<b))==0||!ThermalRuntime.reserve(r,b,plan.power[i],plan.dcWatts[i])){if((r.enabledMask&(1<<b))!=0)trip(r,b,6,d);paid=false;continue;}r.poweredMask|=1<<b;r.lastPower+=plan.power[i];r.cpuUsed[b]=plan.cpu[i];r.diskUsed[b]=plan.disk[i];r.gpuUsed[b]=plan.gpu[i];r.ramUsed[b]=plan.ram[i];BandwidthEngine.Usage nu=network.devices.get(nodes.get(i).id);r.netUsed[b]=nu==null?0:NetworkAdmission.floor(nu.served);r.powerUsed[b]=plan.power[i];r.status[b]=!online?ComputeEngine.NO_CONTROLLER:!r.switchOnline||r.portOf(b)<0||!PhysicalNetwork.hasWanRoute(w,nodes.get(i).id)?ComputeEngine.NO_NETWORK:ComputeEngine.IDLE;}
+        boolean paid=true;for(int i=0;i<nodes.size();i++)if(!excluded.contains(i)){Ref f=refs.get(i);Tiles.Rack r=f.rack;int b=f.bay;if((r.enabledMask&(1<<b))==0||!ThermalRuntime.reserve(r,b,plan.power[i],plan.dcWatts[i])){if((r.enabledMask&(1<<b))!=0)trip(r,b,6,d);paid=false;continue;}r.poweredMask|=1<<b;r.lastPower+=plan.power[i];r.cpuUsed[b]=plan.cpu[i];r.diskUsed[b]=plan.disk[i];r.gpuUsed[b]=plan.gpu[i];r.ramUsed[b]=plan.ram[i];BandwidthEngine.Usage nu=admitted.devices.get(nodes.get(i).id);r.netUsed[b]=nu==null?0:NetworkAdmission.floor(nu.served);r.powerUsed[b]=plan.power[i];r.status[b]=!online?ComputeEngine.NO_CONTROLLER:!r.switchOnline||r.portOf(b)<0||!PhysicalNetwork.hasWanRoute(w,nodes.get(i).id)?ComputeEngine.NO_NETWORK:ComputeEngine.IDLE;}
         // A disconnected server may remain powered, but must never enter a compute pool.
         for(Tiles.Rack r:racks)for(int b=0;b<r.capacity();b++)if(r.isServer(b)&&!r.networkConnected(b)&&(r.enabledMask&(1<<b))!=0&&(r.poweredMask&(1<<b))==0&&r.status[b]==0){
             powerIdle(r,b,d,ComputeEngine.NO_NETWORK);
@@ -100,7 +109,7 @@ public final class ClusterScheduler {
             int active=0,hash=0,used=0;
             BandwidthEngine.Result current=PhysicalNetwork.bandwidth(w);
             for(TaskData.Job j:jobs){
-                TaskEngine.Result result=finalPlan.tasks.get(j.id);if(result==null)continue;
+                TaskEngine.Result result=finalPlan.tasks.get(j.id);if(result==null||j.failoverPending())continue;
                 boolean funded=controller&&initialPaid&&j.enabled&&NetworkAdmission.served(current,j.terms.getUniqueId("Key"),j.bindings);
                 for(TaskEngine.Slice slice:result.slices)if(excluded.contains(slice.node)||!refs.get(slice.node).rack.switchOnline)funded=false;
                 if(j.enabled)d.resourceState(j,!funded||result.work<=0||!result.full);

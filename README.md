@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.7-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.8-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -86,7 +86,7 @@ The standalone [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tre
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | **0.7.4.x** | Cryptocurrency exchange | **Open by Biit implemented; game checks pending** |
 | **0.7.5.x** | Bugfixes & Economy Improvements | **In progress: physical Crypto Key interaction and power stability** |
-| 0.7.6.1–0.7.6.7 | JSON balance and difficulty profiles | Implemented in source |
+| 0.7.6.1–0.7.6.8 | JSON balance, difficulty profiles and pool task failover | Implemented in source |
 | **0.7.6.x** | Survival progression, balance tuning, previous-stage fixes and agreed improvements | **In progress** |
 | 0.8.1 | Energy integrations (HBM, Forge Energy and other energy mods) | Planned |
 | 0.8.2 | Public API & Config | Planned |
@@ -165,7 +165,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | **0.7.4.x** | Криптовалютная биржа | **Open by Biit реализована; игровые проверки впереди** |
 | **0.7.5.x** | Исправление ошибок и доработка экономики | **В работе: физическое подключение Crypto Key и стабильность питания** |
-| 0.7.6.1–0.7.6.7 | JSON-баланс и профили сложности | Реализовано в исходниках |
+| 0.7.6.1–0.7.6.8 | JSON-баланс, профили сложности и восстановление задач внутри пула | Реализовано в исходниках |
 | **0.7.6.x** | Прогрессия выживания, балансировка, исправления прежних этапов и согласованные доработки | **В работе** |
 | 0.8.1 | Энергетические интеграции (HBM, Forge Energy и другие энергетические моды) | Запланировано |
 | 0.8.2 | Public API & Config — публичный API и конфигурация | Запланировано |

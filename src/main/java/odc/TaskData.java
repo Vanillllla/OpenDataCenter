@@ -14,6 +14,7 @@ public final class TaskData extends WorldSavedData {
         String balanceChecksum=BalanceCatalog.current().data.checksum, allocationVersion=ODC.VERSION;
         boolean upgradeNotice;
         boolean allocationReset(){return terms.getBoolean("AllocationReset");}
+        boolean failoverPending(){return terms.getInteger("FailoverPending")>0;}
         final long[] payments=new long[4];
         Set<UUID> machines=Collections.emptySet();
         boolean served;
@@ -104,7 +105,7 @@ public final class TaskData extends WorldSavedData {
         j.allocationVersion=version;j.balanceChecksum=hash;
         j.enabled=false;j.financeAllowed=false;j.cachedRate=0;j.lastAccounting=0;j.promised=0;j.notice=0;
         j.bindings.clear();j.retained.clear();j.manual.clear();j.machines=Collections.emptySet();
-        j.auto=false;j.strict=false;j.unitLimit=Integer.MAX_VALUE;
+        j.auto=false;j.strict=false;j.unitLimit=Integer.MAX_VALUE;clearFailover(j);
         j.work=j.usedCPU=j.usedGPU=j.usedRAM=j.usedDisk=j.usedNet=0;j.full=false;j.served=false;
         if(assigned){j.terms.setBoolean("AllocationReset",true);j.terms.setBoolean("Locked",false);j.upgradeNotice=true;}
         // Pending earned money, fractional carry, payment period, progress, accepted terms and UUID remain untouched.
@@ -137,7 +138,7 @@ public final class TaskData extends WorldSavedData {
     List<Entry> financialEvents(Tiles.Owned tile){return EventSystem.financial(tile,this);}
     // pending and remainder retain fractional milli-coins (or contract points) across pauses.
     void account(Job j,TaskEngine.Result allocation) {
-        if(j.served || !j.enabled || allocation.rate<=0 || liveFinance()&&(!j.financeAllowed||!allocation.full)) return;
+        if(j.served || !j.enabled || j.failoverPending() || allocation.rate<=0 || liveFinance()&&(!j.financeAllowed||!allocation.full)) return;
         if(j.periodic() && (allocation.units<j.promised || !allocation.machines.containsAll(j.machines))) {
             interrupt(j,false);
             return;
@@ -239,8 +240,8 @@ public final class TaskData extends WorldSavedData {
         return penalty;
     }
     void finishCycle() {
-        for(Job j:jobs)if(j.enabled&&!j.served&&!j.bindings.isEmpty())resourceState(j,true);
-        for(Job j:jobs) if(!j.served && !j.machines.isEmpty()) {
+        for(Job j:jobs)if(j.enabled&&!j.served&&!j.failoverPending()&&!j.bindings.isEmpty())resourceState(j,true);
+        for(Job j:jobs) if(!j.served && !j.failoverPending() && !j.machines.isEmpty()) {
             if(j.periodic()&&(!liveFinance()||j.financeAllowed)) interrupt(j,false);
             else {j.machines=Collections.emptySet();j.cachedRate=0;}
         }
@@ -278,6 +279,8 @@ public final class TaskData extends WorldSavedData {
      * Keep contract progress and retained storage. Service interruption keeps its existing SLA. */
     void pauseForLoss(Job j,boolean planned,String reason,Category category){
         if(!j.enabled||j.terms.hasKey("End"))return;
+        if(j.failoverPending()&&j.periodic()){j.cachedRate=j.terms.getLong("FailoverRate");j.lastAccounting=now();}
+        clearPendingFailover(j);
         if(j.periodic()){
             interrupt(j,planned);
             if(!j.enabled)return;
@@ -292,8 +295,79 @@ public final class TaskData extends WorldSavedData {
     }
     void serverStopped(UUID server,boolean planned) {
         if(liveFinance())finance();
-        for(Job j:jobs) if(j.enabled&&(j.machines.contains(server)||FixedResources.hosts(j.bindings).contains(server)))
-            pauseForLoss(j,planned,"Server stopped or damaged",Category.RESOURCE);
+        for(Job j:jobs) if(j.enabled&&(j.machines.contains(server)||FixedResources.hosts(j.bindings).contains(server))){
+            // Fixed/Pinned terms explicitly forbid automatic relocation; incomplete legacy allocations keep their old pause path.
+            int lost=j.pool==null||j.terms.getBoolean("Fixed")||j.terms.getBoolean("Pinned")?0:PoolFailover.lost(j,server);
+            if(lost<=0){pauseForLoss(j,planned,"Server stopped or damaged",Category.RESOURCE);continue;}
+            settle(j,now());if(!j.enabled||j.terms.hasKey("End"))continue;
+            if(!j.failoverPending()){j.terms.setLong("FailoverRate",j.cachedRate);j.terms.setBoolean("FailoverPlanned",planned);}
+            else j.terms.setBoolean("FailoverPlanned",j.terms.getBoolean("FailoverPlanned")&&planned);
+            j.terms.setInteger("FailoverPending",(int)Math.min(Integer.MAX_VALUE,(long)j.terms.getInteger("FailoverPending")+lost));
+            j.bindings.removeIf(b->server.equals(b.server));j.retained.remove(server);j.manual.remove(server);
+            j.machines=new HashSet<>(j.machines);j.machines.remove(server);
+            j.cachedRate=0;j.lastAccounting=now();j.full=false;
+            jobEvent(j,Level.WARNING,Category.RESOURCE,"failover_pending","Server lost: "+lost+" unit(s) queued for pool failover");
+            checkpoint(j);markDirty();
+        }
+    }
+    static void clearPendingFailover(Job j){
+        j.terms.removeTag("FailoverPending");j.terms.removeTag("FailoverRate");j.terms.removeTag("FailoverPlanned");
+    }
+    static void clearFailover(Job j){clearPendingFailover(j);j.terms.removeTag("FailoverLost");}
+    /** Called only by the verified live or exclusive virtual scheduler, before power/thermal settlement. */
+    void recoverFailover(World w,List<Job> local,List<TaskEngine.Node> nodes,int[] caps,int wan,Set<Integer> excluded){
+        recoverFailover(local,nodes,caps,wan,excluded,ignore->{
+            NetworkAdmission.Quote quote=PhysicalNetwork.quote(w,ignore);
+            return bs->quote.failure(NetworkAdmission.amounts(bs)).isEmpty();
+        });
+    }
+    void recoverFailover(List<Job> local,List<TaskEngine.Node> nodes,int[] caps,int wan,Set<Integer> excluded,
+        java.util.function.Function<Job,java.util.function.Predicate<Collection<PoolResources.Binding>>> quotes){
+        if(wan<=0)return;
+        List<Job> ordered=new ArrayList<>(local);ordered.sort(Comparator.comparingInt(j->j.id));
+        for(Job j:ordered)if(j.enabled&&j.failoverPending()&&!j.terms.hasKey("End")){
+            // Do not infer server death from an unloaded or temporarily invisible survivor.
+            Set<UUID> visible=new HashSet<>();
+            for(int i=0;i<nodes.size();i++)if(!excluded.contains(i)&&Objects.equals(j.pool,nodes.get(i).pool))visible.add(nodes.get(i).id);
+            if(!visible.containsAll(FixedResources.hosts(j.bindings)))continue;
+            int wanted=j.terms.getInteger("FailoverPending");
+            int surviving=PoolFailover.units(j,j.bindings);
+            Set<Integer> candidates=new HashSet<>(excluded);
+            boolean single=j.terms.getBoolean("Single");
+            Set<UUID> hosts=FixedResources.hosts(j.bindings);
+            if(single&&!hosts.isEmpty())for(int i=0;i<nodes.size();i++)if(!hosts.contains(nodes.get(i).id))candidates.add(i);
+            FixedResources.Ledger free=new FixedResources.Ledger(nodes,caps,wan,candidates,reservingJobs(),null);
+            free.networkFit=quotes.apply(null);
+            List<PoolResources.Binding> extra=PoolFailover.replacement(j,free,single,wanted);
+            List<PoolResources.Binding> merged=PoolFailover.merge(j.bindings,extra);
+            int moved=PoolFailover.units(j,extra);
+            // Verify combined reservations and actual routes atomically before committing.
+            if(moved>0){
+                FixedResources.Ledger combined=new FixedResources.Ledger(nodes,caps,wan,excluded,reservingJobs(),j);
+                combined.networkFit=quotes.apply(j);
+                List<PoolResources.Binding> previous=new ArrayList<>(j.bindings);
+                j.bindings.clear();j.bindings.addAll(merged);
+                if(!FixedResources.evaluate(j,combined).error.isEmpty()){
+                    j.bindings.clear();j.bindings.addAll(previous);moved=0;
+                }
+            }
+            int lost=Math.max(0,wanted-moved);
+            boolean planned=j.terms.getBoolean("FailoverPlanned");
+            long oldRate=j.terms.getLong("FailoverRate");
+            clearPendingFailover(j);
+            if(lost>0){
+                j.terms.setInteger("FailoverLost",(int)Math.min(Integer.MAX_VALUE,(long)j.terms.getInteger("FailoverLost")+lost));
+                jobEvent(j,Level.WARNING,Category.RESOURCE,"failover_partial","Pool failover: "+moved+" restored, "+lost+" unit(s) lost; "+(surviving+moved)+" remaining");
+            }else jobEvent(j,Level.SUCCESS,Category.RESOURCE,"failover_complete","Pool failover: "+moved+" unit(s) restored");
+            if(surviving+moved==0){
+                j.cachedRate=oldRate;j.lastAccounting=now();
+                pauseForLoss(j,planned,"No spare capacity in pool",Category.RESOURCE);
+                continue;
+            }
+            // Rebase service continuity to the recovered placement; only funded remaining units earn.
+            j.promised=surviving+moved;j.machines=FixedResources.hosts(j.bindings);
+            checkpoint(j);markDirty();
+        }
     }
     // -1 = no service, 0 = ready to stop, positive = remaining seconds, MAX = no notice.
     int maintenance(UUID server,boolean announce) {

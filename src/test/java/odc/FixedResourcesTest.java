@@ -139,6 +139,28 @@ public final class FixedResourcesTest {
         check(FixedResources.amounts(safe).getOrDefault(FixedResources.key(saved),0)>=128,"retained SSD data preserved");
         check(FixedResources.hosts(safe).equals(Collections.singleton(bigger.id)),"pinned server preserved");
         check(MaxResourceAllocator.allocate(retainedTask,oneHost,false,Collections.singleton(b.id),Collections.singletonList(saved)).isEmpty(),"inconsistent pinned/retained allocation rejected");
+        // A failed host's complete units can be reconstructed without touching healthy reservations.
+        TaskEngine.Task failed=new TaskEngine.Task(40,0);failed.pool=POOL;failed.enabled=true;
+        TaskEngine.Node spare=new TaskEngine.Node(new UUID(0,101),1,1000,basic,POOL);
+        TaskEngine.Node foreign=new TaskEngine.Node(new UUID(0,102),1,1000,basic,OTHER);
+        List<TaskEngine.Node> failNodes=Arrays.asList(celeron,spare,foreign);
+        failed.bindings.addAll(MaxResourceAllocator.allocateUpTo(failed,ledger(Collections.singletonList(celeron),Collections.emptyList(),null),false,2));
+        List<PoolResources.Binding> original=new ArrayList<>(failed.bindings);
+        check(PoolFailover.lost(failed,celeron.id)==2,"failed host unit count");
+        failed.bindings.clear();
+        FixedResources.Ledger freeFail=new FixedResources.Ledger(failNodes,CAPS,1000,Collections.singleton(0),Collections.singletonList(failed),null);
+        List<PoolResources.Binding> moved=PoolFailover.replacement(failed,freeFail,false,1);
+        check(PoolFailover.units(failed,moved)==1&&FixedResources.hosts(moved).equals(Collections.singleton(spare.id)),"bounded migration stays in pool");
+        failed.bindings.addAll(moved);
+        freeFail=new FixedResources.Ledger(failNodes,CAPS,1000,Collections.singleton(0),Collections.singletonList(failed),null);
+        List<PoolResources.Binding> moreMoved=PoolFailover.replacement(failed,freeFail,false,2);
+        check(PoolFailover.units(failed,moreMoved)==1,"only spare capacity admitted");
+        failed.bindings.clear();failed.bindings.addAll(PoolFailover.merge(moved,moreMoved));
+        check(PoolFailover.units(failed,failed.bindings)==2,"merge keeps surviving units");
+        check(FixedResources.evaluate(failed,new FixedResources.Ledger(failNodes,CAPS,1000,Collections.singleton(0),Collections.singletonList(failed),failed)).error.isEmpty(),"merged reservations valid");
+        freeFail=new FixedResources.Ledger(failNodes,CAPS,1000,Collections.singleton(0),Collections.singletonList(failed),null);
+        check(PoolFailover.replacement(failed,freeFail,false,2).isEmpty(),"no eviction or foreign capacity");
+        check(PoolFailover.units(failed,original)==2,"original units unchanged");
         System.out.println("PASS fixed resources: "+checks+" assertions");
     }
 }

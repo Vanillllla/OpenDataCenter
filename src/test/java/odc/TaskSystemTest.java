@@ -106,6 +106,28 @@ public class TaskSystemTest {
         TaskData restored=new TaskData();restored.readFromNBT(d.writeToNBT(new NBTTagCompound()));
         check(!restored.jobs.get(0).enabled&&!restored.jobs.get(1).enabled&&restored.jobs.get(2).enabled,"pause persists after reload");
         check(restored.jobs.get(1).progress==42&&restored.jobs.get(1).bindings.size()==2,"retained contract resources");
+        TaskData f=new TaskData();TaskData.Job flexible=new TaskData.Job(4,0,wallet,owner);
+        flexible.pool=PoolResources.id(owner,"pool");flexible.enabled=true;flexible.pending=17;
+        int[] parts=ServerSpecTest.minimal();parts[ServerSpec.PCIE]=part("FakeTek G1000");
+        TaskEngine.Node dead=new TaskEngine.Node(host,0,1000,parts,flexible.pool);
+        TaskEngine.Node healthy=new TaskEngine.Node(other,0,1000,parts,flexible.pool);
+        for(TaskEngine.Node n:Arrays.asList(dead,healthy)){
+            flexible.bindings.addAll(MaxResourceAllocator.allocateUpTo(flexible,new FixedResources.Ledger(Collections.singletonList(n),new int[]{1000},1000,Collections.emptySet(),Collections.emptyList(),null),false,1));
+        }
+        check(PoolFailover.units(flexible,flexible.bindings)==2,"two valid units");
+        f.jobs.add(flexible);f.serverStopped(host,false);f.serverStopped(host,false);
+        check(flexible.enabled&&flexible.terms.getInteger("FailoverPending")==1&&FixedResources.hosts(flexible.bindings).equals(Collections.singleton(other)),"loss queued exactly once; survivor retained");
+        TaskData persisted=new TaskData();persisted.readFromNBT(f.writeToNBT(new NBTTagCompound()));
+        check(persisted.jobs.get(0).failoverPending()&&persisted.jobs.get(0).pending==17,"pending migration and earnings survive save");
+        TaskData.Job recovered=persisted.jobs.get(0);
+        persisted.recoverFailover(persisted.jobs,Collections.singletonList(healthy),new int[]{1000},1000,Collections.emptySet(),ignore->bs->true);
+        check(recovered.enabled&&!recovered.failoverPending()&&PoolFailover.units(recovered,recovered.bindings)==2&&recovered.terms.getInteger("FailoverLost")==0,"full recovery");
+        check(recovered.pending==17&&recovered.promised==2,"no change to accrued reward");
+        f.recoverFailover(f.jobs,Collections.singletonList(healthy),new int[]{1000},1000,Collections.emptySet(),ignore->bs->bs.isEmpty());
+        check(flexible.enabled&&!flexible.failoverPending()&&PoolFailover.units(flexible,flexible.bindings)==1&&flexible.terms.getInteger("FailoverLost")==1,"no network room: healthy unit survives with warning");
+        f.serverStopped(other,false);
+        f.recoverFailover(f.jobs,Collections.emptyList(),new int[]{1000},1000,Collections.emptySet(),ignore->bs->true);
+        check(!flexible.enabled&&!flexible.failoverPending()&&flexible.bindings.isEmpty()&&flexible.terms.getInteger("FailoverLost")==2,"total loss pauses task once");
     }
     static void balanceIntervals(){
         TaskData d=new TaskData();

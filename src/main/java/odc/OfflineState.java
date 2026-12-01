@@ -180,15 +180,23 @@ public final class OfflineState extends WorldSavedData {
             Set<Integer> excluded=new HashSet<>(),blocked=new HashSet<>();
             int[] caps=s.caps.clone();
             for(int i=0;i<s.nodes.size();i++)if(faults.containsKey(s.nodes.get(i).id))excluded.add(i);
-            for(TaskData.Job j:jobs)if(j.enabled){
-                boolean ok=NetworkAdmission.amounts(j.bindings).isEmpty()||!s.routing.isEmpty()&&NetworkAdmission.served(flow,j.terms.getUniqueId("Key"),j.bindings);
-                if(!ok)blocked.add(j.id);d.routeState(j,ok);
-            }
             PowerGrid.Domain[] domains=new PowerGrid.Domain[s.groups.size()];
             if(ODC.requireEnergy)for(int g=0;g<domains.length;g++){
                 domains[g]=PowerGrid.virtualDomain(w,s.groups.get(g));
                 if(domains[g]==null||domains[g].state!=GridProtection.ON)
                     trip(w,d,s,g,"Virtual electrical grid unavailable");
+            }
+            boolean controllerReady=!ODC.requireEnergy;
+            if(ODC.requireEnergy)for(int g=0;g<domains.length;g++)
+                if(domains[g]!=null&&domains[g].state==GridProtection.ON&&s.groups.get(g).controller)controllerReady=true;
+            Set<Integer> unavailableForRecovery=new HashSet<>(excluded);
+            for(int i=0;i<s.nodes.size();i++)if(faults.containsKey(s.nodes.get(i).id))unavailableForRecovery.add(i);
+            if(!s.routing.isEmpty()&&jobs.stream().anyMatch(TaskData.Job::failoverPending))
+                d.recoverFailover(w,jobs,s.nodes,caps,controllerReady?Integer.MAX_VALUE:0,unavailableForRecovery);
+            BandwidthEngine.Result admitted=PhysicalNetwork.bandwidth(w);
+            for(TaskData.Job j:jobs)if(j.enabled){
+                boolean ok=NetworkAdmission.amounts(j.bindings).isEmpty()||!s.routing.isEmpty()&&NetworkAdmission.served(admitted,j.terms.getUniqueId("Key"),j.bindings);
+                if(!ok||j.failoverPending())blocked.add(j.id);d.routeState(j,ok);
             }
             TaskEngine.Plan p;
             while(true){
@@ -238,7 +246,7 @@ public final class OfflineState extends WorldSavedData {
                 if(ODC.requireEnergy)for(int g=0;g<domains.length;g++)if(domains[g]!=null&&domains[g].funded()&&s.groups.get(g).controller)controller=true;
                 BandwidthEngine.Result current=PhysicalNetwork.bandwidth(w);
                 for(TaskData.Job j:jobs){
-                    TaskEngine.Result result=planned.tasks.get(j.id);if(result==null||j.served)continue;
+                    TaskEngine.Result result=planned.tasks.get(j.id);if(result==null||j.served||j.failoverPending())continue;
                     boolean funded=controller&&j.enabled&&NetworkAdmission.served(current,j.terms.getUniqueId("Key"),j.bindings);
                     for(TaskEngine.Slice slice:result.slices){
                         int g=s.gridByRack[s.nodes.get(slice.node).rack];

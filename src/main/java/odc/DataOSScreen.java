@@ -420,9 +420,15 @@ final class DataOSScreen extends GuiContainer {
         if(r.hasKey("Status"))return r.getString("Status");
         if(!r.hasKey("Job"))return "available";
         if(r.getLong("Notice")>0)return r.getLong("Notice")>data().getLong("Now")?"notice":"maintenance";
-        if(r.getBoolean("Enabled"))return r.getLong("Rate")>0?"running":"waiting";
+        if(r.getBoolean("Enabled"))return r.getInteger("FailoverPending")>0||r.getInteger("FailoverLost")>0?"warning":r.getLong("Rate")>0?"running":"waiting";
         if(r.getBoolean("Fault"))return "interrupted";
         return !r.hasKey("Start")&&Workload.contract(r.getInteger("Type"))?"accepted":"paused";
+    }
+    private String taskStatusText(NBTTagCompound r){
+        String state=status(r);
+        if(!"warning".equals(state))return ui(state);
+        if(r.getInteger("FailoverPending")>0)return tr("Failover","Перенос");
+        return r.getLong("Rate")>0?tr("Running / warning","Работа / сбой"):tr("Waiting / warning","Ожидание / сбой");
     }
     // The catalog section is the only list selection; never hide rows with stale local filters.
     private NBTTagList taskRows(){return data().getTagList("Rows",10);}
@@ -456,7 +462,7 @@ final class DataOSScreen extends GuiContainer {
         List<String> lines=new ArrayList<>();if(t<0||t>=Workload.count())return lines;
         Workload w=Workload.at(t);long now=d.getLong("Now");
         NBTTagList hosts=r.getTagList("Bindings",10);Set<UUID> unique=new LinkedHashSet<>();for(int i=0;i<hosts.tagCount();i++){NBTTagCompound b=hosts.getCompoundTagAt(i);UUID key=b.getUniqueId("Server");if(unique.add(key)){lines.add(tr("Server: ","Сервер: ")+b.getString("Host")+"  >");detailLinks.add(key);}}
-        lines.add(title(t)+"   T"+w.tier+"   "+ui(status(r)));
+        lines.add(title(t)+"   T"+w.tier+"   "+taskStatusText(r));
         lines.add("CPU "+w.cpu+"   GPU "+w.gpu+" × "+w.vram+" GB   RAM "+w.ram+" GB");
         lines.add("Disk "+w.disk+" GB   I/O "+w.io+" MB/s   NET "+w.net+" MB/s   X "+w.x);
         if(draft&&r.hasKey("FreeCPU")){
@@ -469,6 +475,8 @@ final class DataOSScreen extends GuiContainer {
         NBTTagCompound stats=draft?d:r;
         double rate=stats.getLong("Rate")/100000.0*d.getDouble("Factor");
         lines.add(ui("units")+" "+stats.getInteger("CountUnits")+"   CPU "+stats.getInteger("CPU")+"   GPU "+stats.getInteger("GPU")+"   RAM "+stats.getInteger("RAM")+" GB");
+        if(!draft&&r.getInteger("FailoverPending")>0)lines.add(tr("Failover pending: ","Ожидают переноса: ")+r.getInteger("FailoverPending"));
+        if(!draft&&r.getInteger("FailoverLost")>0)lines.add(tr("Units lost: ","Потеряно единиц: ")+r.getInteger("FailoverLost"));
         long period=r.hasKey("PaymentInterval",99)?r.getLong("PaymentInterval"):BalanceEconomy.current().interval(t);
         lines.add(ui("rate")+" "+decimal(rate)+(Workload.contract(t)?" Score/s":
             (Workload.service(t)?" NCoin / ":" KriptoCoin / ")+(period/1000)+" s"));
@@ -628,7 +636,7 @@ final class DataOSScreen extends GuiContainer {
             NBTTagCompound r=rows.getCompoundTagAt(n);int y=rowTop()+(n-taskScroll)*16;
             String name=draft?(r.getBoolean("Chosen")?"[+] ":"[ ] ")+rowKey(r).toString().substring(0,8)+"   CPU "+r.getInteger("CPU")+"   GPU "+r.getInteger("GPU")+"   RAM "+r.getInteger("RAM")+" GB   Disk "+r.getInteger("Disk")+" GB":title(r.getInteger("Type"));
             if(r.hasKey("Company"))name+="   "+r.getString("Company")+"   "+ui("rule"+r.getInteger("Rule"))+"   "+r.getLong("Pay")/1000.0+" NCoin";
-            widgets.row(n,7,y,449,15,!pending&&selected(r));text(r.hasKey("Job")?"#"+r.getInteger("Job"):"—",10,y+3,44,FG);text(name,60,y+3,267,FG);text(ui(status(r)),333,y+3,119,FG);
+            widgets.row(n,7,y,449,15,!pending&&selected(r));text(r.hasKey("Job")?"#"+r.getInteger("Job"):"—",10,y+3,44,FG);text(name,60,y+3,267,FG);text(taskStatusText(r),333,y+3,119,"warning".equals(status(r))?0xffd49a32:FG);
         }
         if(rows.tagCount()==0)text(tr("No tasks in this section.","В этом разделе пока нет задач."),12,rowTop()+9,438,MUTED);
         widgets.scroll(459,rowTop(),7,taskListScroll(),taskScroll*16);

@@ -2,7 +2,7 @@ package odc;
 
 import java.util.*;
 
-/** Authoritative physical reservations. No job chooses replacement hardware during a tick. */
+/** Authoritative physical reservations. Explicit server loss may trigger a bounded pool failover. */
 final class FixedResources {
     static String key(PoolResources.Binding b){return b.server+":"+b.kind+":"+b.slot+":"+b.unit+":"+b.model;}
     static PoolResources.Binding binding(PoolResources.Device d,int amount){return new PoolResources.Binding(d.server,d.kind,d.slot,d.unit,d.model,amount);}
@@ -176,7 +176,11 @@ final class MaxResourceAllocator {
         return allocate(task,ledger,single,null,Collections.emptyList());
     }
     static List<PoolResources.Binding> allocate(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single,Set<UUID> pinned,Collection<PoolResources.Binding> retained){
-        return new MaxResourceAllocator(task,ledger,pinned,retained).allocate(single);
+        return new MaxResourceAllocator(task,ledger,pinned,retained).allocate(single,Integer.MAX_VALUE);
+    }
+    static List<PoolResources.Binding> allocateUpTo(TaskEngine.Task task,FixedResources.Ledger ledger,boolean single,int limit){
+        if(limit<=0)return Collections.emptyList();
+        return new MaxResourceAllocator(task,ledger,null,Collections.emptyList()).allocate(single,limit);
     }
     private int capacity(List<PoolResources.Device> ds){
         long n=0;for(PoolResources.Device d:ds)n+=room.get(d.key());return (int)Math.min(Integer.MAX_VALUE,n);
@@ -315,10 +319,35 @@ final class MaxResourceAllocator {
             counts[i]=minimum[i];if(total(best)>=target)break;
         }
     }
-    private List<PoolResources.Binding> allocate(boolean single){
+    /** Reject replacement units that would exceed the target PSU even if compute slots are free. */
+    private boolean powerFits(Host host,int units){
+        if(units<=0)return true;
+        TaskEngine.Node node=ledger.nodes.get(ledger.index.get(host.id));
+        BitSet cores=new BitSet();int mask=0;
+        List<PoolResources.Binding> added=new ArrayList<>();
+        take(added,host.cpu,units*task.cpu);take(added,host.gpu,units*task.gpus);
+        Set<String> keys=new HashSet<>();for(PoolResources.Binding b:added)keys.add(FixedResources.key(b));
+        for(PoolResources.Device d:ledger.devices.values())if(d.server.equals(host.id)&&
+            (ledger.held.getOrDefault(d.key(),0)>0||keys.contains(d.key()))){
+            if(d.kind==PoolResources.Kind.CPU)cores.set(d.unit+(d.slot==ServerSpec.CPU2?Part.at(node.parts[ServerSpec.CPU]).cores:0));
+            else if(d.kind==PoolResources.Kind.GPU){
+                int g=d.unit;for(int k=ServerSpec.PCIE;k<d.slot;k++)g+=Part.at(node.parts[k]).chips;mask|=1<<g;
+            }
+        }
+        return node.inputWatts(node.watts(cores,mask))>=0;
+    }
+    private List<PoolResources.Binding> allocate(boolean single,int limit){
         if(impossible||single&&required.size()>1||!fits(minimum))return Collections.emptyList();
         int[] counts=new int[hosts.size()];int max=0;
-        for(int i=0;i<counts.length;i++){counts[i]=hosts.get(i).limit;max=Math.max(max,counts[i]);}
+        for(int i=0;i<counts.length;i++){
+            Host host=hosts.get(i);host.limit=Math.min(host.limit,limit);
+            if(limit!=Integer.MAX_VALUE){
+                int lo=0,hi=host.limit;
+                while(lo<hi){int mid=lo+(hi-lo+1)/2;if(powerFits(host,mid))lo=mid;else hi=mid-1;}
+                host.limit=lo;
+            }
+            counts[i]=host.limit;max=Math.max(max,counts[i]);
+        }
         if(single){
             int[] winner=new int[counts.length];int[] trial=new int[counts.length];
             for(int i=0;i<counts.length;i++){if(!required.isEmpty()&&minimum[i]==0)continue;maxOn(trial,i,1);if(better(trial,winner))winner=trial.clone();trial[i]=0;}
@@ -337,6 +366,12 @@ final class MaxResourceAllocator {
                 rebalance(counts,quantum);
             }
         }
+        // Removing complete units cannot increase any resource or route demand.
+        // Keep at most the failed unit count, never auto-expand an existing task.
+        long excess=Math.max(0,total(counts)-limit);
+        for(int i=counts.length-1;i>=0&&excess>0;i--){
+            int remove=(int)Math.min(excess,counts[i]-minimum[i]);counts[i]-=remove;excess-=remove;
+        }
         List<PoolResources.Binding> result=new ArrayList<>();
         for(int i=0;i<counts.length;i++){
             int n=counts[i];if(n<=0)continue;Host h=hosts.get(i);
@@ -344,5 +379,51 @@ final class MaxResourceAllocator {
         }
         result.addAll(network(counts));
         return result;
+    }
+}
+
+/** Pure failover helpers; all surviving physical reservations stay exactly where they are. */
+final class PoolFailover {
+    private PoolFailover(){}
+    static int units(TaskEngine.Task job,Collection<PoolResources.Binding> bindings){
+        Map<UUID,long[]> byHost=new HashMap<>();
+        Workload w=Workload.at(job.type);
+        for(PoolResources.Binding b:bindings){
+            long[] a=byHost.computeIfAbsent(b.server,k->new long[6]);
+            switch(b.kind){
+                case CPU:a[0]+=b.amount;break;
+                case GPU:if(Part.at(b.model).gb>=w.vram)a[1]+=b.amount;break;
+                case RAM:a[2]+=b.amount;break;
+                case NETWORK:a[5]+=10L*b.amount;break;
+                default:a[3]+=b.amount;a[4]+=b.io;break;
+            }
+        }
+        long total=0;int[] req={job.cpu,job.gpus,job.ram,job.disk,w.io,job.net};
+        for(long[] a:byHost.values()){
+            long n=Long.MAX_VALUE;
+            for(int i=0;i<req.length;i++)if(req[i]>0)n=Math.min(n,a[i]/req[i]);
+            if(n!=Long.MAX_VALUE)total=Math.min(Integer.MAX_VALUE,total+n);
+        }
+        return (int)total;
+    }
+    static int lost(TaskEngine.Task job,UUID server){
+        List<PoolResources.Binding> bindings=new ArrayList<>();
+        for(PoolResources.Binding b:job.bindings)if(server.equals(b.server))bindings.add(b);
+        return units(job,bindings);
+    }
+    static List<PoolResources.Binding> replacement(TaskEngine.Task job,FixedResources.Ledger ledger,boolean single,int count){
+        TaskEngine.Task draft=new TaskEngine.Task(job.id,job.type);
+        draft.pool=job.pool;draft.cpu=job.cpu;draft.gpus=job.gpus;draft.ram=job.ram;draft.disk=job.disk;draft.net=job.net;draft.base=job.base;
+        draft.enabled=true;
+        draft.bindings.addAll(MaxResourceAllocator.allocateUpTo(draft,ledger,single,count));
+        FixedResources.Evaluation evaluated=FixedResources.evaluate(draft,ledger,true);
+        return evaluated.error.isEmpty()?evaluated.committed:Collections.emptyList();
+    }
+    static List<PoolResources.Binding> merge(Collection<PoolResources.Binding> original,Collection<PoolResources.Binding> extra){
+        Map<String,PoolResources.Binding> result=new LinkedHashMap<>();
+        for(PoolResources.Binding b:original)result.put(FixedResources.key(b),b);
+        for(PoolResources.Binding b:extra)result.merge(FixedResources.key(b),b,(a,c)->
+            new PoolResources.Binding(a.server,a.kind,a.slot,a.unit,a.model,Math.addExact(a.amount,c.amount),Math.addExact(a.io,c.io)));
+        return new ArrayList<>(result.values());
     }
 }
