@@ -122,6 +122,19 @@ class Editor:
             ttk.Label(top, text=self.tr("profile")).pack(side="right", padx=(0, 6))
             self.update_profile_box()
             self.profile_box.bind("<<ComboboxSelected>>", self.pick_profile)
+        # Selectable, single-line paths stay compact even in deeply nested projects.
+        source_bar = ttk.Frame(self.root, padding=(14, 0, 14, 6))
+        source_bar.pack(fill="x")
+        source_bar.columnconfigure(1, weight=1)
+        self.source_summary = ttk.Label(source_bar, style="Muted.TLabel")
+        self.source_summary.grid(row=0, column=0, columnspan=2, sticky="w")
+        self.button(source_bar, "source.details", self.show_source_details).grid(row=0, column=2, sticky="e")
+        self.source_vars = {}
+        for row, key in enumerate(("source.opened", "source.section", "source.save"), 1):
+            ttk.Label(source_bar, text=self.tr(key), style="Muted.TLabel").grid(row=row, column=0, sticky="w", padx=(0, 8), pady=1)
+            variable = tk.StringVar(master=self.root)
+            self.source_vars[key] = variable
+            ttk.Entry(source_bar, textvariable=variable, state="readonly").grid(row=row, column=1, columnspan=2, sticky="ew", pady=1)
         toolbar = ttk.Frame(self.root, padding=(12, 0, 12, 6))
         toolbar.pack(fill="x")
         for key, command in (("save", self.save), ("undo", lambda: self.history(False)), ("redo", lambda: self.history(True)),
@@ -484,6 +497,49 @@ class Editor:
         self.render_form()
         return True
 
+    def source_locations(self):
+        return self.model.workspace.locations(self.file or "hardware/processors.json")
+
+    def refresh_source(self):
+        workspace = self.model.workspace
+        rows = self.source_locations()
+        self.source_summary.configure(text=self.tr("source.summary", mode=self.tr(workspace.mode),
+            profile=self.profile_label(workspace.manifest["profileId"]),
+            version=workspace.manifest.get("catalogVersion", "")))
+        for key, variable in self.source_vars.items():
+            value = rows.get(key)
+            text = value if value is not None else self.tr("source.export_required")
+            if key == "source.opened" and workspace.mode == "preview":
+                text = self.tr("source.preview", path=text)
+            if variable.get() != text:
+                variable.set(text)
+
+    def show_source_details(self):
+        rows = self.source_locations()
+        window = tk.Toplevel(self.root)
+        window.title(self.tr("source.details"))
+        window.transient(self.root)
+        window.grab_set()
+        window.geometry("860x420")
+        window.minsize(480, 300)
+        frame = ttk.Frame(window, padding=12)
+        frame.pack(fill="both", expand=True)
+        frame.columnconfigure(1, weight=1)
+        text_lines = []
+        for row, (key, value) in enumerate(rows.items()):
+            label = self.tr(key)
+            value = value if value is not None else self.tr("source.export_required")
+            text_lines.append(label + ": " + value)
+            ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 8), pady=3)
+            entry = ttk.Entry(frame)
+            entry.insert(0, value)
+            entry.configure(state="readonly")
+            entry.grid(row=row, column=1, sticky="ew", pady=3)
+        def copy_all():
+            self.root.clipboard_clear()
+            self.root.clipboard_append("\n".join(text_lines))
+        self.button(frame, "source.copy", copy_all).grid(row=len(rows), column=1, sticky="e", pady=(8, 0))
+
     def refresh_status(self):
         if not hasattr(self, "status"):
             return
@@ -493,7 +549,8 @@ class Editor:
         self.status.configure(text=self.tr("status", mode=self.tr(workspace.mode), profile=self.profile_label(workspace.manifest["profileId"]),
             count=len(list(differences(self.model.saved, self.model.tables))), errors=sum(i.severity == "error" for i in issues),
             warnings=sum(i.severity == "warning" for i in issues), shown=len(self.visible)))
-        self.root.title(TITLE + (" *" if self.model.dirty else ""))
+        self.refresh_source()
+        self.root.title(TITLE + " — " + self.tr(workspace.mode) + " — " + workspace.root.name + (" *" if self.model.dirty else ""))
 
     def history(self, redo):
         if not self.confirm_fields():

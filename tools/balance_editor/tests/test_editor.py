@@ -232,6 +232,10 @@ class EditorTests(unittest.TestCase):
             archive.writestr("assets/odc/lang/en_us.lang", "test.jar=JAR translation\n")
         original = jar.read_bytes()
         workspace = profiles.Workspace.jar(jar, "hard")
+        paths = workspace.locations(CPU_FILE)
+        self.assertEqual(paths["source.section"], str(jar.resolve()) + "!/odc/balance/default/" + CPU_FILE)
+        self.assertEqual(paths["source.preset"], str(jar.resolve()) + "!/odc/balance/presets/hard.json")
+        self.assertIsNone(paths["source.save"])
         self.assertTrue(workspace.read_only)
         self.assertEqual(workspace.profiles(), ["easy", "normal", "hard"])
         self.assertEqual(workspace.schema["files"][CPU_FILE]["cores"]["labelKey"], "test.jar.cores")
@@ -244,6 +248,9 @@ class EditorTests(unittest.TestCase):
         directory = self.root / "player.zip"
         copy = Model(workspace.external_copy(directory, "player.zip", "Portable balance"))
         self.assertFalse(copy.workspace.read_only)
+        paths = copy.workspace.locations(CPU_FILE)
+        self.assertEqual(paths["source.section"], str(jar.resolve()) + "!/odc/balance/default/" + CPU_FILE)
+        self.assertEqual(paths["source.save"], str(directory.resolve() / "profile.json"))
         copy.set_fields(CPU_FILE, CPU, {"cores": "7"})
         copy.save()
         override = catalog.read(directory / "profile.json")
@@ -251,6 +258,43 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(override["manifest"]["catalogVersion"], "7.0.0-test")
         self.assertEqual(profiles.Workspace.standalone(directory, workspace.source).tables, copy.tables)
         self.assertEqual(jar.read_bytes(), original)
+
+    def test_workspace_locations(self):
+        root = self.root.resolve()
+        fallback = self.workspace.locations(CPU_FILE)
+        self.assertEqual(fallback["source.opened"], str(self.workspace.root.resolve()))
+        self.assertEqual(fallback["source.section"], str(catalog.bundled_path().resolve() / "default" / CPU_FILE))
+        self.assertEqual(fallback["source.save"], str(self.workspace.root.resolve() / "profiles/draft/profile.json"))
+        # Server export and bundled fallback have different real read paths.
+        exported = self.workspace.root
+        exported.mkdir(parents=True, exist_ok=True)
+        profiles.atomic_write(exported / "schema.json", catalog.dump(self.schema))
+        profiles.atomic_write(exported / "default.json", catalog.dump({
+            "manifest": self.manifest, "catalog": catalog.documents(self.stock), "checksum": catalog.checksum(self.stock)}))
+        normal = profiles.Workspace.server(exported, "normal").locations(CPU_FILE)
+        self.assertEqual(normal["source.section"], str(exported.resolve() / "default.json") + " [" + CPU_FILE + "]")
+        self.assertIsNone(normal["source.save"])
+        # Opening a different repository and switching difficulty changes the destination.
+        repository = root / "separate checkout"
+        directory = repository / catalog.REPO_DATA
+        shutil.copytree(catalog.bundled_path(), directory)
+        developer = profiles.Workspace.developer(repository)
+        self.assertEqual(developer.locations(CPU_FILE)["source.save"], str(directory / "default" / CPU_FILE))
+        self.assertEqual(developer.locations(GPU_FILE)["source.section"], str(directory / "default" / GPU_FILE))
+        self.assertEqual(developer.locations(CPU_FILE)["source.save_prices"], str(directory / "default" / PRICE))
+        self.assertEqual(developer.open_profile("hard").locations(CPU_FILE)["source.save"], str(directory / "presets/hard.json"))
+        # A portable JSON and an archive must not claim the same write target.
+        manifest = {**self.manifest, "profileId": "paths"}
+        payload = catalog.profile_data(manifest, self.stock, self.stock)
+        folder = root / "profile folder"
+        archive = root / "profile.zip"
+        profiles.export_profile(folder, payload)
+        profiles.export_profile(archive, payload)
+        self.assertEqual(profiles.Workspace.standalone(folder).locations(CPU_FILE)["source.save"], str(folder / "profile.json"))
+        self.assertEqual(profiles.Workspace.standalone(folder / "profile.json").locations(CPU_FILE)["source.save"], str(folder / "profile.json"))
+        zip_paths = profiles.Workspace.standalone(archive).locations(CPU_FILE)
+        self.assertEqual(zip_paths["source.profile"], str(archive) + "!/profile.json")
+        self.assertIsNone(zip_paths["source.save"])
 
     def test_localized_schema(self):
         for language in ("en", "ru"):

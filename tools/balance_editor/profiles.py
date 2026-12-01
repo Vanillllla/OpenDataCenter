@@ -268,6 +268,62 @@ class Workspace:
     def read_only(self):
         return self.mode == "jar" or self.mode == "server" and self.manifest["profileId"] in RESERVED
 
+    def locations(self, section):
+        """Actual input files and write destinations; archive members use !/ notation.
+
+        None denotes a workspace that needs a writable copy or an export.
+        Keep the original catalog source, even after cloning a JAR profile.
+        """
+        root = self.root.resolve()
+        source = self.source
+        id_ = catalog.canonical_id(self.manifest["profileId"])
+        rows = {"source.opened": str(root)}
+        if source and source.jar is not None:
+            prefix = str(source.jar.resolve()) + "!/" + catalog.RESOURCE_PREFIX
+            rows["source.schema"] = prefix + "schema.json"
+            rows["source.section"] = prefix + "default/" + section
+            rows["source.prices"] = prefix + "default/" + catalog.PRICE
+            if self.mode == "jar" and id_ in PRESET_FILES:
+                rows["source.preset"] = prefix + PRESET_FILES[id_]
+        else:
+            directory = (source.data_root if source and source.data_root is not None
+                         else catalog.bundled_path()).resolve()
+            rows["source.schema"] = str(directory / "schema.json")
+            if source and source.exported_snapshot:
+                rows["source.section"] = str(directory / "default.json") + " [" + section + "]"
+                rows["source.prices"] = str(directory / "default.json") + " [" + catalog.PRICE + "]"
+            else:
+                rows["source.section"] = str(directory / "default" / section)
+                rows["source.prices"] = str(directory / "default" / catalog.PRICE)
+            if self.mode in ("developer", "server") and id_ in PRESET_FILES:
+                rows["source.preset"] = str(directory / PRESET_FILES[id_])
+        rows["source.save"] = None
+        if self.mode == "developer":
+            directory = root / catalog.REPO_DATA
+            if id_ == "normal":
+                rows["source.save"] = str(directory / "default" / section)
+                if section != catalog.PRICE and section.startswith(("hardware/", "infrastructure/")):
+                    rows["source.save_prices"] = str(directory / "default" / catalog.PRICE)
+            else:
+                rows["source.save"] = str(directory / PRESET_FILES[id_])
+        elif self.mode == "server":
+            rows["source.settings"] = str(root / "settings.json")
+            if (root / "legacy.json").is_file():
+                rows["source.legacy"] = str(root / "legacy.json")
+            if id_ not in RESERVED:
+                profile = profile_path(root, id_)
+                rows["source.profile"] = str(profile)
+                rows["source.save"] = str(profile)
+        elif self.mode == "standalone":
+            # A directory ending in .zip is still a directory, not an archive.
+            profile = root / "profile.json" if root.is_dir() else root
+            if not root.is_dir() and root.suffix.casefold() == ".zip":
+                rows["source.profile"] = str(profile) + "!/profile.json"
+            else:
+                rows["source.profile"] = str(profile)
+                rows["source.save"] = str(profile if profile.suffix.casefold() == ".json" else profile / "profile.json")
+        return rows
+
     def open_profile(self, id_):
         if self.mode == "developer":
             return self.developer(self.root, id_)

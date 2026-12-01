@@ -7,3 +7,5 @@ Open the server's `config` folder to browse built-in profiles and edit custom co
 Choose **File → Open OpenDataCenter JAR** to read the catalog and schema that shipped with the mod. Select a built-in profile and create an external JSON copy. To edit that copy again, open the original JAR and import the profile. A profile folder or ZIP can also be opened with the editor's bundled catalog.
 
 Use the table to search, filter and select records. **Apply** commits edits in the property pane. **Batch edit** previews operations on selected or explicitly filtered records. **Undo** and **Redo** apply to complete edits, and **Validate** lists errors and warnings. The **Tools** menu contains comparisons, CSV export and the inflation preview.
+
+The header shows the current mode, profile, catalog version, opened path, current section source and save destination. **File paths…** displays and copies the schema, prices, overrides and profile/settings paths. `!/` denotes a member inside an archive; a JAR or imported ZIP is never overwritten by Save.

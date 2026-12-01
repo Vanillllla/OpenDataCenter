@@ -1,3 +1,3 @@
 """OpenDataCenter Balance Editor."""
 
-VERSION = "0.7.6.7-alpha"
+VERSION = "0.7.6.8-alpha"

@@ -27,3 +27,7 @@ python -m unittest discover -s tools/balance_editor/tests
 python -m tools.balance_editor --validate
 python -m tools.balance_editor.build_package
 ```
+
+## Editor 0.7.6.8-alpha
+
+Added a live workspace header and copyable input/output paths for repository, server, JAR and portable profiles. The bundled mod catalog remains 0.7.6.7-alpha.

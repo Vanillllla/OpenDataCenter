@@ -205,18 +205,20 @@ class CatalogSource:
     jar: Path | None = None
     translations: dict = field(default_factory=dict)
     identities: dict = field(default_factory=dict)
+    data_root: Path | None = None
+    exported_snapshot: bool = False
 
     @classmethod
     def directory(cls, path, lang=None):
         schema, manifest, tables = load_default(path)
         presets = {id_: read(path / file) for id_, file in PRESET_FILES.items() if (path / file).is_file()}
-        return cls(schema, manifest, tables, presets, lang)
+        return cls(schema, manifest, tables, presets, lang, data_root=path.resolve())
 
     @classmethod
     def exported(cls, path, lang=None):
         schema, manifest, tables = load_export(path)
         presets = {id_: read(path / file) for id_, file in PRESET_FILES.items() if (path / file).is_file()}
-        return cls(schema, manifest, tables, presets, lang)
+        return cls(schema, manifest, tables, presets, lang, data_root=path.resolve(), exported_snapshot=True)
 
     @classmethod
     def from_jar(cls, path):
