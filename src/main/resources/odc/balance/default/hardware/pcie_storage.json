@@ -1,0 +1,74 @@
+[
+  {
+    "id": "odc:pcie_introll_optan_p100",
+    "name": "InTroll Optan P100",
+    "tier": 1,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 512,
+    "readWriteSpeedMBps": 6000,
+    "ratedWatts": 10,
+    "slotWidth": 1,
+    "criticalTemperatureC": 80,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:pcie_introll_optan_p200",
+    "name": "InTroll Optan P200",
+    "tier": 1,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 6300,
+    "ratedWatts": 13,
+    "slotWidth": 1,
+    "criticalTemperatureC": 80,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:pcie_introll_optan_p4800",
+    "name": "InTroll Optan P4800",
+    "tier": 2,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 6700,
+    "ratedWatts": 16,
+    "slotWidth": 1,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:pcie_introll_optan_p5800",
+    "name": "InTroll Optan P5800",
+    "tier": 2,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 2048,
+    "readWriteSpeedMBps": 7200,
+    "ratedWatts": 19,
+    "slotWidth": 1,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9800",
+    "name": "InTroll Optan P9800",
+    "tier": 3,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 2048,
+    "readWriteSpeedMBps": 7800,
+    "ratedWatts": 22,
+    "slotWidth": 1,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9900_titan",
+    "name": "InTroll Optan P9900 Titan",
+    "tier": 3,
+    "storageInterface": "pcie_nvme",
+    "capacityGB": 4096,
+    "readWriteSpeedMBps": 8000,
+    "ratedWatts": 25,
+    "slotWidth": 1,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 45
+  }
+]

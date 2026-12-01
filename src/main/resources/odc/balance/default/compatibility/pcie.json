@@ -1,0 +1,17 @@
+[
+  {
+    "id": "pcie3",
+    "name": "PCIe 3.0",
+    "generation": 3
+  },
+  {
+    "id": "pcie4",
+    "name": "PCIe 4.0",
+    "generation": 4
+  },
+  {
+    "id": "pcie5",
+    "name": "PCIe 5.0",
+    "generation": 5
+  }
+]

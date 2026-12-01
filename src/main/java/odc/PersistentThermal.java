@@ -31,7 +31,7 @@ final class PersistentThermal {
             if(!n.hasUniqueId("Id")||!n.hasUniqueId("Owner"))return null;
             ChassisSpec c=ChassisSpec.byId(n.getString("Chassis"));int[] parts=n.getIntArray("Parts"),temps=n.getIntArray("Temps");
             if(c==null||parts.length!=ServerSpec.COUNT||temps.length!=ServerSpec.COUNT+2)return null;
-            for(int p:parts)if(p<0||p>=Part.models.size())return null;
+            for(int p:parts)if(p<0||p>=Part.models().size())return null;
             Server s=new Server(n.getUniqueId("Id"),n.getUniqueId("Owner"),BlockPos.fromLong(n.getLong("Pos")),n.getInteger("Rack"),c,parts);
             s.node=n.getInteger("Node");s.idleWatts=Math.max(0,n.getInteger("Idle"));s.fault=n.getInteger("Fault");
             if(s.fault!=0&&s.fault!=ComputeEngine.OVERHEAT&&s.fault!=ComputeEngine.HARDWARE_FAILURE)return null;

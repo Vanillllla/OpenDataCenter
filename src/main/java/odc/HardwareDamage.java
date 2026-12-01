@@ -10,11 +10,11 @@ final class HardwareDamage {
     static final String BROKEN="ODCBroken",FAULT="ThermalFault",TEMPS="ThermalTemperatures";
     private HardwareDamage(){}
     static boolean broken(ItemStack part){
-        Part model=Hardware.MODELS.get(part.getItem());
+        Part model=Hardware.part(part.getItem());
         return !part.isEmpty()&&model!=null&&model.electronic()&&part.hasTagCompound()&&part.getTagCompound().getBoolean(BROKEN);
     }
     static boolean mark(ItemStack part){
-        Part model=Hardware.MODELS.get(part.getItem());
+        Part model=Hardware.part(part.getItem());
         if(part.isEmpty()||model==null||!model.electronic()||broken(part))return false;
         NBTTagCompound tag=part.hasTagCompound()?part.getTagCompound():new NBTTagCompound();
         tag.setBoolean(BROKEN,true);part.setTagCompound(tag);return true;

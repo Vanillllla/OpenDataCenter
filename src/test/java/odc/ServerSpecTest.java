@@ -2,7 +2,7 @@ package odc;
 import java.util.*;
 public final class ServerSpecTest {
     static int checks;static void check(boolean b,String m){checks++;if(!b)throw new AssertionError(m);}
-    static int model(String name){return Part.models.stream().filter(p->p.name.equals(name)).findFirst().get().index;}
+    static int model(String name){return Part.models().stream().filter(p->p.name.equals(name)).findFirst().get().index;}
     static int[] minimal(){
         int[] p=new int[ServerSpec.COUNT];
         p[0]=model("ASBrick H81-S");p[1]=model("InTroll Celoron G1820");
@@ -67,7 +67,7 @@ public final class ServerSpecTest {
         check(RackLayout.Door.angle(.5)==45&&RackLayout.Door.angle(1)==90,"door angle");
         check(!RackLayout.Door.accessible(true,true,.99)&&RackLayout.Door.accessible(true,true,1),"access only fully open");
         check(!RackLayout.Door.accessible(true,false,1)&&RackLayout.Door.accessible(false,false,0),"closing locks instantly; open rack unchanged");
-        int onboard=0;for(Part p:Part.models)if(p.kind==Part.Kind.BOARD){int[] bare=new int[ServerSpec.COUNT];bare[ServerSpec.BOARD]=p.index;int expected=p.tier==3||p.sockets==2?1000:0;check(p.onboardNicMbps()==expected&&ServerSpec.nic(bare)==expected,"onboard NIC "+p.name);if(expected>0)onboard++;}check(onboard==5,"five boards with onboard NIC");
+        int onboard=0;for(Part p:Part.models())if(p.kind==Part.Kind.BOARD){int[] bare=new int[ServerSpec.COUNT];bare[ServerSpec.BOARD]=p.index;int expected=p.tier==3||p.sockets==2?1000:0;check(p.onboardNicMbps()==expected&&ServerSpec.nic(bare)==expected,"onboard NIC "+p.name);if(expected>0)onboard++;}check(onboard==5,"five boards with onboard NIC");
         int[] server=minimal();
         check(ServerSpec.state(1,server)==ServerSpec.READY,"complete server");
         server[ServerSpec.PCIE]=model("NoVideo Teslo M10");
@@ -153,7 +153,7 @@ public final class ServerSpecTest {
         check(profile.airConductance==6&&profile.coolingElectricalWatts==15&&profile.liquid(ServerSpec.PCIE)&&!profile.liquid(ServerSpec.CPU),"thermal profile");
         check(profile.criticalC(ServerSpec.CPU)==100&&profile.criticalC(ServerSpec.FAN)==0&&profile.internalLimitC==60,"individual electronic limits");
         check(profile.liquidRatedWatts==400&&!profile.requiresCaseAirflow(ServerSpec.PCIE),"GPU sink");
-        for(Part part:Part.models)if(part.kind!=Part.Kind.EMPTY){boolean coolingKind=part.kind==Part.Kind.FAN||part.kind==Part.Kind.CPU_COOLER||part.kind==Part.Kind.GPU_COOLER;check(part.electronic()!=coolingKind,"thermal failure eligibility "+part.name);}
+        for(Part part:Part.models())if(part.kind!=Part.Kind.EMPTY){boolean coolingKind=part.kind==Part.Kind.FAN||part.kind==Part.Kind.CPU_COOLER||part.kind==Part.Kind.GPU_COOLER;check(part.electronic()!=coolingKind,"thermal failure eligibility "+part.name);}
         Random r=new Random(37);
         int layouts=0;int[] sizes={0,1,2,4};for(int key=0;key<(1<<18);key++){int[] a=new int[9];boolean[] busy=new boolean[9];boolean valid=true;for(int i=0;i<9;i++){a[i]=sizes[(key>>(i*2))&3];if(i+a[i]>9){valid=false;break;}for(int k=i;k<i+a[i];k++){if(busy[k])valid=false;busy[k]=true;}}if(!valid)continue;layouts++;
             for(int i=0;i<9;i++){check((RackLayout.startAt(a,i)>=0)==busy[i],"9U occupied");for(int u:new int[]{1,2,4}){boolean expect=i+u<=9;for(int j=0;j<9;j++)if(j!=i&&a[j]>0&&j<i+u&&i<j+a[j])expect=false;check(expect==RackLayout.canInsert(a,i,u),"9U collision");}if(a[i]>0){check((RackLayout.retainedIndex(i,a[i],false)>=0)==(i+a[i]<=4),"lower retained");check((RackLayout.retainedIndex(i,a[i],true)>=0)==(i>=5),"upper retained");}}}

@@ -38,7 +38,8 @@ public final class WorkbenchTransferTest {
         if(!condition) throw new AssertionError(message);
     }
     private static Item model(String name) {
-        return Hardware.MODELS.entrySet().stream().filter(e->e.getValue().name.equals(name)).findFirst().get().getKey();
+        Part part=Part.models().stream().filter(p->p.name.equals(name)).findFirst().get();
+        return Hardware.component(part.index);
     }
     private static void move(Menus.Menu menu,int slot) { menu.slotClick(slot,0,ClickType.QUICK_MOVE,menu.player); }
     private static void click(Menus.Menu menu,int slot,int button) { menu.slotClick(slot,button,ClickType.PICKUP,menu.player); }

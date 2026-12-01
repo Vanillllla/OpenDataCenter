@@ -1,0 +1,17 @@
+[
+  {
+    "id": "sata",
+    "name": "SATA",
+    "bus": "SATA"
+  },
+  {
+    "id": "m2_nvme",
+    "name": "M.2 NVMe",
+    "bus": "M2"
+  },
+  {
+    "id": "pcie_nvme",
+    "name": "PCIe NVMe",
+    "bus": "PCIE"
+  }
+]

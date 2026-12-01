@@ -143,9 +143,11 @@ final class OdnsView {
     }
     private String displayValue(String key,String value){
         if("liquid".equals(key))return tr("value."+value);
+        if("socket".equals(key))return Part.socketName(value);
+        if("ddr".equals(key))return Part.memoryName(value);
         return value;
     }
-    private String spec(String k,String v){return tr("spec."+k)+": "+v;}
+    private String spec(String k,String v){return tr("spec."+k)+": "+displayValue(k,v);}
     private String status(){if(pending)return tr("loading");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
     void draw(int mx,int my){
         hits.clear();rect(0,0,440,216,BG);rect(0,0,440,33,WHITE);

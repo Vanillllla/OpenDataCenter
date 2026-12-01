@@ -3,7 +3,7 @@ import java.util.*;
 public final class HardwarePowerTest {
     private static int checks;
     private static void check(boolean ok,String label){checks++;if(!ok)throw new AssertionError(label);}
-    private static int model(String name){for(Part p:Part.models)if(p.name.equals(name))return p.index;throw new AssertionError(name);}
+    private static int model(String name){for(Part p:Part.models())if(p.name.equals(name))return p.index;throw new AssertionError(name);}
     public static void main(String[] args){
         int[] p=new int[ServerSpec.COUNT];
         p[ServerSpec.PSU]=model("AeroHot VX500");

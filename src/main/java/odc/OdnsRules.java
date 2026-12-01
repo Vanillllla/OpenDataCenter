@@ -49,7 +49,7 @@ final class OdnsRules {
         List<String> keys=new ArrayList<>(Arrays.asList("price","tier"));
         switch(category){
         case "BOARD":Collections.addAll(keys,"socket","ddr","sockets","ramSlots","pciSlots","m2Slots","sataSlots");break;
-        case "CPU":Collections.addAll(keys,"socket","cores","mhz");break;
+        case "CPU":Collections.addAll(keys,"socket","ddr","cores","mhz");break;
         case "RAM":Collections.addAll(keys,"ddr","gb","mhz");break;
         case "GPU":Collections.addAll(keys,"gb","chips","mhz");break;
         case "HDD":case "SSD":case "NVME":case "PCIE":Collections.addAll(keys,"gb","speed");break;

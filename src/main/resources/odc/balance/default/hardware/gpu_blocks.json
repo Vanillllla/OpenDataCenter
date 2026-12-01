@@ -1,0 +1,29 @@
+[
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_200",
+    "name": "Hydro GPU 200",
+    "tier": 1,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 200,
+    "thermalResistanceKPerW": 0.18
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_400",
+    "name": "Hydro GPU 400",
+    "tier": 2,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 400,
+    "thermalResistanceKPerW": 0.09
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_800",
+    "name": "Hydro GPU 800",
+    "tier": 3,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 800,
+    "thermalResistanceKPerW": 0.045
+  }
+]

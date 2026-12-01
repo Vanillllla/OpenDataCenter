@@ -1,0 +1,370 @@
+[
+  {
+    "id": "odc:board_asbrick_h81_s",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_supermacro_x79",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_asbrick_x99_pro",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_supermacro_x612_dual",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_asbrick_rack_ep2c612_ws",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_asuspect_z890_extreme",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_gigabite_sp6_titan",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:board_supermacro_sp6_enterprise_dual",
+    "type": "BOARD"
+  },
+  {
+    "id": "odc:cpu_introll_celoron_g1820",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_corex_4770",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2670_v2",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2630_v4",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2680_v4",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2696_v4",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_introll_core_ultrax_990",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9654",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9996_titan",
+    "type": "CPU"
+  },
+  {
+    "id": "odc:ram_kingstoned_value_4",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_kingstoned_value_8",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_susung_server_16",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_susung_server_16_pro",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_32",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_susung_enterprise_64",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_corserror_vengeance_32",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_64",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:ram_susung_enterprise_128",
+    "type": "RAM"
+  },
+  {
+    "id": "odc:hdd_seabait_basic_256",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:hdd_seabait_barracuda_1",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:hdd_eastern_digital_red_4",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:hdd_seabait_ironwolf_8",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:hdd_seabait_exos_12",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:hdd_seabait_exos_titan_16",
+    "type": "HDD"
+  },
+  {
+    "id": "odc:ssd_kingstoned_a400",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:ssd_kingstoned_a500",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:ssd_susung_860_evo",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:ssd_susung_870_pro",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_4",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_8",
+    "type": "SSD"
+  },
+  {
+    "id": "odc:nvme_kingstoned_nv1000",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:nvme_kingstoned_nv2000",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:nvme_susung_980_evo",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:nvme_susung_990_pro",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:nvme_susung_1100_pro",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:nvme_susung_1200_titan",
+    "type": "NVME"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p100",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p200",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p4800",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p5800",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9800",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9900_titan",
+    "type": "PCIE"
+  },
+  {
+    "id": "odc:gpu_novideo_gtx_750",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_gtx_1060",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_p4",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m10",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_3080",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_t4",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_a6000",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m20",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_6090",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_h200x",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_b300_titan",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m30",
+    "type": "GPU"
+  },
+  {
+    "id": "odc:nic_faketek_g1000",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:nic_introll_ethernet_x2500",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:nic_introll_ethernet_x550",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:nic_melonox_connect_25",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:nic_melonox_connect_40",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:nic_melonox_connect_100",
+    "type": "NIC"
+  },
+  {
+    "id": "odc:psu_aerohot_vx500",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:psu_aerohot_vx650",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:psu_corserror_rm750_gold",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:psu_corserror_rm1000_gold",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:psu_supermacro_1200_platinum",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:psu_supermacro_1500_titanium",
+    "type": "PSU"
+  },
+  {
+    "id": "odc:fan_breeze_40",
+    "type": "FAN"
+  },
+  {
+    "id": "odc:fan_breeze_60",
+    "type": "FAN"
+  },
+  {
+    "id": "odc:fan_breeze_turbo",
+    "type": "FAN"
+  },
+  {
+    "id": "odc:cpu_cooler_passive_mini",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_passive_copper",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_passive_titan",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_flat_80",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_flat_150",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_flat_turbo",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_tower_120",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_tower_dual",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_tower_titan",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_150",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_300",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_500",
+    "type": "CPU_COOLER"
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_200",
+    "type": "GPU_COOLER"
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_400",
+    "type": "GPU_COOLER"
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_800",
+    "type": "GPU_COOLER"
+  }
+]

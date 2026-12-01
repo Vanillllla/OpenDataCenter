@@ -1,0 +1,74 @@
+[
+  {
+    "id": "odc:hdd_seabait_basic_256",
+    "name": "SeaBait Basic 256",
+    "tier": 1,
+    "storageInterface": "sata",
+    "capacityGB": 256,
+    "readWriteSpeedMBps": 100,
+    "ratedWatts": 15,
+    "slotWidth": 1,
+    "criticalTemperatureC": 60,
+    "heatCapacityJPerK": 120
+  },
+  {
+    "id": "odc:hdd_seabait_barracuda_1",
+    "name": "SeaBait Barracuda 1",
+    "tier": 1,
+    "storageInterface": "sata",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 150,
+    "ratedWatts": 20,
+    "slotWidth": 1,
+    "criticalTemperatureC": 65,
+    "heatCapacityJPerK": 120
+  },
+  {
+    "id": "odc:hdd_eastern_digital_red_4",
+    "name": "Eastern Digital Red 4",
+    "tier": 2,
+    "storageInterface": "sata",
+    "capacityGB": 4096,
+    "readWriteSpeedMBps": 220,
+    "ratedWatts": 25,
+    "slotWidth": 1,
+    "criticalTemperatureC": 65,
+    "heatCapacityJPerK": 120
+  },
+  {
+    "id": "odc:hdd_seabait_ironwolf_8",
+    "name": "SeaBait IronWolf 8",
+    "tier": 2,
+    "storageInterface": "sata",
+    "capacityGB": 8192,
+    "readWriteSpeedMBps": 280,
+    "ratedWatts": 30,
+    "slotWidth": 1,
+    "criticalTemperatureC": 70,
+    "heatCapacityJPerK": 120
+  },
+  {
+    "id": "odc:hdd_seabait_exos_12",
+    "name": "SeaBait Exos 12",
+    "tier": 3,
+    "storageInterface": "sata",
+    "capacityGB": 12288,
+    "readWriteSpeedMBps": 350,
+    "ratedWatts": 35,
+    "slotWidth": 1,
+    "criticalTemperatureC": 65,
+    "heatCapacityJPerK": 120
+  },
+  {
+    "id": "odc:hdd_seabait_exos_titan_16",
+    "name": "SeaBait Exos Titan 16",
+    "tier": 3,
+    "storageInterface": "sata",
+    "capacityGB": 16384,
+    "readWriteSpeedMBps": 500,
+    "ratedWatts": 40,
+    "slotWidth": 1,
+    "criticalTemperatureC": 70,
+    "heatCapacityJPerK": 120
+  }
+]

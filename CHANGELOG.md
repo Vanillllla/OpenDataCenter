@@ -1,3 +1,9 @@
+## 0.7.6.1-alpha — Data-Driven Hardware
+
+- Moved 92 component models to the bundled JSON catalog and preserved their registry IDs and persisted indices.
+- Socket and memory compatibility use named registries. Board NIC capacity, storage interfaces and hardware tooltips read from the catalog.
+- Added schema, reference and server-wide GPU mask validation with Java 8 regression coverage.
+
 ## 0.7.5.11-alpha — Global ODNS Inflation
 
 - Глобальный накопительный Score по всем дата-центрам и измерениям: реальные очки контрактов и эквивалент подтверждённой вычислительной работы майнинга/услуг. Счётчик хранится атомарно с расчётом задач в финансовом WAL, сохраняется после перезапуска и не растёт от переводов, покупки или простаивающей техники.

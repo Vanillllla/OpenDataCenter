@@ -61,15 +61,15 @@ final class OdnsMarket {
     private static Map<String,String> partStats(Part p){
         Map<String,String> m=stats("tier",p.tier);
         switch(p.kind){
-            case BOARD:m.putAll(stats("socket",p.socketName(),"ddr","DDR"+p.ddr,"pci",p.pci,"sockets",p.sockets,"ramSlots",p.ramSlots,"pciSlots",p.pciSlots,"m2Slots",p.m2Slots,"sataSlots",p.sataSlots,"onboard",p.onboardNicMbps()));break;
-            case CPU:m.putAll(stats("socket",p.socketName(),"ddr","DDR"+p.ddr,"cores",p.cores,"mhz",p.mhz));break;
-            case RAM:m.putAll(stats("ddr","DDR"+p.ddr,"gb",p.gb,"mhz",p.mhz));break;
+            case BOARD:m.putAll(stats("socket",p.socket,"ddr",p.memoryType,"pci",p.pci,"sockets",p.sockets,"ramSlots",p.ramSlots,"pciSlots",p.pciSlots,"m2Slots",p.m2Slots,"sataSlots",p.sataSlots,"onboard",p.onboardNicMbps()));break;
+            case CPU:m.putAll(stats("socket",p.socket,"ddr",p.memoryType,"cores",p.cores,"mhz",p.mhz));break;
+            case RAM:m.putAll(stats("ddr",p.memoryType,"gb",p.gb,"mhz",p.mhz));break;
             case GPU:m.putAll(stats("chips",p.chips,"gb",p.gb,"mhz",p.mhz,"pci",p.pci,"width",p.width));break;
             case NIC:m.putAll(stats("mbps",p.mbps,"pci",p.pci));break;
             case PSU:m.putAll(stats("efficiency",p.efficiency));break;
             case FAN:m.putAll(stats("conductance",p.conductance));break;
             case CPU_COOLER:case GPU_COOLER:m.putAll(stats("cooling",p.cooling.name(),"coolingWatts",p.coolingWatts,"resistance",p.resistance));break;
-            default:m.putAll(stats("interface",p.kind==Part.Kind.PCIE?"PCIe NVMe":p.kind==Part.Kind.NVME?"M.2 NVMe":"SATA","gb",p.gb,"speed",p.speed));break;
+            default:m.putAll(stats("interface",p.storageInterfaceName,"gb",p.gb,"speed",p.speed));break;
         }
         m.put("watts",Integer.toString(p.watts));
         if(p.electronic())m.putAll(stats("criticalC",p.criticalC,"heatCapacity",p.heatCapacity));
@@ -80,8 +80,8 @@ final class OdnsMarket {
         Properties prices=new Properties();
         if(pricesFile.isFile())try(InputStream in=new FileInputStream(pricesFile)){prices.load(in);}
         int oldSize=prices.size();Map<String,Product> map=new TreeMap<>();
-        for(Map.Entry<Item,Part> e:Hardware.MODELS.entrySet()){
-            Part p=e.getValue();put(map,prices,e.getKey(),"parts",p.kind.name(),p.name,base(p),partStats(p),perf(p));
+        for(Part p:Part.models())if(p.index>0){
+            put(map,prices,Hardware.component(p.index),"parts",p.kind.name(),p.name,base(p),partStats(p),perf(p));
         }
         for(Map.Entry<ChassisSpec,Item> e:Hardware.CHASSIS.entrySet()){
             ChassisSpec p=e.getKey();put(map,prices,e.getValue(),"server","chassis",p.id,(80+40L*p.units+10L*p.pcieSlots)*1000,

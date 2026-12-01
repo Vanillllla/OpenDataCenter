@@ -1,0 +1,110 @@
+[
+  {
+    "id": "odc:cpu_cooler_passive_mini",
+    "name": "Passive Mini",
+    "tier": 1,
+    "cooling": "PASSIVE",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 65,
+    "thermalResistanceKPerW": 0.65
+  },
+  {
+    "id": "odc:cpu_cooler_passive_copper",
+    "name": "Passive Copper",
+    "tier": 2,
+    "cooling": "PASSIVE",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 125,
+    "thermalResistanceKPerW": 0.36
+  },
+  {
+    "id": "odc:cpu_cooler_passive_titan",
+    "name": "Passive Titan",
+    "tier": 3,
+    "cooling": "PASSIVE",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 200,
+    "thermalResistanceKPerW": 0.22
+  },
+  {
+    "id": "odc:cpu_cooler_flat_80",
+    "name": "Flat 80",
+    "tier": 1,
+    "cooling": "FLAT",
+    "ratedWatts": 4,
+    "coolingCapacityWatts": 100,
+    "thermalResistanceKPerW": 0.42
+  },
+  {
+    "id": "odc:cpu_cooler_flat_150",
+    "name": "Flat 150",
+    "tier": 2,
+    "cooling": "FLAT",
+    "ratedWatts": 7,
+    "coolingCapacityWatts": 180,
+    "thermalResistanceKPerW": 0.24
+  },
+  {
+    "id": "odc:cpu_cooler_flat_turbo",
+    "name": "Flat Turbo",
+    "tier": 3,
+    "cooling": "FLAT",
+    "ratedWatts": 12,
+    "coolingCapacityWatts": 250,
+    "thermalResistanceKPerW": 0.16
+  },
+  {
+    "id": "odc:cpu_cooler_tower_120",
+    "name": "Tower 120",
+    "tier": 1,
+    "cooling": "TOWER",
+    "ratedWatts": 5,
+    "coolingCapacityWatts": 160,
+    "thermalResistanceKPerW": 0.26
+  },
+  {
+    "id": "odc:cpu_cooler_tower_dual",
+    "name": "Tower Dual",
+    "tier": 2,
+    "cooling": "TOWER",
+    "ratedWatts": 9,
+    "coolingCapacityWatts": 260,
+    "thermalResistanceKPerW": 0.15
+  },
+  {
+    "id": "odc:cpu_cooler_tower_titan",
+    "name": "Tower Titan",
+    "tier": 3,
+    "cooling": "TOWER",
+    "ratedWatts": 15,
+    "coolingCapacityWatts": 380,
+    "thermalResistanceKPerW": 0.1
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_150",
+    "name": "Hydro CPU 150",
+    "tier": 1,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 150,
+    "thermalResistanceKPerW": 0.2
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_300",
+    "name": "Hydro CPU 300",
+    "tier": 2,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 300,
+    "thermalResistanceKPerW": 0.1
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_500",
+    "name": "Hydro CPU 500",
+    "tier": 3,
+    "cooling": "LIQUID",
+    "ratedWatts": 0,
+    "coolingCapacityWatts": 500,
+    "thermalResistanceKPerW": 0.06
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "odc:ssd_kingstoned_a400",
+    "name": "KingStoned A400",
+    "tier": 1,
+    "storageInterface": "sata",
+    "capacityGB": 128,
+    "readWriteSpeedMBps": 200,
+    "ratedWatts": 10,
+    "slotWidth": 1,
+    "criticalTemperatureC": 70,
+    "heatCapacityJPerK": 35
+  },
+  {
+    "id": "odc:ssd_kingstoned_a500",
+    "name": "KingStoned A500",
+    "tier": 1,
+    "storageInterface": "sata",
+    "capacityGB": 512,
+    "readWriteSpeedMBps": 350,
+    "ratedWatts": 12,
+    "slotWidth": 1,
+    "criticalTemperatureC": 75,
+    "heatCapacityJPerK": 35
+  },
+  {
+    "id": "odc:ssd_susung_860_evo",
+    "name": "Susung 860 EVO",
+    "tier": 2,
+    "storageInterface": "sata",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 450,
+    "ratedWatts": 14,
+    "slotWidth": 1,
+    "criticalTemperatureC": 80,
+    "heatCapacityJPerK": 35
+  },
+  {
+    "id": "odc:ssd_susung_870_pro",
+    "name": "Susung 870 PRO",
+    "tier": 2,
+    "storageInterface": "sata",
+    "capacityGB": 2048,
+    "readWriteSpeedMBps": 500,
+    "ratedWatts": 15,
+    "slotWidth": 1,
+    "criticalTemperatureC": 80,
+    "heatCapacityJPerK": 35
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_4",
+    "name": "Susung Enterprise 4",
+    "tier": 3,
+    "storageInterface": "sata",
+    "capacityGB": 4096,
+    "readWriteSpeedMBps": 520,
+    "ratedWatts": 18,
+    "slotWidth": 1,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 35
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_8",
+    "name": "Susung Enterprise 8",
+    "tier": 3,
+    "storageInterface": "sata",
+    "capacityGB": 8192,
+    "readWriteSpeedMBps": 550,
+    "ratedWatts": 20,
+    "slotWidth": 1,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 35
+  }
+]

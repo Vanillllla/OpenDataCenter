@@ -8,7 +8,7 @@ final class TestPresets {
         final String name; final ChassisSpec chassis; final int[] parts=new int[COUNT];
         Preset(String name,ChassisSpec chassis){this.name=name;this.chassis=chassis;}
         Preset put(int slot,String id){
-            Part found=null;for(Part p:Part.models)if(p.id.equals(id)){found=p;break;}
+            Part found=Part.byId(id);
             if(found==null||!accepts(chassis,parts,slot,found))throw new IllegalArgumentException(name+" / "+slot+" / "+id);
             parts[slot]=found.index;return this;
         }

@@ -4,7 +4,7 @@ public final class RackPowerMeshTest {
     private static int checks;
     private static void check(boolean b,String message){checks++;if(!b)throw new AssertionError(message);}
     private static int psu(){
-        for(Part p:Part.models)if(p.kind==Part.Kind.PSU)return p.index;
+        for(Part p:Part.models())if(p.kind==Part.Kind.PSU)return p.index;
         throw new AssertionError("missing PSU model");
     }
     private static int count(RackPowerMesh.Face[] faces,int material){int n=0;for(RackPowerMesh.Face f:faces)if(f.material==material)n++;return n;}

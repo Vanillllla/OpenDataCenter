@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ddr3",
+    "name": "DDR3"
+  },
+  {
+    "id": "ddr4",
+    "name": "DDR4"
+  },
+  {
+    "id": "ddr5",
+    "name": "DDR5"
+  }
+]

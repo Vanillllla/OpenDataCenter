@@ -1,0 +1,101 @@
+[
+  {
+    "id": "odc:ram_kingstoned_value_4",
+    "name": "KingStoned Value 4",
+    "tier": 1,
+    "memoryType": "ddr3",
+    "capacityGB": 4,
+    "frequencyMHz": 1333,
+    "ratedWatts": 5,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_kingstoned_value_8",
+    "name": "KingStoned Value 8",
+    "tier": 1,
+    "memoryType": "ddr3",
+    "capacityGB": 8,
+    "frequencyMHz": 1600,
+    "ratedWatts": 7,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_susung_server_16",
+    "name": "Susung Server 16",
+    "tier": 1,
+    "memoryType": "ddr3",
+    "capacityGB": 16,
+    "frequencyMHz": 1866,
+    "ratedWatts": 10,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_susung_server_16_pro",
+    "name": "Susung Server 16 Pro",
+    "tier": 2,
+    "memoryType": "ddr4",
+    "capacityGB": 16,
+    "frequencyMHz": 2400,
+    "ratedWatts": 10,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_32",
+    "name": "KingStoned Fury 32",
+    "tier": 2,
+    "memoryType": "ddr4",
+    "capacityGB": 32,
+    "frequencyMHz": 3200,
+    "ratedWatts": 12,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_susung_enterprise_64",
+    "name": "Susung Enterprise 64",
+    "tier": 2,
+    "memoryType": "ddr4",
+    "capacityGB": 64,
+    "frequencyMHz": 3200,
+    "ratedWatts": 15,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_corserror_vengeance_32",
+    "name": "CorsError Vengeance 32",
+    "tier": 3,
+    "memoryType": "ddr5",
+    "capacityGB": 32,
+    "frequencyMHz": 4800,
+    "ratedWatts": 12,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_64",
+    "name": "KingStoned Fury 64",
+    "tier": 3,
+    "memoryType": "ddr5",
+    "capacityGB": 64,
+    "frequencyMHz": 5600,
+    "ratedWatts": 18,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 30
+  },
+  {
+    "id": "odc:ram_susung_enterprise_128",
+    "name": "Susung Enterprise 128",
+    "tier": 3,
+    "memoryType": "ddr5",
+    "capacityGB": 128,
+    "frequencyMHz": 6400,
+    "ratedWatts": 25,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 30
+  }
+]

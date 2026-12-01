@@ -76,16 +76,19 @@ def icon(kind,t,variant,dual,multi):
   if (variant+1) & (1<<bit):r(x+bit,y,x+bit,y,'#e0e0cd')
  return im
 # Read the same model declarations used to register items.
-import re
-source=(root.parents[4]/'src/main/java/odc/Part.java').read_text(encoding='utf8')
+catalog=root.parents[1]/'odc/balance'
+schema=json.loads((catalog/'schema.json').read_text(encoding='utf8'))
+models={}
+for file in schema['files']:
+ if file.startswith('hardware/'):
+  models.update((row['id'],row) for row in json.loads((catalog/'default'/file).read_text(encoding='utf8')))
 variants={}
-pattern=r'^        (board|cpu|ram|gpu|nic|psu|drive)\((?:Kind\.([A-Z]+), )?"([^"]+)", ([0-9, ]+)\);'
-for match in re.finditer(pattern,source,re.M):
- family,drive,name,raw=match.groups()
- kind=drive.lower() if drive else family
- stats=[int(v) for v in raw.split(',')]
+for identity in json.loads((catalog/'hardware-identities.json').read_text(encoding='utf8')):
+ kind=identity['type'].lower()
+ if kind not in ('board','cpu','ram','gpu','nic','psu','hdd','ssd','nvme','pcie'):continue
+ row=models[identity['id']]
  variant=variants.get(kind,0)
  variants[kind]=variant+1
- ident=re.sub('[^a-z0-9]+','_',kind+'_'+name.lower())
- sprite=icon(kind,stats[0],variant,kind=='board' and stats[5]==2,kind=='gpu' and stats[1]>1)
+ ident=row['id'].split(':',1)[1]
+ sprite=icon(kind,row['tier'],variant,row.get('cpuSockets')==2,row.get('chips',0)>1)
  sprite.save(root/'textures/items'/(ident+'.png'))

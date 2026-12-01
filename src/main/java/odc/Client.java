@@ -120,7 +120,7 @@ public final class Client {
             assemblySection(AssemblyGuiLayout.STATUS_X,AssemblyGuiLayout.STATUS_Y,AssemblyGuiLayout.STATUS_W,AssemblyGuiLayout.STATUS_H,0xff1d3039,0xff2d424d,0xff57717c);
 
             int[] spec=Hardware.spec(menu.getSlot(0).getStack());
-            Part held=Hardware.MODELS.get(mc.player.inventory.getItemStack().getItem());
+            Part held=Hardware.part(mc.player.inventory.getItemStack().getItem());
             assemblySocket(AssemblyGuiLayout.CHASSIS_X,AssemblyGuiLayout.CHASSIS_Y,true,false);
             for(int i=0;i<ServerSpec.COUNT;i++){
                 int x=Menus.Menu.partX(i),y=Menus.Menu.partY(i);

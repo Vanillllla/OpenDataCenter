@@ -1,0 +1,74 @@
+[
+  {
+    "id": "odc:nvme_kingstoned_nv1000",
+    "name": "KingStoned NV1000",
+    "tier": 1,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 512,
+    "readWriteSpeedMBps": 6000,
+    "ratedWatts": 10,
+    "slotWidth": 1,
+    "criticalTemperatureC": 75,
+    "heatCapacityJPerK": 20
+  },
+  {
+    "id": "odc:nvme_kingstoned_nv2000",
+    "name": "KingStoned NV2000",
+    "tier": 1,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 6200,
+    "ratedWatts": 12,
+    "slotWidth": 1,
+    "criticalTemperatureC": 80,
+    "heatCapacityJPerK": 20
+  },
+  {
+    "id": "odc:nvme_susung_980_evo",
+    "name": "Susung 980 EVO",
+    "tier": 2,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 1024,
+    "readWriteSpeedMBps": 6500,
+    "ratedWatts": 15,
+    "slotWidth": 1,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 20
+  },
+  {
+    "id": "odc:nvme_susung_990_pro",
+    "name": "Susung 990 PRO",
+    "tier": 2,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 2048,
+    "readWriteSpeedMBps": 7000,
+    "ratedWatts": 18,
+    "slotWidth": 1,
+    "criticalTemperatureC": 85,
+    "heatCapacityJPerK": 20
+  },
+  {
+    "id": "odc:nvme_susung_1100_pro",
+    "name": "Susung 1100 PRO",
+    "tier": 3,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 2048,
+    "readWriteSpeedMBps": 7500,
+    "ratedWatts": 20,
+    "slotWidth": 1,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 20
+  },
+  {
+    "id": "odc:nvme_susung_1200_titan",
+    "name": "Susung 1200 Titan",
+    "tier": 3,
+    "storageInterface": "m2_nvme",
+    "capacityGB": 4096,
+    "readWriteSpeedMBps": 8000,
+    "ratedWatts": 25,
+    "slotWidth": 1,
+    "criticalTemperatureC": 90,
+    "heatCapacityJPerK": 20
+  }
+]

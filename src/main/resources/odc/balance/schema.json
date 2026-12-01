@@ -1,0 +1,1312 @@
+{
+  "manifest": {
+    "schemaVersion": {
+      "type": "integer",
+      "required": true,
+      "editable": false,
+      "labelKey": "balance.schemaVersion",
+      "descriptionKey": "balance.schemaVersion.description",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "profileId": {
+      "type": "string",
+      "required": true,
+      "editable": true,
+      "labelKey": "balance.profileId",
+      "descriptionKey": "balance.profileId.description",
+      "maxLength": 48,
+      "pattern": "[a-z0-9][a-z0-9_.-]*"
+    },
+    "catalogVersion": {
+      "type": "string",
+      "required": true,
+      "editable": true,
+      "labelKey": "balance.catalogVersion",
+      "descriptionKey": "balance.catalogVersion.description",
+      "maxLength": 48
+    },
+    "modVersion": {
+      "type": "string",
+      "required": true,
+      "editable": true,
+      "labelKey": "balance.modVersion",
+      "descriptionKey": "balance.modVersion.description",
+      "maxLength": 48
+    },
+    "description": {
+      "type": "string",
+      "required": true,
+      "editable": true,
+      "labelKey": "balance.description",
+      "descriptionKey": "balance.description.description",
+      "maxLength": 256
+    }
+  },
+  "files": {
+    "compatibility/sockets.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 80
+      }
+    },
+    "compatibility/memory_types.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 80
+      }
+    },
+    "compatibility/pcie.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 80
+      },
+      "generation": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.generation",
+        "descriptionKey": "balance.generation.description",
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "compatibility/interfaces.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 80
+      },
+      "bus": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.bus",
+        "descriptionKey": "balance.bus.description",
+        "maxLength": 6,
+        "choices": [
+          "SATA",
+          "M2",
+          "PCIE"
+        ]
+      }
+    },
+    "hardware/motherboards.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "socket": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.socket",
+        "descriptionKey": "balance.socket.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/sockets.json"
+      },
+      "memoryType": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.memoryType",
+        "descriptionKey": "balance.memoryType.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/memory_types.json"
+      },
+      "pcieGeneration": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pcieGeneration",
+        "descriptionKey": "balance.pcieGeneration.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/pcie.json"
+      },
+      "cpuSockets": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuSockets",
+        "descriptionKey": "balance.cpuSockets.description",
+        "minimum": 1,
+        "maximum": 2
+      },
+      "ramSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramSlots",
+        "descriptionKey": "balance.ramSlots.description",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "pcieSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pcieSlots",
+        "descriptionKey": "balance.pcieSlots.description",
+        "minimum": 0,
+        "maximum": 7
+      },
+      "m2Slots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.m2Slots",
+        "descriptionKey": "balance.m2Slots.description",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "sataSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.sataSlots",
+        "descriptionKey": "balance.sataSlots.description",
+        "minimum": 0,
+        "maximum": 12
+      },
+      "onboardNicMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.onboardNicMbps",
+        "descriptionKey": "balance.onboardNicMbps.description",
+        "minimum": 0,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/processors.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "socket": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.socket",
+        "descriptionKey": "balance.socket.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/sockets.json"
+      },
+      "memoryType": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.memoryType",
+        "descriptionKey": "balance.memoryType.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/memory_types.json"
+      },
+      "cores": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cores",
+        "descriptionKey": "balance.cores.description",
+        "minimum": 1,
+        "maximum": 256
+      },
+      "frequencyMHz": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.frequencyMHz",
+        "descriptionKey": "balance.frequencyMHz.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "MHz"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/memory.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "memoryType": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.memoryType",
+        "descriptionKey": "balance.memoryType.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/memory_types.json"
+      },
+      "capacityGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.capacityGB",
+        "descriptionKey": "balance.capacityGB.description",
+        "minimum": 1,
+        "maximum": 65536,
+        "unit": "GB"
+      },
+      "frequencyMHz": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.frequencyMHz",
+        "descriptionKey": "balance.frequencyMHz.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "MHz"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/graphics_cards.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "chips": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.chips",
+        "descriptionKey": "balance.chips.description",
+        "minimum": 1,
+        "maximum": 31
+      },
+      "vramPerChipGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.vramPerChipGB",
+        "descriptionKey": "balance.vramPerChipGB.description",
+        "minimum": 1,
+        "maximum": 65536,
+        "unit": "GB"
+      },
+      "frequencyMHz": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.frequencyMHz",
+        "descriptionKey": "balance.frequencyMHz.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "MHz"
+      },
+      "pcieGeneration": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pcieGeneration",
+        "descriptionKey": "balance.pcieGeneration.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/pcie.json"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/network_cards.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "bandwidthMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bandwidthMbps",
+        "descriptionKey": "balance.bandwidthMbps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "pcieGeneration": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pcieGeneration",
+        "descriptionKey": "balance.pcieGeneration.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/pcie.json"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/power_supplies.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "outputWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.outputWatts",
+        "descriptionKey": "balance.outputWatts.description",
+        "minimum": 1,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "efficiencyPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.efficiencyPercent",
+        "descriptionKey": "balance.efficiencyPercent.description",
+        "minimum": 1,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/fans.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "conductanceWPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.conductanceWPerK",
+        "descriptionKey": "balance.conductanceWPerK.description",
+        "minimum": 0.001,
+        "maximum": 100000,
+        "unit": "W/K"
+      }
+    },
+    "hardware/hdd.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "storageInterface": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageInterface",
+        "descriptionKey": "balance.storageInterface.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/interfaces.json"
+      },
+      "capacityGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.capacityGB",
+        "descriptionKey": "balance.capacityGB.description",
+        "minimum": 1,
+        "maximum": 10000000,
+        "unit": "GB"
+      },
+      "readWriteSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.readWriteSpeedMBps",
+        "descriptionKey": "balance.readWriteSpeedMBps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "MB/s"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/sata_ssd.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "storageInterface": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageInterface",
+        "descriptionKey": "balance.storageInterface.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/interfaces.json"
+      },
+      "capacityGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.capacityGB",
+        "descriptionKey": "balance.capacityGB.description",
+        "minimum": 1,
+        "maximum": 10000000,
+        "unit": "GB"
+      },
+      "readWriteSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.readWriteSpeedMBps",
+        "descriptionKey": "balance.readWriteSpeedMBps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "MB/s"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/m2_nvme.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "storageInterface": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageInterface",
+        "descriptionKey": "balance.storageInterface.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/interfaces.json"
+      },
+      "capacityGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.capacityGB",
+        "descriptionKey": "balance.capacityGB.description",
+        "minimum": 1,
+        "maximum": 10000000,
+        "unit": "GB"
+      },
+      "readWriteSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.readWriteSpeedMBps",
+        "descriptionKey": "balance.readWriteSpeedMBps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "MB/s"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/pcie_storage.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "storageInterface": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageInterface",
+        "descriptionKey": "balance.storageInterface.description",
+        "maxLength": 48,
+        "pattern": "[a-z0-9][a-z0-9_.-]*",
+        "reference": "compatibility/interfaces.json"
+      },
+      "capacityGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.capacityGB",
+        "descriptionKey": "balance.capacityGB.description",
+        "minimum": 1,
+        "maximum": 10000000,
+        "unit": "GB"
+      },
+      "readWriteSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.readWriteSpeedMBps",
+        "descriptionKey": "balance.readWriteSpeedMBps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "MB/s"
+      },
+      "slotWidth": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.slotWidth",
+        "descriptionKey": "balance.slotWidth.description",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "criticalTemperatureC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.criticalTemperatureC",
+        "descriptionKey": "balance.criticalTemperatureC.description",
+        "minimum": 1,
+        "maximum": 500,
+        "unit": "°C"
+      },
+      "heatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heatCapacityJPerK",
+        "descriptionKey": "balance.heatCapacityJPerK.description",
+        "minimum": 0.001,
+        "maximum": 1000000,
+        "unit": "J/K"
+      }
+    },
+    "hardware/cpu_coolers.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "cooling": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cooling",
+        "descriptionKey": "balance.cooling.description",
+        "maxLength": 16,
+        "choices": [
+          "PASSIVE",
+          "FLAT",
+          "TOWER",
+          "LIQUID"
+        ]
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "coolingCapacityWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.coolingCapacityWatts",
+        "descriptionKey": "balance.coolingCapacityWatts.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "W"
+      },
+      "thermalResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.thermalResistanceKPerW",
+        "descriptionKey": "balance.thermalResistanceKPerW.description",
+        "minimum": 1e-06,
+        "maximum": 100,
+        "unit": "K/W"
+      }
+    },
+    "hardware/gpu_blocks.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "cooling": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cooling",
+        "descriptionKey": "balance.cooling.description",
+        "maxLength": 16,
+        "choices": [
+          "LIQUID"
+        ]
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      },
+      "coolingCapacityWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.coolingCapacityWatts",
+        "descriptionKey": "balance.coolingCapacityWatts.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "W"
+      },
+      "thermalResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.thermalResistanceKPerW",
+        "descriptionKey": "balance.thermalResistanceKPerW.description",
+        "minimum": 1e-06,
+        "maximum": 100,
+        "unit": "K/W"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "odc:cpu_introll_celoron_g1820",
+    "name": "InTroll Celoron G1820",
+    "tier": 1,
+    "socket": "lga1150",
+    "memoryType": "ddr3",
+    "cores": 2,
+    "frequencyMHz": 2400,
+    "ratedWatts": 35,
+    "criticalTemperatureC": 100,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_corex_4770",
+    "name": "InTroll CoreX 4770",
+    "tier": 1,
+    "socket": "lga1150",
+    "memoryType": "ddr3",
+    "cores": 4,
+    "frequencyMHz": 3400,
+    "ratedWatts": 65,
+    "criticalTemperatureC": 100,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2670_v2",
+    "name": "InTroll Zeon 2670 v2",
+    "tier": 1,
+    "socket": "lga2011",
+    "memoryType": "ddr3",
+    "cores": 10,
+    "frequencyMHz": 2500,
+    "ratedWatts": 95,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2630_v4",
+    "name": "InTroll Zeon 2630 v4",
+    "tier": 2,
+    "socket": "lga2011_3",
+    "memoryType": "ddr4",
+    "cores": 10,
+    "frequencyMHz": 2200,
+    "ratedWatts": 85,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2680_v4",
+    "name": "InTroll Zeon 2680 v4",
+    "tier": 2,
+    "socket": "lga2011_3",
+    "memoryType": "ddr4",
+    "cores": 14,
+    "frequencyMHz": 3100,
+    "ratedWatts": 110,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2696_v4",
+    "name": "InTroll Zeon 2696 v4",
+    "tier": 2,
+    "socket": "lga2011_3",
+    "memoryType": "ddr4",
+    "cores": 44,
+    "frequencyMHz": 2460,
+    "ratedWatts": 120,
+    "criticalTemperatureC": 100,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_introll_core_ultrax_990",
+    "name": "InTroll Core UltraX 990",
+    "tier": 3,
+    "socket": "lga1851",
+    "memoryType": "ddr5",
+    "cores": 24,
+    "frequencyMHz": 5200,
+    "ratedWatts": 180,
+    "criticalTemperatureC": 105,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9654",
+    "name": "AMDead Epyx 9654",
+    "tier": 3,
+    "socket": "sp6",
+    "memoryType": "ddr5",
+    "cores": 64,
+    "frequencyMHz": 3200,
+    "ratedWatts": 280,
+    "criticalTemperatureC": 95,
+    "heatCapacityJPerK": 45
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9996_titan",
+    "name": "AMDead Epyx 9996 Titan",
+    "tier": 3,
+    "socket": "sp6",
+    "memoryType": "ddr5",
+    "cores": 128,
+    "frequencyMHz": 3800,
+    "ratedWatts": 350,
+    "criticalTemperatureC": 100,
+    "heatCapacityJPerK": 45
+  }
+]

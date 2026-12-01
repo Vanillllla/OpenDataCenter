@@ -45,15 +45,15 @@ public final class ServerSpec {
     static boolean compatible(int slot,Part p,Part b) {
         switch(first(slot)) {
             case BOARD: return p.kind==Part.Kind.BOARD;
-            case CPU: case CPU2: return p.kind==Part.Kind.CPU && p.socket==b.socket && p.ddr==b.ddr;
-            case RAM: return p.kind==Part.Kind.RAM && p.ddr==b.ddr;
-            case SATA: return p.kind==Part.Kind.SSD || p.kind==Part.Kind.HDD;
-            case NVME: return p.kind==Part.Kind.NVME;
+            case CPU: case CPU2: return p.kind==Part.Kind.CPU && p.socket.equals(b.socket) && p.memoryType.equals(b.memoryType);
+            case RAM: return p.kind==Part.Kind.RAM && p.memoryType.equals(b.memoryType);
+            case SATA: return p.storageBus==Part.StorageBus.SATA;
+            case NVME: return p.storageBus==Part.StorageBus.M2;
             case PSU: return p.kind==Part.Kind.PSU;
             case CPU_COOLER: return p.kind==Part.Kind.CPU_COOLER;
             case GPU_COOLER: return p.kind==Part.Kind.GPU_COOLER;
             case FAN: return p.kind==Part.Kind.FAN;
-            default: return p.kind==Part.Kind.NIC || p.kind==Part.Kind.GPU || p.kind==Part.Kind.PCIE;
+            default: return p.kind==Part.Kind.NIC || p.kind==Part.Kind.GPU || p.storageBus==Part.StorageBus.PCIE;
         }
     }
     static int width(Part p) { return p.kind==Part.Kind.EMPTY?0:Math.max(1,p.width); }
