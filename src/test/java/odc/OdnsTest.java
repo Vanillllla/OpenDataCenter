@@ -143,7 +143,7 @@ public final class OdnsTest {
             journal.transition(restored.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);
             check(journal.pending(mixedBank)==null&&Files.exists(journal.archive(batch)));
             try(EconomyStore store=EconomyStore.open(assemblyPath.resolve("finance"))){
-                UUID owner=store.bank("Mixed checkout",UUID.randomUUID()).id;
+                UUID owner=store.bank("MixedCheckout",UUID.randomUUID()).id;
                 store.postSystem(EconomyStore.Operation.credit("cart-grant",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,mixed+100,owner,"test",0,null));
                 OdnsJournal.Order paid=new OdnsJournal.Order(owner,UUID.randomUUID(),mixed,OdnsJournal.Stage.PREPARED,batch.lines);
                 journal.prepare(paid);
