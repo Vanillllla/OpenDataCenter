@@ -2,8 +2,8 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "hard",
-    "catalogVersion": "0.7.6.7-alpha",
-    "modVersion": "0.7.6.7-alpha",
+    "catalogVersion": "0.7.6.9-alpha",
+    "modVersion": "0.7.6.9-alpha",
     "description": "Hard balance profile"
   },
   "overrides": {}

@@ -38,7 +38,29 @@ class EditorTests(unittest.TestCase):
         self.assertFalse(validate(self.schema, self.stock))
         value = {"prices": [2**63-1, Decimal("9.99999977648258209228515625"), Decimal("0.001")]}
         self.assertEqual(catalog.loads(catalog.dump(value), "round trip"), value)
-        self.assertEqual(catalog.checksum(self.stock), "899f5009c272bc916973fd974fa03f7de48b50aeaf04535d89dfdbb05ab4c5b4")
+        legacy = deepcopy(self.stock)
+        old_odns = legacy["economy/odns.json"]["odc:odns"]
+        for key in list(old_odns):
+            if key not in ("id", "worldPriceMultiplier", "inflationScoreStep", "inflationPercent"):
+                del old_odns[key]
+        self.assertEqual(catalog.checksum(legacy), "899f5009c272bc916973fd974fa03f7de48b50aeaf04535d89dfdbb05ab4c5b4")
+        self.assertNotEqual(catalog.checksum(self.stock), catalog.checksum(legacy))
+
+    def test_market_promotions(self):
+        file, id_ = "economy/odns.json", "odc:odns"
+        row = self.stock[file][id_]
+        self.assertEqual((row["categoryIntervalHours"], row["categoryDiscountMinPercent"], row["categoryDiscountMaxPercent"]), (24, 3, 5))
+        self.assertEqual((row["randomIntervalMinDays"], row["randomIntervalMaxDays"], row["randomDurationMinHours"], row["randomDurationMaxHours"], row["randomDiscountMinPercent"], row["randomDiscountMaxPercent"]), (3, 7, 12, 24, 30, 65))
+        invalid = deepcopy(self.stock)
+        invalid[file][id_]["randomIntervalMinDays"] = 8
+        self.assertTrue(any(i.field == "randomIntervalMaxDays" and i.message == "range_order" for i in validate(self.schema, invalid)))
+        self.model.set_fields(file, id_, {"randomIntervalMinDays": "5", "randomIntervalMaxDays": "5",
+                                           "randomDiscountMinPercent": "40", "randomDiscountMaxPercent": "40"})
+        self.model.save()
+        self.model.workspace.activate("draft")
+        reopened = profiles.Workspace.server(self.root)
+        self.assertEqual(reopened.tables[file][id_]["randomIntervalMinDays"], 5)
+        self.assertEqual(reopened.tables[file][id_]["randomDiscountMaxPercent"], 40)
 
     def test_server_override_save_reload_and_activate(self):
         root = self.workspace.root

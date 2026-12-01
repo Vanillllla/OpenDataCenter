@@ -2542,6 +2542,110 @@
         "minimum": 0,
         "maximum": 100,
         "unit": "%"
+      },
+      "categoryDiscountEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.categoryDiscountEnabled",
+        "descriptionKey": "balance.categoryDiscountEnabled.description"
+      },
+      "categoryIntervalHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.categoryIntervalHours",
+        "descriptionKey": "balance.categoryIntervalHours.description",
+        "minimum": 1,
+        "maximum": 87600,
+        "unit": "Minecraft hours"
+      },
+      "categoryDiscountMinPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.categoryDiscountMinPercent",
+        "descriptionKey": "balance.categoryDiscountMinPercent.description",
+        "minimum": 0,
+        "maximum": 99,
+        "unit": "%"
+      },
+      "categoryDiscountMaxPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.categoryDiscountMaxPercent",
+        "descriptionKey": "balance.categoryDiscountMaxPercent.description",
+        "minimum": 0,
+        "maximum": 99,
+        "unit": "%"
+      },
+      "randomDiscountEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomDiscountEnabled",
+        "descriptionKey": "balance.randomDiscountEnabled.description"
+      },
+      "randomIntervalMinDays": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomIntervalMinDays",
+        "descriptionKey": "balance.randomIntervalMinDays.description",
+        "minimum": 1,
+        "maximum": 3650,
+        "unit": "Minecraft days"
+      },
+      "randomIntervalMaxDays": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomIntervalMaxDays",
+        "descriptionKey": "balance.randomIntervalMaxDays.description",
+        "minimum": 1,
+        "maximum": 3650,
+        "unit": "Minecraft days"
+      },
+      "randomDurationMinHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomDurationMinHours",
+        "descriptionKey": "balance.randomDurationMinHours.description",
+        "minimum": 1,
+        "maximum": 87600,
+        "unit": "Minecraft hours"
+      },
+      "randomDurationMaxHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomDurationMaxHours",
+        "descriptionKey": "balance.randomDurationMaxHours.description",
+        "minimum": 1,
+        "maximum": 87600,
+        "unit": "Minecraft hours"
+      },
+      "randomDiscountMinPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomDiscountMinPercent",
+        "descriptionKey": "balance.randomDiscountMinPercent.description",
+        "minimum": 0,
+        "maximum": 99,
+        "unit": "%"
+      },
+      "randomDiscountMaxPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.randomDiscountMaxPercent",
+        "descriptionKey": "balance.randomDiscountMaxPercent.description",
+        "minimum": 0,
+        "maximum": 99,
+        "unit": "%"
       }
     },
     "economy/income.json": {

@@ -166,8 +166,10 @@ class Editor:
         for group in GROUPS:
             self.nav.insert("", "end", iid=group, text=self.tr("group." + group), open=group == "hardware")
             for file in self.model.tables:
-                if file.startswith(group + "/"):
+                if file.startswith(group + "/") and file != "economy/odns.json":
                     self.nav.insert(group, "end", iid=file, text=self.tr("category." + Path(file).stem))
+        if "economy/odns.json" in self.model.tables:
+            self.nav.insert("", "end", iid="economy/odns.json", text=self.tr("category.odns"))
         self.nav.insert("", "end", iid="profiles", text=self.tr("manage"))
         self.nav.bind("<<TreeviewSelect>>", self.navigation)
 
@@ -299,6 +301,9 @@ class Editor:
         self.rows.bind("<<TreeviewSelect>>", self.choose_row)
         self.loading = False
         self.render_rows()
+        if file == "economy/odns.json" and present in self.visible:
+            self.id = present
+            self.rows.selection_set(present)
         self.render_form()
 
     def sort(self, key):
@@ -422,6 +427,8 @@ class Editor:
             ttk.Label(self.form.body, text=self.tr("select_row"), style="Muted.TLabel").pack(anchor="w")
             return
         ttk.Label(self.form.body, text=self.name(self.id), style="Title.TLabel", wraplength=355).pack(fill="x", pady=(0, 8))
+        if self.file == "economy/odns.json" and "categoryDiscountEnabled" in self.model.fields(self.file, self.id):
+            ttk.Label(self.form.body, text=self.tr("odns.promotions_hint"), style="Muted.TLabel", wraplength=350).pack(anchor="w", pady=(0, 6))
         for key, rule in self.model.fields(self.file, self.id).items():
             item = ttk.Frame(self.form.body, padding=(0, 5))
             item.pack(fill="x")

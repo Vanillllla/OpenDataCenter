@@ -161,6 +161,15 @@ def validate(schema, tables, base=None):
 
     file = "economy/odns.json"
     odns = one(file)
+    for low, high in (
+        ("categoryDiscountMinPercent", "categoryDiscountMaxPercent"),
+        ("randomIntervalMinDays", "randomIntervalMaxDays"),
+        ("randomDurationMinHours", "randomDurationMaxHours"),
+        ("randomDiscountMinPercent", "randomDiscountMaxPercent"),
+    ):
+        # Older JAR workspaces may not have promotion fields yet.
+        if low in odns and high in odns and odns[low] > odns[high]:
+            add(file, odns["id"], high, "range_order")
     multiplier = Decimal(odns["worldPriceMultiplier"])
     if multiplier.quantize(Decimal("0.000001")) != multiplier:
         add(file, odns["id"], "worldPriceMultiplier", "price_precision")
