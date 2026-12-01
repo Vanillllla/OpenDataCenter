@@ -304,6 +304,20 @@ final class OdnsRules {
             }return true;
         }
     }
+    static final String PREBUILT_GROUP="prebuilt";
+    static Set<String> catalogGroups(Collection<Product> products){
+        Set<String> groups=new TreeSet<>();
+        for(Product p:products)groups.add(p.group);
+        groups.remove(PREBUILT_GROUP);
+        // Keep the new section last and visible even when all offers are disabled.
+        Set<String> result=new LinkedHashSet<>(groups);result.add(PREBUILT_GROUP);return result;
+    }
+    static Set<String> catalogCategories(Collection<Product> products,String group){
+        Set<String> categories=new TreeSet<>();
+        for(Product p:products)if(group.isEmpty()||group.equals(p.group))categories.add(p.category);
+        if(PREBUILT_GROUP.equals(group))categories.add(PREBUILT_GROUP);
+        return categories;
+    }
     static List<Product> query(Collection<Product> products,String category,String search,Map<String,String> names,Filter filter,int sort){
         String q=search.trim().toLowerCase(Locale.ROOT);List<Product> out=new ArrayList<>();
         for(Product p:products)if((category.isEmpty()||category.equals(p.category))&&

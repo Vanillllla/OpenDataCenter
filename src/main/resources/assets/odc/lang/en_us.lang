@@ -799,3 +799,4 @@ gui.odc.odns.CHECKOUT_VERIFY=Checking payment; refresh
 gui.odc.exchange.minimum=Minimum
 gui.odc.exchange.result.BELOW_MINIMUM=Minimum trade: 1 KC
 tooltip.odc.precision_chip.useless=A useless item you can buy.
+gui.odc.odns.group.prebuilt=Prebuilt servers

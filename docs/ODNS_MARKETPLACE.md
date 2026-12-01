@@ -57,3 +57,7 @@ ODNS offers a new blank `odc:crypto_key` for a provisional base price of 20 NCoi
 ## 0.7.6.14 — Market-first equipment
 
 The laptop is the only ODC crafting recipe. Existing market equipment, including the historical precision chip, retains its registered IDs, prices and purchasing mechanics. The chip has no crafting use and its localized tooltip identifies it as a deliberately useless purchasable item.
+
+## 0.7.6.15 — Navigation polish
+
+Готовые серверы доступны через Каталог → Готовые серверы (не через отдельную кнопку в шапке). Поиск работает при вводе и Enter, стрелка и кнопка R удалены из шапки и корзины. Каталог и баланс автоматически обновляются при смене акции, не реже одного раза в 600 накопленных тиков при открытом приложении; при неопределённом результате покупки повторная проверка через 200 тиков. Кнопка повторной попытки остаётся только при отсутствии каталога. Шрифт не масштабируется; координаты шапки проверяются на непересечение с CLOSE.

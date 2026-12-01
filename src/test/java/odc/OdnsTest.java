@@ -25,6 +25,15 @@ public final class OdnsTest {
         Map<String,String> a=new LinkedHashMap<>();a.put("cores","4");a.put("socket","A");
         Map<String,String> b=new LinkedHashMap<>();b.put("cores","16");b.put("socket","B");
         Product p=new Product("odc:cpu_a","parts","CPU","A",1000,0,1,a,"cores"),q=new Product("odc:cpu_b","parts","CPU","B",2000,0,1,b,"cores");
+        Product assembledOffer=new Product("odc:prebuilt_test","prebuilt","prebuilt","Ready server",3000,0,1,Collections.emptyMap(),"");
+        Product chassisProduct=new Product("odc:chassis_test","server","chassis","Empty chassis",2000,0,1,Collections.emptyMap(),"");
+        List<Product> catalog=Arrays.asList(p,q,assembledOffer,chassisProduct);
+        check(new ArrayList<>(catalogGroups(catalog)).equals(Arrays.asList("parts","server","prebuilt")));
+        check(catalogCategories(catalog,"prebuilt").equals(Collections.singleton("prebuilt")));
+        check(catalogCategories(catalog,"server").equals(Collections.singleton("chassis")));
+        check(catalogGroups(Collections.singletonList(p)).contains("prebuilt"));
+        check(catalogCategories(Collections.singletonList(p),"prebuilt").equals(Collections.singleton("prebuilt")));
+        check(query(catalog,"prebuilt","",Collections.emptyMap(),new Filter(),PRICE_ASC).equals(Collections.singletonList(assembledOffer)));
         Filter f=new Filter();List<Product> all=Arrays.asList(p,q);Map<String,String> names=new HashMap<>();names.put(q.id,"Процессор Б");
         check(query(all,"CPU","процессор",names,f,0).equals(Collections.singletonList(q)));
         check(query(all,"CPU","",names,f,PRICE_DESC).get(0)==q);check(query(all,"CPU","",names,f,PRICE_ASC).get(0)==p);

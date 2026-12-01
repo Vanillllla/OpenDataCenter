@@ -43,6 +43,10 @@ final class LaptopShell {
         boolean hit(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
     }
     static final Rect HOME=new Rect(10,220,78,23), CLOSE=new Rect(408,5,25,21);
+    // ODNS header shares the shell's coordinates; CLOSE remains reserved for the shell.
+    static final Rect MARKET_HOME=new Rect(8,8,40,18), MARKET_CATALOG=new Rect(52,8,57,18),
+        MARKET_CONFIG=new Rect(113,8,86,18), MARKET_SEARCH=new Rect(203,9,113,16),
+        MARKET_BALANCE=new Rect(320,12,48,9), MARKET_CART=new Rect(372,8,30,18);
     static Rect app(App app){return new Rect(18+app.ordinal()*103,76,95,83);}
     static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
     static final class View {

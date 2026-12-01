@@ -35,6 +35,15 @@ public final class LaptopShellTest {
         check(LaptopShell.clock(18000).equals("00:00"));
         check(LaptopShell.clock(24000).equals("06:00"));
         check(LaptopShell.clock(-6000).equals("00:00"));
+        LaptopShell.Rect[] header={LaptopShell.MARKET_HOME,LaptopShell.MARKET_CATALOG,LaptopShell.MARKET_CONFIG,
+            LaptopShell.MARKET_SEARCH,LaptopShell.MARKET_BALANCE,LaptopShell.MARKET_CART,LaptopShell.CLOSE};
+        for(int i=0;i<header.length;i++){
+            LaptopShell.Rect a=header[i];check(a.x>=0&&a.y>=0&&a.x+a.w<=LaptopShell.WIDTH&&a.y+a.h<=33);
+            for(int j=i+1;j<header.length;j++){
+                LaptopShell.Rect b=header[j];check(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+            }
+        }
+        check(LaptopShell.MARKET_SEARCH.w>=100&&LaptopShell.MARKET_CART.x+LaptopShell.MARKET_CART.w<LaptopShell.CLOSE.x);
         for(int w:new int[]{160,240,320,427,640,854,1920})for(int h:new int[]{100,180,240,480,1080}){
             LaptopShell.View v=new LaptopShell.View(w,h);
             check(v.scale>0&&v.left>=0&&v.top>=0);
