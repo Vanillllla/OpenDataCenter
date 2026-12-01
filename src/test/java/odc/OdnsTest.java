@@ -89,7 +89,7 @@ public final class OdnsTest {
             check(loaded.components()[0].equals("odc:board_asbrick_h81_s")&&loaded.count==2);
             journal.transition(loaded,OdnsJournal.Stage.DELIVERING);
             check(new OdnsJournal(assemblyPath).pending(order.bank).components()[0].equals("odc:board_asbrick_h81_s"));
-        }finally{try(java.util.stream.Stream<Path> paths=Files.walk(assemblyPath)){for(Path p:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.delete(p);}}
+        }finally{try(java.util.stream.Stream<Path> paths=Files.walk(assemblyPath)){for(Path entry:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.delete(entry);}}
         System.out.println("PASS ODNS: "+checks+" pricing, filter, purchase and journal checks");
     }
 }
