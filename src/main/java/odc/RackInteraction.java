@@ -81,7 +81,15 @@ public final class RackInteraction {
         double[] b=RackLayout.Door.local(end.x-p.getX(),end.y-p.getY(),end.z-p.getZ(),facing);
         return RackLayout.Front.target(rack.layout(),rack.switchBay(),a,b);
     }
-    static boolean interact(World w,BlockPos pos,EntityPlayer p,EnumFacing side,float x,float y,float z){if(w.isRemote||p.isSpectator())return true;boolean remove=p.isSneaking();Tiles.Rack local=RackMultiblock.at(w,pos),r=local==null?null:local.master();if(r==null||!r.allows(p)||side!=w.getBlockState(pos).getValue(Blocks.FACING))return true;if(r.glassRack()){if(!remove&&!r.doorOpen){r.toggleDoor();return true;}if(!r.doorAllowsAccess())return true;}int slot=bay(r,p,pos,x,y,z);if(slot<0)return true;int start=r.startAt(slot);ItemStack hand=p.getHeldItem(EnumHand.MAIN_HAND);
+    static boolean interact(World w,BlockPos pos,EntityPlayer p,EnumFacing side,float x,float y,float z){if(w.isRemote||p.isSpectator())return true;boolean poolTool=PoolConfiguratorItem.isTool(p.getHeldItemMainhand());boolean remove=p.isSneaking()&&!poolTool;Tiles.Rack local=RackMultiblock.at(w,pos),r=local==null?null:local.master();if(r==null||!r.allows(p)||side!=w.getBlockState(pos).getValue(Blocks.FACING))return true;if(r.glassRack()){if(!remove&&!r.doorOpen){r.toggleDoor();return true;}if(!r.doorAllowsAccess())return true;}int slot=bay(r,p,pos,x,y,z);if(slot<0)return true;int start=r.startAt(slot);ItemStack hand=p.getHeldItem(EnumHand.MAIN_HAND);
+        if(poolTool){
+            if(start>=0&&r.isServer(start)&&BalancePackets.canOpen(p)){
+                String name=PoolConfiguratorItem.pool(hand);
+                boolean ok=TaskData.get(w).setPool(r,start,name);
+                p.sendStatusMessage(ok?new net.minecraft.util.text.TextComponentTranslation("gui.odc.pool_tool.applied",name):new net.minecraft.util.text.TextComponentTranslation("gui.odc.pool_tool.blocked"),true);
+            }
+            return true;
+        }
         if(remove){
             if(start<0)return true;
             // Server thread: detach tasks/cables and remove the actual stack first.

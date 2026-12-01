@@ -11,7 +11,7 @@ def check(ok,msg):
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
 blocks={'laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
-items={'crypto_key','laptop','precision_chip','liquid_manifold'}
+items={'crypto_key','laptop','precision_chip','liquid_manifold','pool_configurator'}
 identities=read(root.parents[1]/'odc/balance/hardware-identities.json')
 items.update(row['id'].split(':',1)[1] for row in identities)
 balance=root.parents[1]/'odc/balance/default/infrastructure'

@@ -81,3 +81,7 @@ Replaces session-only cart storage. Each placed laptop stores ODNSCart in its ti
 ## 0.7.6.22 — Liquid cooling catalogue
 
 Категории `chiller` и `pipe` (чиллеры, жидкостные трубы и коллекторы) перенесены из «Прочее» в «Оснащение» (Equipment). Техническая группа `cooling`, фильтры, SKU, цены и акции не изменены.
+
+## 0.7.6.23 — Pool configurator
+
+`odc:pool_configurator` is a reusable red USB-shaped item under Other / Misc. Default price 25000 milli-NCoin (25 NCoin), editable as the other equipment price. Main-hand right-click on air or a passive block opens a single name field and Save; Enter also saves, Escape cancels. The name is stored in item NBT (32 characters, blank means Default). Right-click on a rack server's front applies the saved name via TaskData.setPool instead of opening the server menu. Rack ownership, reach, glass door and existing active-task/retained-data restrictions remain. The tool is not consumed and does not create an alternate crafting recipe.

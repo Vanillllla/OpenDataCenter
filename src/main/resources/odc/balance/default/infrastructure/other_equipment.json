@@ -46,5 +46,9 @@
   {
     "id": "odc:telecom_tower_section_4",
     "name": "Telecommunications Tower section 5"
+  },
+  {
+    "id": "odc:pool_configurator",
+    "name": "Pool Configurator"
   }
 ]

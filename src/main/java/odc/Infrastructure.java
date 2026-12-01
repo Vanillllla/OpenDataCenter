@@ -120,7 +120,7 @@ final class Infrastructure {
             chillerThermal[i]=chiller.integer("coolingCapacityWatts");chillerElectrical[i]=chiller.integer("ratedWatts");
         }
         requireIds(data,PREFIX+"cables.json","data_cable","fiber_cable","power_cable","power_relay","liquid_pipe");
-        requireIds(data,PREFIX+"other_equipment.json","workbench","raised_floor","wall_panel","liquid_manifold","precision_chip","laptop","crypto_key",
+        requireIds(data,PREFIX+"other_equipment.json","workbench","raised_floor","wall_panel","liquid_manifold","precision_chip","laptop","crypto_key","pool_configurator",
             "telecom_tower_section_0","telecom_tower_section_1","telecom_tower_section_2","telecom_tower_section_3","telecom_tower_section_4");
     }
     static BalanceData.Row only(BalanceData data,String file,String id){

@@ -31,6 +31,10 @@ public final class BalanceProfilesTest {
         // Adding promotion fields changes the current checksum but must not rewrite the historical save mapping.
         JsonObject legacyDocs=base.snapshot().getAsJsonObject("catalog");
         legacyDocs.remove("economy/prebuilt_servers.json");
+        for(String file:Arrays.asList("economy/prices.json","infrastructure/other_equipment.json")){
+            com.google.gson.JsonArray rows=legacyDocs.getAsJsonArray(file);
+            for(int i=rows.size()-1;i>=0;i--)if(rows.get(i).getAsJsonObject().get("id").getAsString().equals("odc:pool_configurator"))rows.remove(i);
+        }
         legacyDocs.getAsJsonArray("economy/odns.json").get(0).getAsJsonObject().remove("assemblyFeeMilliNCoin");
         JsonObject legacyOdns=legacyDocs.getAsJsonArray("economy/odns.json").get(0).getAsJsonObject();
         for(String key:Arrays.asList("categoryDiscountEnabled","categoryIntervalHours","categoryDiscountMinPercent","categoryDiscountMaxPercent",

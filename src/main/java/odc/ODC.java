@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.7.6.22-alpha";
+    public static final String ID="odc", VERSION="0.7.6.23-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static Path balanceRoot(){return BalanceProfiles.root(config);}
@@ -55,7 +55,7 @@ public final class ODC {
         GameRegistry.registerTileEntity(Tiles.NetworkTerminal.class,new ResourceLocation(ID,"network_terminal"));
         GameRegistry.registerTileEntity(Tiles.Station.class,new ResourceLocation(ID,"network_station"));
         NetworkRegistry.INSTANCE.registerGuiHandler(this,new Menus.Handler());
-        RackInteraction.init();OdnsPackets.register();CryptoPackets.register();ExchangePackets.register();BalancePackets.register();PowerTickets.init();
+        RackInteraction.init();OdnsPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
     }
     @Mod.EventHandler public void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent event){
         try{

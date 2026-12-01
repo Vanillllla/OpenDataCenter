@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 public final class BalanceEconomyTest {
     public static void main(String[] args)throws Exception{
         BalanceEconomy balance=BalanceEconomy.current();
-        check(balance.prices.size()==141,"all ODNS products");
+        check(balance.prices.size()==142,"all ODNS products");
+        check(balance.prices.get("odc:pool_configurator")==25000L,"pool tool price");
         check(balance.serverOffers.size()==8,"prebuilt catalog and spare slots");
         check(balance.serverOffers.values().stream().filter(x->x.enabled).count()==3,"three default offers");
         for(BalanceEconomy.ServerOffer offer:balance.serverOffers.values())if(offer.enabled){

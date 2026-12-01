@@ -58,6 +58,7 @@ public final class Client {
         }
         if(nearest!=null){e.setCanceled(true);RackInteraction.channel.sendToServer(new RackInteraction.DoorClick(nearest.getPos()));}
     }
+    static GuiContainer poolConfigurator(PoolConfiguratorMenu menu){return new PoolConfiguratorScreen(menu);}
     static GuiContainer laptop(LaptopMenu menu){return new LaptopScreen(menu);}
     private static void model(Item i){ModelLoader.setCustomModelResourceLocation(i,0,new ModelResourceLocation(i.getRegistryName(),"inventory"));}
     static String amount(int milli){return String.format(Locale.ROOT,"%.3f",milli/1000.0);}
