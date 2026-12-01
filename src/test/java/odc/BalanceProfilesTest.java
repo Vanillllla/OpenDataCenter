@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 public final class BalanceProfilesTest {
@@ -98,11 +97,8 @@ public final class BalanceProfilesTest {
         BalanceData normal=BalanceProfiles.load(root).data;
         check(normal.profileId.equals("normal")&&normal.checksum.equals(stock.checksum),"Default is a legacy alias for Normal");
         BalanceCatalog easy=BalanceProfiles.resolve(root,"easy");
+        check(easy.data.checksum.equals(hard.checksum),"profile identity does not affect the checksum");
         check(BalanceWire.decode(BalanceWire.encode(easy),easy.data.checksum).data.profileId.equals("easy"),"wire keeps built-in identity");
-        TaskData.Job running=new TaskData.Job(1,0,new UUID(0,1),new UUID(0,2));
-        running.balanceChecksum=easy.data.checksum;
-        running.enabled=true;
-        check(!TaskData.resetForUpgrade(running,ODC.VERSION,hard.checksum)&&running.enabled,"equal effective profiles keep tasks running");
 
         Path legacyRoot=root.resolve("previous-install");
         JsonObject snapshot=stock.snapshot();

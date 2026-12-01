@@ -74,6 +74,11 @@ public final class EconomyIntegrationTest {
     }
     static void upgradeReset(Path path)throws Exception{
         UUID owner=id(),anchor=id(),host=id(),otherAnchor=id(),key,otherKey,center;
+        TaskData.Job running=job(3,0,anchor,owner,host);
+        running.balanceChecksum=BalanceProfiles.resolve(path,"easy").data.checksum;
+        String hardChecksum=BalanceProfiles.resolve(path,"hard").data.checksum;
+        check(!TaskData.resetForUpgrade(running,ODC.VERSION,hardChecksum)&&running.enabled&&running.bindings.size()==1,
+            "equal effective profiles keep active tasks and their resources");
         TaskData first=new TaskData(),other=new TaskData();
         TaskData.Job mining=job(1,0,anchor,owner,host),service=job(2,21,otherAnchor,owner,host);
         first.wallet(anchor)[0]=1000;other.wallet(otherAnchor)[0]=500;
