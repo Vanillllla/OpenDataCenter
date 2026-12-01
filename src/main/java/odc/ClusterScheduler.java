@@ -57,6 +57,7 @@ public final class ClusterScheduler {
                 else d.resourceState(j,true);
             }
         }
+        BalanceReservations.revalidate(d,jobs,racks);
         if(!cs.isEmpty())d.observeNetwork(cs.get(0),anchor);
         Set<Integer> networkBlocked=new HashSet<>();for(TaskData.Job j:jobs)if(j.enabled){boolean ok=NetworkAdmission.served(network,j.terms.getUniqueId("Key"),j.bindings);if(!ok)networkBlocked.add(j.id);d.routeState(j,ok);}
         List<TaskEngine.Node> nodes=new ArrayList<>();List<Ref> refs=new ArrayList<>();Set<UUID> seen=new HashSet<>();int[] caps=new int[racks.size()];

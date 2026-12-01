@@ -15,7 +15,7 @@ final class ThermalSafety {
             ItemStack item=rack.slots.get(bay);
             int bit=1<<bay,latched=HardwareDamage.fault(item);
             boolean running=(rack.enabledMask&rack.poweredMask&bit)!=0;
-            ThermalProtection.Accident accident=ThermalProtection.evaluate(entry.state,running,latched!=0,entry.broken,ODC.thermalFailurePercent,rack.getWorld().rand::nextInt);
+            ThermalProtection.Accident accident=ThermalProtection.evaluate(entry.state,running,latched!=0,entry.broken,Infrastructure.current().thermal.failurePercent,rack.getWorld().rand::nextInt);
             if(accident==null)continue;
             NonNullList<ItemStack> parts=Hardware.parts(item);
             long changed=0;

@@ -10,38 +10,25 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.*;
 import net.minecraft.nbt.*;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.config.Configuration;
 import static odc.OdnsRules.*;
 
 final class OdnsMarket {
-    private static BigDecimal multiplier=BalanceEconomy.current().multiplier,inflationPercent=BalanceEconomy.current().inflationPercent;
-    private static int inflationScoreStep=BalanceEconomy.current().inflationScoreStep;
     private static BigDecimal cachedMultiplier;
-    private static Map<String,Product> pricedCatalogue;
-    private static Map<String,Long> prices=BalanceEconomy.current().prices;
-    private static Map<String,Product> catalogue;
+    private static Map<String,Product> pricedCatalogue,catalogue;
     private OdnsMarket(){}
-    static void configure(Configuration c,File dir){
-        BalanceEconomy defaults=BalanceEconomy.current();
-        String raw=c.getString("worldPriceMultiplier","odns",defaults.multiplier.toPlainString(),"Global ODNS price multiplier, positive decimal, 0.000001 to 1000; restart to apply.");
-        multiplier=OdnsRules.multiplier(raw);
-        inflationScoreStep=c.getInt("inflationScoreStep","odns",defaults.inflationScoreStep,1,Integer.MAX_VALUE,"Confirmed global score per inflation step; restart to apply.");
-        inflationPercent=new BigDecimal(Float.toString(c.getFloat("inflationPercent","odns",defaults.inflationPercent.floatValue(),0f,100f,"Additive percent of base price per score step; 0 disables inflation; restart to apply.")));
-        try{prices=LegacyPrices.load(dir.toPath(),defaults.prices,multiplier);}
-        catch(IOException e){throw new IllegalStateException("Cannot migrate ODNS prices in "+dir,e);}
-        reset();
-    }
     static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;}
-    static BigDecimal worldMultiplier(EconomyStore store){return multiplier.multiply(inflation(store.totalScore(),inflationScoreStep,inflationPercent));}
+    static BigDecimal worldMultiplier(EconomyStore store){
+        BalanceEconomy balance=BalanceEconomy.current();
+        return balance.multiplier.multiply(inflation(store.totalScore(),balance.inflationScoreStep,balance.inflationPercent));
+    }
     private static Map<String,String> stats(Object... pairs){
         Map<String,String> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],String.valueOf(pairs[i+1]));return m;
     }
     private static void put(Map<String,Product> map,Item item,String group,String category,String name,Map<String,String> specs,String perf){
         String id=item.getRegistryName().toString();
         if(!id.startsWith("odc:")||item==net.minecraft.init.Items.AIR)throw new IllegalStateException("Invalid ODNS registered item");
-        Long p=prices.get(id);
+        Long p=BalanceEconomy.current().prices.get(id);
         if(p==null)throw new IllegalStateException("Missing ODNS price for "+id);
-        OdnsRules.price(p,multiplier);
         Product product=new Product(id,group,category,name,p,0,1,specs,perf);
         if(map.put(id,product)!=null)throw new IllegalStateException("Duplicate product "+id);
     }
@@ -98,7 +85,7 @@ final class OdnsMarket {
             put(map,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),
                 patch?stats("mbps",LogicalLinks.speed(item==Hardware.PATCH?1:item==Hardware.PATCH2?2:3)):stats(),patch?"mbps":"");
         }
-        if(!prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
+        if(!BalanceEconomy.current().prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
     static Map<String,Product> catalogue(EconomyStore store)throws IOException{

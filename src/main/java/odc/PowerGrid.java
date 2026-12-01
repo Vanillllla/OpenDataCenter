@@ -33,7 +33,7 @@ final class PowerGrid {
         private long noiseSeed;
         int factor(long cycle){
             if(!noiseSeedReady){long anchor=sources.stream().filter(source->source instanceof Tiles.Transformer).mapToLong(source->((Tiles.Transformer)source).getPos().toLong()).min().orElseGet(()->positions.stream().mapToLong(BlockPos::toLong).min().orElse(0));noiseSeed=world.getSeed()^anchor^(0x632be59bd9b4e019L*world.provider.getDimension());noiseSeedReady=true;}
-            return PowerEngine.factor(noiseSeed,cycle,ODC.powerFluctuationPercent);
+            return PowerEngine.factor(noiseSeed,cycle,Infrastructure.current().power.fluctuationPercent);
         }
         long displayedWatts(long nominal){return PowerEngine.scale(nominal,budget.factor);}
         OfflineState.Snapshot virtualSnapshot;
@@ -78,7 +78,7 @@ final class PowerGrid {
             // Only a complete matching request is evidence of this grid's deficit.
             // A rebuild/merge receives a fresh request, never a reused energy budget.
             externalShortfalls=exact==null?0:exact.consecutiveShortfalls();
-            if(state==GridProtection.ON&&ODC.requireEnergy&&externalShortfalls>=ODC.externalShortfallWindows)
+            if(state==GridProtection.ON&&ODC.requireEnergy&&externalShortfalls>=Infrastructure.current().power.externalShortfallWindows)
                 shutdown(GridProtection.TRIPPED);
         }
         ExternalWindow finish(){

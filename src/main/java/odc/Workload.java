@@ -55,8 +55,7 @@ final class Workload {
         }
     }
 
-    private static class Default {static final Catalog CATALOG=new Catalog(BalanceData.defaults());}
-    static Catalog catalog(){return Default.CATALOG;}
+    static Catalog catalog(){return BalanceCatalog.current().workloads;}
     static Workload at(int index){return catalog().at(index);}
     static int count(){return COUNT;}
     static boolean contract(int index){return index>=CONTRACTS&&index<SERVICES;}

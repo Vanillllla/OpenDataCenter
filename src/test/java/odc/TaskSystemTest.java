@@ -121,5 +121,52 @@ public class TaskSystemTest {
         TaskData.Job decoded=TaskData.readJob(TaskData.writeJob(j));
         check(decoded.carryNumerator.equals(j.carryNumerator)&&decoded.carryDenominator.equals(j.carryDenominator),"exact fraction survives reload");
     }
-    public static void main(String[] args){poolPersistence();hardware();contracts();services();reservations();persistence();lossPause();balanceIntervals();System.out.println("PASS task system");}
+    static void balanceReservations(){
+        TaskData d=new TaskData();
+        int[] parts=ServerSpecTest.minimal();
+        Part cpu=Part.at(parts[ServerSpec.CPU]);
+        TaskData.Job job=new TaskData.Job(1,9,wallet,owner);
+        UUID host=UUID.randomUUID();
+        job.enabled=true;job.progress=88;job.terms.setLong("Goal",500);job.terms.setLong("Pay",7000);job.terms.setLong("Fee",200);
+        job.bindings.add(new PoolResources.Binding(host,PoolResources.Kind.CPU,ServerSpec.CPU,cpu.cores-1,cpu.index,1));
+        job.bindings.add(new PoolResources.Binding(host,PoolResources.Kind.HDD,ServerSpec.SATA,0,parts[ServerSpec.SATA],5));
+        d.jobs.add(job);
+        BalanceData base=BalanceCatalog.defaults().data;
+        BalanceCatalog different=new BalanceCatalog(BalanceData.merge(base,null,BalanceProfilesTest.profile(base,"fewer_cores",
+            BalanceProfilesTest.overrides(Part.Kind.CPU.file,"odc:"+cpu.id,"cores",cpu.cores-1))));
+        try{
+            BalanceCatalog.activateServer(different);
+            TaskEngine.Node node=new TaskEngine.Node(host,0,1000,parts);
+            BalanceReservations.revalidate(d,d.jobs,Collections.singleton(host),Collections.singletonList(node),1,different.data.checksum);
+            check(!job.enabled&&job.bindings.size()==2&&job.progress==88,"invalid core pauses and retains storage");
+            check(job.terms.getLong("Pay")==7000&&job.terms.getLong("Fee")==200,"accepted obligations survive");
+            OfflineState.Snapshot old=new OfflineState.Snapshot();
+            old.balanceChecksum=BalanceCatalog.LEGACY_CHECKSUM;
+            check(!OfflineState.balanceMatches(old),"stale virtual snapshot ineligible");
+        }finally{BalanceCatalog.activateServer(null);}
+    }
+    static void balanceMigration()throws Exception{
+        java.nio.file.Path config=java.nio.file.Files.createTempDirectory("odc-legacy-forge");
+        java.lang.reflect.Field gameDir=net.minecraftforge.fml.relauncher.FMLInjectionData.class.getDeclaredField("minecraftHome");
+        gameDir.setAccessible(true);
+        Object previous=gameDir.get(null);
+        gameDir.set(null,config.toFile());
+        try{
+            java.nio.file.Path cfg=config.resolve("odc.cfg");
+            java.nio.file.Files.write(cfg,Collections.singletonList("energy {\n    I:transformerT1Watts=6910\n}"));
+            LegacyBalance.migrate(config,cfg);
+            java.nio.file.Files.write(cfg,Collections.singletonList("energy {\n    I:transformerT1Watts=7000\n}"));
+            LegacyBalance.migrate(config,cfg);
+            java.nio.file.Path root=BalanceProfiles.root(config);
+            check(BalanceProfiles.load(root).infrastructure.transformerWatts(1)==6910,"Forge config is imported once");
+            check(java.nio.file.Files.isRegularFile(root.resolve("backups/odc.cfg")),"Forge config backup");
+        }finally{
+            gameDir.set(null,previous);
+            try(java.util.stream.Stream<java.nio.file.Path> walk=java.nio.file.Files.walk(config)){
+                for(java.nio.file.Path path:walk.sorted(Comparator.reverseOrder()).toArray(java.nio.file.Path[]::new))
+                    java.nio.file.Files.delete(path);
+            }
+        }
+    }
+    public static void main(String[] args)throws Exception{poolPersistence();hardware();contracts();services();reservations();persistence();lossPause();balanceIntervals();balanceReservations();balanceMigration();System.out.println("PASS task system");}
 }

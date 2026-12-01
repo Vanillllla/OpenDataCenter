@@ -1,3 +1,9 @@
+## 0.7.6.4-alpha — Balance Profiles, Synchronization & Migration
+
+- Added validated server profile overlays, one-time legacy imports, stock catalog export and SHA-256 verification.
+- Forge sessions synchronize the effective catalog before ODC menus open. A disconnect releases the remote catalog.
+- World saves retain physical bindings and contract terms. A changed catalog triggers reservation checks and suspends unverified virtual snapshots until their blocks can be checked.
+
 ## 0.7.6.3-alpha — Data-Driven Workloads & Economy
 
 - Moved the 38 workloads, 141 ODNS base prices and contract, income, inflation and exchange settings into JSON.

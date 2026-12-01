@@ -23,7 +23,7 @@ final class ThermalRuntime {
         Entry(ItemStack item,NBTTagCompound hardware){
             this.item=item;this.hardware=hardware;
             net.minecraft.util.NonNullList<ItemStack> installed=Hardware.parts(item);parts=Hardware.tiers(installed);broken=HardwareDamage.mask(installed);chassis=Hardware.chassis(item);
-            state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),ODC.ambientTemperature);
+            state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),Infrastructure.current().thermal.ambient);
             HardwareDamage.restore(item,state);
             TaskEngine.Node node=new TaskEngine.Node(null,0,0,parts,null,chassis);
             idleAC=node.inputWatts(node.watts(new BitSet(),0,idle));
@@ -54,13 +54,13 @@ final class ThermalRuntime {
         for(int bay=0;bay<rack.thermal.length;bay++){
             Entry e=entry(rack,bay);if(e==null)continue;
             boolean powered=(rack.poweredMask&(1<<bay))!=0&&e.tick==tick&&e.domain!=null&&e.domain.funded();
-            e.state.prepare(powered?e.dc:null,powered?e.nominalAC:0,powered?e.actualAC:0,ODC.ambientTemperature);
+            e.state.prepare(powered?e.dc:null,powered?e.nominalAC:0,powered?e.actualAC:0,Infrastructure.current().thermal.ambient);
             if(loop!=null&&loop.capacity>0)loop.request(e.state.liquidDemand(loop.temperature()));
             e.dc=null;e.domain=null;
         }
     }
     static void finish(Tiles.Rack rack,LiquidCore.Loop loop){
-        for(Entry e:rack.thermal)if(e!=null)e.state.finish(ODC.ambientTemperature,loop);
+        for(Entry e:rack.thermal)if(e!=null)e.state.finish(Infrastructure.current().thermal.ambient,loop);
     }
     static void checkpoint(Tiles.Rack rack,int bay){Entry e=rack.thermal[bay];if(e!=null&&e.item==rack.slots.get(bay))HardwareDamage.checkpoint(e.item,e.state);}
     static void savePeriodic(Tiles.Rack rack){if(rack.getWorld().getTotalWorldTime()%400!=0)return;for(int i=0;i<rack.capacity();i++)checkpoint(rack,i);rack.markDirty();}

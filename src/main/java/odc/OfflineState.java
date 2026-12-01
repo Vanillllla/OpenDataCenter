@@ -28,6 +28,8 @@ public final class OfflineState extends WorldSavedData {
     }
     static final class Snapshot {
         UUID anchor,owner;
+        String balanceChecksum=BalanceCatalog.current().data.checksum;
+        boolean powerRequired=ODC.requireEnergy;
         Set<BlockPos> positions=new HashSet<>(),consumers=new HashSet<>();
         List<TaskEngine.Node> nodes=new ArrayList<>();
         int[] caps,budget,gridByRack;
@@ -46,11 +48,12 @@ public final class OfflineState extends WorldSavedData {
         return mode==PersistentPower.Mode.LIVE&&!allLoaded(w,s)?PersistentPower.Mode.PARTIAL:mode;
     }
     boolean active(TaskData d,Snapshot s){for(TaskData.Job j:d.jobs)if(j.enabled&&s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&!j.terms.hasKey("End"))return true;return false;}
-    boolean validVirtual(World w,Snapshot s){return snapshots.get(s.anchor)==s&&mode(w,s)==PersistentPower.Mode.VIRTUAL&&active(TaskData.get(w),s);}
+    static boolean balanceMatches(Snapshot s){return s.powerRequired==ODC.requireEnergy&&s.balanceChecksum.equals(BalanceCatalog.current().data.checksum);}
+    boolean validVirtual(World w,Snapshot s){return balanceMatches(s)&&snapshots.get(s.anchor)==s&&mode(w,s)==PersistentPower.Mode.VIRTUAL&&active(TaskData.get(w),s);}
     boolean hasVirtual(World w){for(Snapshot s:snapshots.values())if(validVirtual(w,s))return true;return false;}
     Set<BlockPos> paused(World w,TaskData d){
         Set<BlockPos> out=new HashSet<>();
-        for(Snapshot s:snapshots.values())if(active(d,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL)out.addAll(s.consumers);
+        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&active(d,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL)out.addAll(s.consumers);
         return out;
     }
     static boolean loaded(World w,Snapshot s){return mode(w,s)!=PersistentPower.Mode.VIRTUAL;}
@@ -62,7 +65,7 @@ public final class OfflineState extends WorldSavedData {
         if(w==null||w.isRemote)return;
         OfflineState o=get(w);
         for(Snapshot s:new ArrayList<>(o.snapshots.values()))if(touches(s.positions,p)){
-            boolean virtual=o.active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE;
+            boolean virtual=balanceMatches(s)&&o.active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE;
             o.snapshots.remove(s.anchor);o.markDirty();
             if(virtual)for(int g=0;g<s.groups.size();g++)if(s.groups.get(g).cells.contains(p)&&!w.isBlockLoaded(p)) {
                 Group group=s.groups.get(g);
@@ -146,7 +149,7 @@ public final class OfflineState extends WorldSavedData {
     void checkInterruptedWindows(World w,Map<Set<BlockPos>,ExternalWindow> previous){
         if(!ODC.requireEnergy)return;
         TaskData data=TaskData.get(w);
-        for(Snapshot s:snapshots.values())if(active(data,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL){
+        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&active(data,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL){
             for(int g=0;g<s.groups.size();g++){
                 ExternalWindow window=previous.get(s.groups.get(g).cells);
                 if(window!=null&&!window.sufficient())trip(w,data,s,g,"External input insufficient during chunk transition");
@@ -251,13 +254,14 @@ public final class OfflineState extends WorldSavedData {
         }
     }
     void passiveThermal(World w,TaskData d){
-        for(Snapshot s:snapshots.values())if(mode(w,s)!=PersistentPower.Mode.LIVE)
+        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&mode(w,s)!=PersistentPower.Mode.LIVE)
             s.thermal.step(w,d,this,s,null,Collections.emptySet(),new PowerGrid.Domain[s.groups.size()],true,true);
     }
     @Override public NBTTagCompound writeToNBT(NBTTagCompound n){
         NBTTagList ss=new NBTTagList();
         for(Snapshot s:snapshots.values()){
             NBTTagCompound a=new NBTTagCompound();a.setUniqueId("Anchor",s.anchor);a.setUniqueId("Owner",s.owner);
+            a.setString("BalanceHash",s.balanceChecksum);a.setBoolean("BalancePowerRequired",s.powerRequired);
             a.setIntArray("Caps",s.caps);a.setIntArray("Budget",s.budget);a.setIntArray("GridByRack",s.gridByRack);
             NBTTagList groups=new NBTTagList();
             for(Group g:s.groups){
@@ -287,10 +291,13 @@ public final class OfflineState extends WorldSavedData {
         Set<BlockPos> result=new HashSet<>();for(int i=0;i<list.tagCount();i++)result.add(BlockPos.fromLong(list.getCompoundTagAt(i).getLong("P")));return result;
     }
     @Override public void readFromNBT(NBTTagCompound n){
-        snapshots.clear();NBTTagList ss=n.getInteger("PowerSchema")==6?n.getTagList("Snapshots",10):new NBTTagList();
+        snapshots.clear();pendingThermal.clear();NBTTagList ss=n.getInteger("PowerSchema")==6?n.getTagList("Snapshots",10):new NBTTagList();
         for(int i=0;i<ss.tagCount();i++){
             NBTTagCompound a=ss.getCompoundTagAt(i);if(!a.hasUniqueId("Anchor")||!a.hasUniqueId("Owner"))continue;
             Snapshot s=new Snapshot();s.anchor=a.getUniqueId("Anchor");s.owner=a.getUniqueId("Owner");
+            s.balanceChecksum=a.hasKey("BalanceHash",8)?a.getString("BalanceHash"):BalanceCatalog.LEGACY_CHECKSUM;
+            s.powerRequired=a.hasKey("BalancePowerRequired")?a.getBoolean("BalancePowerRequired"):ODC.requireEnergy;
+            boolean sameBalance=balanceMatches(s);
             s.caps=a.getIntArray("Caps");s.budget=a.getIntArray("Budget");s.gridByRack=a.getIntArray("GridByRack");
             if(s.caps.length!=s.budget.length||s.caps.length!=s.gridByRack.length)continue;
             s.positions=readPositions(a.getTagList("Positions",10));s.consumers=readPositions(a.getTagList("Consumers",10));
@@ -303,7 +310,7 @@ public final class OfflineState extends WorldSavedData {
                 NBTTagList sources=z.getTagList("Sources",10);Set<BlockPos> unique=new HashSet<>();
                 for(int k=0;k<sources.tagCount();k++){
                     NBTTagCompound q=sources.getCompoundTagAt(k);SourceSpec spec=new SourceSpec();spec.pos=BlockPos.fromLong(q.getLong("Pos"));spec.external=q.getBoolean("External");spec.testRack=q.getBoolean("TestRack");spec.watts=q.getLong("Watts");spec.inputs=readPositions(q.getTagList("Inputs",10));
-                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS||(spec.testRack&&(spec.external||spec.watts!=Infrastructure.current().testRackWatts||!s.consumers.contains(spec.pos)))){valid=false;break;}
+                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS||(spec.testRack&&(spec.external||sameBalance&&spec.watts!=Infrastructure.current().testRackWatts||!s.consumers.contains(spec.pos)))){valid=false;break;}
                     spec.inputs.removeIf(p->p.distanceSq(spec.pos)>1);g.sources.add(spec);
                 }
                 if(!valid||g.sources.isEmpty()){valid=false;break;}s.groups.add(g);
@@ -313,13 +320,19 @@ public final class OfflineState extends WorldSavedData {
             NBTTagList nn=a.getTagList("Nodes",10);Set<UUID> ids=new HashSet<>();
             for(int j=0;j<nn.tagCount();j++){
                 NBTTagCompound q=nn.getCompoundTagAt(j);int rack=q.getInteger("Rack");int[] parts=q.getIntArray("Parts");ChassisSpec chassis=ChassisSpec.byId(q.getString("Chassis"));
-                if(parts.length!=ServerSpec.COUNT||chassis==null||ServerSpec.state(chassis,parts)!=ServerSpec.READY||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
-                if(ODC.requireEnergy&&(s.gridByRack[rack]<0||s.gridByRack[rack]>=s.groups.size())){valid=false;break;}
+                if(parts.length!=ServerSpec.COUNT||chassis==null||sameBalance&&ServerSpec.state(chassis,parts)!=ServerSpec.READY||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
+                if(s.powerRequired&&(s.gridByRack[rack]<0||s.gridByRack[rack]>=s.groups.size())){valid=false;break;}
                 s.nodes.add(new TaskEngine.Node(q.getUniqueId("Id"),rack,q.getInteger("Net"),parts,q.hasUniqueId("Pool")?q.getUniqueId("Pool"):PoolResources.id(s.owner,PoolResources.DEFAULT),chassis));
             }
-            if(valid){s.thermal=PersistentThermal.read(a.getCompoundTag("Thermal"),s);if(s.thermal!=null&&!s.thermal.servers.isEmpty()&&snapshots.values().stream().noneMatch(old->!Collections.disjoint(old.positions,s.positions)))snapshots.put(s.anchor,s);}
+            if(valid){
+                s.thermal=PersistentThermal.read(a.getCompoundTag("Thermal"),s);
+                if(s.thermal!=null&&!s.thermal.servers.isEmpty()&&snapshots.values().stream().noneMatch(old->!Collections.disjoint(old.positions,s.positions))){
+                    snapshots.put(s.anchor,s);
+                    if(!sameBalance)for(PersistentThermal.Server record:s.thermal.servers)pendingThermal.putIfAbsent(record.id,record);
+                }
+            }
         }
-        pendingThermal.clear();NBTTagList pt=n.getTagList("PendingThermal",10);for(int i=0;i<pt.tagCount();i++){PersistentThermal.Server server=PersistentThermal.Server.read(pt.getCompoundTagAt(i));if(server!=null)pendingThermal.put(server.id,server);}
+        NBTTagList pt=n.getTagList("PendingThermal",10);for(int i=0;i<pt.tagCount();i++){PersistentThermal.Server server=PersistentThermal.Server.read(pt.getCompoundTagAt(i));if(server!=null)pendingThermal.put(server.id,server);}
         faults.clear();NBTTagList fs=n.getTagList("Faults",10);for(int i=0;i<fs.tagCount();i++){NBTTagCompound a=fs.getCompoundTagAt(i);if(a.hasUniqueId("Id"))faults.put(a.getUniqueId("Id"),a.getInteger("Reason"));}
     }
 }

@@ -74,7 +74,7 @@ public final class EconomyIntegrationTest {
     }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{ContractMarket.mineFactor=1;ContractMarket.scoreFactor=1;recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

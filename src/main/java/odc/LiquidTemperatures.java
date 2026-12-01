@@ -20,8 +20,8 @@ public final class LiquidTemperatures extends WorldSavedData {
     }
     final class Sample {
         double temp;long tick=Long.MIN_VALUE;
-        Sample(double value){temp=ThermalEngine.safe(value,ODC.ambientTemperature);}
-        void record(double value,long now){if(tick==now)return;temp=ThermalEngine.safe(value,ODC.ambientTemperature);tick=now;if(now%400==0)markDirty();}
+        Sample(double value){temp=ThermalEngine.safe(value,Infrastructure.current().thermal.ambient);}
+        void record(double value,long now){if(tick==now)return;temp=ThermalEngine.safe(value,Infrastructure.current().thermal.ambient);tick=now;if(now%400==0)markDirty();}
     }
     Sample sample(Set<BlockPos> footprint,double ambient){
         Sample s=samples.get(footprint);if(s!=null)return s;

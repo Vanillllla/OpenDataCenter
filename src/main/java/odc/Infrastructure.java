@@ -139,6 +139,5 @@ final class Infrastructure {
     int transformerWatts(int tier){return transformerWatts[TransformerCore.tierIndex(tier)];}
     int chillerThermal(int tier){return chillerThermal[tier-1];}
     int chillerElectrical(int tier){return chillerElectrical[tier-1];}
-    private static class Default {static final Infrastructure INSTANCE=new Infrastructure(BalanceData.defaults());}
-    static Infrastructure current(){return Default.INSTANCE;}
+    static Infrastructure current(){return BalanceCatalog.current().infrastructure;}
 }

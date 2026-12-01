@@ -38,6 +38,6 @@ final class HardwareDamage {
         n.setIntArray(TEMPS,state.snapshot());item.setTagCompound(n);
     }
     static void restore(ItemStack item,ThermalEngine.State state){
-        if(item.hasTagCompound())state.restore(item.getTagCompound().getIntArray(TEMPS),ODC.ambientTemperature);
+        if(item.hasTagCompound())state.restore(item.getTagCompound().getIntArray(TEMPS),Infrastructure.current().thermal.ambient);
     }
 }

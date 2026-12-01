@@ -4,31 +4,16 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import net.minecraft.nbt.*;
-import net.minecraftforge.common.config.Configuration;
 
 /** Offers and lifecycle records; monetary effects are committed through TaskData/FinanceRuntime. */
 final class ContractMarket {
     NBTTagCompound data=new NBTTagCompound();
     final Random random=new Random();
-    private static BigDecimal scorePriceMilli=BalanceEconomy.current().ncoinPerScoreMilli;
-    static double mineFactor=BalanceEconomy.current().miningFactor,serviceFactor=BalanceEconomy.current().serviceFactor,
-        scoreFactor=BalanceEconomy.current().scoreFactor;
     static final String[] CLIENTS={"Meridian Compute","Northbyte Labs","Copperline Media","Orchid Storage","Atlas Dynamics","Polar Relay"};
-    static void configure(Configuration c){
-        BalanceEconomy e=BalanceEconomy.current();
-        // The legacy config used a Java float. Lift that represented value into exact
-        // decimal once, so large contract rewards keep their previous rounding.
-        scorePriceMilli=c.hasKey("tasks","NCoinPerScore")?
-            new BigDecimal((double)c.getFloat("NCoinPerScore","tasks",.01f,0,100,"Base NCoin per Score")).movePointRight(3):
-            e.ncoinPerScoreMilli;
-        mineFactor=c.getFloat("miningFactor","tasks",(float)e.miningFactor,0,100,"Mining income factor");
-        serviceFactor=c.getFloat("serviceFactor","tasks",(float)e.serviceFactor,0,100,"Service income factor");
-        scoreFactor=c.getFloat("scoreFactor","tasks",(float)e.scoreFactor,0,100,"Contract score per second");
-    }
     static boolean continuous(NBTTagCompound terms){
         return terms.hasKey("Continuous")?terms.getBoolean("Continuous"):BalanceEconomy.current().contracts.continuous(terms.getInteger("Rule"));
     }
-    static double factor(int type){return Workload.contract(type)?scoreFactor:Workload.service(type)?serviceFactor:mineFactor;}
+    static double factor(int type){return BalanceEconomy.current().factor(type);}
     private static long rounded(BigDecimal value){return value.setScale(0,RoundingMode.HALF_UP).longValueExact();}
     NBTTagCompound owner(UUID owner){
         String key=owner.toString();
@@ -46,7 +31,7 @@ final class ContractMarket {
         n.setUniqueId("Key",UUID.randomUUID());n.setInteger("Type",type);n.setInteger("Rule",rule);n.setInteger("Size",size);
         n.setString("Company",CLIENTS[random.nextInt(CLIENTS.length)]);
         n.setLong("Goal",Math.max(1,rounded(BigDecimal.valueOf(w.score).multiply(settings.goal(size)))));
-        BigDecimal standard=BigDecimal.valueOf(w.score).multiply(scorePriceMilli).multiply(settings.price(size));
+        BigDecimal standard=BigDecimal.valueOf(w.score).multiply(BalanceEconomy.current().ncoinPerScoreMilli).multiply(settings.price(size));
         n.setLong("Fee",rounded(standard.multiply(settings.fee(rule))));n.setLong("Pay",rounded(standard.multiply(settings.reward(rule))));
         n.setLong("Expires",now+(settings.expiresMin+random.nextInt(settings.expiresMax-settings.expiresMin+1))*60000L);
         if(settings.timed(rule)){

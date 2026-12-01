@@ -328,7 +328,7 @@ public final class Tiles {
     public static final class Battery extends Owned implements PowerGrid.Source {
         int configuredWatts=-1;
         int breakerState=GridProtection.ON;
-        int watts(){return configuredWatts<0?ODC.batteryOutput:configuredWatts;}
+        int watts(){return configuredWatts<0?Infrastructure.current().creativeBatteryWatts:configuredWatts;}
         @Override public long ratedWatts(){return watts();}
         @Override public long outputWatts(){return breakerState==GridProtection.ON?watts():0;}
         @Override public void gridState(int state){if(breakerState!=state){breakerState=state;changed();}}

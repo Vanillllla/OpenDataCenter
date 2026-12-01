@@ -13,7 +13,7 @@ final class ExchangeMarket {
     enum Trend { BULL, BEAR, SIDEWAYS }
     static final class Config {
         final long initial,min,max,interval,trendMin,trendMax,retention;
-        final double[] weights,low,high;
+        private final double[] weights,low,high;
         Config(long initial,long min,long max,long interval,long trendMin,long trendMax,long retention,
                double[] weights,double[] low,double[] high){
             if(min<1||max<min||initial<min||initial>max||max>1000000000L||
@@ -32,6 +32,9 @@ final class ExchangeMarket {
             if(total<=0||enabled<2)throw new IllegalArgumentException("At least two positive trend weights required");
         }
         static Config defaults(){return BalanceEconomy.current().exchange;}
+        double weight(int trend){return weights[trend];}
+        double low(int trend){return low[trend];}
+        double high(int trend){return high[trend];}
     }
     static long ticks(String days){return new BigDecimal(days).multiply(BigDecimal.valueOf(DAY)).setScale(0,RoundingMode.HALF_UP).longValueExact();}
     static long clock(long worldTime){return Math.max(0,Math.min(MAX_CLOCK,worldTime>MAX_CLOCK-OFFSET?MAX_CLOCK:worldTime+OFFSET));}

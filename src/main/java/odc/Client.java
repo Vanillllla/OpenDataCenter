@@ -23,6 +23,13 @@ import java.util.Locale;
 public final class Client {
     @SubscribeEvent public static void models(ModelRegistryEvent e){for(Block b:Hardware.BLOCKS)model(Item.getItemFromBlock(b));for(Item i:Hardware.ITEMS)model(i);ClientRegistry.bindTileEntitySpecialRenderer(Tiles.Rack.class,new RackRenderer());}
     @SubscribeEvent public static void bakeIndicators(net.minecraftforge.client.event.ModelBakeEvent e){EmissiveModels.bake(e);}
+    @SubscribeEvent public static void balanceTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e){
+        ResourceLocation id=e.getItemStack().getItem().getRegistryName();
+        if(!BalancePackets.ClientSession.waiting()||id==null||!ODC.ID.equals(id.getNamespace()))return;
+        java.util.List<String> lines=e.getToolTip();
+        if(lines.size()>1)lines.subList(1,lines.size()).clear();
+        lines.add(net.minecraft.client.resources.I18n.format("gui.odc.balance.sync"));
+    }
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e) {
         for (String name : RackRenderer.SPRITES) e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + name));
         for (ChassisSpec chassis : ChassisSpec.values()) {

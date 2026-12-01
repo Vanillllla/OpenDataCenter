@@ -17,7 +17,7 @@ final class PersistentThermal {
         int[] parts; ChassisSpec chassis; long broken;
         ThermalEngine.State state;boolean powered;
         Server(UUID id,UUID owner,BlockPos pos,int rack,ChassisSpec chassis,int[] parts){
-            this(id,owner,pos,rack,chassis,parts,new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),ODC.ambientTemperature));
+            this(id,owner,pos,rack,chassis,parts,new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),Infrastructure.current().thermal.ambient));
         }
         Server(UUID id,UUID owner,BlockPos pos,int rack,ChassisSpec chassis,int[] parts,ThermalEngine.State state){
             this.id=id;this.owner=owner;this.pos=pos;this.rack=rack;this.chassis=chassis;this.parts=parts;this.state=state;
@@ -36,7 +36,7 @@ final class PersistentThermal {
             s.node=n.getInteger("Node");s.idleWatts=Math.max(0,n.getInteger("Idle"));s.fault=n.getInteger("Fault");
             if(s.fault!=0&&s.fault!=ComputeEngine.OVERHEAT&&s.fault!=ComputeEngine.HARDWARE_FAILURE)return null;
             for(int i=0;i<parts.length;i++)if(Part.at(parts[i]).electronic()&&(n.getLong("Broken")&(1L<<i))!=0)s.broken|=1L<<i;
-            s.state.restore(temps,ODC.ambientTemperature);return s;
+            s.state.restore(temps,Infrastructure.current().thermal.ambient);return s;
         }
     }
     static final class Cooler {
@@ -141,14 +141,14 @@ final class PersistentThermal {
             }
             long ac=nominal<=0?0:bypass?nominal:allocate(prefix,domains,g,nominal);
             server.powered=!passive&&nominal>0&&(bypass||funded(domains,g));
-            server.state.prepare(dc,nominal,ac,ODC.ambientTemperature);
+            server.state.prepare(dc,nominal,ac,Infrastructure.current().thermal.ambient);
             LiquidCore.Loop loop=byRack[server.rack];if(loop!=null&&loop.capacity>0)loop.request(server.state.liquidDemand(loop.temp));
         }
         for(Contour c:contours)c.loop.allocate();
         for(Server server:servers){
             if(onlyUnloaded&&w.isBlockLoaded(server.pos))continue;
-            server.state.finish(ODC.ambientTemperature,byRack[server.rack]);
-            ThermalProtection.Accident accident=ThermalProtection.evaluate(server.state,server.powered,server.fault!=0,server.broken,ODC.thermalFailurePercent,w.rand::nextInt);
+            server.state.finish(Infrastructure.current().thermal.ambient,byRack[server.rack]);
+            ThermalProtection.Accident accident=ThermalProtection.evaluate(server.state,server.powered,server.fault!=0,server.broken,Infrastructure.current().thermal.failurePercent,w.rand::nextInt);
             if(accident!=null){
                 server.broken|=accident.damage;server.fault=accident.reason();offline.faults.put(server.id,server.fault);
                 if(server.node>=0)excluded.add(server.node);
@@ -169,8 +169,8 @@ final class PersistentThermal {
             // A loaded, unpaused rack owns the live loop; do not overwrite
             // its checkpoint from a passive virtual fragment.
             if(liveLoops.contains(c.loop))continue;
-            c.loop.finish(ODC.ambientTemperature);
-            if(c.saved==null)c.saved=LiquidTemperatures.get(w).sample(c.cells,ODC.ambientTemperature);
+            c.loop.finish(Infrastructure.current().thermal.ambient);
+            if(c.saved==null)c.saved=LiquidTemperatures.get(w).sample(c.cells,Infrastructure.current().thermal.ambient);
             c.saved.record(c.loop.temp,tick);
         }
         if(tick%400==0)offline.markDirty();

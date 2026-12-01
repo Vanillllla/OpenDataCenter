@@ -116,11 +116,11 @@ final class Part {
             byId=Collections.unmodifiableMap(ids);
         }
         Part at(int index){return models.get(index>0&&index<models.size()?index:0);}
+        List<Part> models(){return models;}
         Part byId(String id){return byId.get(id.startsWith("odc:")?id:"odc:"+id);}
     }
 
-    private static class Default { static final Catalog CATALOG=new Catalog(BalanceData.defaults()); }
-    static Catalog catalog(){return Default.CATALOG;}
+    static Catalog catalog(){return BalanceCatalog.current().parts;}
     static List<Part> models(){return catalog().models;}
     static Part at(int index){return catalog().at(index);}
     static Part byId(String id){return catalog().byId(id);}
@@ -133,7 +133,7 @@ final class Part {
     int onboardNicMbps(){return onboardNic;}
 
     private static String compatibilityName(String file,String id){
-        BalanceData data=BalanceData.defaults();
+        BalanceData data=BalanceCatalog.current().data;
         return data.ids(file).contains(id)?data.row(file,id).text("name"):id;
     }
     static String socketName(String id){return compatibilityName(SOCKETS,id);}

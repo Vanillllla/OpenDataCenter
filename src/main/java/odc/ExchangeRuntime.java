@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.*;
 import net.minecraft.world.World;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -13,42 +12,19 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ExchangeRuntime {
     static final String NAME="Open by Biit";
-    private static ExchangeMarket.Config config=ExchangeMarket.Config.defaults();
     private static final Set<net.minecraft.server.MinecraftServer> failed=Collections.newSetFromMap(new IdentityHashMap<>());
     private ExchangeRuntime(){}
-    private static String value(Configuration c,String name,String def,String comment){return c.getString(name,"exchange",def,comment);}
-    private static String days(long ticks){return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(ExchangeMarket.DAY),12,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();}
-    static void configure(Configuration c){
-        try{
-            ExchangeMarket.Config base=ExchangeMarket.Config.defaults();
-            long initial=EconomyStore.amount(value(c,"initialRate",EconomyStore.format(base.initial),"NC per KC, initial market only"));
-            long min=EconomyStore.amount(value(c,"minRate",EconomyStore.format(base.min),"NC per KC, minimum"));
-            long max=EconomyStore.amount(value(c,"maxRate",EconomyStore.format(base.max),"NC per KC, maximum"));
-            long interval=ExchangeMarket.ticks(value(c,"rateUpdateIntervalDays",days(base.interval),"Game days between observations."));
-            long trendMin=ExchangeMarket.ticks(value(c,"trendMinDurationDays",days(base.trendMin),"Minimum trend duration, game days"));
-            long trendMax=ExchangeMarket.ticks(value(c,"trendMaxDurationDays",days(base.trendMax),"Maximum trend duration, game days"));
-            long retention=ExchangeMarket.ticks(value(c,"historyRetentionDays",days(base.retention),"Market history in game days, max 8192 points"));
-            String[] names={"bull","bear","sideways"};
-            double[] weights=new double[3],low=new double[3],high=new double[3];
-            for(int i=0;i<3;i++){
-                weights[i]=Double.parseDouble(value(c,names[i]+"MarketWeight",Double.toString(base.weights[i]),"Relative probability of trend"));
-                low[i]=Double.parseDouble(value(c,names[i]+"MinChangePercent",Double.toString(base.low[i]),"Minimum change per observation, percent"));
-                high[i]=Double.parseDouble(value(c,names[i]+"MaxChangePercent",Double.toString(base.high[i]),"Maximum change per observation, percent"));
-            }
-            config=new ExchangeMarket.Config(initial,min,max,interval,trendMin,trendMax,retention,weights,low,high);
-        }catch(IllegalArgumentException|ArithmeticException e){throw new IllegalArgumentException("Invalid Open by Biit configuration in [exchange]: "+e.getMessage(),e);}
-    }
     static void reset(){failed.clear();}
     private static long now(World world){return ExchangeMarket.clock(world.getMinecraftServer().getWorld(0).getWorldTime());}
     private static ExchangeMarket.State state(World world)throws IOException{
         if(world==null||world.isRemote||world.getMinecraftServer()==null||failed.contains(world.getMinecraftServer()))throw new IllegalStateException("Exchange unavailable");
-        long now=now(world);ExchangeMarket.State s=EconomyAccess.get(world).advanceMarket(config,now);
+        long now=now(world);ExchangeMarket.Config config=BalanceEconomy.current().exchange;ExchangeMarket.State s=EconomyAccess.get(world).advanceMarket(config,now);
         if(!s.ready(now,config))throw new IllegalStateException("Market catching up; retry after next server tick");
         return s;
     }
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent event){
         World w=event.world;if(event.phase!=TickEvent.Phase.END||w.isRemote||w.provider.getDimension()!=0||failed.contains(w.getMinecraftServer()))return;
-        try{EconomyAccess.get(w).advanceMarket(config,now(w));}
+        try{EconomyAccess.get(w).advanceMarket(BalanceEconomy.current().exchange,now(w));}
         catch(IOException|RuntimeException ex){failed.add(w.getMinecraftServer());System.err.println("[ODC] Open by Biit disabled: "+ex);}
     }
     private static LaptopMenu menu(EntityPlayerMP p,int window){

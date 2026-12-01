@@ -5,16 +5,18 @@ import static odc.ServerSpec.*;
 final class TestPresets {
     static final class Preset {
         final String name; final ChassisSpec chassis; final int[] parts=new int[COUNT];
+        private boolean incompatible;
         Preset(String name,ChassisSpec chassis){this.name=name;this.chassis=chassis;}
         Preset put(int slot,String id){
             Part found=Part.byId(id);
-            if(found==null||!accepts(chassis,parts,slot,found))throw new IllegalArgumentException(name+" / "+slot+" / "+id);
-            parts[slot]=found.index;return this;
+            if(found==null||!accepts(chassis,parts,slot,found))incompatible=true;
+            else parts[slot]=found.index;
+            return this;
         }
         Preset fill(int first,int count,String id){for(int i=0;i<count;i++)put(first+i,id);return this;}
     }
     static Preset[] create(){
-        return new Preset[]{
+        Preset[] available={
             new Preset("1u_cpu",ChassisSpec.BASIC_1)
                 .put(BOARD,"board_asbrick_h81_s").put(CPU,"cpu_introll_corex_4770")
                 .fill(RAM,2,"ram_susung_server_16").put(SATA,"ssd_kingstoned_a500")
@@ -46,5 +48,6 @@ final class TestPresets {
                 .fill(PCIE,4,"gpu_novideo_teslo_t4").put(PCIE+4,"nic_melonox_connect_25")
                 .fill(PSU,2,"psu_supermacro_1200_platinum").fill(CPU_COOLER,2,"cpu_cooler_tower_titan").fill(FAN,8,"fan_breeze_turbo")
         };
+        return java.util.Arrays.stream(available).filter(p->!p.incompatible&&state(p.chassis,p.parts)==READY).toArray(Preset[]::new);
     }
 }

@@ -723,3 +723,4 @@ item.odc.switch_4p_1000.name=Стоечный коммутатор 4 порта
 item.odc.switch_4p_10000.name=Стоечный коммутатор 4 порта
 item.odc.switch_8p_10000.name=Стоечный коммутатор 8 портов
 item.odc.switch_8p_50000.name=Стоечный коммутатор 8 портов
+gui.odc.balance.sync=Синхронизация профиля баланса

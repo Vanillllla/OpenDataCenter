@@ -723,3 +723,4 @@ item.odc.switch_4p_1000.name=Rack Switch 4P
 item.odc.switch_4p_10000.name=Rack Switch 4P
 item.odc.switch_8p_10000.name=Rack Switch 8P
 item.odc.switch_8p_50000.name=Rack Switch 8P
+gui.odc.balance.sync=Synchronizing balance profile

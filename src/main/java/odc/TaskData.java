@@ -11,6 +11,7 @@ public final class TaskData extends WorldSavedData {
     static final class Job extends TaskEngine.Task { UUID anchor,owner; long financeRevision; boolean financeAllowed; int work,usedCPU,usedGPU,usedRAM,usedDisk,usedNet;long remainder,earned,elapsed,notice,pending;
         long paymentInterval;
         BigInteger carryNumerator,carryDenominator;
+        String balanceChecksum=BalanceCatalog.current().data.checksum;
         final long[] payments=new long[4];
         Set<UUID> machines=Collections.emptySet();
         boolean served;
@@ -90,6 +91,12 @@ public final class TaskData extends WorldSavedData {
     void jobEvent(Job j,Level l,Category c,String code,String message){jobEvent(j,l,c,code,message,-1,0);}
     void jobEvent(Job j,Level l,Category c,String code,String message,int coin,long amount){record(j.owner,j.anchor,j.terms.getUniqueId("Key"),l,c,Target.TASK,code,"#"+j.id+" "+message,coin,amount);}
     void resourceState(Job j,boolean fault){UUID id=j.terms.getUniqueId("Key");Boolean before=resourceFaults.put(id,fault);if(fault&&!Boolean.TRUE.equals(before))jobEvent(j,Level.ERROR,Category.RESOURCE,"resources_unavailable","Reserved resources unavailable");else if(!fault&&Boolean.TRUE.equals(before))jobEvent(j,Level.SUCCESS,Category.RESOURCE,"resources_restored","Reserved resources available");}
+    void pauseForBalance(Job job,String reason){
+        job.enabled=false;job.cachedRate=0;job.machines=Collections.emptySet();
+        job.work=0;job.served=false;
+        jobEvent(job,Level.WARNING,Category.RESOURCE,"balance_reservation_invalid","Balance changed: "+reason);
+        checkpoint(job);markDirty();
+    }
     private final Map<UUID,Map<UUID,PhysicalTopology.Type>> discoveredNetwork=new HashMap<>();
     void observeNetwork(Tiles.Computer controller,UUID anchor){if(anchor==null||controller.owner==null)return;PhysicalTopology.View view=PhysicalNetwork.view(controller.getWorld(),controller.getPos());Map<UUID,PhysicalTopology.Type> current=new HashMap<>();for(PhysicalTopology.State state:view.devices.values()){PhysicalTopology.Device device=state.device;if(device.type==PhysicalTopology.Type.SERVER||device.type==PhysicalTopology.Type.SWITCH)continue;current.put(device.id,device.type);}Map<UUID,PhysicalTopology.Type> old=discoveredNetwork.getOrDefault(anchor,Collections.emptyMap());for(Map.Entry<UUID,PhysicalTopology.Type> e:current.entrySet())if(!old.containsKey(e.getKey()))record(controller.owner,anchor,e.getKey(),Level.INFO,Category.NETWORK,Target.NONE,e.getValue()==PhysicalTopology.Type.TERMINAL?"network_terminal_connected":"antenna_discovered",e.getValue()==PhysicalTopology.Type.TERMINAL?"Network terminal discovered":"Optical antenna discovered",-1,0);if(view.complete)for(Map.Entry<UUID,PhysicalTopology.Type> e:old.entrySet())if(!current.containsKey(e.getKey()))record(controller.owner,anchor,e.getKey(),Level.WARNING,Category.NETWORK,Target.NONE,e.getValue()==PhysicalTopology.Type.TERMINAL?"network_terminal_disconnected":"antenna_disconnected",e.getValue()==PhysicalTopology.Type.TERMINAL?"Network terminal disconnected":"Optical antenna disconnected",-1,0);if(!view.complete)for(Map.Entry<UUID,PhysicalTopology.Type> e:old.entrySet())current.putIfAbsent(e.getKey(),e.getValue());discoveredNetwork.put(anchor,current);}
     void routeState(Job j,boolean ok){UUID id=j.terms.getUniqueId("Key");Boolean old=routeFaults.put(id,!ok);if(!ok&&!Boolean.TRUE.equals(old))jobEvent(j,Level.WARNING,Category.NETWORK,"bandwidth_lost","Reserved network bandwidth unavailable");else if(ok&&Boolean.TRUE.equals(old))jobEvent(j,Level.SUCCESS,Category.NETWORK,"bandwidth_restored","Reserved network bandwidth restored");}
@@ -196,7 +203,7 @@ public final class TaskData extends WorldSavedData {
         int known=Math.min(periods,job.paidCount);
         long penalty=0;
         for(int i=job.payments.length-known;i<job.payments.length;i++)penalty=saturate(penalty,job.payments[i]);
-        long estimate=Math.round(job.cachedRate*ContractMarket.serviceFactor*1000/TaskEngine.SCALE);
+        long estimate=Math.round(job.cachedRate*BalanceEconomy.current().serviceFactor*1000/TaskEngine.SCALE);
         for(int i=known;i<periods;i++)penalty=saturate(penalty,estimate);
         return penalty;
     }
@@ -269,11 +276,17 @@ public final class TaskData extends WorldSavedData {
         }
         return wait;
     }
-    static NBTTagList writeBindings(List<PoolResources.Binding> bindings){NBTTagList list=new NBTTagList();for(PoolResources.Binding b:bindings){NBTTagCompound x=new NBTTagCompound();x.setUniqueId("Server",b.server);x.setString("Kind",b.kind.name());x.setInteger("Slot",b.slot);x.setInteger("Unit",b.unit);x.setInteger("Model",b.model);x.setInteger("Amount",b.amount);x.setInteger("IO",b.io);list.appendTag(x);}return list;}
-    static void readBindings(NBTTagList list,List<PoolResources.Binding> bindings){bindings.clear();for(int i=0;i<list.tagCount();i++){NBTTagCompound x=list.getCompoundTagAt(i);if(!x.hasUniqueId("Server"))continue;try{bindings.add(new PoolResources.Binding(x.getUniqueId("Server"),PoolResources.Kind.valueOf(x.getString("Kind")),x.getInteger("Slot"),x.getInteger("Unit"),x.getInteger("Model"),x.getInteger("Amount"),x.getInteger("IO")));}catch(IllegalArgumentException ignored){}}}
+    static NBTTagList writeBindings(List<PoolResources.Binding> bindings){NBTTagList list=new NBTTagList();for(PoolResources.Binding b:bindings){NBTTagCompound x=new NBTTagCompound();x.setUniqueId("Server",b.server);x.setString("Kind",b.kind.name());x.setInteger("Slot",b.slot);x.setInteger("Unit",b.unit);x.setInteger("Model",b.model);if(b.kind!=PoolResources.Kind.NETWORK&&Part.at(b.model).index>0)x.setString("ModelId","odc:"+Part.at(b.model).id);x.setInteger("Amount",b.amount);x.setInteger("IO",b.io);list.appendTag(x);}return list;}
+    static void readBindings(NBTTagList list,List<PoolResources.Binding> bindings){bindings.clear();for(int i=0;i<list.tagCount();i++){NBTTagCompound x=list.getCompoundTagAt(i);if(!x.hasUniqueId("Server"))continue;try{bindings.add(new PoolResources.Binding(x.getUniqueId("Server"),PoolResources.Kind.valueOf(x.getString("Kind")),x.getInteger("Slot"),x.getInteger("Unit"),bindingModel(x),x.getInteger("Amount"),x.getInteger("IO")));}catch(IllegalArgumentException ignored){}}}
+    private static int bindingModel(NBTTagCompound row){
+        if(!row.hasKey("ModelId",8))return row.getInteger("Model");
+        Part model=Part.byId(row.getString("ModelId"));
+        return model==null?Integer.MAX_VALUE:model.index;
+    }
     static NBTTagCompound writeJob(Job j){NBTTagCompound x=new NBTTagCompound();x.setLong("FinanceRevision",j.financeRevision);x.setInteger("Id",j.id);x.setInteger("Type",j.type);x.setString("Name",j.name);x.setUniqueId("Anchor",j.anchor);x.setUniqueId("Owner",j.owner);x.setIntArray("Req",new int[]{0,j.cpu,j.gpus,j.ram,j.net,0,j.disk});if(j.pool!=null)x.setUniqueId("Pool",j.pool);x.setString("PoolLabel",j.poolLabel);x.setTag("Bindings",writeBindings(j.bindings));x.setBoolean("Strict",j.strict);x.setBoolean("Auto",j.auto);x.setBoolean("Enabled",j.enabled);x.setLong("Progress",j.progress);x.setLong("Remainder",j.remainder);
         x.setLong("Elapsed",j.elapsed);x.setLong("Pending",j.pending);x.setLong("Notice",j.notice);
         x.setLong("PaymentInterval",j.paymentInterval);
+        x.setString("BalanceHash",j.balanceChecksum);
         if(j.carryDenominator!=null){x.setString("CarryNumerator",j.carryNumerator.toString());x.setString("CarryDenominator",j.carryDenominator.toString());}
         NBTTagList stored=new NBTTagList();for(Map.Entry<UUID,int[]> h:j.retained.entrySet()){
             NBTTagCompound r=new NBTTagCompound();r.setUniqueId("Id",h.getKey());r.setIntArray("GB",h.getValue());stored.appendTag(r);}
@@ -285,6 +298,7 @@ public final class TaskData extends WorldSavedData {
     static Job readJob(NBTTagCompound x){int type=x.getInteger("Type");if(type<0||type>=Workload.count()||!x.hasUniqueId("Anchor")||!x.hasUniqueId("Owner"))return null;Job j=new Job(x.getInteger("Id"),type,x.getUniqueId("Anchor"),x.getUniqueId("Owner"));NBTTagList storage=x.getTagList("Storage",10);for(int k=0;k<storage.tagCount();k++){NBTTagCompound h=storage.getCompoundTagAt(k);int[] gb=h.getIntArray("GB");if(gb.length==ServerSpec.PSU)j.retained.put(h.getUniqueId("Id"),gb);}
         j.financeRevision=Math.max(0,x.getLong("FinanceRevision"));j.pool=x.hasUniqueId("Pool")?x.getUniqueId("Pool"):PoolResources.id(j.owner,PoolResources.DEFAULT);if(x.hasKey("PoolLabel"))j.poolLabel=x.getString("PoolLabel");readBindings(x.getTagList("Bindings",10),j.bindings);j.lastAccounting=0;j.terms.merge(x.getCompoundTag("Terms"));j.cachedRate=0;j.paidCount=Math.max(0,Math.min(j.payments.length,x.getInteger("PaidCount")));j.promised=x.getInteger("Promised");if(x.hasKey("Name"))j.name=x.getString("Name");j.strict=x.getBoolean("Strict");j.auto=x.getBoolean("Auto");j.enabled=x.getBoolean("Enabled")&&!j.bindings.isEmpty();j.progress=x.getLong("Progress");
         long legacyInterval=Workload.contract(type)?1000:j.periodic()?600_000:30_000;
+        j.balanceChecksum=x.hasKey("BalanceHash",8)?x.getString("BalanceHash"):BalanceCatalog.LEGACY_CHECKSUM;
         long storedInterval=x.hasKey("PaymentInterval",99)?x.getLong("PaymentInterval"):legacyInterval;
         if(!Workload.contract(type))j.paymentInterval=storedInterval>=1000&&storedInterval<=3_600_000?storedInterval:legacyInterval;
         j.remainder=Math.max(0,x.getLong("Remainder"))%(j.paymentInterval*TaskEngine.SCALE);
