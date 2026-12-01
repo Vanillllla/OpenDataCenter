@@ -1,14 +1,20 @@
 [
   {
     "id": "odc:contract_tier_1",
-    "weight": 50
+    "weight": 70,
+    "developedWeight": 20,
+    "rewardMultiplier": 1
   },
   {
     "id": "odc:contract_tier_2",
-    "weight": 35
+    "weight": 25,
+    "developedWeight": 35,
+    "rewardMultiplier": 0.25
   },
   {
     "id": "odc:contract_tier_3",
-    "weight": 15
+    "weight": 5,
+    "developedWeight": 45,
+    "rewardMultiplier": 0.13
   }
 ]

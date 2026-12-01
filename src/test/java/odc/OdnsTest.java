@@ -118,9 +118,18 @@ public final class OdnsTest {
                 j.transition(o.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);check(j.pending(bank)==null);check(Files.exists(j.archive(o)));
                 try{j.prepare(o);throw new AssertionError("Duplicate archive accepted");}catch(java.io.IOException expected){checks++;}
                 check(store.account(bank).nc==7000);
+                OdnsJournal.Order starter=new OdnsJournal.Order(bank,OdnsJournal.STARTER_NONCE,"odc:rack",0,1,0,OdnsJournal.Stage.PREPARED);
+                j.prepare(starter);
+                j.transition(starter,OdnsJournal.Stage.DELIVERING);
+                OdnsJournal restarted=new OdnsJournal(path.resolve("orders"));
+                check(!restarted.starterClaimed(bank)&&restarted.pending(bank).starter());
+                restarted.transition(restarted.pending(bank),OdnsJournal.Stage.DONE);
+                check(new OdnsJournal(path.resolve("orders")).starterClaimed(bank)&&store.receipt(starter.key())==null);
+                check(store.account(bank).nc==7000);
+                try{restarted.prepare(starter);throw new AssertionError("Duplicate starter accepted");}catch(java.io.IOException expected){checks++;}
             }
         }finally{EconomyStoreTest.cleanup(path);}
-        check(BalanceEconomy.current().assemblyFee==25000);
+        check(BalanceEconomy.current().assemblyFee==1300000);
         BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get("odc:prebuilt_cpu");
         String[] configuration=offer.components();
         OdnsRules.Configuration config=new OdnsRules.Configuration(offer.chassis,configuration);
@@ -130,7 +139,7 @@ public final class OdnsTest {
         for(String id:configuration)if(!"none".equals(id))catalogue.put(id,new Product(id,"parts","CPU",id,10,0,1,Collections.emptyMap(),""));
         long looseCost=OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,false,5);
         check(OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,true,5)==looseCost+125);
-        check(OdnsRules.Configuration.looseItems(offer.chassis,configuration,5).get("odc:ram_susung_server_16")==10);
+        check(OdnsRules.Configuration.looseItems(offer.chassis,configuration,5).get("odc:ram_susung_server_16")==5);
         String[] noNic=configuration.clone();noNic[ServerSpec.PCIE]="none";
         OdnsRules.Configuration disconnected=new OdnsRules.Configuration(offer.chassis,noNic);
         check(disconnected.compatible()&&disconnected.state()==ServerSpec.READY&&!disconnected.hasNetwork()&&!disconnected.ready());

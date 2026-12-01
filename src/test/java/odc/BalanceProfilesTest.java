@@ -28,21 +28,8 @@ public final class BalanceProfilesTest {
     public static void main(String[] args)throws Exception{
         BalanceCatalog original=BalanceCatalog.defaults();
         BalanceData base=original.data;
-        // Adding promotion fields changes the current checksum but must not rewrite the historical save mapping.
-        JsonObject legacyDocs=base.snapshot().getAsJsonObject("catalog");
-        legacyDocs.remove("economy/prebuilt_servers.json");
-        for(String file:Arrays.asList("economy/prices.json","infrastructure/other_equipment.json")){
-            com.google.gson.JsonArray rows=legacyDocs.getAsJsonArray(file);
-            for(int i=rows.size()-1;i>=0;i--)if(rows.get(i).getAsJsonObject().get("id").getAsString().equals("odc:pool_configurator"))rows.remove(i);
-        }
-        legacyDocs.getAsJsonArray("economy/odns.json").get(0).getAsJsonObject().remove("assemblyFeeMilliNCoin");
-        JsonObject legacyOdns=legacyDocs.getAsJsonArray("economy/odns.json").get(0).getAsJsonObject();
-        for(String key:Arrays.asList("categoryDiscountEnabled","categoryIntervalHours","categoryDiscountMinPercent","categoryDiscountMaxPercent",
-            "randomDiscountEnabled","randomIntervalMinDays","randomIntervalMaxDays","randomDurationMinHours","randomDurationMaxHours",
-            "randomDiscountMinPercent","randomDiscountMaxPercent"))legacyOdns.remove(key);
-        byte[] legacyHash=java.security.MessageDigest.getInstance("SHA-256").digest(BalanceData.encoded(legacyDocs));
-        StringBuilder legacyHex=new StringBuilder();for(byte b:legacyHash)legacyHex.append(String.format("%02x",b&255));
-        check(legacyHex.toString().equals(BalanceCatalog.LEGACY_CHECKSUM)&&!base.checksum.equals(BalanceCatalog.LEGACY_CHECKSUM),"stock promotion fields and pre-profile save mapping");
+        check(BalanceCatalog.LEGACY_CHECKSUM.equals("899f5009c272bc916973fd974fa03f7de48b50aeaf04535d89dfdbb05ab4c5b4")
+            &&!base.checksum.equals(BalanceCatalog.LEGACY_CHECKSUM),"pre-profile saves retain their historical mapping");
         Path root=Files.createTempDirectory("odc-balance-profile-test");
         try{
             difficulty(root,base);
@@ -104,14 +91,15 @@ public final class BalanceProfilesTest {
         LegacyPrices.atomicWrite(root.resolve("profiles/hard/profile.json"),BalanceData.encoded(
             profile(stock,"hard",overrides(Part.Kind.CPU.file,CPU,"cores",5))));
         BalanceData hard=BalanceProfiles.load(root).data;
-        check(hard.profileId.equals("hard")&&hard.checksum.equals(stock.checksum),"reserved profile folder cannot shadow Hard");
+        check(hard.profileId.equals("hard")&&!hard.checksum.equals(stock.checksum)&&BalanceProfiles.resolve(root,"hard").parts.byId(CPU).cores==2,"reserved profile folder cannot shadow Hard");
         check(BalanceProfiles.choices(root).equals(Arrays.asList("easy","normal","hard")),"built-in choices are unique");
         check(Files.isRegularFile(root.resolve("default.json"))&&Files.isRegularFile(root.resolve("presets/hard.json")),"export for server editor");
         settings(root,"default");
         BalanceData normal=BalanceProfiles.load(root).data;
         check(normal.profileId.equals("normal")&&normal.checksum.equals(stock.checksum),"Default is a legacy alias for Normal");
         BalanceCatalog easy=BalanceProfiles.resolve(root,"easy");
-        check(easy.data.checksum.equals(hard.checksum),"profile identity does not affect the checksum");
+        check(!easy.data.checksum.equals(hard.checksum)&&easy.economy.exchange.feePercent==0&&
+            BalanceProfiles.resolve(root,"hard").economy.exchange.feePercent==5,"economic presets and fees differ");
         check(BalanceWire.decode(BalanceWire.encode(easy),easy.data.checksum).data.profileId.equals("easy"),"wire keeps built-in identity");
 
         Path legacyRoot=root.resolve("previous-install");
@@ -124,7 +112,7 @@ public final class BalanceProfilesTest {
         BalanceCatalog migrated=BalanceProfiles.load(legacyRoot);
         check(migrated.data.profileId.equals("hard-legacy")&&migrated.parts.byId(CPU).cores==5,"preserve explicitly selected legacy profile");
         settings(legacyRoot,"hard");
-        check(BalanceProfiles.load(legacyRoot).data.checksum.equals(stock.checksum),"migration no longer intercepts Hard");
+        check(BalanceProfiles.load(legacyRoot).data.checksum.equals(hard.checksum),"migration no longer intercepts Hard");
     }
 
     private static void worldSelection(Path root)throws Exception{

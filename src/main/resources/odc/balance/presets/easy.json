@@ -2,9 +2,61 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "easy",
-    "catalogVersion": "0.7.6.23-alpha",
-    "modVersion": "0.7.6.23-alpha",
-    "description": "Easy balance profile"
+    "catalogVersion": "0.7.6.26-alpha",
+    "modVersion": "0.7.6.26-alpha",
+    "description": "Accelerated survival economy"
   },
-  "overrides": {}
+  "overrides": {
+    "economy/odns.json": [
+      {
+        "id": "odc:odns",
+        "worldPriceMultiplier": 0.3,
+        "maxInflationPercent": 40,
+        "assemblyFeeMilliNCoin": 550000
+      }
+    ],
+    "economy/income.json": [
+      {
+        "id": "odc:income",
+        "ncoinPerScoreMilli": 8500,
+        "miningFactor": 8.5e-05,
+        "serviceFactor": 0.9,
+        "servicePenaltyPeriods": 2
+      }
+    ],
+    "economy/contract_rules.json": [
+      {
+        "id": "odc:contract_rule_1",
+        "penaltyPercent": 0
+      },
+      {
+        "id": "odc:contract_rule_2",
+        "penaltyPercent": 3
+      },
+      {
+        "id": "odc:contract_rule_3",
+        "penaltyPercent": 14
+      },
+      {
+        "id": "odc:contract_rule_4",
+        "penaltyPercent": 15
+      },
+      {
+        "id": "odc:contract_rule_5",
+        "penaltyPercent": 20
+      },
+      {
+        "id": "odc:contract_rule_6",
+        "penaltyPercent": 22
+      },
+      {
+        "id": "odc:contract_rule_7",
+        "penaltyPercent": 25
+      },
+      {
+        "id": "odc:contract_rule_8",
+        "penaltyPercent": 33
+      }
+    ]
+  }
 }

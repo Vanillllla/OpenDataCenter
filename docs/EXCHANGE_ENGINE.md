@@ -2,7 +2,11 @@
 
 Server-only game exchange, KC/NC. No real money, external API, registered exchange packet or active application. ODNS and DataOS are unchanged except KC history now displays the correct side of an exchange.
 
-## Market
+## Баланс 0.7.6.26-alpha
+
+Новый рынок начинает с 1 500 NC/KC, работает в коридоре 100–5 000 NC/KC и обновляется каждые 6 000 игровых тиков. Hard добавляет 5% комиссии, Normal и Easy используют 0%. Котировка показывает полную стоимость, комиссию и итог. Комиссия округляется до ближайшего милли-NCoin методом HALF_UP. Старые сделки и рыночная история читаются из существующего WAL. [Действующие настройки](GAMEPLAY_BALANCE.md)
+
+## Market (0.7.4.1)
 
 One state per existing overworld economy store; all dimensions share it. The overworld daylight clock is worldTime + 6000 (Minecraft tick 0 = 06:00). The default 12000-tick grid therefore updates at 12:00 and 00:00. Initial observation is created at first server tick, not backfilled. Daylight rollback does not reprocess previously completed boundaries. Sleep/forward commands process each missed rate/trend event in chronological order, max 64 per call; quotes are unavailable while catching up. The server tick checks a cheap due/retention predicate; no per-player scheduler or chunk loading. No real-time catch-up while stopped. Trend changes use elapsed game days, independent of price boundaries; if both events coincide the new trend applies. Random stream uses SHA-256 of a private 256-bit seed and durable counter; clients never receive the seed or future trend end. Price changes use uniform configured percentage ranges and clamp to bounds, rounded to milli-NC. Equal price observations are retained. The next trend excludes the old one; at least two weights must be positive.
 

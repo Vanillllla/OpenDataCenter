@@ -25,18 +25,20 @@ final class ContractMarket {
         return n.getTagList(key,10);
     }
     NBTTagCompound offer(int type,int rule,int size,long now) {
-        Workload w=Workload.at(type);
-        BalanceEconomy.Contracts settings=BalanceEconomy.current().contracts;
+        BalanceEconomy economy=BalanceEconomy.current();
+        BalanceEconomy.Contracts settings=economy.contracts;
         NBTTagCompound n=new NBTTagCompound();
         n.setUniqueId("Key",UUID.randomUUID());n.setInteger("Type",type);n.setInteger("Rule",rule);n.setInteger("Size",size);
         n.setString("Company",CLIENTS[random.nextInt(CLIENTS.length)]);
-        n.setLong("Goal",Math.max(1,rounded(BigDecimal.valueOf(w.score).multiply(settings.goal(size)))));
-        BigDecimal standard=BigDecimal.valueOf(w.score).multiply(BalanceEconomy.current().ncoinPerScoreMilli).multiply(settings.price(size));
+        n.setLong("Goal",economy.contractGoal(type,size));
+        BigDecimal standard=economy.contractStandard(type,size);
         n.setLong("Fee",rounded(standard.multiply(settings.fee(rule))));n.setLong("Pay",rounded(standard.multiply(settings.reward(rule))));
+        n.setLong("FailurePenalty",rounded(BigDecimal.valueOf(n.getLong("Pay")).multiply(settings.penalty(rule))));
         n.setLong("Expires",now+(settings.expiresMin+random.nextInt(settings.expiresMax-settings.expiresMin+1))*60000L);
         if(settings.timed(rule)){
             int i=random.nextInt(settings.deadlineCount());
-            while(i+1<settings.deadlineCount()&&settings.deadlineMinutes(i)*60*w.x*settings.deadlineSizingCores<n.getLong("Goal"))i++;
+            double referenceMinutes=12*settings.goal(size).doubleValue()*32/settings.deadlineSizingCores;
+            while(i+1<settings.deadlineCount()&&settings.deadlineMinutes(i)<1.3*referenceMinutes)i++;
             n.setLong("Duration",settings.deadlineMinutes(i)*60000L);n.setInteger("Bonus",random.nextInt(settings.bonusPercent+1));
         }
         boolean continuous=settings.continuous(rule);
@@ -47,16 +49,37 @@ final class ContractMarket {
         n.setInteger("Grace",settings.graceSeconds(random)*1000);
         return n;
     }
-    void supply(UUID owner,long now){
+    void supply(UUID owner,long now){supply(owner,now,()->0);}
+    void supply(UUID owner,long now,java.util.function.LongSupplier worldScore){
         NBTTagCompound book=owner(owner);
         if(now<book.getLong("Refresh"))return;
         BalanceEconomy.Contracts settings=BalanceEconomy.current().contracts;
         book.setLong("Refresh",now+settings.refreshSeconds*1000L);
         NBTTagList offers=list(book,"Offers");
         for(int i=offers.tagCount()-1;i>=0;i--)if(offers.getCompoundTagAt(i).getLong("Expires")<=now)offers.removeTag(i);
-        while(offers.tagCount()<settings.offersPerPlayer){
-            offers.appendTag(offer(settings.pickType(random),settings.pickRule(random),settings.pickSize(random),now));
+        boolean[] present=new boolean[4];
+        boolean introductory=false;
+        for(int i=0;i<offers.tagCount();i++){
+            NBTTagCompound o=offers.getCompoundTagAt(i);
+            present[Workload.at(o.getInteger("Type")).tier]=true;
+            introductory|=o.getBoolean("Introductory");
         }
+        if(!introductory&&offers.tagCount()<settings.offersPerPlayer){
+            NBTTagCompound o=offer(settings.pickTier(random,1,true),0,1,now);
+            o.setBoolean("Introductory",true);
+            offers.appendTag(o);
+            present[1]=true;
+        }
+        for(int tier=1;tier<=3&&offers.tagCount()<settings.offersPerPlayer;tier++){
+            if(!present[tier])addOffer(offers,settings.pickTier(random,tier,false),settings,now);
+        }
+        long score=offers.tagCount()<settings.offersPerPlayer?worldScore.getAsLong():0;
+        while(offers.tagCount()<settings.offersPerPlayer){
+            addOffer(offers,settings.pickType(random,score),settings,now);
+        }
+    }
+    private void addOffer(NBTTagList offers,int type,BalanceEconomy.Contracts settings,long now){
+        offers.appendTag(offer(type,settings.pickRule(random),settings.pickSize(random,Workload.at(type).tier),now));
     }
     boolean accept(TaskData d,UUID owner,UUID wallet,UUID key,long now,UUID pool,String poolLabel){
         NBTTagList offers=list(owner(owner),"Offers");
@@ -89,19 +112,36 @@ final class ContractMarket {
     }
     void end(TaskData d,TaskData.Job j,String status,long penalty){
         if(j.terms.hasKey("End"))return;
+        FinanceRuntime finance=penalty>0&&d.liveFinance()?d.finance():null;
+        if(finance!=null&&!finance.bound(j))return;
+        if(finance!=null)finance.begin(j);
+        if(penalty>0){
+            long paid;
+            if(finance!=null)paid=finance.penalty(j,penalty);
+            else{
+                paid=Math.min(penalty,d.wallet(j.anchor)[0]);
+                d.wallet(j.anchor)[0]-=paid;
+                NBTTagCompound book=owner(j.owner);
+                book.setLong("Debt",EventJournal.saturate(book.getLong("Debt"),penalty-paid));
+            }
+            if(paid>0)d.jobEvent(j,Level.WARNING,Category.FINANCE,"penalty","Penalty debited",0,-paid);
+            if(penalty>paid)d.jobEvent(j,Level.WARNING,Category.FINANCE,"debt","Penalty added to debt",0,-(penalty-paid));
+        }
         d.jobEvent(j,"completed".equals(status)?Level.SUCCESS:Level.INFO,Category.TASK,"task_"+status,"Task ended: "+status);if(!j.bindings.isEmpty())d.jobEvent(j,Level.INFO,Category.RESOURCE,"resources_released","All reservations released");j.retained.clear();j.bindings.clear();j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.terms.setBoolean("End",true);j.terms.setString("FinanceEndStatus",status);j.terms.setLong("FinanceEndPenalty",penalty);
-        record(d,j,status,penalty);d.checkpoint(j);
+        record(d,j,status,penalty);
+        if(finance!=null)finance.finish(j,true);
+        else d.checkpoint(j);
     }
     void tick(TaskData d,long now){
         d.jobs.removeIf(j->j.terms.hasKey("End"));
         d.jobs.removeIf(j->j.terms.getBoolean("Finished"));
         for(TaskData.Job j:d.jobs){
             long deadline=j.terms.getLong("Deadline");
-            if(deadline>0 && now>=deadline){end(d,j,"deadline",0);continue;}
+            if(deadline>0 && now>=deadline){end(d,j,"deadline",j.terms.getLong("FailurePenalty"));continue;}
             if(Workload.contract(j.type) && continuous(j.terms) && j.terms.hasKey("Start") && !j.allocationReset() && j.cachedRate==0){
                 long idle=j.terms.getLong("Idle")+d.elapsedMillis;
                 j.terms.setLong("Idle",idle);
-                if(idle>j.terms.getInteger("Grace"))end(d,j,"downtime",0);
+                if(idle>j.terms.getInteger("Grace"))end(d,j,"downtime",j.terms.getLong("FailurePenalty"));
             }
         }
     }

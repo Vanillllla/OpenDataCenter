@@ -10,6 +10,7 @@ public final class TaskData extends WorldSavedData {
     static final String KEY="odc_compute_v053"; static final String[] COINS={"NCoin","KriptoCoin"};static final String[] TYPES={"KriptoCoin / CoreHash","KriptoCoin / ParallelHash","KriptoCoin / MemoryHash","Bank service","AI training","AI inference"};
     static final class Job extends TaskEngine.Task { UUID anchor,owner; long financeRevision; boolean financeAllowed; int work,usedCPU,usedGPU,usedRAM,usedDisk,usedNet;long remainder,earned,elapsed,notice,pending;
         long paymentInterval;
+        boolean normalizedRemainder;
         BigInteger carryNumerator,carryDenominator;
         String balanceChecksum=BalanceCatalog.current().data.checksum, allocationVersion=ODC.VERSION;
         boolean upgradeNotice;
@@ -167,12 +168,20 @@ public final class TaskData extends WorldSavedData {
         long remainingMs=Math.max(0,(deadline>0?Math.min(now,deadline):now)-from);
         long previous=j.cachedRate;
         boolean contract=Workload.contract(j.type);
+        long divisor=1000L*TaskEngine.SCALE;
+        if(!j.normalizedRemainder){
+            if(j.remainder>0&&j.paymentInterval!=1000){
+                j.carryNumerator=BigInteger.valueOf(j.remainder);
+                j.carryDenominator=BigInteger.valueOf(j.paymentInterval*TaskEngine.SCALE);
+                j.remainder=0;
+            }
+            j.normalizedRemainder=true;
+        }
+        long perSecond=BalanceEconomy.current().ratePerSecond(j.type,previous);
         while(remainingMs>0 && j.enabled) {
             long period=j.paymentInterval;
             long step=Math.min(remainingMs,contract?30000:period-j.elapsed);
-            long perSecond=Math.round(previous*ContractMarket.factor(j.type)*(contract?1:1000));
-            // Split off the whole part first to avoid multiplying a large cluster rate by a ten-minute period.
-            long divisor=period*TaskEngine.SCALE;
+            // Payout cadence batches the accrued amount; it does not change the rate.
             // 1 normalized reward = 1 milli-coin or one contract point before type-specific balancing.
             long whole=saturate((perSecond/divisor)*step,settleFraction(j,(perSecond%divisor)*step,divisor));
             remainingMs-=step;
@@ -203,11 +212,6 @@ public final class TaskData extends WorldSavedData {
                 j.pending=0;
                 j.elapsed=0;
                 j.paymentInterval=BalanceEconomy.current().interval(j.type);
-                if(j.paymentInterval!=period&&j.remainder!=0){
-                    j.carryNumerator=BigInteger.valueOf(j.remainder);
-                    j.carryDenominator=BigInteger.valueOf(divisor);
-                    j.remainder=0;
-                }
             }
         }
     }
@@ -235,7 +239,9 @@ public final class TaskData extends WorldSavedData {
         int known=Math.min(periods,job.paidCount);
         long penalty=0;
         for(int i=job.payments.length-known;i<job.payments.length;i++)penalty=saturate(penalty,job.payments[i]);
-        long estimate=Math.round(job.cachedRate*BalanceEconomy.current().serviceFactor*1000/TaskEngine.SCALE);
+        long rate=BalanceEconomy.current().ratePerSecond(job.type,job.cachedRate);
+        long estimate=(rate/(1000L*TaskEngine.SCALE))*job.paymentInterval+
+            (rate%(1000L*TaskEngine.SCALE))*job.paymentInterval/(1000L*TaskEngine.SCALE);
         for(int i=known;i<periods;i++)penalty=saturate(penalty,estimate);
         return penalty;
     }
@@ -391,6 +397,7 @@ public final class TaskData extends WorldSavedData {
     static NBTTagCompound writeJob(Job j){NBTTagCompound x=new NBTTagCompound();x.setLong("FinanceRevision",j.financeRevision);x.setInteger("Id",j.id);x.setInteger("Type",j.type);x.setString("Name",j.name);x.setUniqueId("Anchor",j.anchor);x.setUniqueId("Owner",j.owner);x.setIntArray("Req",new int[]{0,j.cpu,j.gpus,j.ram,j.net,0,j.disk});if(j.pool!=null)x.setUniqueId("Pool",j.pool);x.setString("PoolLabel",j.poolLabel);x.setTag("Bindings",writeBindings(j.bindings));x.setBoolean("Strict",j.strict);x.setBoolean("Auto",j.auto);x.setBoolean("Enabled",j.enabled);x.setLong("Progress",j.progress);x.setLong("Remainder",j.remainder);
         x.setLong("Elapsed",j.elapsed);x.setLong("Pending",j.pending);x.setLong("Notice",j.notice);
         x.setLong("PaymentInterval",j.paymentInterval);
+        x.setBoolean("NormalizedRemainder",j.normalizedRemainder);
         x.setString("BalanceHash",j.balanceChecksum);x.setString("AllocationVersion",j.allocationVersion);x.setBoolean("UpgradeNotice",j.upgradeNotice);
         if(j.carryDenominator!=null){x.setString("CarryNumerator",j.carryNumerator.toString());x.setString("CarryDenominator",j.carryDenominator.toString());}
         NBTTagList stored=new NBTTagList();for(Map.Entry<UUID,int[]> h:j.retained.entrySet()){
@@ -407,7 +414,8 @@ public final class TaskData extends WorldSavedData {
         j.allocationVersion=x.getString("AllocationVersion");j.upgradeNotice=x.getBoolean("UpgradeNotice");
         long storedInterval=x.hasKey("PaymentInterval",99)?x.getLong("PaymentInterval"):legacyInterval;
         if(!Workload.contract(type))j.paymentInterval=storedInterval>=1000&&storedInterval<=3_600_000?storedInterval:legacyInterval;
-        j.remainder=Math.max(0,x.getLong("Remainder"))%(j.paymentInterval*TaskEngine.SCALE);
+        j.normalizedRemainder=x.getBoolean("NormalizedRemainder");
+        j.remainder=Math.max(0,x.getLong("Remainder"))%((j.normalizedRemainder?1000:j.paymentInterval)*TaskEngine.SCALE);
         j.elapsed=Math.max(0,x.getLong("Elapsed"))%j.paymentInterval;
         String numerator=x.getString("CarryNumerator"),denominator=x.getString("CarryDenominator");
         if(numerator.matches("[0-9]{1,2000}")&&denominator.matches("[1-9][0-9]{0,1999}")){

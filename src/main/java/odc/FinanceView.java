@@ -32,7 +32,7 @@ final class FinanceView {
             Account account=store.account(center);
             if(account==null){m.invalidateFinance();return rows;}
             out.setBoolean("FinanceAvailable",true);
-            out.setLong("Balance0",account.nc);out.setLong("Balance1",account.kc);
+            out.setLong("Balance0",account.nc-account.debt);out.setLong("Balance1",account.kc);
             out.setLong("Debt",account.debt);
             out.setLong("Income0",account.ncIn);out.setLong("Income1",account.kcIn);
             out.setLong("Expense0",account.ncOut);out.setLong("Expense1",account.kcOut);

@@ -20,7 +20,7 @@ final class OdnsMarket {
     static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;cachedPromotionKey="";}
     static BigDecimal worldMultiplier(EconomyStore store){
         BalanceEconomy balance=BalanceEconomy.current();
-        return balance.multiplier.multiply(inflation(store.totalScore(),balance.inflationScoreStep,balance.inflationPercent));
+        return balance.priceMultiplier(store.totalScore());
     }
     private static Map<String,String> stats(Object... pairs){
         Map<String,String> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],String.valueOf(pairs[i+1]));return m;
@@ -134,12 +134,14 @@ final class OdnsMarket {
     static String recover(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank)throws IOException{
         OdnsJournal j=journal(p);OdnsJournal.Order o=j.pending(bank.id);if(o==null)return "READY";
         if(o.stage==OdnsJournal.Stage.DONE||o.stage==OdnsJournal.Stage.REJECTED){j.finish(o);return "READY";}
+        if(o.starter())return deliverStarter(p,j,o);
         if(o.stage==OdnsJournal.Stage.DELIVERING)return "RECOVERY";
         EconomyStore.Receipt receipt=store.receipt(o.key());
         if(receipt==null||!receipt.ok()){j.transition(o,OdnsJournal.Stage.REJECTED);return "READY";}
         return deliver(p,j,o);
     }
     static String checkout(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,List<CartLine> cart,long[] quotes,long quoted)throws IOException{
+        if(OdnsJournal.STARTER_NONCE.equals(nonce))return "STALE";
         Map<String,Product> catalogue=catalogue(store,p.world);
         long total;List<OdnsJournal.Line> lines=new ArrayList<>();
         try{
@@ -168,6 +170,47 @@ final class OdnsMarket {
         OdnsJournal journal=journal(p);if(journal.pending(bank.id)!=null)return "RECOVERY";
         OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,total,OdnsJournal.Stage.PREPARED,lines);
         return purchase(p,store,bank,journal,o);
+    }
+    static boolean starterClaimed(EntityPlayerMP p,UUID bank)throws IOException{
+        return journal(p).starterClaimed(bank);
+    }
+    static String claimStarter(EntityPlayerMP p,UUID bank)throws IOException{
+        OdnsJournal journal=journal(p);
+        if(journal.starterClaimed(bank))return "STARTER_CLAIMED";
+        OdnsJournal.Order order=journal.pending(bank);
+        if(order!=null&&!order.starter())return "RECOVERY";
+        if(order==null){
+            order=new OdnsJournal.Order(bank,OdnsJournal.STARTER_NONCE,0,OdnsJournal.Stage.PREPARED,StarterKit.contents());
+            delivery(order);
+            journal.prepare(order);
+        }
+        return deliverStarter(p,journal,order);
+    }
+    private static String deliverStarter(EntityPlayerMP p,OdnsJournal journal,OdnsJournal.Order order)throws IOException{
+        if(order.stage==OdnsJournal.Stage.DONE){journal.finish(order);return "STARTER_CLAIMED";}
+        List<ItemStack> original=new ArrayList<>(p.inventory.mainInventory);
+        if(!StarterKit.delivered(p)){
+            List<ItemStack> staged=new ArrayList<>();
+            for(ItemStack item:original)staged.add(item.copy());
+            for(Delivery line:delivery(order)){
+                ItemStack remaining=line.stack.copy();
+                remaining.setCount(line.count);
+                OdnsDeliveryInventory.insert(staged,p.inventory.getInventoryStackLimit(),remaining);
+                if(!remaining.isEmpty())return "STARTER_SPACE";
+            }
+            if(order.stage==OdnsJournal.Stage.PREPARED)journal.transition(order,OdnsJournal.Stage.DELIVERING);
+            for(int i=0;i<staged.size();i++)p.inventory.mainInventory.set(i,staged.get(i));
+            try{StarterKit.saveDelivery(p);}
+            catch(IOException|RuntimeException ex){
+                for(int i=0;i<original.size();i++)p.inventory.mainInventory.set(i,original.get(i));
+                throw ex;
+            }
+            p.inventory.markDirty();
+            p.inventoryContainer.detectAndSendChanges();
+            OdnsDeliveryInventory.sync(p.inventory.mainInventory,packet->p.connection.sendPacket(packet));
+        }
+        journal.transition(order.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);
+        return "STARTER_OK";
     }
     private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
         // Validate the entire immutable delivery before debiting, not one component at a time.

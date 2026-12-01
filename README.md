@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.25-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.26-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -32,6 +32,8 @@ Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.25-alpha**
 All computing and financial activity is an in-game simulation. No real cryptocurrency mining or external computing workloads are performed.
 
 ### Gameplay
+
+Craft the laptop and claim the free Starter Data Center Kit under ODNS → Prebuilt Servers. Build and power your first server, then accept a free T1 contract from DataOS. The survival economy includes 18 ready-built configurations, dynamic contracts and three difficulty presets. [Gameplay balance](docs/GAMEPLAY_BALANCE.md) · [Analysis](docs/BALANCE_ANALYSIS.md)
 
 1. Assemble servers from compatible hardware at the workbench and mount them in racks.
 2. Connect the servers to rack switches, build the LAN and connect a network terminal to an internet source using fiber.
@@ -124,6 +126,8 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 Все вычислительные и финансовые операции являются игровой симуляцией. Реального майнинга криптовалют или внешних вычислительных задач нет.
 
 ### Игровой процесс
+
+Соберите ноутбук и заберите стартовый комплект в ODNS → Готовые серверы. Соберите сервер из деталей, подведите питание и примите бесплатный контракт T1 в DataOS. В режиме выживания доступны 18 готовых конфигураций, динамический рынок контрактов и три профиля сложности. [Баланс выживания](docs/GAMEPLAY_BALANCE.md) · [Расчёт](docs/BALANCE_ANALYSIS.md)
 
 1. Соберите серверы из совместимых комплектующих и установите их в стойки.
 2. Подключите серверы к коммутаторам, постройте LAN и соедините сетевой терминал с источником интернета через оптоволокно.

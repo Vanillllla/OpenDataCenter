@@ -1,6 +1,10 @@
 # 0.7.1.2-alpha — Economy Integration & DataOS Wallet
 
-## Authority and settlement
+## Экономика 0.7.6.26-alpha
+
+Подтверждённая работа рассчитывается по новым скоростным коэффициентам, а финансовый период задаёт момент выплаты. Штраф контрактов и запись его завершения входят в один финансовый пакет. Старые принятые контракты сохраняют согласованные условия. В DataOS сальдо отображается за вычетом долга. [Действующие формулы](GAMEPLAY_BALANCE.md)
+
+## Authority and settlement (0.7.1.2)
 
 On a server, TaskData attaches a world-scoped FinanceRuntime to the single EconomyStore in the overworld save directory. Its per-dimension legacy wallet map and old Market.Ledger are retained only as migration inputs. Detached, headless legacy regression tests still use the old arithmetic. The previous in-game marketplace and conversion paths reject spending; this is deliberate until atomic item delivery (0.7.2) and exchange (0.7.4). Currency values remain long milli-coins.
 

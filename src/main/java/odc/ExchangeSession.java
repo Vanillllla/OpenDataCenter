@@ -8,9 +8,15 @@ final class ExchangeSession {
     static final class Quote {
         final UUID token,session,player,bank,wallet,revision;
         final boolean buy;
-        final long kc,nc,rate,period;
+        final long kc,nc,rate,period,gross,fee;
+        final int feePercent;
         Quote(UUID session,UUID player,UUID bank,UUID wallet,UUID revision,boolean buy,long kc,long rate,long period){
-            this.token=UUID.randomUUID();this.session=session;this.player=player;this.bank=bank;this.wallet=wallet;this.revision=revision;this.buy=buy;this.kc=kc;this.rate=rate;this.period=period;this.nc=ExchangeMarket.tradeCost(kc,rate);
+            this(session,player,bank,wallet,revision,buy,kc,rate,period,0);
+        }
+        Quote(UUID session,UUID player,UUID bank,UUID wallet,UUID revision,boolean buy,long kc,long rate,long period,int feePercent){
+            this.token=UUID.randomUUID();this.session=session;this.player=player;this.bank=bank;this.wallet=wallet;this.revision=revision;this.buy=buy;this.kc=kc;this.rate=rate;this.period=period;
+            this.feePercent=feePercent;gross=ExchangeMarket.tradeCost(kc,rate);
+            fee=ExchangeMarket.fee(gross,feePercent);nc=ExchangeMarket.net(buy,gross,feePercent);
         }
     }
     private UUID openedRevision;
@@ -20,8 +26,11 @@ final class ExchangeSession {
     boolean isOpenFor(UUID revision){return openedRevision!=null&&openedRevision.equals(revision);}
     void invalidate(){quote=null;}
     Quote issue(UUID session,UUID player,UUID bank,UUID wallet,UUID revision,boolean buy,long kc,long rate,long period){
+        return issue(session,player,bank,wallet,revision,buy,kc,rate,period,0);
+    }
+    Quote issue(UUID session,UUID player,UUID bank,UUID wallet,UUID revision,boolean buy,long kc,long rate,long period,int feePercent){
         invalidate();if(!isOpenFor(revision))throw new IllegalStateException("Exchange is closed");
-        quote=new Quote(session,player,bank,wallet,revision,buy,kc,rate,period);return quote;
+        quote=new Quote(session,player,bank,wallet,revision,buy,kc,rate,period,feePercent);return quote;
     }
     Quote consume(UUID token,UUID session,UUID player,UUID bank,UUID wallet,UUID revision,long rate,long period){
         Quote q=quote;if(!isOpenFor(revision)||q==null||!q.token.equals(token))return null;

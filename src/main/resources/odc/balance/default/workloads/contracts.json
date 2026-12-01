@@ -17,7 +17,7 @@
     "gpuMemoryWeight": 0.0,
     "ramWeight": 1.0,
     "storageWeight": 1.0,
-    "baseScore": 300
+    "baseScore": 779
   },
   {
     "id": "odc:image_rendering",
@@ -30,14 +30,14 @@
     "ramGB": 4,
     "storageGB": 16,
     "storageSpeedMBps": 50,
-    "networkMbps": 40.0,
+    "networkMbps": 60.0,
     "performanceMultiplier": 1.5,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 3.0,
     "gpuMemoryWeight": 1.0,
     "ramWeight": 1.0,
     "storageWeight": 0.5,
-    "baseScore": 500
+    "baseScore": 1887
   },
   {
     "id": "odc:software_compilation",
@@ -57,7 +57,7 @@
     "gpuMemoryWeight": 0.0,
     "ramWeight": 1.0,
     "storageWeight": 1.0,
-    "baseScore": 400
+    "baseScore": 934
   },
   {
     "id": "odc:3d_animation_rendering",
@@ -71,13 +71,13 @@
     "storageGB": 64,
     "storageSpeedMBps": 100,
     "networkMbps": 80.0,
-    "performanceMultiplier": 2.5,
+    "performanceMultiplier": 3.875,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 3.0,
     "gpuMemoryWeight": 1.0,
     "ramWeight": 1.0,
     "storageWeight": 0.5,
-    "baseScore": 2500
+    "baseScore": 14134
   },
   {
     "id": "odc:video_processing",
@@ -91,13 +91,13 @@
     "storageGB": 128,
     "storageSpeedMBps": 200,
     "networkMbps": 160.0,
-    "performanceMultiplier": 3.0,
+    "performanceMultiplier": 4.65,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 3.0,
     "gpuMemoryWeight": 1.0,
     "ramWeight": 1.0,
     "storageWeight": 0.5,
-    "baseScore": 3000
+    "baseScore": 16961
   },
   {
     "id": "odc:scientific_computing",
@@ -111,13 +111,13 @@
     "storageGB": 64,
     "storageSpeedMBps": 100,
     "networkMbps": 80.0,
-    "performanceMultiplier": 4.0,
+    "performanceMultiplier": 6.2,
     "cpuWeight": 4.0,
     "gpuFrequencyWeight": 0.0,
     "gpuMemoryWeight": 0.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 4000
+    "baseScore": 20597
   },
   {
     "id": "odc:neural_network_training",
@@ -131,13 +131,13 @@
     "storageGB": 128,
     "storageSpeedMBps": 300,
     "networkMbps": 160.0,
-    "performanceMultiplier": 5.0,
+    "performanceMultiplier": 7.75,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 2.0,
     "gpuMemoryWeight": 3.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 6000
+    "baseScore": 28625
   },
   {
     "id": "odc:climate_simulation",
@@ -151,13 +151,13 @@
     "storageGB": 256,
     "storageSpeedMBps": 500,
     "networkMbps": 400.0,
-    "performanceMultiplier": 8.0,
+    "performanceMultiplier": 19.2,
     "cpuWeight": 4.0,
     "gpuFrequencyWeight": 0.0,
     "gpuMemoryWeight": 0.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 15000
+    "baseScore": 45785
   },
   {
     "id": "odc:film_rendering",
@@ -171,13 +171,13 @@
     "storageGB": 256,
     "storageSpeedMBps": 500,
     "networkMbps": 400.0,
-    "performanceMultiplier": 7.0,
+    "performanceMultiplier": 16.8,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 3.0,
     "gpuMemoryWeight": 1.0,
     "ramWeight": 1.0,
     "storageWeight": 0.5,
-    "baseScore": 12000
+    "baseScore": 88736
   },
   {
     "id": "odc:large_language_model_training",
@@ -191,33 +191,33 @@
     "storageGB": 512,
     "storageSpeedMBps": 1000,
     "networkMbps": 800.0,
-    "performanceMultiplier": 10.0,
+    "performanceMultiplier": 24.0,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 2.0,
     "gpuMemoryWeight": 3.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 25000
+    "baseScore": 181233
   },
   {
     "id": "odc:quantum_simulation",
     "legacyIndex": 19,
     "name": "Quantum simulation",
     "tier": 3,
-    "cpuCores": 16,
+    "cpuCores": 24,
     "gpuCount": 0,
     "vramPerChipGB": 0,
-    "ramGB": 128,
+    "ramGB": 192,
     "storageGB": 128,
     "storageSpeedMBps": 500,
     "networkMbps": 160.0,
-    "performanceMultiplier": 12.0,
+    "performanceMultiplier": 28.799999999999997,
     "cpuWeight": 4.0,
     "gpuFrequencyWeight": 0.0,
     "gpuMemoryWeight": 0.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 30000
+    "baseScore": 53126
   },
   {
     "id": "odc:multimodal_ai_training",
@@ -231,12 +231,12 @@
     "storageGB": 1024,
     "storageSpeedMBps": 1500,
     "networkMbps": 1600.0,
-    "performanceMultiplier": 15.0,
+    "performanceMultiplier": 36.0,
     "cpuWeight": 1.0,
     "gpuFrequencyWeight": 2.0,
     "gpuMemoryWeight": 3.0,
     "ramWeight": 2.0,
     "storageWeight": 0.5,
-    "baseScore": 50000
+    "baseScore": 135924
   }
 ]

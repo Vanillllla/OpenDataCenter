@@ -22,7 +22,7 @@ public final class EconomyIntegrationTest {
         TaskData d=new TaskData();
         d.wallet(anchor)[0]=10000;d.wallet(anchor)[1]=3000;d.market.owner(owner).setLong("Debt",100);
         TaskData.Job mining=job(1,0,anchor,owner,host),contract=job(2,9,anchor,owner,host);
-        mining.elapsed=29000;mining.pending=967;
+        mining.elapsed=29000;mining.pending=1000;
         contract.terms.setLong("Goal",1);contract.terms.setLong("Pay",2000);contract.terms.setInteger("Rule",0);
         d.jobs.add(mining);d.jobs.add(contract);d.next=3;
         mineKey=mining.terms.getUniqueId("Key");contractKey=contract.terms.getUniqueId("Key");
@@ -31,7 +31,7 @@ public final class EconomyIntegrationTest {
             d.attachFinanceForTest(store,"dimension:0");center=store.binding(member("controller",anchor));
             check(center!=null&&store.account(center).nc==10000&&store.account(center).kc==3000&&store.account(center).debt==100,"legacy balances and debt");
             d.clock();check(d.financialJob(mining,center),"bind mining");d.account(mining,result(host,false));d.finishCycle();
-            check(store.account(center).kc==3000&&mining.pending==967&&store.totalScore()==0,"unconfirmed resources produce no reward or score");
+            check(store.account(center).kc==3000&&mining.pending==1000&&store.totalScore()==0,"unconfirmed resources produce no reward or score");
             d.clock();check(d.financialJob(mining,center)&&d.financialJob(contract,center),"bind tasks");
             d.account(mining,result(host,true));d.account(mining,result(host,true));d.account(contract,result(host,true));d.finishCycle();
             check(store.account(center).nc==11900&&store.account(center).kc==4000&&store.account(center).debt==0,"one funded interval, contract and debt repayment");
@@ -76,8 +76,8 @@ public final class EconomyIntegrationTest {
         UUID owner=id(),anchor=id(),host=id(),otherAnchor=id(),key,otherKey,center;
         TaskData.Job running=job(3,0,anchor,owner,host);
         running.balanceChecksum=BalanceProfiles.resolve(path,"easy").data.checksum;
-        String hardChecksum=BalanceProfiles.resolve(path,"hard").data.checksum;
-        check(!TaskData.resetForUpgrade(running,ODC.VERSION,hardChecksum)&&running.enabled&&running.bindings.size()==1,
+        String easyChecksum=BalanceProfiles.resolve(path,"easy").data.checksum;
+        check(!TaskData.resetForUpgrade(running,ODC.VERSION,easyChecksum)&&running.enabled&&running.bindings.size()==1,
             "equal effective profiles keep active tasks and their resources");
         TaskData first=new TaskData(),other=new TaskData();
         TaskData.Job mining=job(1,0,anchor,owner,host),service=job(2,21,otherAnchor,owner,host);
@@ -114,9 +114,37 @@ public final class EconomyIntegrationTest {
             check(store.taskMark(key).revision==3,"new allocation survives ordinary restart");
         }
     }
+    static void contractDebt(Path path)throws Exception{
+        UUID owner=id(),anchor=id(),host=id(),center;
+        TaskData data=new TaskData();
+        data.wallet(anchor)[0]=20000;
+        TaskData.Job failed=job(1,9,anchor,owner,host),paid=job(2,9,anchor,owner,host);
+        failed.terms.setLong("FailurePenalty",70000);
+        paid.terms.setLong("Goal",1);paid.terms.setLong("Pay",60000);
+        data.jobs.add(failed);data.jobs.add(paid);
+        NBTTagCompound stale=data.writeToNBT(new NBTTagCompound());
+        try(EconomyStore store=open(path)){
+            data.attachFinanceForTest(store,"dimension:0");
+            center=store.binding(member("controller",anchor));
+            check(data.financialJob(failed,center)&&data.financialJob(paid,center),"bind contract accounts");
+            data.market.end(data,failed,"deadline",failed.terms.getLong("FailurePenalty"));
+            data.market.end(data,failed,"deadline",failed.terms.getLong("FailurePenalty"));
+            check(store.account(center).nc==0&&store.account(center).debt==50000&&
+                store.account(center).withdrawable(EconomyStore.Currency.NCOIN)==0,"deadline debt once");
+            data.clock();
+            check(data.financialJob(paid,center),"authorize confirmed payout in settlement cycle");
+            data.account(paid,result(host,true));data.finishCycle();
+            check(store.account(center).nc==10000&&store.account(center).debt==0,"next confirmed payout repays debt");
+        }
+        try(EconomyStore store=open(path)){
+            TaskData recovered=new TaskData();recovered.readFromNBT(stale);
+            recovered.attachFinanceForTest(store,"dimension:0");
+            check(store.account(center).nc==10000&&store.account(center).debt==0&&recovered.jobs.isEmpty(),"stale tasks cannot replay a penalty or its repayment");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

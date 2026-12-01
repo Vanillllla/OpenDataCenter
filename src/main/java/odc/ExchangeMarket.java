@@ -13,14 +13,20 @@ final class ExchangeMarket {
     enum Trend { BULL, BEAR, SIDEWAYS }
     static final class Config {
         final long initial,min,max,interval,trendMin,trendMax,retention;
+        final int feePercent;
         private final double[] weights,low,high;
         Config(long initial,long min,long max,long interval,long trendMin,long trendMax,long retention,
                double[] weights,double[] low,double[] high){
+            this(initial,min,max,interval,trendMin,trendMax,retention,weights,low,high,0);
+        }
+        Config(long initial,long min,long max,long interval,long trendMin,long trendMax,long retention,
+               double[] weights,double[] low,double[] high,int feePercent){
             if(min<1||max<min||initial<min||initial>max||max>1000000000L||
                interval<240||interval>365*DAY||trendMin<240||trendMax<trendMin||trendMax>365*DAY||
-               retention<DAY||retention>3650*DAY||retention/interval+2>MAX_POINTS)
+               retention<DAY||retention>3650*DAY||retention/interval+2>MAX_POINTS||feePercent<0||feePercent>50)
                 throw new IllegalArgumentException("Invalid exchange rate, interval, trend duration or history capacity");
             this.initial=initial;this.min=min;this.max=max;this.interval=interval;this.trendMin=trendMin;this.trendMax=trendMax;this.retention=retention;
+            this.feePercent=feePercent;
             this.weights=weights.clone();this.low=low.clone();this.high=high.clone();
             if(weights.length!=3||low.length!=3||high.length!=3)throw new IllegalArgumentException("Three market trends required");
             double total=0;int enabled=0;
@@ -52,22 +58,39 @@ final class ExchangeMarket {
         if(kc<MIN_TRADE_KC)throw new IllegalArgumentException("Minimum exchange amount is 1 KC");
         return cost(kc,rate);
     }
+    static long fee(long gross,int percent){
+        if(gross<0||percent<0||percent>50)throw new IllegalArgumentException("Invalid exchange commission");
+        return (gross/100)*percent+((gross%100)*percent+50)/100;
+    }
+    static long net(boolean buy,long gross,int percent){
+        long fee=fee(gross,percent);
+        return buy?Math.addExact(gross,fee):gross-fee;
+    }
     /** Floor the percentage budget to a legal exact-price quantity; never spend more than selected.
      * Also respect the receiving account's remaining representable balance. */
     static long percentageQuantity(boolean buy,long bank,long wallet,long rate,int percent){
+        return percentageQuantity(buy,bank,wallet,rate,percent,0);
+    }
+    static long percentageQuantity(boolean buy,long bank,long wallet,long rate,int percent,int feePercent){
         if(bank<0||wallet<0||rate<=0||rate>1000000000L||percent<1||percent>100)
             throw new IllegalArgumentException("Invalid percentage selection");
-        BigInteger scale=BigInteger.valueOf(1000),r=BigInteger.valueOf(rate);
+        if(feePercent<0||feePercent>50)throw new IllegalArgumentException("Invalid exchange commission");
+        BigInteger scale=BigInteger.valueOf(1000),r=BigInteger.valueOf(rate),hundred=BigInteger.valueOf(100);
         BigInteger selected=BigInteger.valueOf(buy?bank:wallet).multiply(BigInteger.valueOf(percent)).divide(BigInteger.valueOf(100));
-        BigInteger limit=buy?selected.multiply(scale).divide(r).min(BigInteger.valueOf(Long.MAX_VALUE-wallet)):
-            selected.min(BigInteger.valueOf(Long.MAX_VALUE-bank).multiply(scale).divide(r));
+        BigInteger gross=buy?selected.multiply(hundred).add(BigInteger.valueOf(49)).divide(BigInteger.valueOf(100+feePercent)):
+            BigInteger.valueOf(Long.MAX_VALUE-bank).multiply(hundred).add(BigInteger.valueOf(50)).divide(BigInteger.valueOf(100-feePercent));
+        BigInteger limit=gross.min(BigInteger.valueOf(Long.MAX_VALUE)).multiply(scale).divide(r)
+            .min(buy?BigInteger.valueOf(Long.MAX_VALUE-wallet):selected);
         BigInteger step=BigInteger.valueOf(stepSize(rate));
         long kc=limit.divide(step).multiply(step).longValueExact();
         return kc>=MIN_TRADE_KC?kc:0;
     }
     static boolean canTrade(boolean buy,long bank,long wallet,long kc,long rate){
+        return canTrade(buy,bank,wallet,kc,rate,0);
+    }
+    static boolean canTrade(boolean buy,long bank,long wallet,long kc,long rate,int feePercent){
         try{
-            long nc=tradeCost(kc,rate);
+            long nc=net(buy,tradeCost(kc,rate),feePercent);
             return bank>=0&&wallet>=0&&(buy?bank>=nc&&Long.MAX_VALUE-wallet>=kc:wallet>=kc&&Long.MAX_VALUE-bank>=nc);
         }catch(IllegalArgumentException|ArithmeticException e){return false;}
     }

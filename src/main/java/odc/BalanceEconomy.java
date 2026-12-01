@@ -17,7 +17,7 @@ final class BalanceEconomy {
     final Map<String,Long> prices;
     final long assemblyFee;
     final Map<String,ServerOffer> serverOffers;
-    final BigDecimal multiplier,inflationPercent,ncoinPerScoreMilli;
+    final BigDecimal multiplier,inflationPercent,maxInflationPercent,ncoinPerScoreMilli;
     final int inflationScoreStep,servicePenaltyPeriods;
     final double miningFactor,serviceFactor,scoreFactor;
     final long miningInterval,serviceInterval,serviceNotice;
@@ -31,6 +31,7 @@ final class BalanceEconomy {
         multiplier=odns.decimal("worldPriceMultiplier");
         if(multiplier.stripTrailingZeros().scale()>6)throw odns.error("worldPriceMultiplier","at most six decimal places");
         inflationPercent=odns.decimal("inflationPercent");inflationScoreStep=odns.integer("inflationScoreStep");
+        maxInflationPercent=odns.decimal("maxInflationPercent");
         try{promotions=new OdnsRules.PromotionConfig(odns.flag("categoryDiscountEnabled"),odns.integer("categoryIntervalHours"),
             odns.integer("categoryDiscountMinPercent"),odns.integer("categoryDiscountMaxPercent"),odns.flag("randomDiscountEnabled"),
             odns.integer("randomIntervalMinDays"),odns.integer("randomIntervalMaxDays"),odns.integer("randomDurationMinHours"),
@@ -93,13 +94,14 @@ final class BalanceEconomy {
         private final BalanceData.Row[] tiers,sizes,rules,deadlines,grace;
         private final List<List<Integer>> contractTypes=new ArrayList<>();
         final int expiresMin,expiresMax,refreshSeconds,offersPerPlayer,deadlineSizingCores,bonusPercent,singlePercent,fixedPercent,pinnedPercent;
+        final int developedScore;
         Contracts(BalanceData data,Workload.Catalog workloads){
-            tiers=series(data,"tiers","tier",3);sizes=series(data,"sizes","size",5);rules=series(data,"rules","rule",8);
+            tiers=series(data,"tiers","tier",3);sizes=series(data,"sizes","size",6);rules=series(data,"rules","rule",8);
             deadlines=series(data,"deadlines","deadline",5);grace=series(data,"grace","grace",4);
-            requireWeights(tiers);requireWeights(sizes);requireWeights(rules);
+            requireWeights(java.util.Arrays.copyOf(sizes,sizes.length-1));requireWeights(rules);
             for(int i=0;i<tiers.length;i++){
                 List<Integer> types=workloads.contracts(i+1);
-                if(types.isEmpty()&&tiers[i].integer("weight")>0)throw tiers[i].error("weight","no contract workloads in this tier");
+                if(types.isEmpty())throw tiers[i].error("weight","no contract workloads in this tier");
                 contractTypes.add(types);
             }
             for(int i=1;i<deadlines.length;i++)if(deadlineMinutes(i)<=deadlineMinutes(i-1))
@@ -115,6 +117,7 @@ final class BalanceEconomy {
             deadlineSizingCores=row.integer("deadlineSizingCores");bonusPercent=row.integer("deadlineBonusMaxPercent");
             singlePercent=row.integer("singleServerPercent");fixedPercent=row.integer("fixedAllocationPercent");
             pinnedPercent=row.integer("pinnedHardwarePercent");
+            developedScore=row.integer("developedScore");
         }
         private static BalanceData.Row[] series(BalanceData data,String file,String key,int count){
             String path="economy/contract_"+file+".json";
@@ -134,13 +137,48 @@ final class BalanceEconomy {
             for(int i=0;i<rows.length;i++){n-=rows[i].integer("weight");if(n<0)return i;}
             throw new AssertionError("contract weight");
         }
-        int pickType(java.util.Random r){List<Integer> set=contractTypes.get(pick(r,tiers));return set.get(r.nextInt(set.size()));}
-        int pickSize(java.util.Random r){return pick(r,sizes);}
+        int pickType(java.util.Random r){return pickType(r,0);}
+        int pickType(java.util.Random r,long score){
+            double progress=Math.min(1,score/(EconomyStore.SCORE_SCALE*(double)developedScore));
+            double[] weights=new double[tiers.length];
+            double total=0;
+            for(int i=0;i<tiers.length;i++){
+                weights[i]=Math.max(1,tiers[i].integer("weight")*(1-progress)+tiers[i].integer("developedWeight")*progress);
+                total+=weights[i];
+            }
+            double n=r.nextDouble()*total;
+            for(int i=0;i<weights.length;i++){
+                n-=weights[i];
+                if(n<0)return pickTier(r,i+1,false);
+            }
+            throw new AssertionError("contract tier weight");
+        }
+        int pickTier(java.util.Random r,int tier,boolean introductory){
+            List<Integer> set=contractTypes.get(tier-1);
+            if(introductory){
+                // Always offer one job that can be run on the kit's two-core CPU without a GPU.
+                return set.get(r.nextBoolean()?0:set.size()-1);
+            }
+            return set.get(r.nextInt(set.size()));
+        }
+        int pickSize(java.util.Random r,int tier){
+            int count=tier==1?sizes.length-1:sizes.length, total=0;
+            for(int i=0;i<count;i++)total+=sizes[i].integer("weight");
+            int n=r.nextInt(total);
+            for(int i=0;i<count;i++){
+                n-=sizes[i].integer("weight");
+                if(n<0)return i;
+            }
+            throw new AssertionError("contract size weight");
+        }
+        int pickSize(java.util.Random r){return pickSize(r,2);}
         int pickRule(java.util.Random r){return pick(r,rules);}
         BigDecimal goal(int size){return sizes[size].decimal("goalMultiplier");}
         BigDecimal price(int size){return sizes[size].decimal("priceMultiplier");}
         BigDecimal fee(int rule){return rules[rule].decimal("feeMultiplier");}
         BigDecimal reward(int rule){return rules[rule].decimal("rewardMultiplier");}
+        BigDecimal penalty(int rule){return rules[rule].decimal("penaltyPercent").movePointLeft(2);}
+        BigDecimal tierReward(int tier){return tiers[tier-1].decimal("rewardMultiplier");}
         boolean timed(int rule){return rules[rule].flag("timed");}
         boolean continuous(int rule){return rule>=0&&rule<rules.length&&rules[rule].flag("continuous");}
         int deadlineCount(){return deadlines.length;}
@@ -158,11 +196,28 @@ final class BalanceEconomy {
             weights[i]=trend.number("weight");low[i]=trend.number("minChangePercent");high[i]=trend.number("maxChangePercent");
         }
         try{return new ExchangeMarket.Config(row.whole("initialRateMilliNCoin"),row.whole("minRateMilliNCoin"),row.whole("maxRateMilliNCoin"),
-            row.whole("updateIntervalTicks"),row.whole("minTrendTicks"),row.whole("maxTrendTicks"),row.whole("historyRetentionTicks"),weights,low,high);}
+            row.whole("updateIntervalTicks"),row.whole("minTrendTicks"),row.whole("maxTrendTicks"),row.whole("historyRetentionTicks"),weights,low,high,row.integer("feePercent"));}
         catch(IllegalArgumentException e){throw row.error("updateIntervalTicks",e.getMessage());}
     }
 
     static BalanceEconomy current(){return BalanceCatalog.current().economy;}
     long interval(int type){return Workload.contract(type)?1000:Workload.service(type)?serviceInterval:miningInterval;}
     double factor(int type){return Workload.contract(type)?scoreFactor:Workload.service(type)?serviceFactor:miningFactor;}
+    long ratePerSecond(int type,long compute){
+        return Math.round(compute*factor(type)*(Workload.contract(type)?1:1000));
+    }
+
+    BigDecimal priceMultiplier(long score){
+        return multiplier.multiply(OdnsRules.inflation(score,inflationScoreStep,inflationPercent,maxInflationPercent));
+    }
+
+    long contractGoal(int type,int size){
+        return Math.max(1,java.math.BigDecimal.valueOf(Workload.at(type).score).multiply(contracts.goal(size))
+            .setScale(0,java.math.RoundingMode.HALF_UP).longValueExact());
+    }
+    BigDecimal contractStandard(int type,int size){
+        Workload w=Workload.at(type);
+        return BigDecimal.valueOf(w.score).multiply(ncoinPerScoreMilli).multiply(contracts.tierReward(w.tier))
+            .multiply(contracts.price(size));
+    }
 }

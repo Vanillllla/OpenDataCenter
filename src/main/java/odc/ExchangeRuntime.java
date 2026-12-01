@@ -45,8 +45,8 @@ public final class ExchangeRuntime {
     static void open(EntityPlayerMP p,int window)throws IOException{Access a=new Access(p,window,false);a.menu.exchange.open(a.port.revision());}
     static void close(EntityPlayerMP p,int window){LaptopMenu m=LaptopMenu.active(p,window);if(m!=null)m.exchange.close();}
     static final class View {
-        final long rate,period,last,bank,wallet,step,first;final int pointCount;
-        View(Access a){rate=a.market.rate;period=a.market.period;last=a.market.last;bank=a.bank.nc;wallet=a.wallet.kc;step=ExchangeMarket.stepSize(rate);first=a.market.history.get(0).time;pointCount=a.market.history.size();}
+        final long rate,period,last,bank,wallet,step,first;final int pointCount,feePercent;
+        View(Access a){rate=a.market.rate;period=a.market.period;last=a.market.last;bank=a.bank.nc;wallet=a.wallet.kc;step=ExchangeMarket.stepSize(rate);first=a.market.history.get(0).time;pointCount=a.market.history.size();feePercent=BalanceEconomy.current().exchange.feePercent;}
     }
     static View view(EntityPlayerMP p,int window)throws IOException{return new View(new Access(p,window,true));}
     static List<ExchangeMarket.Point> history(EntityPlayerMP p,int window,int offset,int count)throws IOException{return new Access(p,window,true).market.page(offset,count);}
@@ -57,14 +57,14 @@ public final class ExchangeRuntime {
     static ExchangeSession.Quote quote(EntityPlayerMP p,int window,boolean buy,long kc)throws IOException{
         Access a=new Access(p,window,true);
         a.menu.exchange.invalidate();
-        long nc=ExchangeMarket.tradeCost(kc,a.market.rate);
-        if(buy?a.bank.nc<nc:a.wallet.kc<kc)throw new IllegalArgumentException("Insufficient funds");
-        return a.menu.exchange.issue(a.menu.sessionId(),p.getUniqueID(),a.bank.id,a.wallet.id,a.port.revision(),buy,kc,a.market.rate,a.market.period);
+        int feePercent=BalanceEconomy.current().exchange.feePercent;
+        if(!ExchangeMarket.canTrade(buy,a.bank.nc,a.wallet.kc,kc,a.market.rate,feePercent))throw new IllegalArgumentException("Insufficient funds or invalid trade");
+        return a.menu.exchange.issue(a.menu.sessionId(),p.getUniqueID(),a.bank.id,a.wallet.id,a.port.revision(),buy,kc,a.market.rate,a.market.period,feePercent);
     }
     static EconomyStore.Receipt confirm(EntityPlayerMP p,int window,UUID token)throws IOException{
         Access a=new Access(p,window,true);
         ExchangeSession.Quote q=a.menu.exchange.consume(token,a.menu.sessionId(),p.getUniqueID(),a.bank.id,a.wallet.id,a.port.revision(),a.market.rate,a.market.period);
-        if(q==null)return new EconomyStore.Receipt(UUID.randomUUID(),EconomyStore.Status.CONFLICT,new byte[32]);
+        if(q==null||q.feePercent!=BalanceEconomy.current().exchange.feePercent)return new EconomyStore.Receipt(UUID.randomUUID(),EconomyStore.Status.CONFLICT,new byte[32]);
         return CryptoKeyAccess.exchange(p.world,a.port.stack(),a.bank.id,p.getUniqueID(),q.token,q.buy,q.kc,q.rate,q.period,now(p.world));
     }
 }

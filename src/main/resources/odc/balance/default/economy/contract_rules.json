@@ -5,62 +5,70 @@
     "feeMultiplier": 0,
     "rewardMultiplier": 1,
     "timed": false,
-    "continuous": false
+    "continuous": false,
+    "penaltyPercent": 0
   },
   {
     "id": "odc:contract_rule_2",
     "weight": 20,
-    "feeMultiplier": 0.2,
-    "rewardMultiplier": 1.5,
+    "feeMultiplier": 0.08,
+    "rewardMultiplier": 1.2,
     "timed": false,
-    "continuous": false
+    "continuous": false,
+    "penaltyPercent": 5
   },
   {
     "id": "odc:contract_rule_3",
     "weight": 15,
     "feeMultiplier": 0,
-    "rewardMultiplier": 1.5,
+    "rewardMultiplier": 1.25,
     "timed": true,
-    "continuous": false
+    "continuous": false,
+    "penaltyPercent": 28
   },
   {
     "id": "odc:contract_rule_4",
     "weight": 12,
     "feeMultiplier": 0,
-    "rewardMultiplier": 1.4,
+    "rewardMultiplier": 1.18,
     "timed": false,
-    "continuous": true
+    "continuous": true,
+    "penaltyPercent": 30
   },
   {
     "id": "odc:contract_rule_5",
     "weight": 8,
-    "feeMultiplier": 0.15,
-    "rewardMultiplier": 2,
+    "feeMultiplier": 0.12,
+    "rewardMultiplier": 1.45,
     "timed": true,
-    "continuous": false
+    "continuous": false,
+    "penaltyPercent": 38
   },
   {
     "id": "odc:contract_rule_6",
     "weight": 7,
-    "feeMultiplier": 0.25,
-    "rewardMultiplier": 2.2,
+    "feeMultiplier": 0.14,
+    "rewardMultiplier": 1.52,
     "timed": false,
-    "continuous": true
+    "continuous": true,
+    "penaltyPercent": 45
   },
   {
     "id": "odc:contract_rule_7",
     "weight": 5,
-    "feeMultiplier": 0,
-    "rewardMultiplier": 2,
+    "feeMultiplier": 0.08,
+    "rewardMultiplier": 1.58,
     "timed": true,
-    "continuous": true
+    "continuous": true,
+    "penaltyPercent": 50
   },
   {
     "id": "odc:contract_rule_8",
     "weight": 3,
-    "feeMultiplier": 0.4,
-    "rewardMultiplier": 3.5,
+    "feeMultiplier": 0.19,
+    "rewardMultiplier": 1.9,
     "timed": true,
-    "continuous": true
+    "continuous": true,
+    "penaltyPercent": 65
   }
 ]

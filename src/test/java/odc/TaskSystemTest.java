@@ -1,6 +1,7 @@
 package odc;
 import java.util.*;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 
 public class TaskSystemTest {
     static final UUID owner=UUID.randomUUID(),wallet=UUID.randomUUID();
@@ -42,27 +43,53 @@ public class TaskSystemTest {
     static void contracts(){
         long now=System.currentTimeMillis();
         for(int rule=0;rule<8;rule++){
-            TaskData d=new TaskData();d.wallet(wallet)[0]=1000000;TaskData.Job j=accept(d,rule,now);
+            TaskData d=new TaskData();d.wallet(wallet)[0]=1000000000;TaskData.Job j=accept(d,rule,now);
             j.enabled=true;j.cachedRate=j.terms.getLong("Goal")*TaskEngine.SCALE;j.lastAccounting=now;
             d.settle(j,now+1000);long paid=d.wallet(wallet)[0];d.settle(j,now+2000);
             check(j.terms.hasKey("End") && paid==d.wallet(wallet)[0],"single completion");
             j=accept(d,rule,now);
             if(BalanceEconomy.current().contracts.timed(rule)){long deadline=j.terms.getLong("Deadline");TaskData saved=new TaskData();saved.readFromNBT(d.writeToNBT(new NBTTagCompound()));saved.market.tick(saved,deadline+1);check(saved.jobs.stream().allMatch(k->k.terms.hasKey("End")),"deadline after reload");}
-            else if(ContractMarket.continuous(j.terms)){j.terms.setLong("Start",now);d.elapsedMillis=121000;d.market.tick(d,now+121000);check(j.terms.hasKey("End"),"cumulative downtime");}
+            else if(ContractMarket.continuous(j.terms)){j.terms.setLong("Start",now);d.elapsedMillis=j.terms.getInteger("Grace")+1;d.market.tick(d,now+d.elapsedMillis);check(j.terms.hasKey("End"),"cumulative downtime");}
             else{d.market.end(d,j,"cancelled",0);check(j.terms.hasKey("End"),"cancel");}
         }
         TaskData d=new TaskData();d.market.supply(owner,now);NBTTagCompound stored=d.writeToNBT(new NBTTagCompound());TaskData loaded=new TaskData();loaded.readFromNBT(stored);
         loaded.market.supply(owner,now+1);check(loaded.market.data.equals(d.market.data),"stable offers");
         NBTTagCompound paid=d.market.offer(10,7,1,now);ContractMarket.list(d.market.owner(owner),"Offers").appendTag(paid);
         check(!d.market.accept(d,owner,wallet,paid.getUniqueId("Key"),now,PoolResources.id(owner,"GPU Pool"),"GPU Pool"),"insufficient funds");
+
+        TaskData mature=new TaskData();mature.market.supply(owner,now,()->Long.MAX_VALUE);
+        NBTTagList offers=ContractMarket.list(mature.market.owner(owner),"Offers");
+        Set<Integer> tiers=new HashSet<>();
+        boolean free=false;
+        for(int i=0;i<offers.tagCount();i++){
+            NBTTagCompound o=offers.getCompoundTagAt(i);
+            int tier=Workload.at(o.getInteger("Type")).tier;
+            tiers.add(tier);
+            free|=tier==1&&o.getBoolean("Introductory")&&o.getLong("Fee")==0&&o.getLong("Duration")==0;
+            check(tier>1||o.getInteger("Size")<5,"no multi-hour T1 offers");
+        }
+        check(tiers.size()==3&&free,"mature market includes all tiers and starter contract");
+        BalanceEconomy.Contracts cfg=BalanceEconomy.current().contracts;
+        Random sample=new Random(7);
+        int early=0,late=0;
+        for(int i=0;i<1000;i++){
+            if(Workload.at(cfg.pickType(sample,0)).tier==3)early++;
+            if(Workload.at(cfg.pickType(sample,Long.MAX_VALUE)).tier==3)late++;
+        }
+        check(early<100&&late>350,"market adapts to completed world work");
+        for(int type:new int[]{12,16}){
+            NBTTagCompound regular=mature.market.offer(type,0,1,now),giant=mature.market.offer(type,0,5,now);
+            check(giant.getLong("Goal")>=27*regular.getLong("Goal")&&giant.getLong("Pay")>=30*regular.getLong("Pay"),
+                "multi-hour contract has scaled Score and reward");
+        }
     }
     static void services(){
         TaskData d=new TaskData();TaskData.Job j=new TaskData.Job(0,21,wallet,owner);d.jobs.add(j);
         UUID host=UUID.randomUUID();long now=System.currentTimeMillis();j.enabled=true;j.cachedRate=TaskEngine.SCALE;j.lastAccounting=now-600000;j.machines=Collections.singleton(host);
-        d.settle(j,now);check(d.wallet(wallet)[0]==1000,"service interval");
-        d.serverStopped(host,false);d.serverStopped(host,false);check(d.wallet(wallet)[0]==0 && d.market.owner(owner).getLong("Debt")==3000,"one penalty, missing payouts and debt");
+        d.settle(j,now);check(d.wallet(wallet)[0]==216000,"service interval");
+        d.serverStopped(host,false);d.serverStopped(host,false);check(d.wallet(wallet)[0]==0 && d.market.owner(owner).getLong("Debt")==216000,"one penalty, missing payouts and debt");
         j.enabled=true;j.cachedRate=TaskEngine.SCALE;j.machines=Collections.singleton(host);d.maintenance(host,true);check(d.maintenance(host,false)>0,"notice");
-        j.notice=now-1;d.serverStopped(host,true);check(d.wallet(wallet)[0]==0 && d.market.owner(owner).getLong("Debt")==3000,"planned stop");
+        j.notice=now-1;d.serverStopped(host,true);check(d.wallet(wallet)[0]==0 && d.market.owner(owner).getLong("Debt")==216000,"planned stop");
     }
     static void reservations(){
         int[] parts=ServerSpecTest.minimal();parts[1]=part("AMDead Epyx 9654");parts[ServerSpec.RAM]=part("Susung Enterprise 128");
@@ -86,12 +113,12 @@ public class TaskSystemTest {
         j.bindings.add(new PoolResources.Binding(UUID.randomUUID(),PoolResources.Kind.CPU,ServerSpec.CPU,0,part("InTroll CoreX 4770"),1));d.jobs.add(j);d.settle(j,now+15000);check(d.wallet(wallet)[1]==0,"partial interval");
         TaskData restored=new TaskData();restored.readFromNBT(d.writeToNBT(new NBTTagCompound()));TaskData.Job saved=restored.jobs.get(0);
         restored.settle(saved,now+30000);check(restored.wallet(wallet)[1]==0,"no offline reward");saved.cachedRate=2*TaskEngine.SCALE;restored.settle(saved,now+45000);restored.settle(saved,now+45000);
-        check(restored.wallet(wallet)[1]==2000,"checkpoint pays once after live resumption");
+        check(restored.wallet(wallet)[1]==2,"checkpoint pays once after live resumption");
         d=new TaskData();d.market.supply(owner,now);Set<String> combos=new HashSet<>();
-        for(int t=9;t<21;t++)for(int rule=0;rule<8;rule++)for(int size=0;size<5;size++){
+        for(int t=9;t<21;t++)for(int rule=0;rule<8;rule++)for(int size=0;size<6;size++){
             NBTTagCompound o=d.market.offer(t,rule,size,now);combos.add(o.getInteger("Type")+"/"+o.getInteger("Rule")+"/"+o.getInteger("Size"));
         }
-        check(combos.size()==480,"contract variants");
+        check(combos.size()==576,"contract variants");
     }
     static void poolPersistence(){TaskData d=new TaskData();UUID server=UUID.randomUUID();d.pools.put(server,"GPU Pool");TaskData.Job j=new TaskData.Job(0,0,wallet,owner);j.pool=d.poolId(owner,server);j.poolLabel="GPU Pool";j.bindings.add(new PoolResources.Binding(server,PoolResources.Kind.CPU,ServerSpec.CPU,0,1,1));d.jobs.add(j);TaskData copy=new TaskData();copy.readFromNBT(d.writeToNBT(new NBTTagCompound()));check(copy.poolName(server).equals("GPU Pool")&&copy.jobs.get(0).pool.equals(j.pool)&&copy.jobs.get(0).bindings.get(0).server.equals(server),"pool binding persistence");}
     static void lossPause(){
@@ -142,6 +169,15 @@ public class TaskSystemTest {
         check(j.paymentInterval==30000&&j.elapsed==0&&d.wallet(wallet)[1]==3&&j.carryNumerator!=null,"fraction preserved when the period changes");
         TaskData.Job decoded=TaskData.readJob(TaskData.writeJob(j));
         check(decoded.carryNumerator.equals(j.carryNumerator)&&decoded.carryDenominator.equals(j.carryDenominator),"exact fraction survives reload");
+        TaskData fast=new TaskData(),slow=new TaskData();
+        TaskData.Job a=new TaskData.Job(2,0,wallet,owner),b=new TaskData.Job(2,0,wallet,owner);
+        for(TaskData.Job job:Arrays.asList(a,b)){
+            job.enabled=true;job.cachedRate=TaskEngine.SCALE;job.lastAccounting=1000;
+        }
+        a.paymentInterval=1000;b.paymentInterval=30000;
+        fast.settle(a,61000);slow.settle(b,61000);
+        check(fast.wallet(wallet)[1]+a.pending==slow.wallet(wallet)[1]+b.pending&&a.remainder==b.remainder&&a.remainder>0,
+            "payout cadence preserves sub-milli KC accrual");
     }
     static void balanceReservations(){
         TaskData d=new TaskData();

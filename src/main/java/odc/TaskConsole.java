@@ -176,7 +176,7 @@ final class TaskConsole {
         case 3: if(j!=null&&canEdit(j,now)&&j.pool!=null)openDraft(j.pool,j);break;
         case 8: if(j!=null&&j.enabled&&j.periodic()&&j.notice==0){j.notice=Math.max(1,now+BalanceEconomy.current().serviceNotice);d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_started","Maintenance notice announced");}break;
         case 9: if(j!=null&&now<j.notice){j.notice=0;d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_cancelled","Maintenance notice cancelled");}break;
-        case 10: if(j!=null){d.market.end(d,j,"cancelled",0);reset(section);}break;
+        case 10: if(j!=null){d.market.end(d,j,"cancelled",j.terms.getLong("FailurePenalty")/2);reset(section);}break;
         case 7: if(j!=null&&j.enabled&&(!j.periodic()||j.notice>0&&now>=j.notice)&&(!Workload.contract(j.type)||!ContractMarket.continuous(j.terms))){d.jobEvent(j,Level.INFO,Category.TASK,"task_paused","Task paused");d.jobEvent(j,Level.INFO,Category.RESOURCE,"compute_released","Compute reservations released; storage retained");if(j.notice>0)d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_finished","Maintenance stop completed");j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.notice=0;TaskData.clearPendingFailover(j);}break;
         }
         if(j!=null&&(cmd.op==7||cmd.op==8||cmd.op==9))d.checkpoint(j);

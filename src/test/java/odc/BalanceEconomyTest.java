@@ -14,37 +14,57 @@ public final class BalanceEconomyTest {
     public static void main(String[] args)throws Exception{
         BalanceEconomy balance=BalanceEconomy.current();
         check(balance.prices.size()==142,"all ODNS products");
-        check(balance.prices.get("odc:pool_configurator")==25000L,"pool tool price");
-        check(balance.serverOffers.size()==8,"prebuilt catalog and spare slots");
-        check(balance.serverOffers.values().stream().filter(x->x.enabled).count()==3,"three default offers");
+        check(balance.prices.get("odc:pool_configurator")==400000L,"pool tool price");
+        check(balance.serverOffers.size()==23,"prebuilt catalog and spare slots");
+        check(balance.serverOffers.values().stream().filter(x->x.enabled).count()==18,"18 default offers");
         for(BalanceEconomy.ServerOffer offer:balance.serverOffers.values())if(offer.enabled){
             check(offer.ready(),"compatible default server: "+offer.id);
             String[] copy=offer.components();copy[0]="none";
             check(!offer.components()[0].equals("none"),"immutable configuration");
             long sum=balance.prices.get(offer.chassis);
             for(String id:offer.components())if(!"none".equals(id))sum+=balance.prices.get(id);
-            check(offer.price>sum,"assembly markup: "+offer.id);
+            check(offer.price*100==sum*93,"prebuilt discount: "+offer.id);
         }
-        check(balance.prices.get("odc:cpu_introll_celoron_g1820")==90000L,"CPU price in milli-NCoin");
+        check(balance.prices.get("odc:cpu_introll_celoron_g1820")==880000L,"CPU price in milli-NCoin");
+        BalanceEconomy.ServerOffer starter=balance.serverOffers.get("odc:prebuilt_starter_reference");
+        int[] parts=starter.parts();
+        TaskEngine.Node node=new TaskEngine.Node(new java.util.UUID(0,1),0,100,parts,null,starter.chassis());
+        for(int type:new int[]{9,11,21}){
+            TaskEngine.Task task=new TaskEngine.Task(type,type);task.enabled=true;
+            FixedResources.Ledger ledger=new FixedResources.Ledger(java.util.Collections.singletonList(node),
+                new int[]{200},100,java.util.Collections.emptySet(),java.util.Collections.emptyList(),null);
+            task.bindings.addAll(MaxResourceAllocator.allocate(task,ledger,false));
+            check(FixedResources.evaluate(task,ledger,true).result.units>0,"starter workload "+type);
+        }
+        check(ServerSpec.nic(parts)==1000&&ServerSpec.maxInputWatts(parts)>0,"starter NIC and PSU");
+        java.util.Locale previous=java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
+        try{
+            java.util.Locale.setDefault(java.util.Locale.Category.FORMAT,java.util.Locale.US);
+            check(EconomyStore.formatNC(1500000).equals("1,500"),"whole NCoin");
+            check(EconomyStore.formatNC(-1500010).equals("-1,500.01"),"exact fractional NCoin and debt");
+            check(EconomyStore.format(1125).equals("1.125"),"exact KC");
+        }finally{java.util.Locale.setDefault(java.util.Locale.Category.FORMAT,previous);}
         HashSet<String> ids=new HashSet<>();
         for(int i=0;i<Workload.count();i++)check(ids.add(Workload.at(i).id),"unique workload ID");
         check(ids.size()==38&&Workload.at(0).netTenths()==8&&Workload.at(15).netTenths()==1600,"network units");
         check(Workload.at(15).preview(5).cpu==20&&Workload.at(15).preview(5).netTenths==8000,"task preview");
-        check(OdnsRules.inflatedPrice(90000,balance.multiplier.multiply(
-            OdnsRules.inflation(8000*EconomyStore.SCORE_SCALE,balance.inflationScoreStep,balance.inflationPercent)))==99000,"linear inflation");
-        check(balance.exchange.initial==100000&&balance.exchange.interval==12000,"exchange defaults");
+        long firstStep=balance.inflationScoreStep*EconomyStore.SCORE_SCALE;
+        check(balance.priceMultiplier(firstStep).compareTo(new BigDecimal("1.01"))==0,"first inflation step");
+        check(balance.priceMultiplier(Long.MAX_VALUE).compareTo(new BigDecimal("3.50"))==0,"inflation cap");
+        check(OdnsRules.inflation(Long.MAX_VALUE,1,BigDecimal.ZERO,new BigDecimal("250")).compareTo(BigDecimal.ONE)==0,"disabled inflation");
+        check(balance.exchange.initial==1500000&&balance.exchange.interval==6000,"exchange defaults");
         OdnsRules.PromotionConfig c=balance.promotions;
-        check(c.dailyHours==24&&c.dailyMin==3&&c.dailyMax==5&&c.intervalMin==3&&c.intervalMax==7&&c.durationMin==12&&c.durationMax==24&&c.randomMin==30&&c.randomMax==65,"promotion defaults");
+        check(c.dailyHours==24&&c.dailyMin==8&&c.dailyMax==15&&c.intervalMin==3&&c.intervalMax==7&&c.durationMin==12&&c.durationMax==24&&c.randomMin==19&&c.randomMax==38,"promotion defaults");
         java.util.List<String> cats=java.util.Arrays.asList("CPU","GPU"),items=java.util.Arrays.asList("odc:a","odc:b");
         OdnsRules.Promotions promo=new OdnsRules.Promotions();
-        check(promo.advance(c,123,0,cats,items)&&promo.categoryUntil==24000&&promo.categoryPercent>=3&&promo.categoryPercent<=5,"daily category");
+        check(promo.advance(c,123,0,cats,items)&&promo.categoryUntil==24000&&promo.categoryPercent>=8&&promo.categoryPercent<=15,"daily category");
         check(promo.nextSpecial>=72000&&promo.nextSpecial<=168000&&promo.special.isEmpty(),"random first interval");
         String initial=promo.category;
         check(!promo.advance(c,123,23999,cats,items),"stable category before boundary");
         check(promo.advance(c,123,24000,cats,items)&&!initial.equals(promo.category),"category rotates");
         long start=promo.nextSpecial;
         promo.advance(c,123,start,cats,items);
-        check(items.contains(promo.special)&&promo.specialPercent>=30&&promo.specialPercent<=65,"random single product");
+        check(items.contains(promo.special)&&promo.specialPercent>=19&&promo.specialPercent<=38,"random single product");
         check(promo.specialUntil-start>=12000&&promo.specialUntil-start<=24000,"random duration");
         check(promo.nextSpecial-start>=72000&&promo.nextSpecial-start<=168000,"next randomized interval");
         promo.advance(c,123,promo.specialUntil,cats,items);check(promo.special.isEmpty()&&promo.specialPercent==0,"expiry");

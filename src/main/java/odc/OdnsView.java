@@ -42,6 +42,7 @@ final class OdnsView {
     private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS,CART_ROWS=6,CONFIG_SLOTS=LaptopShell.ConfigLayout.SLOTS,CONFIG_CANDIDATES=LaptopShell.ConfigLayout.CANDIDATES,DETAIL_ROWS=6;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
+    private boolean starterClaimed;
     private long pendingUntil;
     private final List<CartLine> cart=new ArrayList<>();
     private int cartScroll;
@@ -95,6 +96,12 @@ final class OdnsView {
         long[] quotes=new long[cart.size()];for(int i=0;i<cart.size();i++)quotes[i]=linePrice(cart.get(i));
         checkoutToken=nonce;nonce=null;pending=true;pendingUntil=clock()+200;focus="";
         OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,checkoutToken,cartRevision,cart,quotes,total));
+    }
+    private void claimStarter(){
+        if(pending||starterClaimed||nonce==null)return;
+        pending=true;pendingUntil=clock()+200;
+        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,6,nonce,"",0,0));
+        nonce=null;
     }
     private void cartIcon(){
         LaptopShell.Rect r=LaptopShell.MARKET_CART;int x=r.x,y=r.y;
@@ -291,8 +298,8 @@ final class OdnsView {
         button(tr("config.clear_short"),158,clearY,61,13,BG,INK,this::clearConfigSlot);
         button(tr("config.reset_short"),222,clearY,62,13,BG,INK,()->resetConfiguration(""));
         long total=configCost(configAssembly,configCount),unit=configCost(false,1);
-        label(tr("config.parts_price")+": "+(unit<0?"—":EconomyStore.format(unit)),296,167,134,INK);
-        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble_short")+" +"+EconomyStore.format(assemblyFee),295,178,134,13,BG,INK,()->configAssembly=!configAssembly);
+        label(tr("config.parts_price")+": "+(unit<0?"—":EconomyStore.formatNC(unit)),296,167,134,INK);
+        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble_short")+" +"+EconomyStore.formatNC(assemblyFee),295,178,134,13,BG,INK,()->configAssembly=!configAssembly);
         button("-",296,193,15,12,BG,INK,()->configCount=Math.max(1,configCount-1));
         centered("x"+configCount,312,195,37,INK);
         button("+",350,193,15,12,BG,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
@@ -307,7 +314,7 @@ final class OdnsView {
         }catch(IOException ignored){}
     }
     private static String tr(String key){return I18n.format("gui.odc.odns."+key);}
-    private static String money(long amount){return EconomyStore.format(amount)+" NCoin";}
+    private static String money(long amount){return EconomyStore.formatNC(amount)+" NC";}
     private static void rect(int x,int y,int w,int h,int color){if(w>0&&h>0)Gui.drawRect(x,y,x+w,y+h,color);}
     private static void round(int x,int y,int w,int h,int c){rect(x+2,y,w-4,h,c);rect(x,y+2,w,h-4,c);rect(x+1,y+1,w-2,h-2,c);}
     private void label(String text,int x,int y,int w,int c){if(w>0)mc.fontRenderer.drawString(mc.fontRenderer.trimStringToWidth(text,w),x,y,c);}
@@ -350,6 +357,7 @@ final class OdnsView {
             return;
         }
         if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
+        if(tag.hasKey("StarterClaimed"))starterClaimed=tag.getBoolean("StarterClaimed");
         if(tag.hasKey("AssemblyFee"))assemblyFee=tag.getLong("AssemblyFee");
         if(tag.hasKey("PromoRefresh")){
             long until=tag.getLong("PromoRefresh");nextRefresh=clock()+Math.min(600L,Math.max(1L,until));
@@ -456,7 +464,7 @@ final class OdnsView {
         headerButton(tr("config.tab"),LaptopShell.MARKET_CONFIG,this::configurator);
         LaptopShell.Rect searchBox=LaptopShell.MARKET_SEARCH,bankBox=LaptopShell.MARKET_BALANCE;
         field(search,tr("search"),"search",searchBox.x,searchBox.y,searchBox.w);
-        label(EconomyStore.format(balance),bankBox.x,bankBox.y,bankBox.w,INK);
+        label(EconomyStore.formatNC(balance),bankBox.x,bankBox.y,bankBox.w,INK);
         cartIcon();
         if(products.isEmpty()){
             label(status(),12,46,410,INK);button(tr("refresh"),12,66,90,20,ORANGE,WHITE,this::open);return;
@@ -509,7 +517,11 @@ final class OdnsView {
     }
     private void drawList(){
         label(tr("catalog")+" > "+(category.isEmpty()?tr("all"):tr("cat."+category)),10,36,420,MUTED);
-        label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
+        if(PREBUILT_GROUP.equals(category)){
+            String caption=result.startsWith("STARTER_")?tr(result):tr(starterClaimed?"STARTER_CLAIMED":"starter");
+            button(caption,10,44,246,16,starterClaimed?WHITE:0xffffe6cb,INK,
+                !pending&&!starterClaimed&&nonce!=null?this::claimStarter:null);
+        }else label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
         button(tr("sort."+sort),265,44,164,16,WHITE,BLUE,()->{sort=sort==PRICE_ASC?PRICE_DESC:PRICE_ASC;scroll=0;refresh();});
         round(9,LIST_TOP,130,LaptopShell.APP_BOTTOM-LIST_TOP-5,WHITE);
         button(tr("reset"),14,69,120,15,BG,BLUE,()->{filter.clear();focus="";scroll=0;refresh();});

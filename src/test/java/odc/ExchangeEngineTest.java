@@ -20,7 +20,8 @@ public final class ExchangeEngineTest {
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-exchange-");
         try{
-            market();percentages();quotes();ledger(root);System.out.println("PASS ExchangeEngine: "+checks+" checks");
+            market();percentages();quotes();ledger(root);commission(root.resolve("commission"));
+            System.out.println("PASS ExchangeEngine: "+checks+" checks");
         }finally{EconomyStoreTest.cleanup(root);}
     }
     static void market()throws Exception{
@@ -28,25 +29,25 @@ public final class ExchangeEngineTest {
         check(ExchangeMarket.clock(6000)==12000&&ExchangeMarket.clock(18000)==24000);
         check(ExchangeMarket.ticks("0.25")==6000&&ExchangeMarket.ticks("0.5")==12000);
         ExchangeMarket.State s=ExchangeMarket.initial(c,6000,seed);
-        check(s.rate==100000&&s.next==12000&&s.history.size()==1);
+        check(s.rate==1500000&&s.next==12000&&s.history.size()==1);
         check(ExchangeMarket.advance(s,c,11999)==s);
         s=ExchangeMarket.advance(s,c,12000);check(s.period==1&&s.last==12000);
-        s=ExchangeMarket.advance(s,c,24000);check(s.period==2&&s.last==24000);
+        s=ExchangeMarket.advance(s,c,24000);check(s.period==3&&s.last==24000);
         check(ExchangeMarket.advance(s,c,12000)==s);
-        long oldEnd=s.trendEnd;ExchangeMarket.Config quarter=config(6000,2400000);
+        long oldEnd=s.trendEnd;ExchangeMarket.Config quarter=new ExchangeMarket.Config(1500000,100000,5000000,3000,48000,168000,2400000,new double[]{1,1,1},new double[]{-4,-10,-3},new double[]{10,4,3});
         ExchangeMarket.State changed=ExchangeMarket.advance(s,quarter,24000);
-        check(changed.period==s.period&&changed.trendEnd==oldEnd&&changed.next==30000);
-        check(ExchangeMarket.advance(changed,quarter,30000).period==3);
+        check(changed.period==s.period&&changed.trendEnd==oldEnd&&changed.next==27000);
+        check(ExchangeMarket.advance(changed,quarter,27000).period==4);
         ExchangeMarket.State big=catchup(s,c,24000*400L);
-        check(big.history.size()<=202&&big.history.get(0).time>=big.last-c.retention);
+        check(big.history.size()<=402&&big.history.get(0).time>=big.last-c.retention);
         check(big.rate>=c.min&&big.rate<=c.max&&big.page(0,128).size()==128);
         ExchangeMarket.State gradual=s;for(long now=36000;now<=24000*400L;now+=12000)gradual=catchup(gradual,c,now);
         check(big.rate==gradual.rate&&big.period==gradual.period&&big.trend==gradual.trend&&big.trendEnd==gradual.trendEnd);
         check(big.trendEnd-big.trendStart>=c.trendMin&&big.trendEnd-big.trendStart<=c.trendMax);
         for(ExchangeMarket.Trend trend:ExchangeMarket.Trend.values()){
             double sum=0;boolean up=false,down=false;
-            for(int i=0;i<1000;i++){long v=ExchangeMarket.change(100000,c,trend,i/1000d);sum+=v-100000;up|=v>100000;down|=v<100000;}
-            check(up&&down);check(trend==ExchangeMarket.Trend.BULL?sum>0:trend==ExchangeMarket.Trend.BEAR?sum<0:Math.abs(sum)<10000);
+            for(int i=0;i<1000;i++){long v=ExchangeMarket.change(1500000,c,trend,i/1000d);sum+=v-1500000;up|=v>1500000;down|=v<1500000;}
+            check(up&&down);check(trend==ExchangeMarket.Trend.BULL?sum>0:trend==ExchangeMarket.Trend.BEAR?sum<0:Math.abs(sum)<25000);
         }
         check(ExchangeMarket.change(c.max,c,ExchangeMarket.Trend.BULL,.99)==c.max);
         check(ExchangeMarket.change(c.min,c,ExchangeMarket.Trend.BEAR,.01)==c.min);
@@ -106,7 +107,7 @@ public final class ExchangeEngineTest {
     }
     static void ledger(Path root)throws Exception{
         Path path=root.resolve("world");UUID player=id(),other=id(),bank,wallet,nonce=id();byte[] key=CryptoCredential.generate(),wrong=CryptoCredential.generate();
-        ExchangeMarket.Config c=ExchangeMarket.Config.defaults();
+        ExchangeMarket.Config c=config(12000,2400000);
         try(EconomyStore s=EconomyStore.open(path)){
             bank=s.bank("Trader",player).id;wallet=s.initializeCrypto(key).id;
             check(s.postSystem(Operation.credit("cash",Kind.CREDIT,Currency.NCOIN,300000,bank,"test",0,null)).ok());
@@ -149,5 +150,31 @@ public final class ExchangeEngineTest {
             long rate=s.market().rate;check(s.advanceMarket(c,6000).rate==rate);
         }
         try(EconomyStore s=EconomyStore.open(root.resolve("other"))){check(s.market()==null);check(s.advanceMarket(c,6000).period==0);check(s.account(bank)==null);}
+    }
+    static void commission(Path path)throws Exception{
+        check(ExchangeMarket.fee(100009,5)==5000&&ExchangeMarket.fee(100010,5)==5001);
+        check(ExchangeMarket.net(true,100010,5)==105011&&ExchangeMarket.net(false,100010,5)==95009);
+        check(ExchangeMarket.percentageQuantity(true,104999,0,100000,100,5)==0);
+        check(ExchangeMarket.percentageQuantity(true,105000,0,100000,100,5)==1000);
+        UUID owner=id(),wallet,bank,token=id();
+        byte[] key=CryptoCredential.generate();
+        BalanceCatalog.activateServer(BalanceProfiles.resolve(path,"hard"));
+        try(EconomyStore store=EconomyStore.open(path)){
+            bank=store.bank("commission",owner).id;
+            wallet=store.initializeCrypto(key).id;
+            store.postSystem(Operation.credit("cash",Kind.CREDIT,Currency.NCOIN,204999,bank,"test",0,null));
+            ExchangeMarket.State state=store.advanceMarket(config(6000,2400000),6000);
+            check(store.exchange(bank,owner,wallet,key,token,true,1000,state.rate,state.period,1).ok());
+            check(store.account(bank).nc==99999&&store.account(wallet).kc==1000);
+            check(store.exchange(bank,owner,wallet,key,id(),true,1000,state.rate,state.period,1).status==Status.INSUFFICIENT);
+        }finally{BalanceCatalog.activateServer(null);}
+        try(EconomyStore store=EconomyStore.open(path)){
+            ExchangeMarket.State state=store.market();
+            check(store.exchange(bank,owner,wallet,key,token,true,1000,state.rate,state.period,2).ok());
+            check(store.account(bank).nc==99999&&store.account(wallet).kc==1000);
+            BalanceCatalog.activateServer(BalanceProfiles.resolve(path,"hard"));
+            check(store.exchange(bank,owner,wallet,key,id(),false,1000,state.rate,state.period,3).ok());
+            check(store.account(bank).nc==194999&&store.account(wallet).kc==0);
+        }finally{BalanceCatalog.activateServer(null);}
     }
 }

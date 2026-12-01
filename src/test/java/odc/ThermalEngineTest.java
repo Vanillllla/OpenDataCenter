@@ -19,11 +19,17 @@ public final class ThermalEngineTest {
         final ThermalEngine.State state;
         final int[] dc=new int[ServerSpec.COUNT];
         final int ac;
-        Fixture(int[] p){
-            state=new ThermalEngine.State(ServerSpec.thermalProfile(ChassisSpec.GPU_4,p),25);
+        Fixture(int[] p){this(ChassisSpec.GPU_4,p);}
+        Fixture(ChassisSpec chassis,int[] p){
+            state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,p),25);
             TaskEngine.Node node=new TaskEngine.Node(null,0,0,p);
             BitSet cores=new BitSet();cores.set(0,node.cores);
-            ac=node.inputWatts(node.watts(cores,1,dc));
+            ac=node.inputWatts(node.watts(cores,(1<<node.gpu.length)-1,dc));
+        }
+        boolean safe(){
+            if(state.internal>=state.profile.internalLimitC)return false;
+            for(int slot:state.slots)if(state.temperature(slot)>=state.profile.criticalC(slot))return false;
+            return true;
         }
         void run(int seconds,double factor,ThermalEngine.LiquidSink sink){
             for(int i=0;i<seconds;i++){
@@ -63,6 +69,19 @@ public final class ThermalEngineTest {
         int[] power=new int[ServerSpec.COUNT];power[ServerSpec.CPU]=120;power[ServerSpec.CPU2]=12;power[gpu]=55;power[gpu+1]=6;
         individual.step(power,193,193,25,null);
         check(individual.temperature(cpu)>individual.temperature(ServerSpec.CPU2)&&individual.temperature(gpu)>individual.temperature(gpu+1),"physical individual temperatures");
+        BalanceEconomy economy=BalanceEconomy.current();
+        BalanceEconomy.ServerOffer premium=economy.serverOffers.get("odc:prebuilt_premium");
+        int[] airOnly=premium.parts();
+        Arrays.fill(airOnly,ServerSpec.GPU_COOLER,ServerSpec.FAN,0);
+        Fixture airGpu=new Fixture(premium.chassis(),airOnly),waterGpu=new Fixture(premium.chassis(),premium.parts());
+        airGpu.run(1800,1,null);waterGpu.run(1800,1,sink);
+        check(!airGpu.safe()&&waterGpu.safe(),"premium GPU at full load requires a funded liquid loop");
+        for(String id:Arrays.asList("starter_reference","cpu_t3")){
+            BalanceEconomy.ServerOffer offer=economy.serverOffers.get("odc:prebuilt_"+id);
+            Fixture cooled=new Fixture(offer.chassis(),offer.parts());
+            cooled.run(1800,1,null);
+            check(cooled.safe(),id+" stable with specified air cooling");
+        }
         System.out.println("ThermalEngine: "+checks+" checks passed");
     }
 }

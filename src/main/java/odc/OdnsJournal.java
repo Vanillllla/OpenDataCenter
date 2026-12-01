@@ -10,6 +10,7 @@ import java.util.zip.CRC32;
  * Files are written before the next external effect. DELIVERING is deliberately never auto-replayed.
  */
 final class OdnsJournal {
+    static final UUID STARTER_NONCE=new UUID(0,0);
     enum Stage { PREPARED, DELIVERING, DONE, REJECTED }
     static final class Line {
         final String item;final int metadata,count;final boolean loose;private final String[] components;
@@ -34,19 +35,29 @@ final class OdnsJournal {
             this(bank,nonce,total,stage,Collections.singletonList(new Line(item,metadata,count,components,loose)));
         }
         Order(UUID bank,UUID nonce,long total,Stage stage,List<Line> lines){
-            if(lines.isEmpty()||lines.size()>OdnsRules.CART_LINES||total<=0)throw new IllegalArgumentException("Invalid order");
+            if(lines.isEmpty()||lines.size()>OdnsRules.CART_LINES||total<0||(total==0)!=STARTER_NONCE.equals(nonce))
+                throw new IllegalArgumentException("Invalid order");
             this.bank=Objects.requireNonNull(bank);this.nonce=Objects.requireNonNull(nonce);this.total=total;this.stage=Objects.requireNonNull(stage);
             this.lines=Collections.unmodifiableList(new ArrayList<>(lines));
             Line first=this.lines.get(0);item=first.item;metadata=first.metadata;count=first.count;components=first.components();loose=first.loose;
         }
         String[] components(){return components.clone();}
         String key(){return "odns:"+bank+":"+nonce;}
+        boolean starter(){return total==0;}
         Order stage(Stage s){return new Order(bank,nonce,total,s,lines);}
     }
     final Path root;
     OdnsJournal(Path root)throws IOException{this.root=root;Files.createDirectories(root);}
     Path active(UUID bank){return root.resolve(bank+".pending");}
-    Path archive(Order o){return root.resolve(o.bank+"-"+o.nonce+".order");}
+    Path archive(Order o){return archive(o.bank,o.nonce);}
+    private Path archive(UUID bank,UUID nonce){return root.resolve(bank+"-"+nonce+".order");}
+    boolean starterClaimed(UUID bank)throws IOException{
+        Path path=archive(bank,STARTER_NONCE);
+        if(!Files.exists(path))return false;
+        Order order=read(path);
+        if(!order.starter()||!bank.equals(order.bank)||order.stage!=Stage.DONE)throw new IOException("Invalid starter archive");
+        return true;
+    }
     Order pending(UUID bank)throws IOException{Path p=active(bank);if(!Files.exists(p))return null;Order o=read(p);if(!bank.equals(o.bank))throw new IOException("Wrong pending owner");return o;}
     void prepare(Order o)throws IOException{
         if(o.stage!=Stage.PREPARED||pending(o.bank)!=null||Files.exists(archive(o)))throw new IOException("Existing order");

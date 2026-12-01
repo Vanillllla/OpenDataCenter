@@ -2,9 +2,67 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "hard",
-    "catalogVersion": "0.7.6.23-alpha",
-    "modVersion": "0.7.6.23-alpha",
-    "description": "Hard balance profile"
+    "catalogVersion": "0.7.6.26-alpha",
+    "modVersion": "0.7.6.26-alpha",
+    "description": "Slower survival economy with exchange commission"
   },
-  "overrides": {}
+  "overrides": {
+    "economy/odns.json": [
+      {
+        "id": "odc:odns",
+        "worldPriceMultiplier": 1.38,
+        "maxInflationPercent": 250,
+        "assemblyFeeMilliNCoin": 1625000
+      }
+    ],
+    "economy/income.json": [
+      {
+        "id": "odc:income",
+        "ncoinPerScoreMilli": 2150,
+        "miningFactor": 3.8e-05,
+        "serviceFactor": 0.24,
+        "servicePenaltyPeriods": 4
+      }
+    ],
+    "economy/contract_rules.json": [
+      {
+        "id": "odc:contract_rule_1",
+        "penaltyPercent": 0
+      },
+      {
+        "id": "odc:contract_rule_2",
+        "penaltyPercent": 8
+      },
+      {
+        "id": "odc:contract_rule_3",
+        "penaltyPercent": 36
+      },
+      {
+        "id": "odc:contract_rule_4",
+        "penaltyPercent": 39
+      },
+      {
+        "id": "odc:contract_rule_5",
+        "penaltyPercent": 49
+      },
+      {
+        "id": "odc:contract_rule_6",
+        "penaltyPercent": 58
+      },
+      {
+        "id": "odc:contract_rule_7",
+        "penaltyPercent": 65
+      },
+      {
+        "id": "odc:contract_rule_8",
+        "penaltyPercent": 84
+      }
+    ],
+    "economy/exchange.json": [
+      {
+        "id": "odc:exchange",
+        "feePercent": 5
+      }
+    ]
+  }
 }

@@ -28,7 +28,7 @@ final class EconomyCommands {
     }
     private static void line(ICommandSender sender,String text){sender.sendMessage(new TextComponentString(text));}
     private static String decimal(BigDecimal value){return value.stripTrailingZeros().toPlainString();}
-    private static String coins(long value){return EconomyStore.format(value);}
+    private static String coins(long value){return EconomyStore.formatNC(value);}
     private static String remaining(long until,long now){
         long ticks=Math.max(0,until-now);
         return ticks+" ticks ("+decimal(BigDecimal.valueOf(ticks).movePointLeft(3))+" MC hours)";
@@ -59,7 +59,10 @@ final class EconomyCommands {
                     account.id,"admin:"+sender.getName(),server.getWorld(0).getTotalWorldTime(),null));
                 if(!receipt.ok())throw new CommandException("Economy credit rejected: "+receipt.status);
                 String unit=crypto?" KC":" NC";
-                String message="ODC: credited "+coins(value)+unit+" to "+player.getName()+"; balance "+coins(store.account(account.id).balance(currency))+unit;
+                long balance=store.account(account.id).balance(currency);
+                boolean crypto=currency==EconomyStore.Currency.KRIPTOCOIN;
+                String message="ODC: credited "+(crypto?EconomyStore.format(value):coins(value))+unit+
+                    " to "+player.getName()+"; balance "+(crypto?EconomyStore.format(balance):coins(balance))+unit;
                 notifyCommandListener(sender,this,message);
                 // The ledger also records actor, receipt and amount. No task Score is minted.
             }catch(IOException|IllegalStateException ex){
@@ -84,11 +87,11 @@ final class EconomyCommands {
                 BalanceEconomy b=catalog.economy;
                 long now=world.getTotalWorldTime(),score=store.totalScore();
                 long step=b.inflationScoreStep*EconomyStore.SCORE_SCALE;
-                BigDecimal inflation=OdnsRules.inflation(score,b.inflationScoreStep,b.inflationPercent);
+                BigDecimal inflation=OdnsRules.inflation(score,b.inflationScoreStep,b.inflationPercent,b.maxInflationPercent);
                 line(sender,"ODC economy | profile "+catalog.data.profileId+" | world tick "+now+" | accounts "+store.accountCount());
                 line(sender,"Score: "+decimal(BigDecimal.valueOf(score,5))+"; next step in "+decimal(BigDecimal.valueOf(step-score%step,5))+" Score");
                 line(sender,"ODNS inflation: "+decimal(inflation.subtract(BigDecimal.ONE).movePointRight(2))+"%; base x"+decimal(b.multiplier)+"; effective x"+decimal(OdnsMarket.worldMultiplier(store))+" (before discounts)");
-                line(sender,"Inflation rule: +"+decimal(b.inflationPercent)+"% per "+b.inflationScoreStep+" Score; assembly fee "+coins(b.assemblyFee)+" NC (configured)");
+                line(sender,"Inflation rule: +"+decimal(b.inflationPercent)+"% per "+b.inflationScoreStep+" Score, cap +"+decimal(b.maxInflationPercent)+"%; assembly fee "+coins(b.assemblyFee)+" NC (configured)");
                 OdnsRules.Promotions p=OdnsMarket.promotions(world);
                 line(sender,"Category discount: "+(p.category.isEmpty()?"none":p.category+" -"+p.categoryPercent+"%, ends in "+remaining(p.categoryUntil,now)));
                 line(sender,"Special discount: "+(p.special.isEmpty()?"none":p.special+" -"+p.specialPercent+"%, ends in "+remaining(p.specialUntil,now)));
@@ -96,7 +99,7 @@ final class EconomyCommands {
                 ExchangeMarket.State market=store.market();
                 long clock=ExchangeMarket.clock(world.getWorldTime());
                 line(sender,"Exchange: "+(market==null?"not initialized":coins(market.rate)+" NC/KC; trend "+market.trend+"; period "+market.period+"; "+(market.ready(clock,b.exchange)?"ready":"catching up")+"; last clock "+market.last+"; next rate in "+remaining(market.next,clock)+"; trend ends in "+remaining(market.trendEnd,clock)));
-                line(sender,"Exchange configured range "+coins(b.exchange.min)+".."+coins(b.exchange.max)+" NC/KC; rate interval "+b.exchange.interval+" ticks; min trade "+coins(ExchangeMarket.MIN_TRADE_KC)+" KC");
+                line(sender,"Exchange configured range "+coins(b.exchange.min)+".."+coins(b.exchange.max)+" NC/KC; rate interval "+b.exchange.interval+" ticks; min trade "+EconomyStore.format(ExchangeMarket.MIN_TRADE_KC)+" KC; fee "+b.exchange.feePercent+"%");
                 line(sender,"Income: "+decimal(b.ncoinPerScoreMilli.movePointLeft(3))+" NC/Score; mining x"+b.miningFactor+" / "+b.miningInterval/1000+" s; services x"+b.serviceFactor+" / "+b.serviceInterval/1000+" s; Score x"+b.scoreFactor);
                 line(sender,"Contracts: "+b.contracts.offersPerPlayer+" offers/player, refresh "+b.contracts.refreshSeconds+" s, expiry "+b.contracts.expiresMin+".."+b.contracts.expiresMax+" min; service notice "+b.serviceNotice/1000+" s; penalty periods "+b.servicePenaltyPeriods);
                 if(args.length==1){

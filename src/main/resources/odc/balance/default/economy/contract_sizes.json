@@ -1,32 +1,38 @@
 [
   {
     "id": "odc:contract_size_1",
-    "weight": 30,
-    "goalMultiplier": 0.5,
-    "priceMultiplier": 0.5
+    "weight": 26,
+    "goalMultiplier": 0.333333,
+    "priceMultiplier": 0.333333
   },
   {
     "id": "odc:contract_size_2",
-    "weight": 35,
+    "weight": 30,
     "goalMultiplier": 1,
     "priceMultiplier": 1
   },
   {
     "id": "odc:contract_size_3",
-    "weight": 20,
-    "goalMultiplier": 3,
-    "priceMultiplier": 3.3
+    "weight": 23,
+    "goalMultiplier": 2,
+    "priceMultiplier": 2
   },
   {
     "id": "odc:contract_size_4",
-    "weight": 12,
-    "goalMultiplier": 10,
-    "priceMultiplier": 12
+    "weight": 13,
+    "goalMultiplier": 4,
+    "priceMultiplier": 4.2
   },
   {
     "id": "odc:contract_size_5",
-    "weight": 3,
-    "goalMultiplier": 25,
-    "priceMultiplier": 32
+    "weight": 7,
+    "goalMultiplier": 6,
+    "priceMultiplier": 6.45
+  },
+  {
+    "id": "odc:contract_size_6",
+    "weight": 1,
+    "goalMultiplier": 27.5,
+    "priceMultiplier": 31
   }
 ]

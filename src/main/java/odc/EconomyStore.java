@@ -39,6 +39,11 @@ final class EconomyStore implements Closeable {
         return value;
     }
     static String format(long value) { return BigDecimal.valueOf(value,3).toPlainString(); }
+    static String formatNC(long value){
+        java.text.NumberFormat formatter=java.text.NumberFormat.getNumberInstance();
+        formatter.setMaximumFractionDigits(3);
+        return formatter.format(BigDecimal.valueOf(value,3)).replace('\u00a0',' ').replace('\u202f',' ');
+    }
 
     static final class Account {
         final UUID id, owner, profile;
@@ -244,13 +249,26 @@ final class EconomyStore implements Closeable {
         if(bank==null||bank.type!=Type.BANK_ACCOUNT||!Objects.equals(bank.profile,player)||key==null)
             return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         long nc;
-        try{nc=ExchangeMarket.cost(kc,rate);}
+        Receipt old=receipts.get("exchange:"+nonce);
+        try{
+            long gross=ExchangeMarket.cost(kc,rate);
+            // Validate old requests against the amount recorded under the original commission.
+            if(old!=null){
+                for(int fee=0;fee<=50;fee++){
+                    long historical;
+                    try{historical=ExchangeMarket.net(buy,gross,fee);}catch(ArithmeticException ignored){continue;}
+                    Operation prior=new Operation("exchange:"+nonce,buy?Kind.EXCHANGE_BUY:Kind.EXCHANGE_SELL,Currency.NCOIN,historical,
+                        buy?bank.id:key.id,buy?key.id:bank.id,player.toString(),tick,null,kc,rate,period);
+                    if(Arrays.equals(fingerprint(prior),old.digest))return old;
+                }
+                return new Receipt(old.id,Status.CONFLICT,old.digest);
+            }
+            nc=ExchangeMarket.net(buy,gross,BalanceEconomy.current().exchange.feePercent);
+        }
         catch(IllegalArgumentException ex){return new Receipt(UUID.randomUUID(),Status.INVALID,new byte[32]);}
         catch(ArithmeticException ex){return new Receipt(UUID.randomUUID(),Status.OVERFLOW,new byte[32]);}
         Operation op=new Operation("exchange:"+nonce,buy?Kind.EXCHANGE_BUY:Kind.EXCHANGE_SELL,Currency.NCOIN,nc,
             buy?bank.id:key.id,buy?key.id:bank.id,player.toString(),tick,null,kc,rate,period);
-        Receipt old=receipts.get(op.key);
-        if(old!=null)return Arrays.equals(fingerprint(op),old.digest)?old:new Receipt(old.id,Status.CONFLICT,fingerprint(op));
         // Preserve idempotent receipts for pre-upgrade fractional trades, but reject new sub-minimum trades.
         if(kc<ExchangeMarket.MIN_TRADE_KC)return new Receipt(UUID.randomUUID(),Status.INVALID,new byte[32]);
         if(market==null||market.rate!=rate||market.period!=period)return new Receipt(UUID.randomUUID(),Status.CONFLICT,new byte[32]);
@@ -378,7 +396,8 @@ final class EconomyStore implements Closeable {
             if(a==null||b==null||a.type!=(buy?Type.BANK_ACCOUNT:Type.CRYPTO_WALLET)||b.type!=(buy?Type.CRYPTO_WALLET:Type.BANK_ACCOUNT)||o.currency!=Currency.NCOIN)return Status.INVALID;
             if(market==null||o.rate!=market.rate||o.marketPeriod!=market.period)return Status.CONFLICT;
             try{
-                if(o.amount!=ExchangeMarket.cost(o.cryptoAmount,o.rate))return Status.INVALID;
+                long gross=ExchangeMarket.tradeCost(o.cryptoAmount,o.rate);
+                if(o.amount!=ExchangeMarket.net(buy,gross,BalanceEconomy.current().exchange.feePercent))return Status.INVALID;
                 Currency debit=buy?Currency.NCOIN:Currency.KRIPTOCOIN,credit=buy?Currency.KRIPTOCOIN:Currency.NCOIN;
                 long spend=buy?o.amount:o.cryptoAmount,receive=buy?o.cryptoAmount:o.amount;
                 if(a.balance(debit)<spend)return Status.INSUFFICIENT;

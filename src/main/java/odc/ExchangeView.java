@@ -22,7 +22,8 @@ final class ExchangeView {
     private int serial,pending,pendingAction=-1,tradeOffset;
     private long lastSend=Long.MIN_VALUE,lastPoll=Long.MIN_VALUE,lastReply=Long.MIN_VALUE,period=-1,rate,bank,wallet,step,graphPeriod=-1,graphFirst=-1;
     private boolean dialog,tradeDirty;
-    private UUID quote;private long quoteKC,quoteNC,quoteRate,quotePeriod;
+    private UUID quote;private long quoteNC,quoteGross,quoteFee,quotePeriod;
+    private int feePercent;
     private String amount="",result="";
     ExchangeView(LaptopMenu m){menu=m;}
     private String tr(String s){return I18n.format("gui.odc.exchange."+s);}
@@ -68,7 +69,7 @@ final class ExchangeView {
         if(!wasOpen)return;
         opening=false;opened=true;
         if(t.hasKey("Rate")){
-            long old=period;rate=t.getLong("Rate");period=t.getLong("Period");bank=t.getLong("Bank");wallet=t.getLong("Wallet");step=t.getLong("Step");
+            long old=period;rate=t.getLong("Rate");period=t.getLong("Period");bank=t.getLong("Bank");wallet=t.getLong("Wallet");step=t.getLong("Step");feePercent=t.getInteger("FeePercent");
             if(old!=period||graphFirst!=t.getLong("First")){points.clear();scale=new ExchangeChart.Scale(points);graphPeriod=period;graphFirst=t.getLong("First");morePoints=true;if(old>=0&&old!=period&&dialog){quote=null;result="PRICE_CHANGED";}}
         }
         if(t.hasKey("Points",9)&&t.getLong("Period")==graphPeriod){
@@ -79,7 +80,7 @@ final class ExchangeView {
         }
         if(t.hasKey("Trades",9)&&t.getInteger("TradeOffset")==tradeOffset){trades=t.getTagList("Trades",10);moreTrades=t.getBoolean("MoreTrades");}
         if(m.action==ExchangePackets.QUOTE&&dialog&&t.hasUniqueId("Quote")&&t.getLong("QuotePeriod")==period){
-            quote=t.getUniqueId("Quote");quoteKC=t.getLong("QuoteKC");quoteNC=t.getLong("QuoteNC");quoteRate=t.getLong("QuoteRate");quotePeriod=t.getLong("QuotePeriod");focus=false;result="";
+            quote=t.getUniqueId("Quote");quoteNC=t.getLong("QuoteNC");quoteGross=t.getLong("QuoteGross");quoteFee=t.getLong("QuoteFee");quotePeriod=t.getLong("QuotePeriod");focus=false;result="";
         }
         if(m.action==ExchangePackets.CONFIRM){quote=null;if("OK".equals(status)){resetTrade();tradeOffset=0;tradeDirty=true;}}
         if(!status.isEmpty())result=status;
@@ -90,14 +91,15 @@ final class ExchangeView {
     private void button(String s,int x,int y,int w,int h,int color,boolean enabled){rect(x,y,w,h,enabled?color:EDGE);String t=mc.fontRenderer.trimStringToWidth(s,w-6);text(t,x+(w-mc.fontRenderer.getStringWidth(t))/2,y+(h-8)/2,w-6,enabled?0xff11151b:MUTED);}
     private static boolean hit(int x,int y,int a,int b,int w,int h){return x>=a&&x<a+w&&y>=b&&y<b+h;}
     private String fmt(long value){return EconomyStore.format(value);}
+    private String nc(long value){return EconomyStore.formatNC(value);}
     void draw(int mx,int my){
         rect(0,0,440,LaptopShell.APP_BOTTOM,BG);rect(0,0,440,32,PANEL);
         // Original paired rising/falling mark, no external brand artwork.
         rect(12,9,5,14,GOLD);rect(19,5,5,18,GOLD);rect(26,12,5,11,INK);rect(33,8,5,15,INK);
         text("Open by Biit",44,10,170,INK);text("KC / NC",226,10,150,GOLD);
         if(!opened){text(tr("loading"),15,45,410,MUTED);return;}
-        text(tr("rate")+": "+fmt(rate)+" NC/KC",12,39,416,GOLD);
-        text(tr("bank")+": "+fmt(bank)+" NC",12,53,206,INK);
+        text(tr("rate")+": "+nc(rate)+" NC/KC",12,39,416,GOLD);
+        text(tr("bank")+": "+nc(bank)+" NC",12,53,206,INK);
         text(tr("wallet")+": "+fmt(wallet)+" KC",225,53,203,INK);
         if(history)drawHistory();else drawChart(mx,my);
         button(tr("buy"),12,204,115,22,UP,!dialog&&pendingAction!=ExchangePackets.CONFIRM);
@@ -109,7 +111,7 @@ final class ExchangeView {
     private void drawChart(int mx,int my){
         rect(12,67,416,121,PANEL);
         for(int i=0;i<=3;i++){
-            int y=(int)Math.round(scale.y(scale.axisRate(i,3),TOP,H));rect(LEFT,y,W,1,EDGE);right(fmt(scale.axisRate(i,3)),14,y-4,40,MUTED);
+            int y=(int)Math.round(scale.y(scale.axisRate(i,3),TOP,H));rect(LEFT,y,W,1,EDGE);right(nc(scale.axisRate(i,3)),14,y-4,40,MUTED);
         }
         if(points.isEmpty()){text(tr("loading"),LEFT+8,TOP+35,W-16,MUTED);return;}
         // One batched line draw even with thousands of observations.
@@ -124,7 +126,7 @@ final class ExchangeView {
         if(hit(mx,my,LEFT,TOP,W+1,H+1)&&!dialog){
             int index=ExchangeChart.nearest(points,scale,mx,LEFT,W);ExchangeChart.Point p=points.get(index);
             int x=(int)scale.x(p.time,LEFT,W),y=(int)scale.y(p.rate,TOP,H);rect(x,TOP,1,H,EDGE);rect(x-2,y-2,5,5,GOLD);
-            String tip=tr("day")+" "+ExchangeChart.time(p.time)+" | "+fmt(p.rate)+" NC";
+            String tip=tr("day")+" "+ExchangeChart.time(p.time)+" | "+nc(p.rate)+" NC";
             int tw=Math.min(300,mc.fontRenderer.getStringWidth(tip)+8),tx=Math.max(LEFT,Math.min(x+5,LEFT+W-tw));
             rect(tx,TOP+3,tw,15,BG);text(tip,tx+4,TOP+7,tw-8,INK);
         }else{
@@ -138,17 +140,17 @@ final class ExchangeView {
         text(tr("side"),16,70,44,MUTED);text("KC",61,70,72,MUTED);text("NC",135,70,75,MUTED);text(tr("rate"),212,70,65,MUTED);text(tr("day"),279,70,76,MUTED);text(tr("status"),356,70,68,MUTED);
         for(int i=0;i<Math.min(6,trades.tagCount());i++){
             NBTTagCompound t=trades.getCompoundTagAt(i);int y=83+i*13;if(i%2==0)rect(14,y-1,412,13,BG);
-            boolean b=t.getBoolean("Buy");text(tr(b?"buy":"sell"),16,y,44,b?UP:DOWN);text(fmt(t.getLong("KC")),61,y,72,INK);text(fmt(t.getLong("NC")),135,y,75,INK);text(fmt(t.getLong("Rate")),212,y,65,INK);text(ExchangeChart.time(t.getLong("Time")),279,y,76,MUTED);text(tr("result."+t.getString("Status")),356,y,68,INK);
+            boolean b=t.getBoolean("Buy");text(tr(b?"buy":"sell"),16,y,44,b?UP:DOWN);text(fmt(t.getLong("KC")),61,y,72,INK);text(nc(t.getLong("NC")),135,y,75,INK);text(nc(t.getLong("Rate")),212,y,65,INK);text(ExchangeChart.time(t.getLong("Time")),279,y,76,MUTED);text(tr("result."+t.getString("Status")),356,y,68,INK);
         }
         if(trades.tagCount()==0)text(tr("empty_history"),16,93,412,MUTED);
         button("<",16,169,29,15,GOLD,tradeOffset>0);text(Integer.toString(tradeOffset/6+1),52,173,40,INK);button(">",96,169,29,15,GOLD,moreTrades);
     }
     private long quantity(){try{return EconomyStore.amount(amount);}catch(IllegalArgumentException|ArithmeticException e){return 0;}}
     private long estimated(){try{return ExchangeMarket.tradeCost(quantity(),rate);}catch(IllegalArgumentException|ArithmeticException e){return -1;}}
-    private boolean canQuote(){return ExchangeMarket.canTrade(buy,bank,wallet,quantity(),rate);}
+    private boolean canQuote(){return ExchangeMarket.canTrade(buy,bank,wallet,quantity(),rate,feePercent);}
     private static final int[] PERCENTAGES={25,50,75,100};
     private long quickQuantity(int percent){
-        try{return ExchangeMarket.percentageQuantity(buy,bank,wallet,rate,percent);}
+        try{return ExchangeMarket.percentageQuantity(buy,bank,wallet,rate,percent,feePercent);}
         catch(IllegalArgumentException|ArithmeticException e){return 0;}
     }
     private void invalidateAmount(){
@@ -168,8 +170,8 @@ final class ExchangeView {
     private void drawTrade(){
         rect(0,30,440,LaptopShell.APP_BOTTOM-30,0xb0000000);rect(66,36,308,189,PANEL);rect(66,36,308,2,GOLD);
         text(tr(buy?"buy":"sell")+" KriptoCoin",78,45,280,GOLD);
-        text(tr("rate")+": "+fmt(rate)+" NC/KC",78,59,284,INK);
-        text(tr("available")+": "+fmt(buy?bank:wallet)+(buy?" NC":" KC"),78,72,284,INK);
+        text(tr("rate")+": "+nc(rate)+" NC/KC",78,59,284,INK);
+        text(tr("available")+": "+(buy?nc(bank)+" NC":fmt(wallet)+" KC"),78,72,284,INK);
         text(tr("quantity")+" (KC)",78,87,284,MUTED);
         rect(78,98,284,19,focus?EDGE:BG);text(amount+(focus?"_":""),83,104,274,INK);
         for(int i=0;i<PERCENTAGES.length;i++){
@@ -177,11 +179,14 @@ final class ExchangeView {
             button(percent+"%",78+i*72,120,68,14,GOLD,pendingAction!=ExchangePackets.CONFIRM&&quick>0);
         }
         text(tr("minimum")+": "+fmt(ExchangeMarket.MIN_TRADE_KC)+" KC  |  "+tr("step")+": "+fmt(step)+" KC",78,137,284,MUTED);
-        long value=estimated();text(tr(buy?"pay":"receive")+": "+(value<0?"—":fmt(value)+" NC"),78,149,284,INK);
-        if(quote!=null)text(tr("offer")+": "+fmt(quoteKC)+" KC / "+fmt(quoteNC)+" NC @ "+fmt(quoteRate),78,161,284,GOLD);
-        else if(!result.isEmpty())text(tr("result."+result),78,161,284,GOLD);
-        else if(!amount.isEmpty()&&quantity()<ExchangeMarket.MIN_TRADE_KC||quickQuantity(100)==0)text(tr("result.BELOW_MINIMUM"),78,161,284,DOWN);
-        else if(value>0&&!canQuote())text(tr("result.INSUFFICIENT"),78,161,284,DOWN);
+        long value=quote!=null?quoteGross:estimated();
+        long fee=quote!=null?quoteFee:value<0?0:ExchangeMarket.fee(value,feePercent);
+        long total=quote!=null?quoteNC:value<0||buy&&value>Long.MAX_VALUE-fee?-1:ExchangeMarket.net(buy,value,feePercent);
+        if(value>=0)text(tr("gross")+" "+nc(value)+" NC  ·  "+tr("fee")+" "+nc(fee)+" NC",78,149,284,INK);
+        if(total>=0)text(tr(buy?"pay":"receive")+" "+nc(total)+" NC",78,161,284,quote!=null?GOLD:INK);
+        if(!result.isEmpty())text(tr("result."+result),78,172,284,GOLD);
+        else if(!amount.isEmpty()&&quantity()<ExchangeMarket.MIN_TRADE_KC||quickQuantity(100)==0)text(tr("result.BELOW_MINIMUM"),78,172,284,DOWN);
+        else if(value>0&&!canQuote())text(tr("result.INSUFFICIENT"),78,172,284,DOWN);
         button(tr(quote==null?"quote":"confirm"),78,184,174,22,UP,pending==0&&(quote!=null||canQuote()));
         button(tr("cancel"),258,184,104,22,GOLD,pendingAction!=ExchangePackets.CONFIRM);
     }

@@ -2,7 +2,13 @@
 
 ODNS is an original in-game parody storefront, not an external website. The laptop's existing shell opens a separate orange/white UI with home, category navigation, filterable list and product detail. The random selection is chosen once per laptop view. Search uses the model ID/name, current localized item name and bundled RU/EN names. Category facets use an explicit buying-oriented whitelist of actual Part fields, ChassisSpec, SwitchLimits, NetworkEquipment, transformer and chiller configuration; unspecified attributes are not invented. Since 0.7.5.6, numeric facets have dual-handle inclusive ranges snapped to catalogue values (keyboard arrows, Home/End after selecting a handle), categorical compatibility checkboxes allow multiple values, and all different facets combine with AND. Constant or absent attributes are omitted. Cross-category search has only the price facet. Scroll the filters and the five-card product list separately; product details preserve list state and all original technical specifications. Sorting is by ascending or descending price. Generic blocks without a structured parameter source have no invented specifications.
 
-## Configuration and prices
+## Стартовый комплект и цены 0.7.6.26-alpha
+
+В категории готовых серверов появляется бесплатный заказ на комплект дата-центра. Сервер резервирует один номер заказа на постоянный банковский профиль и сохраняет комплектацию до выдачи. Статус выдачи и перенос предметов записываются вместе в NBT игрока. При заполненном инвентаре заказ остаётся ожидающим. Получение комплекта обходит денежное списание, исторический журнал платных покупок работает по обычным правилам.
+
+Поставляются 18 готовых конфигураций. Стандартная цена каждой равна 93% базовой суммы корпуса и деталей. Верхний предел инфляции Normal даёт множитель ×3,5. [Состав комплекта и цены](GAMEPLAY_BALANCE.md)
+
+## Configuration and prices (historical)
 
 Standard prices ship in `odc/balance/default/economy/prices.json` as integer milli-NCoin. OpenDataCenter 0.7.6.4 imports legacy prices and inflation settings into the lower-priority layer described in [Balance profiles](BALANCE_PROFILES.md). Previously converted price data is honored during that import. The paragraph below records the earlier configuration and the retained pricing formula.
 

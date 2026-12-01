@@ -71,7 +71,8 @@ final class DataOSScreen extends GuiContainer {
     private void scissor(int x,int y,int w,int h){double sx=mc.displayWidth/(double)width,sy=mc.displayHeight/(double)height;int l=(int)Math.ceil((originX+x*scale)*sx),r=(int)Math.floor((originX+(x+w)*scale)*sx),b=(int)Math.ceil(mc.displayHeight-(originY+(y+h)*scale)*sy),t=(int)Math.floor(mc.displayHeight-(originY+y*scale)*sy);GL11.glEnable(GL11.GL_SCISSOR_TEST);GL11.glScissor(l,b,Math.max(0,r-l),Math.max(0,t-b));}
     private NBTTagCompound row(int index){NBTTagCompound d=data();if(!ready())return null;int local=index-d.getInteger("Start");NBTTagList rows=d.getTagList("Rows",10);return local>=0&&local<rows.tagCount()?rows.getCompoundTagAt(local):null;}
     private static String num(long n){return Long.toString(n);}
-    private static String money(long n){return java.math.BigDecimal.valueOf(n,3).toPlainString();}
+    private static String money(long n,int currency){return currency==1?EconomyStore.format(n):money(n);}
+    private static String money(long n){return EconomyStore.formatNC(n);}
     private String pair(long a,long b){return num(a)+" / "+num(b);}
     private String ids(NBTTagCompound r){int[] a=r.getIntArray("Jobs");if(a.length==0)return "—";StringBuilder s=new StringBuilder();for(int id:a){if(s.length()>0)s.append(", ");s.append(id);}return s.toString();}
     private String[] headers(){return new String[]{tr("Name","Название"),"ID","CPU","GPU","RAM",tr("Disk","Диск"),tr("Tasks","Задачи"),tr("Properties","Свойства"),tr("Power","Питание")};}
@@ -100,7 +101,7 @@ final class DataOSScreen extends GuiContainer {
     }
     private String eventTime(long sec){return String.format(Locale.ROOT,"%d:%02d:%02d",sec/3600,(sec/60)%60,sec%60);}
     private int eventColor(String l){switch(l){case "SUCCESS":return 0xff337745;case "WARNING":return 0xff906020;case "ERROR":return 0xffb13e38;case "CRITICAL":return 0xff941d26;default:return BLUE;}}
-    private String eventMessage(NBTTagCompound r){String s=r.getString("Message");int coin=r.getInteger("Currency");if(coin>=0&&coin<TaskData.COINS.length)s+="  "+(r.getLong("Amount")>0?"+":"")+money(r.getLong("Amount"))+" "+TaskData.COINS[coin];return s;}
+    private String eventMessage(NBTTagCompound r){String s=r.getString("Message");int coin=r.getInteger("Currency");if(coin>=0&&coin<TaskData.COINS.length)s+="  "+(r.getLong("Amount")>0?"+":"")+money(r.getLong("Amount"),coin)+" "+TaskData.COINS[coin];return s;}
     private void logPanel(){widgets.field(eventSearch,tr("Search events...","Поиск событий..."),7,TOP+3,148,16,focus==3);button((eventCategory.isEmpty()?tr("All categories","Все категории"):eventCategory)+" v",158,TOP+3,116,16,false,false);button((eventLevel.isEmpty()?tr("All levels","Все уровни"):eventLevel)+" v",277,TOP+3,98,16,false,false);button(eventOldest?"Time ^":"Time v",378,TOP+3,56,16,false,false);button("X",437,TOP+3,19,16,false,false);
         widgets.header(6,LOG_TOP,450,HEADER);String[] head={tr("Time","Время"),tr("Level","Уровень"),tr("Category","Категория"),tr("Source","Источник"),tr("Description","Описание"),"x"};int[] cols={0,58,116,180,255,426,450};for(int i=0;i<head.length;i++)text(head[i],9+cols[i],LOG_TOP+6,cols[i+1]-cols[i]-5,FG);
         if(!ready()){text(tr("Loading...","Загрузка..."),12,LOG_TOP+HEADER+8,420,MUTED);return;}if(count()==0){text(tr("No matching events","Нет подходящих событий"),12,LOG_TOP+HEADER+8,420,MUTED);return;}
@@ -118,7 +119,7 @@ final class DataOSScreen extends GuiContainer {
     private void statsTable(NBTTagCompound d,int y){String[] labels=resourceLabels();widgets.header(11,y,440,17);String[] cols={tr("Resource","Ресурс"),tr("Total","Всего"),tr("Held","Занято"),tr("Free","Свободно"),tr("Unavailable","Недоступно")};int[] xx={16,133,191,249,305};int[] ww={114,54,54,56,72};for(int i=0;i<cols.length;i++)text(cols[i],xx[i],y+5,ww[i],BLUE);for(int i=0;i<7;i++){int yy=y+17+i*17;widgets.row(i,11,yy,440,16,false);long t=d.getLong("T"+i),u=d.getLong("U"+i),f=d.getLong("F"+i),z=d.getLong("D"+i);text(labels[i],16,yy+4,114,FG);text(num(t),133,yy+4,54,FG);text(num(u),191,yy+4,54,BLUE);text(num(f),249,yy+4,56,0xff397846);text(num(z),305,yy+4,72,MUTED);resourceBar(u,f,z,t,380,yy+3,65);}}
     private void statsLegend(int y){text(tr("Held includes offline reservations and retained data.","Занято: резервы, включая отключённые серверы и данные."),16,y,430,MUTED);text(tr("NIC free bandwidth shares switch/WAN limits between pools.","Свободная сеть ограничена общими WAN и коммутаторами."),16,y+12,430,MUTED);}
     private void stat(String label,int n,int x,int y,int color){text(label,x,y,99,MUTED);String value=num(n);text(value,x+134-fontRenderer.getStringWidth(value),y,134,color);}
-    private void financeSummary(NBTTagCompound d,int y){widgets.header(11,y,440,17);text(tr("Currency","Валюта"),16,y+5,120,BLUE);text(tr("Balance","Баланс"),143,y+5,135,BLUE);text(tr("Gross estimate / h","Прогноз / ч"),282,y+5,164,BLUE);for(int i=0;i<2;i++){int yy=y+17+i*17;widgets.row(i,11,yy,440,16,false);text(TaskData.COINS[i],16,yy+4,120,FG);text(money(d.getLong("Balance"+i)),143,yy+4,135,FG);text(money(d.getLong("Hourly"+i)),282,yy+4,164,BLUE);}}
+    private void financeSummary(NBTTagCompound d,int y){widgets.header(11,y,440,17);text(tr("Currency","Валюта"),16,y+5,120,BLUE);text(tr("Balance","Баланс"),143,y+5,135,BLUE);text(tr("Gross estimate / h","Прогноз / ч"),282,y+5,164,BLUE);for(int i=0;i<2;i++){int yy=y+17+i*17;widgets.row(i,11,yy,440,16,false);text(TaskData.COINS[i],16,yy+4,120,FG);text(money(d.getLong("Balance"+i),i),143,yy+4,135,FG);text(money(d.getLong("Hourly"+i),i),282,yy+4,164,BLUE);}}
     private void overview(int y){NBTTagCompound d=data();section(tr("Statistics","Статистика"),y+5);
         int[] xs={12,159,306};
         for(int x:xs)rect(x,y+25,141,45,0xffedf2f7);
@@ -177,7 +178,7 @@ final class DataOSScreen extends GuiContainer {
         section(tr("Data center accounts","Счета дата-центра"),y+5);
         if(available)financeSummary(d,y+25);else text(tr("Financial identity unresolved; funds are frozen.","Финансовая принадлежность не определена; операции заблокированы."),16,y+30,430,MUTED);
         text(tr("Debt: ","Долг: ")+money(d.getLong("Debt"))+" NCoin",16,y+80,430,MUTED);
-        for(int i=0;i<2;i++)text(TaskData.COINS[i]+"  "+tr("In: ","Приход: ")+money(d.getLong("Income"+i))+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense"+i)),16,y+95+i*14,430,FG);
+        for(int i=0;i<2;i++)text(TaskData.COINS[i]+"  "+tr("In: ","Приход: ")+money(d.getLong("Income"+i),i)+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense"+i),i),16,y+95+i*14,430,FG);
         text(tr("Penalties (retained): ","Штрафы (в истории): ")+money(d.getLong("RecentPenalties"))+" NCoin",16,y+125,430,MUTED);
         section(tr("Personal bank account — NCoin","Личный банковский счёт — NCoin"),y+145);
         text(tr("Personal NCoin: ","Личный NCoin: ")+money(d.getLong("PersonalNC")),16,y+163,214,FG);
@@ -197,7 +198,7 @@ final class DataOSScreen extends GuiContainer {
             long amount=e.getLong("Amount");int currency=e.getInteger("Currency");
             text(eventTime(e.getLong("Last")),16,yy+6,58,MUTED);
             text(financeKind(e.getString("Kind"))+" / "+financeStatus(e.getString("Status")),80,yy+6,218,FG);
-            text((amount>0?"+":"")+money(amount)+" "+TaskData.COINS[currency],302,yy+6,144,"OK".equals(e.getString("Status"))?(amount<0?0xffa13b35:0xff397846):MUTED);
+            text((amount>0?"+":"")+money(amount,currency)+" "+TaskData.COINS[currency],302,yy+6,144,"OK".equals(e.getString("Status"))?(amount<0?0xffa13b35:0xff397846):MUTED);
         }
         if(count()==0)text(tr("No matching transactions","Нет подходящих транзакций"),16,base+5,430,MUTED);
     }
@@ -478,16 +479,17 @@ final class DataOSScreen extends GuiContainer {
         if(!draft&&r.getInteger("FailoverPending")>0)lines.add(tr("Failover pending: ","Ожидают переноса: ")+r.getInteger("FailoverPending"));
         if(!draft&&r.getInteger("FailoverLost")>0)lines.add(tr("Units lost: ","Потеряно единиц: ")+r.getInteger("FailoverLost"));
         long period=r.hasKey("PaymentInterval",99)?r.getLong("PaymentInterval"):BalanceEconomy.current().interval(t);
-        lines.add(ui("rate")+" "+decimal(rate)+(Workload.contract(t)?" Score/s":
-            (Workload.service(t)?" NCoin / ":" KriptoCoin / ")+(period/1000)+" s"));
-        if(t>=21){lines.add(decimal(rate*3600000/period)+" NCoin/h   "+ui("next")+" "+(period-r.getLong("Elapsed"))/1000+" s");
-            lines.add(ui("payments")+" "+decimal(r.getLong("Paid0")/1000.)+" / "+decimal(r.getLong("Paid1")/1000.)+" / "+decimal(r.getLong("Paid2")/1000.)+" / "+decimal(r.getLong("Paid3")/1000.));
-            lines.add(ui("penalty")+" "+decimal(r.getLong("Penalty")/1000.)+" NCoin");}
+        lines.add(ui("rate")+" "+(Workload.contract(t)?decimal(rate)+" Score/s":
+            money(Math.round(rate*period),Workload.service(t)?0:1)+(Workload.service(t)?" NC / ":" KC / ")+(period/1000)+" s"));
+        if(t>=21){lines.add(money(Math.round(rate*3600000))+" NCoin/h   "+ui("next")+" "+(period-r.getLong("Elapsed"))/1000+" s");
+            lines.add(ui("payments")+" "+money(r.getLong("Paid0"))+" / "+money(r.getLong("Paid1"))+" / "+money(r.getLong("Paid2"))+" / "+money(r.getLong("Paid3")));
+            lines.add(ui("penalty")+" "+money(r.getLong("Penalty"))+" NCoin");}
         if(draft && d.hasKey("Contract"))r=d.getCompoundTag("Contract");
         if(r.hasKey("Goal")){
             lines.add(r.getString("Company")+"   "+ui("rule"+r.getInteger("Rule"))+"   "+ui("size"+(1+r.getInteger("Size"))));
             lines.add("Score "+r.getLong("Progress")+"/"+r.getLong("Goal")+"   "+decimal(100.0*r.getLong("Progress")/r.getLong("Goal"))+"%");
-            lines.add(ui("fee")+" "+decimal(r.getLong("Fee")/1000.)+"   "+ui("pay")+" "+decimal(r.getLong("Pay")/1000.)+"   "+ui("profit")+" "+decimal((r.getLong("Pay")-r.getLong("Fee"))/1000.)+" NCoin");
+            lines.add(ui("fee")+" "+money(r.getLong("Fee"))+"   "+ui("pay")+" "+money(r.getLong("Pay"))+"   "+ui("profit")+" "+money(r.getLong("Pay")-r.getLong("Fee"))+" NCoin");
+            if(r.getLong("FailurePenalty")>0)lines.add(ui("penalty")+" "+money(r.getLong("FailurePenalty"))+" NC");
             lines.add(ui("time0")+" "+(r.hasKey("Deadline")?Math.max(0,r.getLong("Deadline")-now):r.getLong("Duration"))/1000+" s   "+ui("early")+" "+r.getInteger("Bonus")+"%");
             lines.add(ui("downtime")+" "+r.getLong("Idle")/1000+"/"+r.getInteger("Grace")/1000+" s   "+ui(ContractMarket.continuous(r)?"pause2":"pause1"));
             lines.add(ui("fixed")+" "+ui(r.getBoolean("Fixed")?"yes":"no")+"   "+ui("pinned")+" "+ui(r.getBoolean("Pinned")?"yes":"no")+"   "+ui("single")+" "+ui(r.getBoolean("Single")?"yes":"no"));
@@ -500,9 +502,9 @@ final class DataOSScreen extends GuiContainer {
         if(r.hasKey("PoolName"))lines.add(tr("Pool: ","Пул: ")+r.getString("PoolName"));
         if(r.hasKey("Machines"))lines.add(ui("hosts")+" "+r.getString("Machines"));
         NBTTagList bindings=r.getTagList("Bindings",10);for(int i=0;i<bindings.tagCount();i++){NBTTagCompound b=bindings.getCompoundTagAt(i);lines.add(b.getString("Host")+"  "+b.getString("Kind")+"  "+(b.getString("Kind").equals("NETWORK")?"NIC":Part.at(b.getInteger("Model")).name)+"  slot "+b.getInteger("Slot")+" / "+b.getInteger("Unit")+"  × "+b.getInteger("Amount")+(b.getInteger("IO")>0?" · "+b.getInteger("IO")+" MB/s":""));}
-        if(r.hasKey("Status"))lines.add(ui(r.getString("Status"))+"   "+ui("pay")+" "+decimal(r.getLong("Received")/1000.)+"   "+ui("penalty")+" "+decimal(r.getLong("Penalty")/1000.));
+        if(r.hasKey("Status"))lines.add(ui(r.getString("Status"))+"   "+ui("pay")+" "+money(r.getLong("Received"))+"   "+ui("penalty")+" "+money(r.getLong("Penalty")));
         if(r.getLong("Notice")>0)lines.add(ui("maintenance")+" "+Math.max(0,(r.getLong("Notice")-now)/1000)+" s");
-        if(r.hasKey("End"))lines.add(ui("elapsed")+" "+(r.getLong("End")-r.getLong("Start"))/1000+" s   "+ui("pay")+" "+decimal(r.getLong("Received")/1000.));
+        if(r.hasKey("End"))lines.add(ui("elapsed")+" "+(r.getLong("End")-r.getLong("Start"))/1000+" s   "+ui("pay")+" "+money(r.getLong("Received")));
         return lines;
     }
     private int editScroll,dragValue,dragMax,numberMax;private UUID editDrag,numberKey;private String numberText="";private boolean editorScrollbarDrag;
@@ -542,7 +544,7 @@ final class DataOSScreen extends GuiContainer {
         rect(7,TOP+1,458,74,0xffedf2f7);text(title(t)+"  |  "+tr("Pool: ","Пул: ")+d.getString("DraftPoolName"),12,TOP+5,AUTO_X-18,BLUE);
         text("CPU "+sum[0]+"   GPU "+sum[1]+"   RAM "+sum[2]+" GB   HDD "+sum[3]+" GB",12,TOP+17,AUTO_X-18,FG);
         text("SSD "+sum[4]+" GB   M.2 "+sum[5]+" GB   NET "+sum[6]+" Mb/s",12,TOP+28,AUTO_X-18,FG);
-        double rate=d.getLong("Rate")/(double)TaskEngine.SCALE, income=rate*d.getDouble("Factor");text(tr("Units: ","Единиц: ")+d.getInteger("CountUnits")+"    Score "+decimal(rate)+"    "+decimal(income)+(t<9?" KriptoCoin/30 s":t<21?" Score/s":" NCoin/10 min"),12,TOP+39,448,BLUE);
+        double rate=d.getLong("Rate")/(double)TaskEngine.SCALE, income=rate*d.getDouble("Factor");text(tr("Units: ","Единиц: ")+d.getInteger("CountUnits")+"    Score "+decimal(rate)+"    "+(t<9?money(Math.round(income*3600000),1)+" KC/h":t<21?decimal(income)+" Score/s":money(Math.round(income*3600000))+" NC/h"),12,TOP+39,448,BLUE);
         text(tr("Per unit: ","На единицу: ")+"CPU "+w.cpu+"   GPU "+w.gpu+" / "+w.vram+" GB   RAM "+w.ram+" GB",12,TOP+50,448,FG);
         text("Disk "+w.disk+" GB   I/O "+w.io+" MB/s   NET "+decimal(w.net*8)+" Mb/s",12,TOP+61,448,FG);
         boolean auto=autoEnabled(d);
@@ -710,7 +712,7 @@ final class DataOSScreen extends GuiContainer {
     private void popupClick(int x,int y){int top=popupTop();if(DataOSUiState.hit(x,y,430,top+3,20,14)){popup=-1;return;}if(DataOSUiState.hit(x,y,444,top+20,8,popupVisible()*17)){modalDrag=3;dragModal(y);return;}if(DataOSUiState.hit(x,y,199,top+20,242,popupVisible()*17)){int k=popupScroll+(y-top-20)/17;if(k<0||k>=popupItems.size()){popup=-1;return;}if(popup==0){powerFilter=k;queryChanged();}else if(popup==2){eventCategory=k==0?"":popupItems.get(k);queryChanged();}else if(popup==3){eventLevel=k==0?"":popupItems.get(k);queryChanged();}else if(popup==4){taskSection(k+1);}}popup=-1;}
     private void dragModal(int y){if(modalDrag==1){DataOSUiState.Scroll s=new DataOSUiState.Scroll(serverLineVisible*13,serverLineCount*13);serverScroll=s.value(y-(TOP+3+59)-s.thumb/2)/13;}else if(modalDrag==2){DataOSUiState.Scroll s=new DataOSUiState.Scroll(poolVisible()*17,poolCount()*17);poolScroll=s.value(y-(TOP+4+24)-s.thumb/2)/17;}else if(modalDrag==3){DataOSUiState.Scroll s=new DataOSUiState.Scroll(popupVisible()*17,popupItems.size()*17);popupScroll=s.value(y-(popupTop()+20)-s.thumb/2)/17;}}
     private void performTaskAction(int op,UUID key){confirm=-1;if(op==2||op==3&&!detail().hasKey("Job")){poolPicker=op==3?13:2;poolScroll=0;return;}cmd(op,0,key,null);}
-    private void confirmWindow(){int x=87,y=TOP+28;rect(5,TOP,W-10,viewHeight,0x55000000);widgets.modal(x,y,300,77,tr("Confirm action","Подтвердите действие"));text(ui(confirm==2?"accept":confirm==7?"pause":confirm==8?"maintenance":confirm==9?"undo":"cancel")+" — "+title(data().getInteger("SelectedType")),x+8,y+25,284,FG);if(confirm==2)text(ui("fee")+" "+decimal(detail().getLong("Fee")/1000.)+" NCoin",x+8,y+37,284,MUTED);button(tr("Confirm","Подтвердить"),x+8,y+51,138,18,false,false);button(tr("Back","Назад"),x+154,y+51,138,18,false,false);}
+    private void confirmWindow(){int x=87,y=TOP+28;rect(5,TOP,W-10,viewHeight,0x55000000);widgets.modal(x,y,300,77,tr("Confirm action","Подтвердите действие"));text(ui(confirm==2?"accept":confirm==7?"pause":confirm==8?"maintenance":confirm==9?"undo":"cancel")+" — "+title(data().getInteger("SelectedType")),x+8,y+25,284,FG);if(confirm==2)text(ui("fee")+" "+money(detail().getLong("Fee"))+" NCoin",x+8,y+37,284,MUTED);button(tr("Confirm","Подтвердить"),x+8,y+51,138,18,false,false);button(tr("Back","Назад"),x+154,y+51,138,18,false,false);}
     private void confirmClick(int x,int y){int op=confirm;confirm=-1;int top=TOP+28;if(DataOSUiState.hit(x,y,95,top+51,138,18)&&TaskActions.has(data().getInteger("Actions"),op)&&!detail().getKeySet().isEmpty()&&data().getBoolean("Online"))performTaskAction(op,data().getUniqueId("Selected"));}
     @Override public void handleMouseInput() throws IOException{if(!menu.terminalPowered())return;super.handleMouseInput();int wheel=Mouse.getEventDWheel();if(wheel==0)return;int step=Integer.signum(wheel)*3;if(popup>=0){popupScroll=DataOSUiState.clamp(popupScroll-step,0,Math.max(0,popupItems.size()-popupVisible()));return;}if(tab==2&&confirm>=0)return;if(poolPicker>=0){poolScroll=DataOSUiState.clamp(poolScroll-step,0,Math.max(0,poolCount()-poolVisible()));return;}if(tab==1&&serverDetail!=null){serverScroll=DataOSUiState.clamp(serverScroll-step,0,Math.max(0,serverLineCount-serverLineVisible));return;}if(tab==2){if(data().getBoolean("Assign")){editScroll=DataOSUiState.clamp(editScroll-step*EDIT_ROW,0,editorMax(editorRows()));return;}if(detailsOpen){if(previewAvailable()&&ly(height-Mouse.getEventY()*height/mc.displayHeight-1)>=DataOSUiState.TaskPreviewLayout.top(h))return;detailScroll=Math.max(0,detailScroll-step);}else taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),taskScroll-step);return;}if(tab==7&&eventDetail!=null)return;if(ready()&&(tab==0||tab==1||tab==3||tab==4||tab==5||tab==6||tab==7)){int x=lx(Mouse.getEventX()*width/mc.displayWidth),y=ly(height-Mouse.getEventY()*height/mc.displayHeight-1);if(x>=5&&x<W-5&&y>=TOP&&y<TOP+viewHeight)setScroll(scroll-step*ROW);}}
     @Override protected void mouseClicked(int mx,int my,int b)throws IOException{if(!menu.terminalPowered())return;int x=lx(mx),y=ly(my);if(b!=0)return;

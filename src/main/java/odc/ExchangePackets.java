@@ -64,11 +64,11 @@ public final class ExchangePackets {
                         ExchangeRuntime.View v=ExchangeRuntime.view(p,r.window);
                         if(r.period!=v.period)result="PRICE_CHANGED";
                         else {
-                            long nc=ExchangeMarket.cost(r.kc,v.rate);
-                            if(r.buy?v.bank<nc:v.wallet<r.kc)result="INSUFFICIENT";
+                            if(r.kc<ExchangeMarket.MIN_TRADE_KC)result="BELOW_MINIMUM";
+                            else if(!ExchangeMarket.canTrade(r.buy,v.bank,v.wallet,r.kc,v.rate,v.feePercent))result="INSUFFICIENT";
                             else{
                                 ExchangeSession.Quote q=ExchangeRuntime.quote(p,r.window,r.buy,r.kc);
-                                out.setUniqueId("Quote",q.token);out.setLong("QuoteKC",q.kc);out.setLong("QuoteNC",q.nc);out.setLong("QuoteRate",q.rate);out.setLong("QuotePeriod",q.period);out.setBoolean("Buy",q.buy);
+                                out.setUniqueId("Quote",q.token);out.setLong("QuoteKC",q.kc);out.setLong("QuoteNC",q.nc);out.setLong("QuoteGross",q.gross);out.setLong("QuoteFee",q.fee);out.setLong("QuotePeriod",q.period);out.setBoolean("Buy",q.buy);
                             }
                         }
                     }else if(r.action==CONFIRM){
@@ -77,6 +77,7 @@ public final class ExchangePackets {
                     }
                     ExchangeRuntime.View v=ExchangeRuntime.view(p,r.window);
                     out.setLong("Rate",v.rate);out.setLong("Period",v.period);out.setLong("Last",v.last);out.setLong("Bank",v.bank);out.setLong("Wallet",v.wallet);out.setLong("Step",v.step);out.setLong("First",v.first);out.setInteger("PointCount",v.pointCount);
+                    out.setInteger("FeePercent",v.feePercent);
                     if(r.action==GRAPH&&r.period==v.period&&(r.offset==0||r.kc==v.first)){
                         List<ExchangeMarket.Point> points=ExchangeRuntime.history(p,r.window,r.offset,256);
                         NBTTagList list=new NBTTagList();

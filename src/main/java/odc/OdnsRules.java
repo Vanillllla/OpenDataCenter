@@ -19,6 +19,9 @@ final class OdnsRules {
         long steps=score/(step*EconomyStore.SCORE_SCALE);
         return BigDecimal.ONE.add(percent.multiply(BigDecimal.valueOf(steps)).movePointLeft(2));
     }
+    static BigDecimal inflation(long score,int step,BigDecimal percent,BigDecimal cap){
+        return inflation(score,step,percent).min(BigDecimal.ONE.add(cap.movePointLeft(2)));
+    }
     static long inflatedPrice(long base,BigDecimal m){
         if(base<=0||m==null||m.signum()<=0)throw new IllegalArgumentException("Invalid price");
         BigDecimal value=BigDecimal.valueOf(base).multiply(m).setScale(0,RoundingMode.HALF_UP);

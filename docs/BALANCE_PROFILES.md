@@ -1,6 +1,6 @@
 # Профили баланса
 
-В JAR входят `easy`, `normal` и `hard`. Normal использует стандартный каталог, а Easy и Hard хранят частичные переопределения в `odc/balance/presets`. В 0.7.6.7 все три профиля используют одинаковые значения. Идентификатор `default` по-прежнему выбирает Normal. Эти четыре имени зарезервированы.
+В JAR входят `easy`, `normal` и `hard`. Normal использует стандартный каталог, а Easy и Hard хранят частичные переопределения в `odc/balance/presets`. С 0.7.6.26-alpha профили используют разные цены, выплаты, штрафы и пределы инфляции. Комиссия биржи в Hard составляет 5%. Технические параметры по умолчанию совпадают. [Баланс выживания](GAMEPLAY_BALANCE.md) Идентификатор `default` по-прежнему выбирает Normal. Эти четыре имени зарезервированы.
 
 ## Выделенный сервер
 
@@ -23,8 +23,8 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "custom",
-    "catalogVersion": "0.7.6.7-alpha",
-    "modVersion": "0.7.6.7-alpha",
+    "catalogVersion": "0.7.6.26-alpha",
+    "modVersion": "0.7.6.26-alpha",
     "description": "Server balance"
   },
   "overrides": {

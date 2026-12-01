@@ -3,12 +3,13 @@
     "id": "odc:contract_market",
     "refreshSeconds": 60,
     "offersPerPlayer": 20,
-    "offerExpiresMinMinutes": 5,
-    "offerExpiresMaxMinutes": 30,
+    "offerExpiresMinMinutes": 18,
+    "offerExpiresMaxMinutes": 45,
     "deadlineSizingCores": 32,
-    "deadlineBonusMaxPercent": 30,
-    "singleServerPercent": 20,
+    "deadlineBonusMaxPercent": 18,
+    "singleServerPercent": 12,
     "fixedAllocationPercent": 50,
-    "pinnedHardwarePercent": 50
+    "pinnedHardwarePercent": 50,
+    "developedScore": 5500000
   }
 ]

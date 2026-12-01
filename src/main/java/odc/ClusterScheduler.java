@@ -50,7 +50,7 @@ public final class ClusterScheduler {
     static void run(World w,TaskData d,OfflineState offline,Set<net.minecraft.util.math.BlockPos> positions,UUID owner,List<Tiles.Owned> devices,BandwidthEngine.Result network,List<Runnable> settlement){List<Tiles.Rack> racks=new ArrayList<>();List<Tiles.Computer> cs=new ArrayList<>();int wan=0,lan=0,servers=0,power=0;boolean online=false;
         for(Tiles.Owned t:devices){if(t instanceof Tiles.NetworkTerminal){Tiles.NetworkTerminal s=(Tiles.NetworkTerminal)t;if(s.operational())power=add(power,s.idlePower());}else if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;cs.add(c);if(c.operational()){online=true;power=add(power,c.idlePower());}}else if(t instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);servers+=r.serverCount();if(r.switchOnline)lan=add(lan,Hardware.switchMbps(r.switchTier()));}}
         UUID anchor=key(cs);List<TaskData.Job> jobs=new ArrayList<>();if(anchor!=null){
-            d.market.supply(owner,d.now());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
+            d.market.supply(owner,d.now(),()->d.finance().store.totalScore());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
             UUID financial=d.financialCenter(cs.get(0));
             for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&ids.contains(j.anchor)){
                 if(d.financialJob(j,financial)){j.anchor=anchor;jobs.add(j);}

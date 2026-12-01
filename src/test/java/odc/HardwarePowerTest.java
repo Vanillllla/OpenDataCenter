@@ -31,7 +31,7 @@ public final class HardwarePowerTest {
         p[ServerSpec.PCIE]=model("NoVideo Teslo M10");
         p[ServerSpec.PCIE+1]=model("FakeTek G1000");
         TaskEngine.Node n=new TaskEngine.Node(UUID.randomUUID(),0,1000,p);
-        int constant=15+5+15+10;
+        int constant=15+5+8+10;
         check(n.watts(0,0)==constant+7+23,"idle CPU/GPU plus constant parts");
         check(n.watts(4,15)==constant+65+225,"full CPU/GPU");
         check(n.watts(2,3)==constant+36+124,"half CPU/GPU");
