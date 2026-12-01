@@ -115,6 +115,52 @@ final class OdnsRules {
         return value.max(BigDecimal.ONE).min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
     }
     /** Configurator uses the same slot rules as the physical workbench. */
+    static final int CART_LINES=32, CART_ITEMS=8192;
+    /** Immutable shopping selection; the server always computes its own price. */
+    static final class CartLine {
+        final String id;final int quantity;final boolean assembled;private final String[] components;
+        CartLine(String id,int quantity,boolean assembled,String[] components){
+            if(id==null||!id.matches("odc:[a-z0-9_]{1,100}")||quantity<1||quantity>MAX_QUANTITY||
+                components==null||(components.length!=0&&components.length!=ServerSpec.COUNT)||components.length==0&&assembled)
+                throw new IllegalArgumentException("Invalid cart line");
+            this.id=id;this.quantity=quantity;this.assembled=assembled;this.components=components.clone();
+            for(String part:components)if(part==null||!part.matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");
+        }
+        String[] components(){return components.clone();}
+        boolean configured(){return components.length!=0;}
+        CartLine quantity(int n){return new CartLine(id,n,assembled,components);}
+        boolean same(CartLine other){return id.equals(other.id)&&assembled==other.assembled&&Arrays.equals(components,other.components);}
+        long price(Map<String,Product> catalogue,long fee){
+            if(configured()){
+                Configuration c=new Configuration(id,components);
+                if(!c.compatible()||assembled&&!c.ready())throw new IllegalArgumentException("Invalid configuration");
+                return Configuration.cost(catalogue,id,components,fee,assembled,quantity);
+            }
+            Product p=catalogue.get(id);if(p==null)throw new IllegalArgumentException("Unavailable product");
+            return total(p.price,quantity);
+        }
+        int items(Map<String,Product> catalogue){
+            if(configured()){
+                int n=1;
+                if(!assembled)for(String part:components)if(!"none".equals(part))n++;
+                return Math.multiplyExact(n,quantity);
+            }
+            Product p=catalogue.get(id);if(p==null)throw new IllegalArgumentException("Unavailable product");
+            return Math.multiplyExact(quantity,p.pack);
+        }
+    }
+    static long cartTotal(List<CartLine> lines,Map<String,Product> catalogue,long fee){
+        if(lines.isEmpty()||lines.size()>CART_LINES)throw new IllegalArgumentException("Invalid cart size");
+        long amount=0;int items=0,bytes=64;
+        for(CartLine line:lines){
+            amount=Math.addExact(amount,line.price(catalogue,fee));items=Math.addExact(items,line.items(catalogue));
+            // IDs are ASCII; count two bytes of framing per string conservatively.
+            bytes+=16+line.id.length();
+            for(String part:line.components)bytes+=2+part.length();
+        }
+        if(items>CART_ITEMS||bytes>28000)throw new IllegalArgumentException("Cart size limit");
+        return amount;
+    }
     static final class Configuration {
         final ChassisSpec chassis;
         final int[] parts;

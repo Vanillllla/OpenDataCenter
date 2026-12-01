@@ -139,49 +139,48 @@ final class OdnsMarket {
         if(receipt==null||!receipt.ok()){j.transition(o,OdnsJournal.Stage.REJECTED);return "READY";}
         return deliver(p,j,o);
     }
-    static String buy(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,String id,int quantity,long quoted)throws IOException{
-        Product product=catalogue(store,p.world).get(id);
-        if(product==null)return "INVALID";
-        if(product.price!=quoted)return "PRICE_CHANGED";
-        long total;
-        try{total=OdnsRules.total(product.price,quantity);}catch(ArithmeticException|IllegalArgumentException e){return "INVALID";}
-        if(store.receipt("odns:"+bank.id+":"+nonce)!=null)return "STALE";
-        if(bank.nc<total)return "INSUFFICIENT";
-        OdnsJournal journal=journal(p);
-        if(journal.pending(bank.id)!=null)return "RECOVERY";
-        int count=Math.multiplyExact(quantity,product.pack);
-        String[] components=new String[0];
-        if(product.prebuilt()){
-            BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get(id);
-            if(offer==null||!offer.enabled||!offer.ready())return "INVALID";
-            components=offer.components();
-        }
-        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,product.itemId(),product.metadata,count,total,OdnsJournal.Stage.PREPARED,components);
-        return purchase(p,store,bank,journal,o,id);
-    }
-    static String buyConfiguration(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,String chassis,String[] components,boolean assembled,int count,long quoted)throws IOException{
-        long total;
+    static String checkout(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,List<CartLine> cart,long[] quotes,long quoted)throws IOException{
+        Map<String,Product> catalogue=catalogue(store,p.world);
+        long total;List<OdnsJournal.Line> lines=new ArrayList<>();
         try{
-            Configuration configuration=new Configuration(chassis,components);
-            if(!configuration.compatible()||assembled&&!configuration.ready())return "INVALID_CONFIGURATION";
-            total=Configuration.cost(catalogue(store,p.world),chassis,components,BalanceEconomy.current().assemblyFee,assembled,count);
-        }catch(IllegalArgumentException|ArithmeticException e){return "INVALID_CONFIGURATION";}
-        if(total!=quoted)return "PRICE_CHANGED";
+            total=cartTotal(cart,catalogue,BalanceEconomy.current().assemblyFee);
+            if(quotes.length!=cart.size())return "INVALID";
+            if(total!=quoted)return "PRICE_CHANGED";
+            for(int i=0;i<cart.size();i++){
+                CartLine line=cart.get(i);
+                if(line.price(catalogue,BalanceEconomy.current().assemblyFee)!=quotes[i])return "PRICE_CHANGED";
+                if(line.configured()){
+                    lines.add(new OdnsJournal.Line(line.id,0,line.quantity,line.components(),!line.assembled));
+                }else{
+                    Product product=catalogue.get(line.id);
+                    String[] components=new String[0];
+                    if(product.prebuilt()){
+                        BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get(line.id);
+                        if(offer==null||!offer.enabled||!offer.ready())return "INVALID_CONFIGURATION";
+                        components=offer.components();
+                    }
+                    lines.add(new OdnsJournal.Line(product.itemId(),product.metadata,Math.multiplyExact(line.quantity,product.pack),components,false));
+                }
+            }
+        }catch(IllegalArgumentException|ArithmeticException e){return "CART_INVALID";}
         if(store.receipt("odns:"+bank.id+":"+nonce)!=null)return "STALE";
         if(bank.nc<total)return "INSUFFICIENT";
         OdnsJournal journal=journal(p);if(journal.pending(bank.id)!=null)return "RECOVERY";
-        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,chassis,0,count,total,OdnsJournal.Stage.PREPARED,components,!assembled);
-        return purchase(p,store,bank,journal,o,assembled?"configured_assembled":"configured_parts");
+        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,total,OdnsJournal.Stage.PREPARED,lines);
+        return purchase(p,store,bank,journal,o);
     }
-    private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal journal,OdnsJournal.Order o,String id)throws IOException{
+    private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
         // Validate the entire immutable delivery before debiting, not one component at a time.
-        delivery(o);
+        List<Delivery> plan=delivery(o);
+        long stacks=0;for(Delivery line:plan)stacks+=(line.count+(long)line.stack.getMaxStackSize()-1)/line.stack.getMaxStackSize();
+        if(stacks>1024)return "CART_LIMIT";
         journal.prepare(o);
-        EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,o.total,bank.id,"ODNS:"+id+" x"+o.count,p.getServerWorld().getTotalWorldTime(),null));
+        EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,o.total,bank.id,"ODNS:cart "+o.lines.size()+" lines",p.getServerWorld().getTotalWorldTime(),null));
         if(!result.ok()){journal.transition(o,OdnsJournal.Stage.REJECTED);return result.status.name();}
         return deliver(p,journal,o);
     }
-    static ItemStack orderStack(OdnsJournal.Order o){
+    static ItemStack orderStack(OdnsJournal.Order o){return orderStack(o.lines.get(0));}
+    private static ItemStack orderStack(OdnsJournal.Line o){
         ItemStack template=stack(o.item,o.metadata,1);
         String[] components=o.components();
         if(components.length!=0){
@@ -202,14 +201,16 @@ final class OdnsMarket {
     }
     private static List<Delivery> delivery(OdnsJournal.Order o){
         List<Delivery> lines=new ArrayList<>();
-        if(o.loose){
-            if(Hardware.chassis(stack(o.item,0,1))==null)throw new IllegalArgumentException("Invalid chassis");
-            for(Map.Entry<String,Integer> line:Configuration.looseItems(o.item,o.components(),o.count).entrySet()){
+        for(OdnsJournal.Line lineItem:o.lines){
+        if(lineItem.loose){
+            if(Hardware.chassis(stack(lineItem.item,0,1))==null)throw new IllegalArgumentException("Invalid chassis");
+            for(Map.Entry<String,Integer> line:Configuration.looseItems(lineItem.item,lineItem.components(),lineItem.count).entrySet()){
                 ItemStack item=stack(line.getKey(),0,1);
-                if(!line.getKey().equals(o.item)&&Hardware.part(item.getItem())==null)throw new IllegalArgumentException("Invalid component");
+                if(!line.getKey().equals(lineItem.item)&&Hardware.part(item.getItem())==null)throw new IllegalArgumentException("Invalid component");
                 lines.add(new Delivery(item,line.getValue(),false));
             }
-        }else lines.add(new Delivery(orderStack(o),o.count,o.components().length!=0));
+        }else lines.add(new Delivery(orderStack(lineItem),lineItem.count,lineItem.components().length!=0));
+        }
         return lines;
     }
     private static String deliver(EntityPlayerMP p,OdnsJournal journal,OdnsJournal.Order o)throws IOException{

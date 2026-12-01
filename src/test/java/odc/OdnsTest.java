@@ -93,6 +93,30 @@ public final class OdnsTest {
         configuration[ServerSpec.PSU]="none";
         config=new OdnsRules.Configuration(offer.chassis,configuration);check(config.compatible()&&!config.ready()&&config.state()==ServerSpec.NO_PSU);
         configuration[ServerSpec.RAM]="odc:cpu_introll_corex_4770";check(!new OdnsRules.Configuration(offer.chassis,configuration).compatible());
+        // Mixed checkout: ordinary goods, ready-made product, and two custom delivery modes.
+        catalogue.put(p.id,p);
+        catalogue.put(offer.id,new Product(offer.id,"prebuilt","prebuilt",offer.name,150,0,1,Collections.emptyMap(),""));
+        CartLine goods=new CartLine(p.id,3,false,new String[0]);
+        CartLine prebuilt=new CartLine(offer.id,2,false,new String[0]);
+        String[] snapshot=offer.components();
+        CartLine built=new CartLine(offer.chassis,5,true,snapshot);
+        CartLine kit=new CartLine(offer.chassis,2,false,snapshot);
+        snapshot[0]="none";
+        check(built.components()[0].equals(offer.components()[0])&&!built.same(kit)&&built.same(built.quantity(1)));
+        List<CartLine> cart=Arrays.asList(goods,prebuilt,built,kit);
+        long mixed=cartTotal(cart,catalogue,25);
+        check(mixed==3000+300+looseCost+125+Configuration.cost(catalogue,offer.chassis,offer.components(),25,false,2));
+        check(cartTotal(Arrays.asList(goods.quantity(4),prebuilt,built,kit),catalogue,25)==mixed+1000);
+        rejects(()->cartTotal(Collections.emptyList(),catalogue,25));
+        rejects(()->cartTotal(Collections.nCopies(CART_LINES+1,goods),catalogue,25));
+        rejects(()->cartTotal(Collections.singletonList(new CartLine("odc:missing",1,false,new String[0])),catalogue,25));
+        rejects(()->new CartLine(p.id,65,false,new String[0]));
+        rejects(()->new CartLine(p.id,1,true,new String[0]));
+        rejects(()->cartTotal(Collections.singletonList(new CartLine(offer.chassis,1,true,configuration)),catalogue,25));
+        rejects(()->cartTotal(Collections.nCopies(CART_LINES,kit.quantity(64)),catalogue,25));
+        catalogue.put(p.id,new Product(p.id,"parts","CPU","A",1100,0,1,a,"cores"));
+        check(cartTotal(cart,catalogue,25)==mixed+300);
+        catalogue.put(p.id,p);
         Path assemblyPath=Files.createTempDirectory("odns-assembly");
         try{
             String[] components=new String[ServerSpec.COUNT];Arrays.fill(components,"none");components[0]="odc:board_asbrick_h81_s";
@@ -103,6 +127,43 @@ public final class OdnsTest {
             check(loaded.components()[0].equals("odc:board_asbrick_h81_s")&&loaded.count==2);
             OdnsJournal.Order loose=new OdnsJournal.Order(UUID.randomUUID(),UUID.randomUUID(),"odc:chassis_1u",0,5,1000,OdnsJournal.Stage.PREPARED,offer.components(),true);
             journal.prepare(loose);check(journal.pending(loose.bank).loose&&journal.pending(loose.bank).count==5);
+            List<OdnsJournal.Line> delivery=new ArrayList<>(Arrays.asList(
+                new OdnsJournal.Line(p.id,0,3,new String[0],false),
+                new OdnsJournal.Line(offer.chassis,0,2,offer.components(),false),
+                new OdnsJournal.Line(offer.chassis,0,5,built.components(),false),
+                new OdnsJournal.Line(offer.chassis,0,2,kit.components(),true)));
+            UUID mixedBank=UUID.randomUUID(),mixedNonce=UUID.randomUUID();
+            OdnsJournal.Order batch=new OdnsJournal.Order(mixedBank,mixedNonce,mixed,OdnsJournal.Stage.PREPARED,delivery);
+            delivery.clear();journal.prepare(batch);
+            OdnsJournal.Order restored=new OdnsJournal(assemblyPath).pending(mixedBank);
+            check(restored.lines.size()==4&&restored.total==mixed&&restored.lines.get(2).count==5&&restored.lines.get(3).loose);
+            check(Arrays.equals(restored.lines.get(3).components(),kit.components()));
+            journal.transition(restored,OdnsJournal.Stage.DELIVERING);
+            check(new OdnsJournal(assemblyPath).pending(mixedBank).stage==OdnsJournal.Stage.DELIVERING);
+            journal.transition(restored.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);
+            check(journal.pending(mixedBank)==null&&Files.exists(journal.archive(batch)));
+            try(EconomyStore store=EconomyStore.open(assemblyPath.resolve("finance"))){
+                UUID owner=store.bank("Mixed checkout",UUID.randomUUID()).id;
+                store.postSystem(EconomyStore.Operation.credit("cart-grant",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,mixed+100,owner,"test",0,null));
+                OdnsJournal.Order paid=new OdnsJournal.Order(owner,UUID.randomUUID(),mixed,OdnsJournal.Stage.PREPARED,batch.lines);
+                journal.prepare(paid);
+                EconomyStore.Operation debit=EconomyStore.Operation.debit(paid.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,paid.total,owner,"cart",0,null);
+                check(store.postSystem(debit).ok()&&store.postSystem(debit).ok()&&store.account(owner).nc==100);
+                check(store.receipt(paid.key()).ok()&&journal.pending(owner).lines.size()==4);
+            }
+            // Read the exact pre-cart binary layout (v3), rather than only testing the new writer.
+            UUID oldBank=UUID.randomUUID(),oldNonce=UUID.randomUUID();
+            java.io.ByteArrayOutputStream oldBytes=new java.io.ByteArrayOutputStream();
+            try(java.io.DataOutputStream d=new java.io.DataOutputStream(oldBytes)){
+                d.writeInt(3);d.writeUTF(oldBank.toString());d.writeUTF(oldNonce.toString());d.writeUTF(offer.chassis);
+                d.writeInt(0);d.writeInt(2);d.writeLong(123);d.writeByte(OdnsJournal.Stage.PREPARED.ordinal());
+                d.writeInt(53);for(String part:offer.components())d.writeUTF(part);d.writeBoolean(true);
+            }
+            byte[] oldBody=oldBytes.toByteArray();java.util.zip.CRC32 oldCrc=new java.util.zip.CRC32();oldCrc.update(oldBody);
+            try(java.io.DataOutputStream d=new java.io.DataOutputStream(Files.newOutputStream(journal.active(oldBank)))){
+                d.writeInt(oldBody.length);d.write(oldBody);d.writeInt((int)oldCrc.getValue());
+            }
+            check(journal.pending(oldBank).lines.size()==1&&journal.pending(oldBank).loose&&journal.pending(oldBank).total==123);
             journal.transition(loaded,OdnsJournal.Stage.DELIVERING);
             check(new OdnsJournal(assemblyPath).pending(order.bank).components()[0].equals("odc:board_asbrick_h81_s"));
         }finally{try(java.util.stream.Stream<Path> paths=Files.walk(assemblyPath)){for(Path entry:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.delete(entry);}}

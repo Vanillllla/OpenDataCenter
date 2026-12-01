@@ -11,8 +11,19 @@ import java.util.zip.CRC32;
  */
 final class OdnsJournal {
     enum Stage { PREPARED, DELIVERING, DONE, REJECTED }
+    static final class Line {
+        final String item;final int metadata,count;final boolean loose;private final String[] components;
+        Line(String item,int metadata,int count,String[] components,boolean loose){
+            if(item==null||!item.matches("odc:[a-z0-9_]{1,100}")||metadata<0||count<1||count>4096||
+                (components.length!=0&&components.length!=ServerSpec.COUNT)||loose&&components.length==0||
+                components.length!=0&&count>OdnsRules.MAX_QUANTITY)throw new IllegalArgumentException("Invalid delivery line");
+            this.item=item;this.metadata=metadata;this.count=count;this.loose=loose;this.components=components.clone();
+            for(String part:components)if(part==null||!part.matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");
+        }
+        String[] components(){return components.clone();}
+    }
     static final class Order {
-        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;private final String[] components;final boolean loose;
+        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;private final String[] components;final boolean loose;final List<Line> lines;
         Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage){
             this(bank,nonce,item,metadata,count,total,stage,new String[0]);
         }
@@ -20,17 +31,17 @@ final class OdnsJournal {
             this(bank,nonce,item,metadata,count,total,stage,components,false);
         }
         Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage,String[] components,boolean loose){
-            this.loose=loose;
-            if(loose&&(components.length!=ServerSpec.COUNT||count>OdnsRules.MAX_QUANTITY))throw new IllegalArgumentException("Invalid loose order");
-            if(components.length!=0&&components.length!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid assembly");
-            this.components=components.clone();
-            for(String part:components)if(!part.matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");
-            this.bank=Objects.requireNonNull(bank);this.nonce=Objects.requireNonNull(nonce);this.item=item;this.metadata=metadata;this.count=count;this.total=total;this.stage=stage;
-            if(!item.matches("odc:[a-z0-9_]+")||metadata<0||count<1||count>4096||total<=0)throw new IllegalArgumentException("Invalid order");
+            this(bank,nonce,total,stage,Collections.singletonList(new Line(item,metadata,count,components,loose)));
+        }
+        Order(UUID bank,UUID nonce,long total,Stage stage,List<Line> lines){
+            if(lines.isEmpty()||lines.size()>OdnsRules.CART_LINES||total<=0)throw new IllegalArgumentException("Invalid order");
+            this.bank=Objects.requireNonNull(bank);this.nonce=Objects.requireNonNull(nonce);this.total=total;this.stage=Objects.requireNonNull(stage);
+            this.lines=Collections.unmodifiableList(new ArrayList<>(lines));
+            Line first=this.lines.get(0);item=first.item;metadata=first.metadata;count=first.count;components=first.components();loose=first.loose;
         }
         String[] components(){return components.clone();}
         String key(){return "odns:"+bank+":"+nonce;}
-        Order stage(Stage s){return new Order(bank,nonce,item,metadata,count,total,s,components,loose);}
+        Order stage(Stage s){return new Order(bank,nonce,total,s,lines);}
     }
     final Path root;
     OdnsJournal(Path root)throws IOException{this.root=root;Files.createDirectories(root);}
@@ -58,7 +69,11 @@ final class OdnsJournal {
     }
     private void write(Path target,Order o)throws IOException{
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-        try(DataOutputStream d=new DataOutputStream(bytes)){d.writeInt(3);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeUTF(o.item);d.writeInt(o.metadata);d.writeInt(o.count);d.writeLong(o.total);d.writeByte(o.stage.ordinal());d.writeInt(o.components.length);for(String part:o.components)d.writeUTF(part);d.writeBoolean(o.loose);}
+        try(DataOutputStream d=new DataOutputStream(bytes)){
+            d.writeInt(4);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeLong(o.total);d.writeByte(o.stage.ordinal());d.writeInt(o.lines.size());
+            for(Line line:o.lines){d.writeUTF(line.item);d.writeInt(line.metadata);d.writeInt(line.count);d.writeInt(line.components.length);
+                for(String part:line.components)d.writeUTF(part);d.writeBoolean(line.loose);}
+        }
         byte[] body=bytes.toByteArray();CRC32 crc=new CRC32();crc.update(body);
         Path temp=Files.createTempFile(root,"order-",".tmp");
         try{
@@ -67,14 +82,28 @@ final class OdnsJournal {
         }finally{Files.deleteIfExists(temp);}
     }
     private Order read(Path path)throws IOException{
-        if(Files.size(path)>8192)throw new IOException("Oversize order");
+        if(Files.size(path)>262144)throw new IOException("Oversize order");
         try(DataInputStream in=new DataInputStream(Files.newInputStream(path))){
-            int n=in.readInt();if(n<1||n>8180)throw new IOException("Invalid order length");
+            int n=in.readInt();if(n<1||n>262132)throw new IOException("Invalid order length");
             byte[] body=new byte[n];in.readFully(body);CRC32 crc=new CRC32();crc.update(body);
             if(in.readInt()!=(int)crc.getValue()||in.read()!=-1)throw new IOException("Invalid order CRC");
             try(DataInputStream d=new DataInputStream(new ByteArrayInputStream(body))){
-                int version=d.readInt();if(version!=1&&version!=2&&version!=3)throw new IOException("Order version");
-                UUID bank=UUID.fromString(d.readUTF()),nonce=UUID.fromString(d.readUTF());String item=d.readUTF();
+                int version=d.readInt();if(version<1||version>4)throw new IOException("Order version");
+                UUID bank=UUID.fromString(d.readUTF()),nonce=UUID.fromString(d.readUTF());
+                if(version==4){
+                    long total=d.readLong();Stage stage=Stage.values()[d.readUnsignedByte()];int count=d.readInt();
+                    if(count<1||count>OdnsRules.CART_LINES)throw new IOException("Invalid order lines");
+                    List<Line> lines=new ArrayList<>();
+                    for(int i=0;i<count;i++){
+                        String id=d.readUTF();int meta=d.readInt(),qty=d.readInt(),slots=d.readInt();
+                        if(slots!=0&&slots!=ServerSpec.COUNT)throw new IOException("Invalid assembly slots");
+                        String[] parts=new String[slots];for(int k=0;k<slots;k++)parts[k]=d.readUTF();
+                        lines.add(new Line(id,meta,qty,parts,d.readBoolean()));
+                    }
+                    if(d.read()!=-1)throw new IOException("Trailing order data");
+                    return new Order(bank,nonce,total,stage,lines);
+                }
+                String item=d.readUTF();
                 int meta=d.readInt(),count=d.readInt();long total=d.readLong();Stage stage=Stage.values()[d.readUnsignedByte()];
                 int slots=version>=2?d.readInt():0;if(slots!=0&&slots!=ServerSpec.COUNT)throw new IOException("Invalid assembly slots");
                 String[] parts=new String[slots];for(int i=0;i<slots;i++)parts[i]=d.readUTF();
