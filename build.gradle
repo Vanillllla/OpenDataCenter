@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.7.6.18-alpha'
+version = '0.7.6.19-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -149,6 +149,12 @@ task verifyLogicalLinks(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.LogicalLinksTest'
 }
 check.dependsOn verifyLogicalLinks
+
+task verifyLanCableDrop(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.LanCableDropTest'
+}
+check.dependsOn verifyLanCableDrop
 
 // Global WAN/LAN bandwidth regression, no Forge dependency in the algorithm.
 task verifyBandwidthEngine(type: JavaExec, dependsOn: testClasses) {
