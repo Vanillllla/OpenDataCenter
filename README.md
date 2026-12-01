@@ -68,7 +68,7 @@ Run the appropriate command from the repository root:
 
 After a successful build, place the JAR from `build/libs/` into the profile's `mods/` folder. Build status and available CI artifacts: [GitHub Actions](https://github.com/Vanillllla/OpenDataCenter/actions).
 
-Run `python tools/balance_editor/main.py` or download the **OpenDataCenter-Balance-Editor** ZIP from GitHub Actions. Open a repository, server configuration or mod JAR to work with balance profiles. In singleplayer, choose a profile through **Esc → Mods → OpenDataCenter → Config** and reopen the world to apply it. [Balance Editor](docs/BALANCE_EDITOR.md) · [Profile settings](docs/BALANCE_PROFILES.md).
+The standalone [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tree/balance-editor) is maintained and packaged separately from the mod. Open a repository, server configuration or mod JAR to work with balance profiles. In singleplayer, choose a profile through **Esc → Mods → OpenDataCenter → Config** and reopen the world to apply it. [Profile settings](docs/BALANCE_PROFILES.md).
 
 > **Alpha notice:** Back up existing worlds before updating. Some multiblock equipment from older versions must be placed and connected again. In-game and external-mod integration tests remain ongoing. Survival progression and the full economy are not yet finalized.
 
@@ -86,7 +86,7 @@ Run `python tools/balance_editor/main.py` or download the **OpenDataCenter-Balan
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | **0.7.4.x** | Cryptocurrency exchange | **Open by Biit implemented; game checks pending** |
 | **0.7.5.x** | Bugfixes & Economy Improvements | **In progress: physical Crypto Key interaction and power stability** |
-| 0.7.6.1–0.7.6.7 | JSON balance, difficulty profiles and Balance Editor | Implemented in source |
+| 0.7.6.1–0.7.6.7 | JSON balance and difficulty profiles | Implemented in source |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
 | 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
@@ -145,7 +145,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 
 После успешной сборки поместите JAR из `build/libs/` в папку `mods/` игрового профиля. Статус сборок и доступные артефакты: [GitHub Actions](https://github.com/Vanillllla/OpenDataCenter/actions).
 
-Запустите `python tools/balance_editor/main.py` или скачайте ZIP **OpenDataCenter-Balance-Editor** из GitHub Actions. Для работы с профилями можно открыть репозиторий, настройки сервера или JAR мода. В одиночной игре выберите профиль через **Esc → Mods → OpenDataCenter → Config** и заново откройте мир. [Документация редактора](docs/BALANCE_EDITOR.md) · [Настройка профилей](docs/BALANCE_PROFILES.md).
+Отдельная программа [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tree/balance-editor) разрабатывается и собирается независимо от мода. Для работы с профилями можно открыть репозиторий, настройки сервера или JAR мода. В одиночной игре выберите профиль через **Esc → Mods → OpenDataCenter → Config** и заново откройте мир. [Настройка профилей](docs/BALANCE_PROFILES.md).
 
 > **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Финансовое ядро интегрировано; маркет и баланс выживания ещё не завершены. [Миграция и технические ограничения](docs/ECONOMY_INTEGRATION_0712.md).
 
@@ -163,7 +163,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | **0.7.4.x** | Криптовалютная биржа | **Open by Biit реализована; игровые проверки впереди** |
 | **0.7.5.x** | Исправление ошибок и доработка экономики | **В работе: физическое подключение Crypto Key и стабильность питания** |
-| 0.7.6.1–0.7.6.7 | JSON-баланс, профили сложности и Balance Editor | Реализовано в исходниках |
+| 0.7.6.1–0.7.6.7 | JSON-баланс и профили сложности | Реализовано в исходниках |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |

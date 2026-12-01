@@ -16,21 +16,10 @@ jobs:
         run: bash tools/test-core.sh
       - name: Validate resource files
         run: python3 tools/validate_assets.py
-      - name: Test Balance Editor and validate the catalog
-        run: |
-          python3 -m unittest discover -s tools/balance_editor/tests
-          python3 -m tools.balance_editor --validate
-      - name: Package Balance Editor
-        run: python3 -m tools.balance_editor.build_package --output build/OpenDataCenter-Balance-Editor.zip
       - name: Compile and reobfuscate Forge mod
         run: bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: OpenDataCenter-1.12.2
           path: build/libs/OpenDataCenter-1.12.2-*.jar
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: OpenDataCenter-Balance-Editor
-          path: build/OpenDataCenter-Balance-Editor.zip
           if-no-files-found: error

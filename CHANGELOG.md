@@ -1,3 +1,7 @@
+## Tooling — Balance Editor branch separation
+
+- Moved the standalone Balance Editor, Python regression tests, documentation and ZIP packaging to the [balance-editor branch](https://github.com/Vanillllla/OpenDataCenter/tree/balance-editor). The mod version and runtime catalog are unchanged.
+
 ## 0.7.6.7-alpha — Difficulty Profiles
 
 - Добавлены встроенные `easy`, `normal` и `hard` с общим набором начальных характеристик. `default` остаётся псевдонимом `normal`.
