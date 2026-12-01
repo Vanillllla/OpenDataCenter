@@ -77,3 +77,7 @@ Three columns fill the application area: server specifications, physical slots, 
 ## 0.7.6.21 — Persistent laptop cart
 
 Replaces session-only cart storage. Each placed laptop stores ODNSCart in its tile NBT; portable mode stores the same data in the laptop ItemStack. Ordinary harvest/drop and placement carry the cart, not the physical USB credential (which still drops separately). Other laptops have independent carts, shared by players using that device. The client sends bounded action-5 snapshots on every edit; the server checks the active laptop and revision, returns authoritative state and marks the tile/inventory dirty. Private cart storage is excluded from public tile sync. Checkout requires the saved revision and exact cart, then records bank/nonce and settles using the financial receipt. A paid cart is emptied, a rejected cart remains. Catalogue prices are never persisted; unavailable lines can be removed. World and player saves use normal Minecraft persistence, not a cross-file atomic disk transaction. Unadded configurator drafts are not persisted.
+
+## 0.7.6.22 — Liquid cooling catalogue
+
+Категории `chiller` и `pipe` (чиллеры, жидкостные трубы и коллекторы) перенесены из «Прочее» в «Оснащение» (Equipment). Техническая группа `cooling`, фильтры, SKU, цены и акции не изменены.

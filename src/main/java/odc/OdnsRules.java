@@ -329,9 +329,9 @@ final class OdnsRules {
         layout.put("parts",Arrays.asList("BOARD","CPU","CPU_COOLER","GPU","GPU_COOLER","HDD","SSD","NVME","PCIE","NIC","RAM","PSU"));
         layout.put("network",Arrays.asList("network_cable","patch","radio","switch","terminal"));
         layout.put("power",Arrays.asList("power_cable","transformer"));
-        layout.put("server",Arrays.asList("chassis","control","rack","FAN"));
+        layout.put("server",Arrays.asList("chassis","control","rack","FAN","chiller","pipe"));
         layout.put(PREBUILT_GROUP,Collections.singletonList(PREBUILT_GROUP));
-        layout.put("other",Arrays.asList("assembly","misc","chiller","pipe","decor"));
+        layout.put("other",Arrays.asList("assembly","misc","decor"));
         return Collections.unmodifiableMap(layout);
     }
     static Set<String> catalogGroups(Collection<Product> products){

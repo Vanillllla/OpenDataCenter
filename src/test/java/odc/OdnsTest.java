@@ -39,9 +39,9 @@ public final class OdnsTest {
             {"parts","BOARD","CPU","CPU_COOLER","GPU","GPU_COOLER","HDD","SSD","NVME","PCIE","NIC","RAM","PSU"},
             {"network","network_cable","patch","radio","switch","terminal"},
             {"power","power_cable","transformer"},
-            {"server","chassis","control","rack","FAN"},
+            {"server","chassis","control","rack","FAN","chiller","pipe"},
             {"prebuilt","prebuilt"},
-            {"other","assembly","misc","chiller","pipe","decor"}
+            {"other","assembly","misc","decor"}
         };
         List<Product> full=new ArrayList<>();
         int sku=0;
