@@ -22,6 +22,28 @@ public final class BalanceEconomyTest {
         check(OdnsRules.inflatedPrice(90000,balance.multiplier.multiply(
             OdnsRules.inflation(8000*EconomyStore.SCORE_SCALE,balance.inflationScoreStep,balance.inflationPercent)))==99000,"linear inflation");
         check(balance.exchange.initial==100000&&balance.exchange.interval==12000,"exchange defaults");
+        OdnsRules.PromotionConfig c=balance.promotions;
+        check(c.dailyHours==24&&c.dailyMin==3&&c.dailyMax==5&&c.intervalMin==3&&c.intervalMax==7&&c.durationMin==12&&c.durationMax==24&&c.randomMin==30&&c.randomMax==65,"promotion defaults");
+        java.util.List<String> cats=java.util.Arrays.asList("CPU","GPU"),items=java.util.Arrays.asList("odc:a","odc:b");
+        OdnsRules.Promotions promo=new OdnsRules.Promotions();
+        check(promo.advance(c,123,0,cats,items)&&promo.categoryUntil==24000&&promo.categoryPercent>=3&&promo.categoryPercent<=5,"daily category");
+        check(promo.nextSpecial>=72000&&promo.nextSpecial<=168000&&promo.special.isEmpty(),"random first interval");
+        String initial=promo.category;
+        check(!promo.advance(c,123,23999,cats,items),"stable category before boundary");
+        check(promo.advance(c,123,24000,cats,items)&&!initial.equals(promo.category),"category rotates");
+        long start=promo.nextSpecial;
+        promo.advance(c,123,start,cats,items);
+        check(items.contains(promo.special)&&promo.specialPercent>=30&&promo.specialPercent<=65,"random single product");
+        check(promo.specialUntil-start>=12000&&promo.specialUntil-start<=24000,"random duration");
+        check(promo.nextSpecial-start>=72000&&promo.nextSpecial-start<=168000,"next randomized interval");
+        promo.advance(c,123,promo.specialUntil,cats,items);check(promo.special.isEmpty()&&promo.specialPercent==0,"expiry");
+        OdnsRules.PromotionConfig fixed=new OdnsRules.PromotionConfig(true,24,5,5,true,3,3,12,12,40,40);
+        promo.advance(fixed,123,200000,cats,items);check(promo.nextSpecial==272000&&promo.categoryPercent==5,"fixed intervals");
+        promo.advance(fixed,123,272000,cats,items);check(promo.specialUntil==284000&&promo.specialPercent==40&&promo.nextSpecial==344000,"fixed duration and rate");
+        check(OdnsRules.discountedPrice(100000,new BigDecimal("1.1"),5,40)==62700,"discounts applied multiplicatively after inflation");
+        check(OdnsRules.discountedPrice(1,BigDecimal.ONE,99,99)==1,"positive minimum price");
+        try{new OdnsRules.PromotionConfig(true,24,5,3,true,3,7,12,24,30,65);throw new AssertionError("inverted range accepted");}catch(IllegalArgumentException expected){}
+
         String file="workloads/mining.json";
         BalanceData.Source source=name->BalanceData.resource("default/"+name);
         JsonArray rows=BalanceData.read(source,file).getAsJsonArray();

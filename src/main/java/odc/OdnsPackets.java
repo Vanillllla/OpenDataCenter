@@ -49,7 +49,14 @@ public final class OdnsPackets {
             EconomyStore store=EconomyAccess.get(p.world);EconomyStore.Account bank=EconomyAccess.bank(p);
             String status=m.action==0?OdnsMarket.recover(p,store,bank):OdnsMarket.buy(p,store,bank,m.nonce,m.item,m.quantity,m.quote);
             tag.setLong("Balance",store.account(bank.id).nc);tag.setString("Result",status);tag.setString("PriceMultiplier",OdnsMarket.worldMultiplier(store).stripTrailingZeros().toPlainString());
-            if(m.action==0||"PRICE_CHANGED".equals(status))tag.setTag("Products",OdnsMarket.wireCatalogue(store));
+            OdnsRules.Promotions promo=OdnsMarket.promotions(p.world);
+            long clock=OdnsPromotions.overworld(p.world).getTotalWorldTime();
+            tag.setTag("Products",OdnsMarket.wireCatalogue(store,p.world));
+            tag.setString("PromoCategory",promo.category);tag.setInteger("PromoCategoryPercent",promo.categoryPercent);
+            tag.setString("PromoItem",promo.special);tag.setInteger("PromoItemPercent",promo.specialPercent);
+            tag.setLong("PromoItemRemaining",Math.max(0,promo.specialUntil-clock));
+            long next=promo.nextChange(BalanceEconomy.current().promotions);
+            tag.setLong("PromoRefresh",next==Long.MAX_VALUE?Long.MAX_VALUE:Math.max(1,next-clock));
             if(!"RECOVERY".equals(status)){menu.marketNonce=UUID.randomUUID();tag.setUniqueId("Nonce",menu.marketNonce);}
         }catch(Exception e){tag.setString("Result","ERROR");System.err.println("[ODC] ODNS operation failed for "+p.getName()+": "+e);}
         channel.sendTo(new View(m.window,tag),p);

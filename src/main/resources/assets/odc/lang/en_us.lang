@@ -741,3 +741,6 @@ gui.odc.difficulty.remote=The server administrator controls this profile.
 gui.odc.difficulty.sync=Receiving the server profile…
 gui.odc.difficulty.invalid=Cannot use profile: %s
 gui.odc.difficulty.missing=Saved profile is unavailable: %s
+gui.odc.odns.daily_deal=Category sale
+gui.odc.odns.flash_deal=Flash sale
+gui.odc.odns.remaining=Remaining

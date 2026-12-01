@@ -34,13 +34,98 @@ final class OdnsRules {
         if(unit<=0||quantity<1||quantity>MAX_QUANTITY)throw new IllegalArgumentException("Invalid quantity");
         return Math.multiplyExact(unit,quantity);
     }
+    // Minecraft time: 1000 simulation ticks per hour; 24000 per day.
+    static final class PromotionConfig {
+        final boolean daily,random;
+        final int dailyHours,dailyMin,dailyMax,intervalMin,intervalMax,durationMin,durationMax,randomMin,randomMax;
+        PromotionConfig(boolean daily,int dailyHours,int dailyMin,int dailyMax,boolean random,int intervalMin,int intervalMax,
+                        int durationMin,int durationMax,int randomMin,int randomMax){
+            if(dailyHours<1||dailyHours>87600||intervalMin<1||intervalMax>3650||intervalMin>intervalMax||
+                durationMin<1||durationMax>87600||durationMin>durationMax||dailyMin<0||dailyMax>99||dailyMin>dailyMax||
+                randomMin<0||randomMax>99||randomMin>randomMax)throw new IllegalArgumentException("Invalid promotion ranges (minimum must not exceed maximum)");
+            this.daily=daily;this.dailyHours=dailyHours;this.dailyMin=dailyMin;this.dailyMax=dailyMax;this.random=random;
+            this.intervalMin=intervalMin;this.intervalMax=intervalMax;this.durationMin=durationMin;this.durationMax=durationMax;
+            this.randomMin=randomMin;this.randomMax=randomMax;
+        }
+        String categoryKey(){return daily+":"+dailyHours+":"+dailyMin+":"+dailyMax;}
+        String randomKey(){return random+":"+intervalMin+":"+intervalMax+":"+durationMin+":"+durationMax+":"+randomMin+":"+randomMax;}
+    }
+    /** World-scoped state, persisted by the Minecraft adapter. */
+    static final class Promotions {
+        String category="",special="",categoryConfig="",randomConfig="";
+        int categoryPercent,specialPercent;
+        long categoryUntil,nextSpecial,specialUntil;
+        private static int between(Random r,int min,int max){return min+r.nextInt(max-min+1);}
+        private static Random rng(long seed,long tick,long salt){return new Random(seed^(tick*0x9E3779B97F4A7C15L)^salt);}
+        private static String pick(List<String> values,String previous,Random rng){
+            if(values.isEmpty())return "";
+            int i=rng.nextInt(values.size());
+            if(values.size()>1&&values.get(i).equals(previous))i=(i+1+rng.nextInt(values.size()-1))%values.size();
+            return values.get(i);
+        }
+        private static long interval(PromotionConfig c,long seed,long start){
+            return 24000L*between(rng(seed,start,0x7625L),c.intervalMin,c.intervalMax);
+        }
+        boolean advance(PromotionConfig c,long seed,long now,List<String> categories,List<String> items){
+            boolean changed=false;
+            if(!categoryConfig.equals(c.categoryKey())){
+                categoryConfig=c.categoryKey();category="";categoryPercent=0;categoryUntil=0;changed=true;
+            }
+            if(!randomConfig.equals(c.randomKey())){
+                randomConfig=c.randomKey();special="";specialPercent=0;specialUntil=0;
+                nextSpecial=c.random?now+interval(c,seed,now):0;changed=true;
+            }
+            if(c.daily&&(categoryUntil<=now||!categories.contains(category))){
+                long period=1000L*c.dailyHours,start=now-now%period;
+                Random rng=rng(seed,start,0xD411L);
+                category=pick(categories,category,rng);categoryPercent=between(rng,c.dailyMin,c.dailyMax);
+                categoryUntil=start+period;changed=true;
+            }
+            if(c.random){
+                // If custom durations overlap, the new offer replaces the previous one.
+                int catchup=0;
+                while(nextSpecial<=now&&catchup++<4096){
+                    long start=nextSpecial;Random rng=rng(seed,start,0x5A1EL);
+                    special=pick(items,special,rng);specialPercent=between(rng,c.randomMin,c.randomMax);
+                    specialUntil=start+1000L*between(rng,c.durationMin,c.durationMax);
+                    nextSpecial=start+interval(c,seed,start);changed=true;
+                }
+                if(nextSpecial<=now){nextSpecial=now+interval(c,seed,now);special="";specialPercent=0;specialUntil=0;changed=true;}
+                if(!special.isEmpty()&&(specialUntil<=now||!items.contains(special))){
+                    special="";specialPercent=0;specialUntil=0;changed=true;
+                }
+            }
+            return changed;
+        }
+        int categoryDiscount(Product p){return category.equals(p.category)?categoryPercent:0;}
+        int itemDiscount(Product p){return special.equals(p.id)?specialPercent:0;}
+        long nextChange(PromotionConfig c){
+            long next=Long.MAX_VALUE;
+            if(c.daily)next=Math.min(next,categoryUntil);
+            if(c.random){next=Math.min(next,nextSpecial);if(!special.isEmpty())next=Math.min(next,specialUntil);}
+            return next;
+        }
+        String priceKey(){return category+":"+categoryPercent+":"+special+":"+specialPercent;}
+    }
+    static long discountedPrice(long base,BigDecimal multiplier,int category,int special){
+        if(base<=0||multiplier.signum()<=0||category<0||category>99||special<0||special>99)throw new IllegalArgumentException("Invalid discount");
+        BigDecimal value=BigDecimal.valueOf(base).multiply(multiplier)
+            .multiply(BigDecimal.valueOf(100-category)).multiply(BigDecimal.valueOf(100-special)).movePointLeft(4)
+            .setScale(0,RoundingMode.HALF_UP);
+        return value.max(BigDecimal.ONE).min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
+    }
     static final class Product {
-        final String id,group,category,name;final long price;final int metadata,pack;final Map<String,String> specs;final String performance;
+        final String id,group,category,name;final long price,regularPrice;final int metadata,pack,categoryDiscount,itemDiscount;final Map<String,String> specs;final String performance;
         Product(String id,String group,String category,String name,long price,int metadata,int pack,Map<String,String> specs,String performance){
-            if(id==null||!id.matches("odc:[a-z0-9_]+")||price<=0||pack<1||pack>64||metadata<0)throw new IllegalArgumentException("Invalid product");
+            this(id,group,category,name,price,price,0,0,metadata,pack,specs,performance);
+        }
+        Product(String id,String group,String category,String name,long price,long regularPrice,int categoryDiscount,int itemDiscount,int metadata,int pack,Map<String,String> specs,String performance){
+            if(id==null||!id.matches("odc:[a-z0-9_]+")||price<=0||regularPrice<price||categoryDiscount<0||categoryDiscount>99||itemDiscount<0||itemDiscount>99||pack<1||pack>64||metadata<0)throw new IllegalArgumentException("Invalid product");
+            this.regularPrice=regularPrice;this.categoryDiscount=categoryDiscount;this.itemDiscount=itemDiscount;
             this.id=id;this.group=group;this.category=category;this.name=name;this.price=price;this.metadata=metadata;this.pack=pack;
             this.specs=Collections.unmodifiableMap(new LinkedHashMap<>(specs));this.performance=performance;
         }
+        boolean discounted(){return categoryDiscount>0||itemDiscount>0;}
         String value(String key){return "price".equals(key)?EconomyStore.format(price):specs.get(key);}
     }
     static BigDecimal number(String s){try{return s==null?null:new BigDecimal(s);}catch(NumberFormatException e){return null;}}

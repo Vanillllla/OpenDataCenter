@@ -34,7 +34,11 @@ final class OdnsView {
     private Product selected;
     private UUID nonce;
     private long balance;
-    private String priceMultiplier="1";
+    private String priceMultiplier="1",promoCategory="",promoItem="";
+    private int promoCategoryPercent,promoItemPercent;
+    private long nextRefresh=Long.MAX_VALUE,itemExpires;
+    private long clock(){return mc.world==null?0:mc.world.getTotalWorldTime();}
+    private static final int DEAL=0xff19834b;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
@@ -63,12 +67,18 @@ final class OdnsView {
         label(value.isEmpty()?hint:value,x+4,y+4,w-8,value.isEmpty()?MUTED:INK);
         hit(x,y,w,16,()->focus=key);
     }
-    void open(){pending=true;nonce=null;send(0,null,"",0,0);}
-    void close(){release();send(2,null,"",0,0);nonce=null;focus="";pending=false;}
+    void open(){pending=true;nonce=null;nextRefresh=Long.MAX_VALUE;send(0,null,"",0,0);}
+    void close(){release();send(2,null,"",0,0);nonce=null;focus="";pending=false;nextRefresh=Long.MAX_VALUE;}
     private void send(int action,UUID token,String item,int qty,long quote){OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,action,token,item,qty,quote));}
     void update(NBTTagCompound tag){
         pending=false;nonce=tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null;
         if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
+        if(tag.hasKey("PromoRefresh")){
+            long until=tag.getLong("PromoRefresh");nextRefresh=until==Long.MAX_VALUE?Long.MAX_VALUE:clock()+Math.max(1,until);
+            promoCategory=tag.getString("PromoCategory");promoCategoryPercent=tag.getInteger("PromoCategoryPercent");
+            promoItem=tag.getString("PromoItem");promoItemPercent=tag.getInteger("PromoItemPercent");
+            itemExpires=clock()+tag.getLong("PromoItemRemaining");
+        }else if("ERROR".equals(result))nextRefresh=clock()+200;
         if(tag.hasKey("Products")){
             products.clear();names.clear();labels.clear();icons.clear();
             NBTTagList list=tag.getTagList("Products",10);
@@ -78,7 +88,10 @@ final class OdnsView {
                 String key=stack.getTranslationKey()+".name",display=stack.getDisplayName();
                 labels.put(p.id,display);names.put(p.id,display+" "+english.getProperty(key,"")+" "+russian.getProperty(key,""));
             }
-            if(featured.isEmpty()){featured.addAll(products.keySet());Collections.shuffle(featured);if(featured.size()>6)featured.subList(6,featured.size()).clear();}
+            featured.clear();
+            List<Product> highlights=new ArrayList<>(products.values());
+            highlights.sort(Comparator.comparingInt((Product p)->p.id.equals(promoItem)?0:p.categoryDiscount>0?1:2).thenComparing(p->p.id));
+            for(int i=0;i<Math.min(6,highlights.size());i++)featured.add(highlights.get(i).id);
             if(selected!=null)selected=products.get(selected.id);
             if(selected==null&&page.equals("product"))page=previous;
             rebuildFacets();refresh();
@@ -149,7 +162,12 @@ final class OdnsView {
     }
     private String spec(String k,String v){return tr("spec."+k)+": "+displayValue(k,v);}
     private String status(){if(pending)return tr("loading");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
+    private String sale(Product p){
+        if(p.itemDiscount>0&&p.categoryDiscount>0)return "-"+p.categoryDiscount+"% / -"+p.itemDiscount+"%";
+        return "-"+Math.max(p.categoryDiscount,p.itemDiscount)+"%";
+    }
     void draw(int mx,int my){
+        if(!pending&&clock()>=nextRefresh)open();
         hits.clear();rect(0,0,440,216,BG);rect(0,0,440,33,WHITE);
         button("\u00a7lODNS",8,6,45,22,ORANGE,WHITE,this::home);
         button(tr("catalog"),57,6,65,22,ORANGE,WHITE,this::catalogue);
@@ -167,15 +185,16 @@ final class OdnsView {
     }
     private void drawHome(){
         round(9,40,422,32,0xffffedda);
-        label("\u00a7lODNS Market",17,47,180,0xffa25100);label("×"+priceMultiplier,225,47,196,0xffa25100);label(tr("tagline"),17,59,398,MUTED);
+        label("\u00a7lODNS Market",17,47,180,0xffa25100);label("×"+priceMultiplier,225,47,196,0xffa25100);label(promoCategoryPercent>0?tr("daily_deal")+": "+tr("cat."+promoCategory)+" -"+promoCategoryPercent+"%":tr("tagline"),17,59,398,promoCategoryPercent>0?DEAL:MUTED);
+        if(promoCategoryPercent>0)hit(9,53,422,19,()->category(promoCategory));
         int x=10;
         for(String g:groups()){
             final String v=g;button(tr("group."+g),x,78,68,19,WHITE,INK,()->{group=v;catalogue();});x+=70;if(x>430)break;
         }
-        label(tr("featured"),10,104,420,INK);
+        label(promoItemPercent>0?tr("flash_deal")+" -"+promoItemPercent+"%  ·  "+tr("remaining")+" "+Math.max(0,(itemExpires-clock()+999)/1000)+" h":tr("featured"),10,104,420,promoItemPercent>0?DEAL:INK);
         int i=0;for(String id:featured){Product p=products.get(id);if(p==null)continue;
             int xx=10+(i%3)*140,yy=118+(i/3)*44;round(xx,yy,136,41,WHITE);icon(p,xx+4,yy+4,31);
-            label(name(p),xx+39,yy+5,93,INK);label(money(p.price),xx+39,yy+24,93,INK);
+            label(name(p),xx+39,yy+5,93,INK);label(money(p.price),xx+39,yy+22,93,p.discounted()?DEAL:INK);if(p.discounted())label(sale(p),xx+39,yy+31,93,DEAL);
             hit(xx,yy,136,41,()->product(p));i++;
         }
     }
@@ -190,7 +209,7 @@ final class OdnsView {
         for(int i=catalogScroll;i<end;i++){
             String cat=cats.get(i);int yy=76+((i-catalogScroll)%5)*24,xx=145+((i-catalogScroll)/5)*140;
             long count=products.values().stream().filter(p->cat.equals(p.category)).count();
-            button(tr("cat."+cat)+" ("+count+")",xx,yy,136,20,BG,INK,()->category(cat));
+            button(tr("cat."+cat)+(cat.equals(promoCategory)&&promoCategoryPercent>0?" -"+promoCategoryPercent+"%":" ("+count+")"),xx,yy,136,20,BG,cat.equals(promoCategory)&&promoCategoryPercent>0?DEAL:INK,()->category(cat));
         }
     }
     private void drawList(){
@@ -219,8 +238,8 @@ final class OdnsView {
             Product p=results.get(i);int y=LIST_TOP+(i-scroll)*CARD_STEP;
             round(CARD_X,y,288,CARD_HEIGHT,WHITE);icon(p,CARD_X+3,y+2,23);
             label(name(p),CARD_X+29,y+3,165,INK);
-            label(money(p.price),337,y+3,91,INK);
-            String summary=cardSummary(p);label(summary,CARD_X+29,y+15,250,MUTED);
+            label(money(p.price),337,y+3,91,p.discounted()?DEAL:INK);
+            String summary=cardSummary(p);label(p.discounted()?sale(p)+"  "+summary:summary,CARD_X+29,y+15,250,p.discounted()?DEAL:MUTED);
             hit(CARD_X,y,288,CARD_HEIGHT,()->product(p));
         }
         if(results.isEmpty())label(tr("empty"),153,82,260,MUTED);
@@ -264,7 +283,8 @@ final class OdnsView {
         round(9,54,422,88,WHITE);icon(p,18,62,64);
         label(name(p),93,60,230,INK);
         int i=0;for(Map.Entry<String,String> s:p.specs.entrySet()){if(i>=4)break;label(spec(s.getKey(),s.getValue()),93,74+i*11,213,MUTED);i++;}
-        label(money(p.price),315,59,110,INK);
+        label(money(p.price),315,59,110,p.discounted()?DEAL:INK);
+        if(p.discounted())label(sale(p)+"  "+money(p.regularPrice),93,119,215,DEAL);
         button("-",315,72,18,16,BG,INK,()->quantity=Integer.toString(Math.max(1,qty()-1)));
         field(quantity,"1","quantity",335,72,56);
         button("+",394,72,18,16,BG,INK,()->quantity=Integer.toString(Math.min(MAX_QUANTITY,qty()+1)));

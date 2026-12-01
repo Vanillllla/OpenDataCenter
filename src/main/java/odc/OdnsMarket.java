@@ -14,9 +14,10 @@ import static odc.OdnsRules.*;
 
 final class OdnsMarket {
     private static BigDecimal cachedMultiplier;
+    private static String cachedPromotionKey="";
     private static Map<String,Product> pricedCatalogue,catalogue;
     private OdnsMarket(){}
-    static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;}
+    static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;cachedPromotionKey="";}
     static BigDecimal worldMultiplier(EconomyStore store){
         BalanceEconomy balance=BalanceEconomy.current();
         return balance.multiplier.multiply(inflation(store.totalScore(),balance.inflationScoreStep,balance.inflationPercent));
@@ -88,24 +89,30 @@ final class OdnsMarket {
         if(!BalanceEconomy.current().prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
-    static Map<String,Product> catalogue(EconomyStore store)throws IOException{
-        BigDecimal effective=worldMultiplier(store);
-        if(pricedCatalogue!=null&&effective.compareTo(cachedMultiplier)==0)return pricedCatalogue;
+    static Promotions promotions(net.minecraft.world.World world)throws IOException{return OdnsPromotions.get(world,baseCatalogue());}
+    static Map<String,Product> catalogue(EconomyStore store,net.minecraft.world.World world)throws IOException{
+        BigDecimal effective=worldMultiplier(store);Promotions promo=promotions(world);
+        String key=promo.priceKey();
+        if(pricedCatalogue!=null&&effective.compareTo(cachedMultiplier)==0&&key.equals(cachedPromotionKey))return pricedCatalogue;
         Map<String,Product> map=new TreeMap<>();
-        for(Product p:baseCatalogue().values())map.put(p.id,new Product(p.id,p.group,p.category,p.name,inflatedPrice(p.price,effective),p.metadata,p.pack,p.specs,p.performance));
-        cachedMultiplier=effective;pricedCatalogue=Collections.unmodifiableMap(map);return pricedCatalogue;
+        for(Product p:baseCatalogue().values()){
+            int category=promo.categoryDiscount(p),item=promo.itemDiscount(p);
+            long regular=inflatedPrice(p.price,effective),price=discountedPrice(p.price,effective,category,item);
+            map.put(p.id,new Product(p.id,p.group,p.category,p.name,price,regular,category,item,p.metadata,p.pack,p.specs,p.performance));
+        }
+        cachedMultiplier=effective;cachedPromotionKey=key;pricedCatalogue=Collections.unmodifiableMap(map);return pricedCatalogue;
     }
-    static NBTTagList wireCatalogue(EconomyStore store)throws IOException{
+    static NBTTagList wireCatalogue(EconomyStore store,net.minecraft.world.World world)throws IOException{
         NBTTagList rows=new NBTTagList();
-        for(Product p:catalogue(store).values()){
-            NBTTagCompound row=new NBTTagCompound();row.setString("Id",p.id);row.setString("Name",p.name);row.setString("Group",p.group);row.setString("Category",p.category);row.setLong("Price",p.price);row.setInteger("Meta",p.metadata);row.setInteger("Pack",p.pack);row.setString("Performance",p.performance);
+        for(Product p:catalogue(store,world).values()){
+            NBTTagCompound row=new NBTTagCompound();row.setString("Id",p.id);row.setString("Name",p.name);row.setString("Group",p.group);row.setString("Category",p.category);row.setLong("Price",p.price);row.setLong("RegularPrice",p.regularPrice);row.setInteger("CategoryDiscount",p.categoryDiscount);row.setInteger("ItemDiscount",p.itemDiscount);row.setInteger("Meta",p.metadata);row.setInteger("Pack",p.pack);row.setString("Performance",p.performance);
             NBTTagList fields=new NBTTagList();for(Map.Entry<String,String> e:p.specs.entrySet()){NBTTagCompound f=new NBTTagCompound();f.setString("Key",e.getKey());f.setString("Value",e.getValue());fields.appendTag(f);}row.setTag("Specs",fields);rows.appendTag(row);
         }return rows;
     }
     static Product decode(NBTTagCompound row){
         Map<String,String> fields=new LinkedHashMap<>();NBTTagList list=row.getTagList("Specs",10);
         for(int i=0;i<list.tagCount();i++){NBTTagCompound f=list.getCompoundTagAt(i);fields.put(f.getString("Key"),f.getString("Value"));}
-        return new Product(row.getString("Id"),row.getString("Group"),row.getString("Category"),row.getString("Name"),row.getLong("Price"),row.getInteger("Meta"),row.getInteger("Pack"),fields,row.getString("Performance"));
+        return new Product(row.getString("Id"),row.getString("Group"),row.getString("Category"),row.getString("Name"),row.getLong("Price"),row.hasKey("RegularPrice")?row.getLong("RegularPrice"):row.getLong("Price"),row.getInteger("CategoryDiscount"),row.getInteger("ItemDiscount"),row.getInteger("Meta"),row.getInteger("Pack"),fields,row.getString("Performance"));
     }
     static ItemStack stack(String id,int meta,int count){
         Item item=Item.REGISTRY.getObject(new ResourceLocation(id));
@@ -124,7 +131,7 @@ final class OdnsMarket {
         return deliver(p,j,o);
     }
     static String buy(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,String id,int quantity,long quoted)throws IOException{
-        Product product=catalogue(store).get(id);
+        Product product=catalogue(store,p.world).get(id);
         if(product==null)return "INVALID";
         if(product.price!=quoted)return "PRICE_CHANGED";
         long total;

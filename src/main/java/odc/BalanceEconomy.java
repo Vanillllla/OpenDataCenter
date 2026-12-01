@@ -21,12 +21,18 @@ final class BalanceEconomy {
     final long miningInterval,serviceInterval,serviceNotice;
     final Contracts contracts;
     final ExchangeMarket.Config exchange;
+    final OdnsRules.PromotionConfig promotions;
 
     BalanceEconomy(BalanceData data,Workload.Catalog workloads){
         BalanceData.Row odns=Infrastructure.only(data,ODNS_FILE,"odns");
         multiplier=odns.decimal("worldPriceMultiplier");
         if(multiplier.stripTrailingZeros().scale()>6)throw odns.error("worldPriceMultiplier","at most six decimal places");
         inflationPercent=odns.decimal("inflationPercent");inflationScoreStep=odns.integer("inflationScoreStep");
+        try{promotions=new OdnsRules.PromotionConfig(odns.flag("categoryDiscountEnabled"),odns.integer("categoryIntervalHours"),
+            odns.integer("categoryDiscountMinPercent"),odns.integer("categoryDiscountMaxPercent"),odns.flag("randomDiscountEnabled"),
+            odns.integer("randomIntervalMinDays"),odns.integer("randomIntervalMaxDays"),odns.integer("randomDurationMinHours"),
+            odns.integer("randomDurationMaxHours"),odns.integer("randomDiscountMinPercent"),odns.integer("randomDiscountMaxPercent"));}
+        catch(IllegalArgumentException ex){throw odns.error("promotions",ex.getMessage());}
         Set<String> products=new HashSet<>();
         for(String file:data.fileNames())if(file.startsWith("hardware/")||file.startsWith("infrastructure/"))products.addAll(data.ids(file));
         products.remove("odc:test_rack");products.remove("odc:creative_battery");

@@ -25,3 +25,11 @@ The same ODNS window is accessible from a placed laptop. LaptopMenu.active valid
 
 ## Crypto Key (0.7.3.1)
 ODNS offers a new blank `odc:crypto_key` for a provisional base price of 20 NCoin (configurable; multiplied by worldPriceMultiplier). Purchases do not create wallets. Initialization is reserved for the USB integration stage; no recipe or exchange is added.
+
+## Акции ODNS (0.7.6.9)
+
+Поля `economy/odns.json` в профиле баланса: `categoryDiscountEnabled`, `categoryIntervalHours` (24), `categoryDiscountMinPercent`/`categoryDiscountMaxPercent` (3/5); `randomDiscountEnabled`, `randomIntervalMinDays`/`randomIntervalMaxDays` (3/7), `randomDurationMinHours`/`randomDurationMaxHours` (12/24), `randomDiscountMinPercent`/`randomDiscountMaxPercent` (30/65). Границы включительные; одинаковые границы задают фиксированную величину. Normal, Easy и Hard наследуют одинаковые значения. Новая акция заменяет предыдущую при пересечении интервалов.
+
+Время — накопленные тики верхнего мира: 1000 тиков = игровой час, 24000 = сутки. Сон, /time set и выключенный сервер не ускоряют акции. Категории меняются по границам интервала; первая случайная акция возникает через случайный интервал после инициализации календаря. Состояние хранится в WorldSavedData; смена параметров соответствующей акции запускает новый календарь этой акции. Все измерения используют один календарь.
+
+Цена = базовая цена × множитель мира × инфляция × (1 − скидка категории) × (1 − скидка товара). Округление до милли-NCoin, минимум 1. Истекшие котировки отклоняются при изменении цены; списание и выдача товара сохраняют прежнюю транзакционную защиту. Акции отображаются на главной, в каталоге и карточке товара.
