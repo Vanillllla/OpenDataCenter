@@ -4,7 +4,7 @@ import java.util.*;
 
 /** Side-independent desktop state, app registry and virtual canvas geometry. */
 final class LaptopShell {
-    static final int WIDTH=440, HEIGHT=250;
+    static final int WIDTH=440, HEIGHT=250, TASKBAR_HEIGHT=17, APP_BOTTOM=HEIGHT-TASKBAR_HEIGHT;
     enum App {
         DATA("dataos","DataOS",false,0xff4385c9),
         NET("netos","NetOS",false,0xff288f86),
@@ -42,7 +42,7 @@ final class LaptopShell {
         Rect(int x,int y,int w,int h){this.x=x;this.y=y;this.w=w;this.h=h;}
         boolean hit(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
     }
-    static final Rect HOME=new Rect(10,220,78,23), CLOSE=new Rect(408,5,25,21);
+    static final Rect HOME=new Rect(8,APP_BOTTOM+2,13,13), CLOSE=new Rect(408,5,25,21);
     // ODNS header shares the shell's coordinates; CLOSE remains reserved for the shell.
     static final Rect MARKET_HOME=new Rect(8,8,40,18), MARKET_CATALOG=new Rect(52,8,57,18),
         MARKET_CONFIG=new Rect(113,8,86,18), MARKET_SEARCH=new Rect(203,9,113,16),

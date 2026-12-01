@@ -5,7 +5,7 @@ import java.util.*;
 
 /** Fixed-point pricing and side-independent filtering. No client prices are authoritative. */
 final class OdnsRules {
-    static final int MAX_QUANTITY=64, VISIBLE_PRODUCTS=5;
+    static final int MAX_QUANTITY=64, VISIBLE_PRODUCTS=6;
     static final int PRICE_ASC=1, PRICE_DESC=2;
     static BigDecimal multiplier(String s){
         if(s==null||!s.matches("[0-9]{1,4}(\\.[0-9]{1,6})?"))throw new IllegalArgumentException("Invalid multiplier");

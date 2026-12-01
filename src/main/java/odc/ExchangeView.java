@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL11;
 /** Client-only Open by Biit application; all authoritative offers are issued by the server. */
 final class ExchangeView {
     private static final int BG=0xff11151b,PANEL=0xff1d242e,EDGE=0xff38414d,INK=0xffe6edf5,MUTED=0xff9caab9,GOLD=0xffffbd48,UP=0xff42cf98,DOWN=0xfff06a77;
-    private static final int LEFT=58,TOP=78,W=357,H=91;
+    private static final int LEFT=58,TOP=78,W=357,H=108;
     private final Minecraft mc=Minecraft.getMinecraft();private final LaptopMenu menu;
     private final List<ExchangeChart.Point> points=new ArrayList<>();
     private ExchangeChart.Scale scale=new ExchangeChart.Scale(points);
@@ -91,7 +91,7 @@ final class ExchangeView {
     private static boolean hit(int x,int y,int a,int b,int w,int h){return x>=a&&x<a+w&&y>=b&&y<b+h;}
     private String fmt(long value){return EconomyStore.format(value);}
     void draw(int mx,int my){
-        rect(0,0,440,216,BG);rect(0,0,440,32,PANEL);
+        rect(0,0,440,LaptopShell.APP_BOTTOM,BG);rect(0,0,440,32,PANEL);
         // Original paired rising/falling mark, no external brand artwork.
         rect(12,9,5,14,GOLD);rect(19,5,5,18,GOLD);rect(26,12,5,11,INK);rect(33,8,5,15,INK);
         text("Open by Biit",44,10,170,INK);text("KC / NC",226,10,150,GOLD);
@@ -100,14 +100,14 @@ final class ExchangeView {
         text(tr("bank")+": "+fmt(bank)+" NC",12,53,206,INK);
         text(tr("wallet")+": "+fmt(wallet)+" KC",225,53,203,INK);
         if(history)drawHistory();else drawChart(mx,my);
-        button(tr("buy"),12,187,115,22,UP,!dialog&&pendingAction!=ExchangePackets.CONFIRM);
-        button(tr("sell"),133,187,115,22,DOWN,!dialog&&pendingAction!=ExchangePackets.CONFIRM);
-        button(tr(history?"chart":"history"),254,187,174,22,GOLD,!dialog);
-        if(!result.isEmpty())text(tr("result."+result),12,174,416,"OK".equals(result)?UP:GOLD);
+        button(tr("buy"),12,204,115,22,UP,!dialog&&pendingAction!=ExchangePackets.CONFIRM);
+        button(tr("sell"),133,204,115,22,DOWN,!dialog&&pendingAction!=ExchangePackets.CONFIRM);
+        button(tr(history?"chart":"history"),254,204,174,22,GOLD,!dialog);
+        if(!result.isEmpty())text(tr("result."+result),12,191,416,"OK".equals(result)?UP:GOLD);
         if(dialog)drawTrade();
     }
     private void drawChart(int mx,int my){
-        rect(12,67,416,104,PANEL);
+        rect(12,67,416,121,PANEL);
         for(int i=0;i<=3;i++){
             int y=(int)Math.round(scale.y(scale.axisRate(i,3),TOP,H));rect(LEFT,y,W,1,EDGE);right(fmt(scale.axisRate(i,3)),14,y-4,40,MUTED);
         }
@@ -134,14 +134,14 @@ final class ExchangeView {
     }
     private void vertex(BufferBuilder b,ExchangeChart.Point p,int color){b.pos(scale.x(p.time,LEFT,W),scale.y(p.rate,TOP,H),0).color((color>>16)&255,(color>>8)&255,color&255,255).endVertex();}
     private void drawHistory(){
-        rect(12,67,416,104,PANEL);
+        rect(12,67,416,121,PANEL);
         text(tr("side"),16,70,44,MUTED);text("KC",61,70,72,MUTED);text("NC",135,70,75,MUTED);text(tr("rate"),212,70,65,MUTED);text(tr("day"),279,70,76,MUTED);text(tr("status"),356,70,68,MUTED);
         for(int i=0;i<Math.min(6,trades.tagCount());i++){
-            NBTTagCompound t=trades.getCompoundTagAt(i);int y=83+i*11;if(i%2==0)rect(14,y-1,412,11,BG);
+            NBTTagCompound t=trades.getCompoundTagAt(i);int y=83+i*13;if(i%2==0)rect(14,y-1,412,13,BG);
             boolean b=t.getBoolean("Buy");text(tr(b?"buy":"sell"),16,y,44,b?UP:DOWN);text(fmt(t.getLong("KC")),61,y,72,INK);text(fmt(t.getLong("NC")),135,y,75,INK);text(fmt(t.getLong("Rate")),212,y,65,INK);text(ExchangeChart.time(t.getLong("Time")),279,y,76,MUTED);text(tr("result."+t.getString("Status")),356,y,68,INK);
         }
         if(trades.tagCount()==0)text(tr("empty_history"),16,93,412,MUTED);
-        button("<",16,152,29,15,GOLD,tradeOffset>0);text(Integer.toString(tradeOffset/6+1),52,156,40,INK);button(">",96,152,29,15,GOLD,moreTrades);
+        button("<",16,169,29,15,GOLD,tradeOffset>0);text(Integer.toString(tradeOffset/6+1),52,173,40,INK);button(">",96,169,29,15,GOLD,moreTrades);
     }
     private long quantity(){try{return EconomyStore.amount(amount);}catch(IllegalArgumentException|ArithmeticException e){return 0;}}
     private long estimated(){try{return ExchangeMarket.tradeCost(quantity(),rate);}catch(IllegalArgumentException|ArithmeticException e){return -1;}}
@@ -166,7 +166,7 @@ final class ExchangeView {
         invalidateAmount();amount=fmt(kc);focus=true;
     }
     private void drawTrade(){
-        rect(0,30,440,186,0xb0000000);rect(66,36,308,172,PANEL);rect(66,36,308,2,GOLD);
+        rect(0,30,440,LaptopShell.APP_BOTTOM-30,0xb0000000);rect(66,36,308,189,PANEL);rect(66,36,308,2,GOLD);
         text(tr(buy?"buy":"sell")+" KriptoCoin",78,45,280,GOLD);
         text(tr("rate")+": "+fmt(rate)+" NC/KC",78,59,284,INK);
         text(tr("available")+": "+fmt(buy?bank:wallet)+(buy?" NC":" KC"),78,72,284,INK);
@@ -182,28 +182,28 @@ final class ExchangeView {
         else if(!result.isEmpty())text(tr("result."+result),78,161,284,GOLD);
         else if(!amount.isEmpty()&&quantity()<ExchangeMarket.MIN_TRADE_KC||quickQuantity(100)==0)text(tr("result.BELOW_MINIMUM"),78,161,284,DOWN);
         else if(value>0&&!canQuote())text(tr("result.INSUFFICIENT"),78,161,284,DOWN);
-        button(tr(quote==null?"quote":"confirm"),78,174,174,22,UP,pending==0&&(quote!=null||canQuote()));
-        button(tr("cancel"),258,174,104,22,GOLD,pendingAction!=ExchangePackets.CONFIRM);
+        button(tr(quote==null?"quote":"confirm"),78,184,174,22,UP,pending==0&&(quote!=null||canQuote()));
+        button(tr("cancel"),258,184,104,22,GOLD,pendingAction!=ExchangePackets.CONFIRM);
     }
     private void start(boolean b){buy=b;dialog=true;focus=true;quote=null;amount="";result="";}
     void click(int x,int y){
         if(!opened)return;
         if(dialog){
-            if(hit(x,y,258,174,104,22)){cancelTrade();return;}
+            if(hit(x,y,258,184,104,22)){cancelTrade();return;}
             if(pendingAction==ExchangePackets.CONFIRM)return;
             if(hit(x,y,78,98,284,19)){focus=true;return;}
             for(int i=0;i<PERCENTAGES.length;i++)if(hit(x,y,78+i*72,120,68,14)){choosePercent(PERCENTAGES[i]);return;}
-            if(hit(x,y,78,174,174,22)&&pending==0){
+            if(hit(x,y,78,184,174,22)&&pending==0){
                 focus=false;
                 if(quote!=null&&quotePeriod==period){UUID token=quote;quote=null;send(ExchangePackets.CONFIRM,0,0,0,false,token);}
                 else if(canQuote()){result="";send(ExchangePackets.QUOTE,0,quantity(),period,buy,null);}
             }return;
         }
-        if(hit(x,y,12,187,115,22)){start(true);return;}
-        if(hit(x,y,133,187,115,22)){start(false);return;}
-        if(hit(x,y,254,187,174,22)){history=!history;tradeOffset=0;tradeDirty=history;trades=new NBTTagList();moreTrades=false;return;}
-        if(history&&hit(x,y,16,152,29,15)&&tradeOffset>0)page(-1);
-        if(history&&hit(x,y,96,152,29,15)&&moreTrades)page(1);
+        if(hit(x,y,12,204,115,22)){start(true);return;}
+        if(hit(x,y,133,204,115,22)){start(false);return;}
+        if(hit(x,y,254,204,174,22)){history=!history;tradeOffset=0;tradeDirty=history;trades=new NBTTagList();moreTrades=false;return;}
+        if(history&&hit(x,y,16,169,29,15)&&tradeOffset>0)page(-1);
+        if(history&&hit(x,y,96,169,29,15)&&moreTrades)page(1);
     }
     private void page(int direction){if(pending!=0)return;tradeOffset=Math.max(0,tradeOffset+direction*6);tradeDirty=true;trades=new NBTTagList();moreTrades=false;}
     void wheel(int direction){if(history&&!dialog){if(direction>0&&tradeOffset>0)page(-1);else if(direction<0&&moreTrades)page(1);}}
@@ -211,7 +211,7 @@ final class ExchangeView {
         if(!dialog)return false;
         if(key==Keyboard.KEY_ESCAPE){cancelTrade();return true;}
         if(pendingAction==ExchangePackets.CONFIRM)return true;
-        if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER){click(80,175);return true;}
+        if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER){click(80,185);return true;}
         if(focus&&(key==Keyboard.KEY_BACK||key==Keyboard.KEY_DELETE||ch>='0'&&ch<='9'||ch=='.')){
             invalidateAmount();amount=DataOSUiState.edit(amount,ch,key==Keyboard.KEY_BACK,key==Keyboard.KEY_DELETE,22);
         }return true;

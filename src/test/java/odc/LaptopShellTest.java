@@ -35,6 +35,10 @@ public final class LaptopShellTest {
         check(LaptopShell.clock(18000).equals("00:00"));
         check(LaptopShell.clock(24000).equals("06:00"));
         check(LaptopShell.clock(-6000).equals("00:00"));
+        check(LaptopShell.TASKBAR_HEIGHT==17&&LaptopShell.APP_BOTTOM==233);
+        LaptopShell.Rect home=LaptopShell.HOME;
+        check(home.w==home.h&&home.y>=LaptopShell.APP_BOTTOM&&home.y+home.h<=LaptopShell.HEIGHT);
+        check(!home.hit(home.x,LaptopShell.APP_BOTTOM-1));
         LaptopShell.Rect[] header={LaptopShell.MARKET_HOME,LaptopShell.MARKET_CATALOG,LaptopShell.MARKET_CONFIG,
             LaptopShell.MARKET_SEARCH,LaptopShell.MARKET_BALANCE,LaptopShell.MARKET_CART,LaptopShell.CLOSE};
         for(int i=0;i<header.length;i++){
@@ -55,7 +59,7 @@ public final class LaptopShellTest {
                 check(!r.hit(r.x+r.w,r.y));
                 check(!LaptopShell.HOME.hit(r.x,r.y)&&!LaptopShell.CLOSE.hit(r.x,r.y));
             }
-            check(LaptopShell.HOME.hit(v.x(v.left+30*v.scale),v.y(v.top+230*v.scale)));
+            check(LaptopShell.HOME.hit(v.x(v.left+(home.x+home.w/2.0)*v.scale),v.y(v.top+(home.y+home.h/2.0)*v.scale)));
             check(LaptopShell.CLOSE.hit(v.x(v.left+420*v.scale),v.y(v.top+15*v.scale)));
             check(LaptopShell.appAt(0,0)==null);
         }

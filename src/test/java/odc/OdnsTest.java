@@ -88,7 +88,7 @@ public final class OdnsTest {
         cores.move(f,0,1);check(query(all,"CPU","",names,f,PRICE_ASC).equals(Collections.singletonList(q)));
         f.clear();NumericFacet prices=new NumericFacet("price",Arrays.asList("1.000","2.000"));
         prices.move(f,1,0);check(query(all,"CPU","",names,f,PRICE_ASC).equals(Collections.singletonList(p)));f.clear();
-        check(productOffset(100,9)==4&&productOffset(1,5)==0&&productOffset(-1,15)==0&&productOffset(2,15)==2);
+        check(VISIBLE_PRODUCTS==6&&productOffset(100,9)==3&&productOffset(1,6)==0&&productOffset(-1,15)==0&&productOffset(2,15)==2);
         Path path=Files.createTempDirectory("odns-test");
         UUID bank,nonce=UUID.randomUUID();OdnsJournal.Order o;UUID taskId=UUID.randomUUID();
         try{

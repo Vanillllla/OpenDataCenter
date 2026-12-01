@@ -24,7 +24,7 @@ final class OdnsView {
     private final Filter filter=new Filter();
     private final List<FilterRow> filterRows=new ArrayList<>();
     private final Map<String,NumericFacet> numericFacets=new LinkedHashMap<>();
-    private static final int LIST_TOP=65, CARD_STEP=29, CARD_HEIGHT=27, CARD_X=143, FILTER_TOP=87, FILTER_BOTTOM=207, TRACK_X=19, TRACK_WIDTH=105;
+    private static final int LIST_TOP=65, CARD_STEP=27, CARD_HEIGHT=25, CARD_X=143, FILTER_TOP=87, FILTER_BOTTOM=LaptopShell.APP_BOTTOM-9, TRACK_X=19, TRACK_WIDTH=105;
     private NumericFacet dragFacet;
     private int dragHandle,clickX;
     private final List<Hit> hits=new ArrayList<>();
@@ -39,7 +39,7 @@ final class OdnsView {
     private long nextRefresh=Long.MAX_VALUE,itemExpires;
     private long clock(){return mc.world==null?0:mc.world.getTotalWorldTime();}
     private static final int DEAL=0xff19834b;
-    private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS;
+    private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS,CART_ROWS=6,CONFIG_SLOTS=7,CONFIG_CANDIDATES=6,DETAIL_ROWS=6;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     private long pendingUntil;
@@ -102,9 +102,9 @@ final class OdnsView {
     private void drawCart(){
         label(tr("cart.title")+" ("+cart.size()+")",10,40,230,INK);
         label(money(balance),244,40,148,INK);
-        cartScroll=clamp(cartScroll,cart.size()-5);
+        cartScroll=clamp(cartScroll,cart.size()-CART_ROWS);
         boolean editable=cartEditable();
-        for(int i=cartScroll;i<Math.min(cart.size(),cartScroll+5);i++){
+        for(int i=cartScroll;i<Math.min(cart.size(),cartScroll+CART_ROWS);i++){
             final int index=i;CartLine line=cart.get(i);Product product=products.get(line.id);
             int y=55+(i-cartScroll)*25;round(8,y,423,23,WHITE);
             if(product!=null)icon(product,11,y+3,16);
@@ -126,15 +126,15 @@ final class OdnsView {
             button("X",405,y+4,20,15,0xffffe1df,0xffa32f26,editable?()->removeCart(index):null);
         }
         if(cart.isEmpty())label(tr("cart.empty"),12,72,416,MUTED);
-        if(cart.size()>5){
-            rect(433,55,2,123,BORDER);rect(433,55+cartScroll*105/Math.max(1,cart.size()-5),2,18,ORANGE);
+        if(cart.size()>CART_ROWS){
+            rect(433,55,2,148,BORDER);rect(433,55+cartScroll*130/Math.max(1,cart.size()-CART_ROWS),2,18,ORANGE);
         }
         long total=cartPrice();
-        label(tr("cart.total")+": "+(total<0?(cart.isEmpty()?money(0):"—"):money(total)),9,184,250,INK);
+        label(tr("cart.total")+": "+(total<0?(cart.isEmpty()?money(0):"—"):money(total)),9,205,250,INK);
         String message=!cart.isEmpty()&&total<0?tr("CART_INVALID"):total>balance?tr("INSUFFICIENT"):status();
-        label(message,9,201,246,MUTED);
+        label(message,9,221,246,MUTED);
         boolean can=editable&&nonce!=null&&total>0&&total<=balance;
-        button(tr("cart.checkout"),265,184,165,29,can?ORANGE:0xffcccccc,WHITE,can?this::checkout:null);
+        button(tr("cart.checkout"),265,205,165,25,can?ORANGE:0xffcccccc,WHITE,can?this::checkout:null);
     }
     private String configChassis="";
     private final String[] configParts=new String[ServerSpec.COUNT];
@@ -210,43 +210,43 @@ final class OdnsView {
         List<Integer> slots=configSlots(c);
         if(!slots.contains(configSlot)){configSlot=slots.get(slots.size()-1);configRight=0;}
         List<Product> candidates=configCandidates(c);
-        configLeft=clamp(configLeft,slots.size()-6);configRight=clamp(configRight,candidates.size()-5);
-        round(7,38,202,115,WHITE);round(213,38,220,115,WHITE);
+        configLeft=clamp(configLeft,slots.size()-CONFIG_SLOTS);configRight=clamp(configRight,candidates.size()-CONFIG_CANDIDATES);
+        round(7,38,202,131,WHITE);round(213,38,220,131,WHITE);
         label(tr("config.build"),11,41,194,INK);label(tr("config.compatible"),217,41,210,INK);
-        for(int i=configLeft;i<Math.min(slots.size(),configLeft+6);i++){
+        for(int i=configLeft;i<Math.min(slots.size(),configLeft+CONFIG_SLOTS);i++){
             int slot=slots.get(i),y=53+(i-configLeft)*16;String id=slot<0?configChassis:configParts[slot];
             Product chosen=products.get(id);
             round(10,y,194,15,slot==configSlot?0xffffe6cb:BG);
             label(configSlotName(slot),13,y+3,72,INK);label(chosen==null?"—":name(chosen),88,y+3,112,MUTED);
             hit(10,y,194,15,()->{configSlot=slot;configRight=0;});
         }
-        for(int i=configRight;i<Math.min(candidates.size(),configRight+5);i++){
+        for(int i=configRight;i<Math.min(candidates.size(),configRight+CONFIG_CANDIDATES);i++){
             Product p=candidates.get(i);int y=53+(i-configRight)*19;
             round(216,y,213,18,BG);icon(p,218,y+1,16);
             label(name(p),237,y+1,189,INK);label(money(p.price),237,y+10,189,p.discounted()?DEAL:MUTED);
             hit(216,y,213,18,()->selectConfig(p));
         }
         if(candidates.isEmpty())label(tr("config.no_parts"),218,65,210,MUTED);
-        if(slots.size()>6){rect(205,53,2,96,BORDER);rect(205,53+configLeft*80/Math.max(1,slots.size()-6),2,16,ORANGE);}
-        if(candidates.size()>5){rect(430,53,2,95,BORDER);rect(430,53+configRight*79/Math.max(1,candidates.size()-5),2,16,ORANGE);}
-        button(tr("config.clear"),7,156,97,14,WHITE,INK,this::clearConfigSlot);
-        button(tr("config.reset"),107,156,102,14,WHITE,INK,()->resetConfiguration(""));
+        if(slots.size()>CONFIG_SLOTS){rect(205,53,2,112,BORDER);rect(205,53+configLeft*96/Math.max(1,slots.size()-CONFIG_SLOTS),2,16,ORANGE);}
+        if(candidates.size()>CONFIG_CANDIDATES){rect(430,53,2,114,BORDER);rect(430,53+configRight*98/Math.max(1,candidates.size()-CONFIG_CANDIDATES),2,16,ORANGE);}
+        button(tr("config.clear"),7,172,97,14,WHITE,INK,this::clearConfigSlot);
+        button(tr("config.reset"),107,172,102,14,WHITE,INK,()->resetConfiguration(""));
         String warning=c==null?tr("config.choose_chassis"):tr("config.state"+(c.compatible()?c.state():ServerSpec.INVALID));
         if(c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)<0)warning=tr("config.psu_limit");
         if(c!=null){
             int[] p=c.parts;
-            label("CPU "+ServerSpec.cpuCores(p)+" | GPU "+ServerSpec.gpuTotal(p)+" | RAM "+ServerSpec.ramGB(p)+" GB | SSD/HDD "+ServerSpec.diskGB(p)+" GB",8,174,424,INK);
+            label("CPU "+ServerSpec.cpuCores(p)+" | GPU "+ServerSpec.gpuTotal(p)+" | RAM "+ServerSpec.ramGB(p)+" GB | SSD/HDD "+ServerSpec.diskGB(p)+" GB",8,190,424,INK);
         }else label(tr("config.reset_hint"),8,174,424,MUTED);
-        label(warning,213,158,218,c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)>=0?DEAL:0xffae7200);
+        label(warning,213,174,218,c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)>=0?DEAL:0xffae7200);
         long total=configCost(configAssembly,configCount),unit=configCost(false,1);
-        label(tr("config.parts_price")+": "+(unit<0?"—":money(unit)),8,186,213,INK);
-        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble")+" +"+EconomyStore.format(assemblyFee),218,182,214,15,WHITE,INK,()->configAssembly=!configAssembly);
-        button("-",8,199,17,15,WHITE,INK,()->configCount=Math.max(1,configCount-1));
-        label("x"+configCount,29,203,30,INK);button("+",58,199,17,15,WHITE,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
-        label(total<0?"—":money(total),80,203,124,INK);
+        label(tr("config.parts_price")+": "+(unit<0?"—":money(unit)),8,202,213,INK);
+        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble")+" +"+EconomyStore.format(assemblyFee),218,198,214,15,WHITE,INK,()->configAssembly=!configAssembly);
+        button("-",8,215,17,15,WHITE,INK,()->configCount=Math.max(1,configCount-1));
+        label("x"+configCount,29,219,30,INK);button("+",58,215,17,15,WHITE,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
+        label(total<0?"—":money(total),80,219,124,INK);
         boolean can=c!=null&&c.compatible()&&(!configAssembly||c.ready())&&total>0&&cartEditable();
-        button(tr("cart.add"),218,199,104,15,can?ORANGE:0xffcccccc,WHITE,can?this::addConfiguration:null);
-        label(status(),326,203,106,MUTED);
+        button(tr("cart.add"),218,215,104,15,can?ORANGE:0xffcccccc,WHITE,can?this::addConfiguration:null);
+        label(status(),326,219,106,MUTED);
     }
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
     private void loadNames(String lang,Properties p){
@@ -387,7 +387,7 @@ final class OdnsView {
     void draw(int mx,int my){
         if(pending&&clock()>=pendingUntil)open();
         else if(!pending&&clock()>=nextRefresh)open();
-        hits.clear();rect(0,0,440,216,BG);rect(0,0,440,33,WHITE);
+        hits.clear();rect(0,0,440,LaptopShell.APP_BOTTOM,BG);rect(0,0,440,33,WHITE);
         headerButton("\u00a7lODNS",LaptopShell.MARKET_HOME,this::home);
         headerButton(tr("catalog"),LaptopShell.MARKET_CATALOG,this::catalogue);
         headerButton(tr("config.tab"),LaptopShell.MARKET_CONFIG,this::configurator);
@@ -429,7 +429,7 @@ final class OdnsView {
                 if(PREBUILT_GROUP.equals(v))category(PREBUILT_GROUP);
             });y+=21;
         }
-        round(130,53,301,154,WHITE);label(tr("group."+group),139,61,287,INK);
+        round(130,53,301,LaptopShell.APP_BOTTOM-62,WHITE);label(tr("group."+group),139,61,287,INK);
         List<String> cats=new ArrayList<>(categories(group));
         catalogScroll=clamp(catalogScroll,cats.size()-CATALOG_PAGE);
         int end=Math.min(cats.size(),catalogScroll+CATALOG_PAGE);
@@ -448,7 +448,7 @@ final class OdnsView {
         label(tr("catalog")+" > "+(category.isEmpty()?tr("all"):tr("cat."+category)),10,36,420,MUTED);
         label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
         button(tr("sort."+sort),265,44,164,16,WHITE,BLUE,()->{sort=sort==PRICE_ASC?PRICE_DESC:PRICE_ASC;scroll=0;refresh();});
-        round(9,LIST_TOP,130,146,WHITE);
+        round(9,LIST_TOP,130,LaptopShell.APP_BOTTOM-LIST_TOP-5,WHITE);
         button(tr("reset"),14,69,120,15,BG,BLUE,()->{filter.clear();focus="";scroll=0;refresh();});
         int yy=FILTER_TOP;
         for(int i=filterScroll;i<filterRows.size();i++){
@@ -527,8 +527,8 @@ final class OdnsView {
         label(status(),14,130,408,result.equals("OK")?0xff258447:MUTED);
         label(tr("specs"),10,148,420,INK);
         List<Map.Entry<String,String>> specs=new ArrayList<>(p.specs.entrySet());
-        round(9,160,422,51,WHITE);
-        for(int j=detailScroll;j<Math.min(specs.size(),detailScroll+4);j++){
+        round(9,160,422,LaptopShell.APP_BOTTOM-164,WHITE);
+        for(int j=detailScroll;j<Math.min(specs.size(),detailScroll+DETAIL_ROWS);j++){
             Map.Entry<String,String> e=specs.get(j);int y=164+(j-detailScroll)*11;
             label(specLabel(e.getKey()),16,y,190,MUTED);label(displayValue(e.getKey(),e.getValue()),215,y,205,INK);
         }
@@ -536,19 +536,19 @@ final class OdnsView {
     }
     private int qty(){try{return Integer.parseInt(quantity);}catch(NumberFormatException e){return 0;}}
     void click(int x,int y){
-        release();focus="";clickX=x;if(y<0||y>=216)return;
+        release();focus="";clickX=x;if(y<0||y>=LaptopShell.APP_BOTTOM)return;
         for(int i=hits.size()-1;i>=0;i--)if(hits.get(i).hit(x,y)){hits.get(i).action.run();return;}
     }
     void wheel(int x,int y,int sign){
-        if(y<36||y>=216||dragFacet!=null)return;
-        if(page.equals("cart"))cartScroll=clamp(cartScroll-sign,cart.size()-5);
+        if(y<36||y>=LaptopShell.APP_BOTTOM||dragFacet!=null)return;
+        if(page.equals("cart"))cartScroll=clamp(cartScroll-sign,cart.size()-CART_ROWS);
         else if(page.equals("configurator")){
-            if(x<211)configLeft=clamp(configLeft-sign,configSlots(configuration()).size()-6);
-            else configRight=clamp(configRight-sign,configCandidates(configuration()).size()-5);
+            if(x<211)configLeft=clamp(configLeft-sign,configSlots(configuration()).size()-CONFIG_SLOTS);
+            else configRight=clamp(configRight-sign,configCandidates(configuration()).size()-CONFIG_CANDIDATES);
         }else if(page.equals("list")){
             if(x<CARD_X)filterScroll=clamp(filterScroll-sign,maxFilterScroll());else scroll=productOffset(scroll-sign,results.size());
         }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*CATALOG_ROWS,categories(group).size()-CATALOG_PAGE);
-        else if(page.equals("product")&&selected!=null)detailScroll=clamp(detailScroll-sign,selected.specs.size()-4);
+        else if(page.equals("product")&&selected!=null)detailScroll=clamp(detailScroll-sign,selected.specs.size()-DETAIL_ROWS);
     }
     private static int clamp(int value,int max){return Math.max(0,Math.min(Math.max(0,max),value));}
     private static String edit(String s,char c,int k,int max,boolean numeric){

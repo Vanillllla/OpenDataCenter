@@ -43,3 +43,7 @@ The installed laptop now exposes the exchange only after server validation of th
 ## 0.7.6.14 — Laptop-only crafting
 
 The preliminary recipe above is historical. The only shipped crafting recipe is now `odc:laptop`, a normal shaped 3×3 recipe: glass pane ×3 across the top, iron block / diamond / iron block in the middle, stone button ×3 at the bottom. Output: one laptop. All other ODC crafting JSON files have been removed. Standard Forge crafting requires no JEI dependency or custom recipe adapter. Verify crafting and JEI display in a running client; no live check is claimed.
+
+## 0.7.6.18 — Compact taskbar
+
+Canvas remains 440×250; the taskbar occupies y=233–249 (17 instead of 34 units). A square pixel house returns to desktop. The duplicate USB / Crypto Key panel and all its laptop interactions are removed; the physical placed-laptop USB slot, exchange status polling and DataOS wallet panel remain. ODNS and Open by Biit use the larger application area without changing font scaling. The shop displays six product/cart rows, seven configuration slots, six candidate rows and six detail rows; exchange chart height increases by 17 units, with controls and hitboxes moved together.
