@@ -79,6 +79,17 @@ public final class OdnsTest {
                 check(store.account(bank).nc==7000);
             }
         }finally{EconomyStoreTest.cleanup(path);}
+        Path assemblyPath=Files.createTempDirectory("odns-assembly");
+        try{
+            String[] components=new String[ServerSpec.COUNT];Arrays.fill(components,"none");components[0]="odc:board_asbrick_h81_s";
+            OdnsJournal.Order order=new OdnsJournal.Order(UUID.randomUUID(),UUID.randomUUID(),"odc:chassis_1u",0,2,1000,OdnsJournal.Stage.PREPARED,components);
+            components[0]="none";
+            OdnsJournal journal=new OdnsJournal(assemblyPath);journal.prepare(order);
+            OdnsJournal.Order loaded=new OdnsJournal(assemblyPath).pending(order.bank);
+            check(loaded.components()[0].equals("odc:board_asbrick_h81_s")&&loaded.count==2);
+            journal.transition(loaded,OdnsJournal.Stage.DELIVERING);
+            check(new OdnsJournal(assemblyPath).pending(order.bank).components()[0].equals("odc:board_asbrick_h81_s"));
+        }finally{try(java.util.stream.Stream<Path> paths=Files.walk(assemblyPath)){for(Path p:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.delete(p);}}
         System.out.println("PASS ODNS: "+checks+" pricing, filter, purchase and journal checks");
     }
 }

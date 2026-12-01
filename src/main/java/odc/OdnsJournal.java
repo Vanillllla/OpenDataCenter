@@ -12,13 +12,20 @@ import java.util.zip.CRC32;
 final class OdnsJournal {
     enum Stage { PREPARED, DELIVERING, DONE, REJECTED }
     static final class Order {
-        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;
+        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;private final String[] components;
         Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage){
+            this(bank,nonce,item,metadata,count,total,stage,new String[0]);
+        }
+        Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage,String[] components){
+            if(components.length!=0&&components.length!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid assembly");
+            this.components=components.clone();
+            for(String part:components)if(!part.matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");
             this.bank=Objects.requireNonNull(bank);this.nonce=Objects.requireNonNull(nonce);this.item=item;this.metadata=metadata;this.count=count;this.total=total;this.stage=stage;
             if(!item.matches("odc:[a-z0-9_]+")||metadata<0||count<1||count>4096||total<=0)throw new IllegalArgumentException("Invalid order");
         }
+        String[] components(){return components.clone();}
         String key(){return "odns:"+bank+":"+nonce;}
-        Order stage(Stage s){return new Order(bank,nonce,item,metadata,count,total,s);}
+        Order stage(Stage s){return new Order(bank,nonce,item,metadata,count,total,s,components);}
     }
     final Path root;
     OdnsJournal(Path root)throws IOException{this.root=root;Files.createDirectories(root);}
@@ -46,7 +53,7 @@ final class OdnsJournal {
     }
     private void write(Path target,Order o)throws IOException{
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-        try(DataOutputStream d=new DataOutputStream(bytes)){d.writeInt(1);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeUTF(o.item);d.writeInt(o.metadata);d.writeInt(o.count);d.writeLong(o.total);d.writeByte(o.stage.ordinal());}
+        try(DataOutputStream d=new DataOutputStream(bytes)){d.writeInt(2);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeUTF(o.item);d.writeInt(o.metadata);d.writeInt(o.count);d.writeLong(o.total);d.writeByte(o.stage.ordinal());d.writeInt(o.components.length);for(String part:o.components)d.writeUTF(part);}
         byte[] body=bytes.toByteArray();CRC32 crc=new CRC32();crc.update(body);
         Path temp=Files.createTempFile(root,"order-",".tmp");
         try{
@@ -55,14 +62,18 @@ final class OdnsJournal {
         }finally{Files.deleteIfExists(temp);}
     }
     private Order read(Path path)throws IOException{
-        if(Files.size(path)>2048)throw new IOException("Oversize order");
+        if(Files.size(path)>8192)throw new IOException("Oversize order");
         try(DataInputStream in=new DataInputStream(Files.newInputStream(path))){
-            int n=in.readInt();if(n<1||n>2000)throw new IOException("Invalid order length");
+            int n=in.readInt();if(n<1||n>8180)throw new IOException("Invalid order length");
             byte[] body=new byte[n];in.readFully(body);CRC32 crc=new CRC32();crc.update(body);
             if(in.readInt()!=(int)crc.getValue()||in.read()!=-1)throw new IOException("Invalid order CRC");
             try(DataInputStream d=new DataInputStream(new ByteArrayInputStream(body))){
-                if(d.readInt()!=1)throw new IOException("Order version");
-                Order o=new Order(UUID.fromString(d.readUTF()),UUID.fromString(d.readUTF()),d.readUTF(),d.readInt(),d.readInt(),d.readLong(),Stage.values()[d.readUnsignedByte()]);
+                int version=d.readInt();if(version!=1&&version!=2)throw new IOException("Order version");
+                UUID bank=UUID.fromString(d.readUTF()),nonce=UUID.fromString(d.readUTF());String item=d.readUTF();
+                int meta=d.readInt(),count=d.readInt();long total=d.readLong();Stage stage=Stage.values()[d.readUnsignedByte()];
+                int slots=version==2?d.readInt():0;if(slots!=0&&slots!=ServerSpec.COUNT)throw new IOException("Invalid assembly slots");
+                String[] parts=new String[slots];for(int i=0;i<slots;i++)parts[i]=d.readUTF();
+                Order o=new Order(bank,nonce,item,meta,count,total,stage,parts);
                 if(d.read()!=-1)throw new IOException("Trailing order data");return o;
             }catch(RuntimeException ex){throw new IOException("Invalid order",ex);}
         }

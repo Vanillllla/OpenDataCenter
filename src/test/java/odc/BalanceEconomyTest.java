@@ -14,6 +14,16 @@ public final class BalanceEconomyTest {
     public static void main(String[] args)throws Exception{
         BalanceEconomy balance=BalanceEconomy.current();
         check(balance.prices.size()==141,"all ODNS products");
+        check(balance.serverOffers.size()==8,"prebuilt catalog and spare slots");
+        check(balance.serverOffers.values().stream().filter(x->x.enabled).count()==3,"three default offers");
+        for(BalanceEconomy.ServerOffer offer:balance.serverOffers.values())if(offer.enabled){
+            check(offer.ready(),"compatible default server: "+offer.id);
+            String[] copy=offer.components();copy[0]="none";
+            check(!offer.components()[0].equals("none"),"immutable configuration");
+            long sum=balance.prices.get(offer.chassis);
+            for(String id:offer.components())if(!"none".equals(id))sum+=balance.prices.get(id);
+            check(offer.price>sum,"assembly markup: "+offer.id);
+        }
         check(balance.prices.get("odc:cpu_introll_celoron_g1820")==90000L,"CPU price in milli-NCoin");
         HashSet<String> ids=new HashSet<>();
         for(int i=0;i<Workload.count();i++)check(ids.add(Workload.at(i).id),"unique workload ID");

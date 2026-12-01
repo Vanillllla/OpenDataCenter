@@ -84,8 +84,8 @@ final class OdnsView {
             NBTTagList list=tag.getTagList("Products",10);
             for(int i=0;i<Math.min(1024,list.tagCount());i++){
                 Product p=OdnsMarket.decode(list.getCompoundTagAt(i));products.put(p.id,p);
-                ItemStack stack=OdnsMarket.stack(p.id,p.metadata,1);icons.put(p.id,stack);
-                String key=stack.getTranslationKey()+".name",display=stack.getDisplayName();
+                ItemStack stack=OdnsMarket.stack(p.itemId(),p.metadata,1);icons.put(p.id,stack);
+                String key=stack.getTranslationKey()+".name",display=p.prebuilt()?p.name:stack.getDisplayName();
                 labels.put(p.id,display);names.put(p.id,display+" "+english.getProperty(key,"")+" "+russian.getProperty(key,""));
             }
             featured.clear();
@@ -107,7 +107,7 @@ final class OdnsView {
         RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();GlStateManager.disableLighting();GlStateManager.color(1,1,1,1);
     }
-    private Set<String> groups(){Set<String> g=new TreeSet<>();for(Product p:products.values())g.add(p.group);return g;}
+    private Set<String> groups(){Set<String> g=new TreeSet<>();for(Product p:products.values())if(!p.prebuilt())g.add(p.group);return g;}
     private Set<String> categories(String g){Set<String> c=new TreeSet<>();for(Product p:products.values())if(g.isEmpty()||g.equals(p.group))c.add(p.category);return c;}
     private void home(){release();page="home";focus="";}
     private void catalogue(){release();page="catalog";focus="";catalogScroll=0;if(group.isEmpty()&&!groups().isEmpty())group=groups().iterator().next();}
@@ -155,12 +155,14 @@ final class OdnsView {
         String shortKey="gui.odc.odns.filter."+key;return I18n.hasKey(shortKey)?I18n.format(shortKey):tr("spec."+key);
     }
     private String displayValue(String key,String value){
+        if(key.equals("chassisItem")||key.matches("slot[0-9]+"))return OdnsMarket.stack(value,0,1).getDisplayName();
         if("liquid".equals(key))return tr("value."+value);
         if("socket".equals(key))return Part.socketName(value);
         if("ddr".equals(key))return Part.memoryName(value);
         return value;
     }
-    private String spec(String k,String v){return tr("spec."+k)+": "+displayValue(k,v);}
+    private String specLabel(String k){return k.matches("slot[0-9]+")?tr("spec.component")+" "+(Integer.parseInt(k.substring(4))+1):tr("spec."+k);}
+    private String spec(String k,String v){return specLabel(k)+": "+displayValue(k,v);}
     private String status(){if(pending)return tr("loading");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
     private String sale(Product p){
         if(p.itemDiscount>0&&p.categoryDiscount>0)return "-"+p.categoryDiscount+"% / -"+p.itemDiscount+"%";
@@ -170,8 +172,9 @@ final class OdnsView {
         if(!pending&&clock()>=nextRefresh)open();
         hits.clear();rect(0,0,440,216,BG);rect(0,0,440,33,WHITE);
         button("\u00a7lODNS",8,6,45,22,ORANGE,WHITE,this::home);
-        button(tr("catalog"),57,6,65,22,ORANGE,WHITE,this::catalogue);
-        field(search,tr("search"),"search",126,9,131);
+        button(tr("catalog"),57,6,61,22,ORANGE,WHITE,this::catalogue);
+        button(tr("servers"),122,6,67,22,ORANGE,WHITE,()->category("prebuilt"));
+        field(search,tr("search"),"search",193,9,64);
         button(">",259,9,18,16,BORDER,INK,()->{focus="";search();});
         label(money(balance),282,12,122,INK);
         button("R",408,9,24,16,BORDER,INK,pending?null:this::open);
@@ -298,7 +301,7 @@ final class OdnsView {
         round(9,160,422,51,WHITE);
         for(int j=detailScroll;j<Math.min(specs.size(),detailScroll+4);j++){
             Map.Entry<String,String> e=specs.get(j);int y=164+(j-detailScroll)*11;
-            label(tr("spec."+e.getKey()),16,y,190,MUTED);label(e.getValue(),215,y,205,INK);
+            label(specLabel(e.getKey()),16,y,190,MUTED);label(displayValue(e.getKey(),e.getValue()),215,y,205,INK);
         }
         if(specs.isEmpty())label(tr("no_specs"),16,167,400,MUTED);
     }

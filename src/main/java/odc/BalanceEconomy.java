@@ -15,6 +15,7 @@ final class BalanceEconomy {
         INCOME_FILE="economy/income.json", EXCHANGE_FILE="economy/exchange.json",
         TRENDS_FILE="economy/exchange_trends.json";
     final Map<String,Long> prices;
+    final Map<String,ServerOffer> serverOffers;
     final BigDecimal multiplier,inflationPercent,ncoinPerScoreMilli;
     final int inflationScoreStep,servicePenaltyPeriods;
     final double miningFactor,serviceFactor,scoreFactor;
@@ -46,6 +47,14 @@ final class BalanceEconomy {
             stock.put(row.text("id"),price);
         }
         prices=Collections.unmodifiableMap(stock);
+        Map<String,ServerOffer> offers=new LinkedHashMap<>();
+        for(BalanceData.Row row:data.rows("economy/prebuilt_servers.json")){
+            ServerOffer offer=new ServerOffer(row,data);
+            try{OdnsRules.price(offer.price,multiplier);}catch(IllegalArgumentException|ArithmeticException e){throw row.error("serverPriceMilliNCoin",e.getMessage());}
+            if(stock.containsKey(offer.id)||!offer.id.startsWith("odc:prebuilt_")||offers.put(offer.id,offer)!=null)throw row.error("id","invalid server offer ID");
+        }
+        if(offers.size()>64)throw BalanceData.invalid("economy/prebuilt_servers.json","at most 64 offers");
+        serverOffers=Collections.unmodifiableMap(offers);
         BalanceData.Row income=Infrastructure.only(data,INCOME_FILE,"income");
         ncoinPerScoreMilli=income.decimal("ncoinPerScoreMilli");
         miningFactor=income.number("miningFactor");serviceFactor=income.number("serviceFactor");scoreFactor=income.number("scoreFactor");
@@ -55,6 +64,29 @@ final class BalanceEconomy {
         exchange=exchange(data);
     }
 
+    static final class ServerOffer {
+        final String id,name,chassis;final long price;final boolean enabled;
+        private final String[] components=new String[ServerSpec.COUNT];
+        ServerOffer(BalanceData.Row row,BalanceData data){
+            id=row.text("id");name=row.text("name");chassis=row.text("chassis");price=row.whole("serverPriceMilliNCoin");enabled=row.flag("enabled");
+            if(ChassisSpec.byId(chassis.substring(4))==null)throw row.error("chassis","unknown chassis");
+            Set<String> hardware=new HashSet<>();
+            for(String file:data.fileNames())if(file.startsWith("hardware/"))hardware.addAll(data.ids(file));
+            for(int i=0;i<components.length;i++){
+                String id=row.text("slot"+i);
+                if(!"none".equals(id)&&!hardware.contains(id))throw row.error("slot"+i,"unknown component "+id);
+                components[i]=id;
+            }
+        }
+        String[] components(){return components.clone();}
+        ChassisSpec chassis(){return ChassisSpec.byId(chassis.substring(4));}
+        int[] parts(){
+            int[] p=new int[components.length];
+            for(int i=0;i<p.length;i++)if(!"none".equals(components[i]))p[i]=Part.byId(components[i]).index;
+            return p;
+        }
+        boolean ready(){return ServerSpec.state(chassis(),parts())==ServerSpec.READY;}
+    }
     static final class Contracts {
         private final BalanceData.Row[] tiers,sizes,rules,deadlines,grace;
         private final List<List<Integer>> contractTypes=new ArrayList<>();

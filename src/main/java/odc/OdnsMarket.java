@@ -87,6 +87,15 @@ final class OdnsMarket {
                 patch?stats("mbps",LogicalLinks.speed(item==Hardware.PATCH?1:item==Hardware.PATCH2?2:3)):stats(),patch?"mbps":"");
         }
         if(!BalanceEconomy.current().prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
+        for(BalanceEconomy.ServerOffer offer:BalanceEconomy.current().serverOffers.values())if(offer.enabled){
+            if(!offer.ready()){System.err.println("[ODC] ODNS disabled incompatible server offer: "+offer.id);continue;}
+            int[] p=offer.parts();
+            Map<String,String> specs=stats("units",offer.chassis().units,"cores",ServerSpec.cpuCores(p),"ramGB",ServerSpec.ramGB(p),
+                "gpuCount",ServerSpec.gpuTotal(p),"storageGB",ServerSpec.diskGB(p),"mbps",ServerSpec.nic(p),"watts",ServerSpec.drawWatts(p),
+                "chassisItem",offer.chassis);
+            String[] components=offer.components();for(int i=0;i<components.length;i++)if(!"none".equals(components[i]))specs.put("slot"+i,components[i]);
+            map.put(offer.id,new Product(offer.id,"prebuilt","prebuilt",offer.name,offer.price,0,1,specs,"cores"));
+        }
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
     static Promotions promotions(net.minecraft.world.World world)throws IOException{return OdnsPromotions.get(world,baseCatalogue());}
@@ -141,19 +150,41 @@ final class OdnsMarket {
         OdnsJournal journal=journal(p);
         if(journal.pending(bank.id)!=null)return "RECOVERY";
         int count=Math.multiplyExact(quantity,product.pack);
-        stack(id,product.metadata,1); // validate registry before debit
-        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,id,product.metadata,count,total,OdnsJournal.Stage.PREPARED);
+        String[] components=new String[0];
+        if(product.prebuilt()){
+            BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get(id);
+            if(offer==null||!offer.enabled||!offer.ready())return "INVALID";
+            components=offer.components();
+        }
+        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,product.itemId(),product.metadata,count,total,OdnsJournal.Stage.PREPARED,components);
+        orderStack(o); // validate the exact immutable delivery before debit
         journal.prepare(o);
         EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,total,bank.id,"ODNS:"+id+" x"+count,p.getServerWorld().getTotalWorldTime(),null));
         if(!result.ok()){journal.transition(o,OdnsJournal.Stage.REJECTED);return result.status.name();}
         return deliver(p,journal,o);
     }
-    private static String deliver(EntityPlayerMP p,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
+    static ItemStack orderStack(OdnsJournal.Order o){
         ItemStack template=stack(o.item,o.metadata,1);
+        String[] components=o.components();
+        if(components.length!=0){
+            if(Hardware.chassis(template)==null)throw new IllegalArgumentException("Invalid server chassis");
+            net.minecraft.util.NonNullList<ItemStack> parts=Hardware.emptyParts();
+            for(int i=0;i<components.length;i++)if(!"none".equals(components[i])){
+                ItemStack part=stack(components[i],0,1);
+                if(Hardware.part(part.getItem())==null)throw new IllegalArgumentException("Invalid server component");
+                parts.set(i,part);
+            }
+            Hardware.writeParts(template,parts);
+        }
+        return template;
+    }
+    private static String deliver(EntityPlayerMP p,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
+        ItemStack template=orderStack(o);
         journal.transition(o,OdnsJournal.Stage.DELIVERING);
         int left=o.count,dropped=0;
         while(left>0){
             int n=Math.min(left,template.getMaxStackSize());ItemStack s=template.copy();s.setCount(n);
+            if(o.components().length!=0){n=1;s.setCount(1);Hardware.ensureId(s);}
             // Explicit slot insertion avoids creative-mode addItemStackToInventory discarding overflow.
             for(int pass=0;pass<2&&!s.isEmpty();pass++)for(int i=0;i<p.inventory.mainInventory.size()&&!s.isEmpty();i++){
                 ItemStack old=p.inventory.mainInventory.get(i);

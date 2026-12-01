@@ -125,6 +125,8 @@ final class OdnsRules {
             this.id=id;this.group=group;this.category=category;this.name=name;this.price=price;this.metadata=metadata;this.pack=pack;
             this.specs=Collections.unmodifiableMap(new LinkedHashMap<>(specs));this.performance=performance;
         }
+        boolean prebuilt(){return "prebuilt".equals(category);}
+        String itemId(){return prebuilt()?specs.get("chassisItem"):id;}
         boolean discounted(){return categoryDiscount>0||itemDiscount>0;}
         String value(String key){return "price".equals(key)?EconomyStore.format(price):specs.get(key);}
     }
@@ -146,6 +148,7 @@ final class OdnsRules {
         case "chiller":keys.add("coolingWatts");break;
         case "transformer":keys.add("watts");break;
         case "chassis":Collections.addAll(keys,"units","sockets","pciSlots","psuSlots","liquid");break;
+        case "prebuilt":Collections.addAll(keys,"units","cores","ramGB","storageGB","gpuCount","mbps","watts");break;
         default:break;
         }
         if(category.isEmpty())return Collections.singletonList("price");
