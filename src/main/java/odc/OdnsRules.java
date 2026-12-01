@@ -305,18 +305,39 @@ final class OdnsRules {
         }
     }
     static final String PREBUILT_GROUP="prebuilt";
+    // Navigation is deliberately independent of the product's technical group:
+    // e.g. FAN is still a hardware part for the configurator and checkout.
+    private static final Map<String,List<String>> CATALOG_LAYOUT=catalogLayout();
+    private static Map<String,List<String>> catalogLayout(){
+        Map<String,List<String>> layout=new LinkedHashMap<>();
+        layout.put("parts",Arrays.asList("BOARD","CPU","CPU_COOLER","GPU","GPU_COOLER","HDD","SSD","NVME","PCIE","NIC","RAM","PSU"));
+        layout.put("network",Arrays.asList("network_cable","patch","radio","switch","terminal"));
+        layout.put("power",Arrays.asList("power_cable","transformer"));
+        layout.put("server",Arrays.asList("chassis","control","rack","FAN"));
+        layout.put(PREBUILT_GROUP,Collections.singletonList(PREBUILT_GROUP));
+        layout.put("other",Arrays.asList("assembly","misc","chiller","pipe","decor"));
+        return Collections.unmodifiableMap(layout);
+    }
     static Set<String> catalogGroups(Collection<Product> products){
-        Set<String> groups=new TreeSet<>();
-        for(Product p:products)groups.add(p.group);
-        groups.remove(PREBUILT_GROUP);
-        // Keep the new section last and visible even when all offers are disabled.
-        Set<String> result=new LinkedHashSet<>(groups);result.add(PREBUILT_GROUP);return result;
+        // Keep all six tabs in a fixed order even when offers are disabled.
+        return new LinkedHashSet<>(CATALOG_LAYOUT.keySet());
+    }
+    static String catalogGroup(String category){
+        for(Map.Entry<String,List<String>> entry:CATALOG_LAYOUT.entrySet())
+            if(entry.getValue().contains(category))return entry.getKey();
+        // Future products must remain reachable even before a specific navigation rule is added.
+        return "other";
     }
     static Set<String> catalogCategories(Collection<Product> products,String group){
-        Set<String> categories=new TreeSet<>();
-        for(Product p:products)if(group.isEmpty()||group.equals(p.group))categories.add(p.category);
-        if(PREBUILT_GROUP.equals(group))categories.add(PREBUILT_GROUP);
-        return categories;
+        Set<String> available=new TreeSet<>();
+        for(Product p:products)if(group.isEmpty()||group.equals(catalogGroup(p.category)))available.add(p.category);
+        if(PREBUILT_GROUP.equals(group))available.add(PREBUILT_GROUP);
+        Set<String> result=new LinkedHashSet<>();
+        for(Map.Entry<String,List<String>> entry:CATALOG_LAYOUT.entrySet()){
+            if(!group.isEmpty()&&!group.equals(entry.getKey()))continue;
+            for(String category:entry.getValue())if(available.remove(category))result.add(category);
+        }
+        result.addAll(available);return result;
     }
     static List<Product> query(Collection<Product> products,String category,String search,Map<String,String> names,Filter filter,int sort){
         String q=search.trim().toLowerCase(Locale.ROOT);List<Product> out=new ArrayList<>();

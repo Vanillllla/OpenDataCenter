@@ -65,3 +65,7 @@ The laptop is the only ODC crafting recipe. Existing market equipment, including
 ## 0.7.6.16 — Inventory delivery synchronization
 
 The server already inserted goods into all 36 main inventory slots, but LaptopMenu has no player slots. Ordinary window-0 slot updates can be ignored by the client for backpack slots while the laptop window is open. After delivery, send vanilla SPacketSetSlot with window -2 and raw InventoryPlayer indices 0–35, independently of the active container. Keep server-side stack insertion, persistence, transaction journal and actual overflow drops unchanged. Forge regression tests exercise full hotbar, last backpack slot, partial stacks, NBT separation and direct packet indices; live client/server verification remains open.
+
+## 0.7.6.17 — Catalogue organization
+
+Шесть разделов в фиксированном порядке: Компоненты (платы, CPU, GPU, их охлаждение, HDD, SATA SSD, NVMe, PCIe storage, NIC, RAM, PSU); Сеть (кабели, патч-корды, антенны/башни, коммутаторы, сетевые терминалы); Питание (кабели/реле, трансформаторы); Оснащение (корпуса, управляющие терминалы, стойки, корпусные вентиляторы); Сборки (готовые серверы); Прочее (сборочный стол, ноутбук/чип/ключ, чиллеры, жидкостные трубы/коллекторы и декор). Навигация отделена от технической группы Product.group: FAN по-прежнему является комплектующим для конфигуратора и проверки цены заказа. Все SKU и категории акций сохранены. Главная сохраняет баннеры и карточки, быстрые переходы отражают новую структуру. Компоненты помещаются в две колонки по шесть кнопок.

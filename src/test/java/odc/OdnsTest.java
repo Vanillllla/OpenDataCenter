@@ -28,12 +28,44 @@ public final class OdnsTest {
         Product assembledOffer=new Product("odc:prebuilt_test","prebuilt","prebuilt","Ready server",3000,0,1,Collections.emptyMap(),"");
         Product chassisProduct=new Product("odc:chassis_test","server","chassis","Empty chassis",2000,0,1,Collections.emptyMap(),"");
         List<Product> catalog=Arrays.asList(p,q,assembledOffer,chassisProduct);
-        check(new ArrayList<>(catalogGroups(catalog)).equals(Arrays.asList("parts","server","prebuilt")));
+        check(new ArrayList<>(catalogGroups(catalog)).equals(Arrays.asList("parts","network","power","server","prebuilt","other")));
         check(catalogCategories(catalog,"prebuilt").equals(Collections.singleton("prebuilt")));
         check(catalogCategories(catalog,"server").equals(Collections.singleton("chassis")));
         check(catalogGroups(Collections.singletonList(p)).contains("prebuilt"));
         check(catalogCategories(Collections.singletonList(p),"prebuilt").equals(Collections.singleton("prebuilt")));
         check(query(catalog,"prebuilt","",Collections.emptyMap(),new Filter(),PRICE_ASC).equals(Collections.singletonList(assembledOffer)));
+        // Full catalogue order and relocation are navigation-only. Technical product groups remain unchanged.
+        String[][] layout={
+            {"parts","BOARD","CPU","CPU_COOLER","GPU","GPU_COOLER","HDD","SSD","NVME","PCIE","NIC","RAM","PSU"},
+            {"network","network_cable","patch","radio","switch","terminal"},
+            {"power","power_cable","transformer"},
+            {"server","chassis","control","rack","FAN"},
+            {"prebuilt","prebuilt"},
+            {"other","assembly","misc","chiller","pipe","decor"}
+        };
+        List<Product> full=new ArrayList<>();
+        int sku=0;
+        for(String[] section:layout)for(int i=1;i<section.length;i++){
+            String category=section[i],technicalGroup=section[0];
+            if(category.equals("FAN"))technicalGroup="parts";
+            if(category.equals("assembly"))technicalGroup="server";
+            if(category.equals("chiller")||category.equals("pipe"))technicalGroup="cooling";
+            full.add(new Product("odc:catalog_test_"+sku++,technicalGroup,category,category,100,0,1,Collections.emptyMap(),""));
+        }
+        Collections.reverse(full);
+        Set<String> seen=new HashSet<>();
+        for(String[] section:layout){
+            List<String> expected=Arrays.asList(section).subList(1,section.length);
+            check(new ArrayList<>(catalogCategories(full,section[0])).equals(expected));
+            for(String cat:expected){
+                check(seen.add(cat)&&catalogGroup(cat).equals(section[0]));
+                check(query(full,cat,"",Collections.emptyMap(),new Filter(),PRICE_ASC).size()==1);
+            }
+        }
+        check(seen.size()==full.size()&&catalogCategories(full,"parts").size()==12);
+        check(catalogGroup("future_equipment").equals("other"));
+        Product fan=full.stream().filter(x->x.category.equals("FAN")).findFirst().get();
+        check(fan.group.equals("parts")&&catalogGroup(fan.category).equals("server"));
         Filter f=new Filter();List<Product> all=Arrays.asList(p,q);Map<String,String> names=new HashMap<>();names.put(q.id,"Процессор Б");
         check(query(all,"CPU","процессор",names,f,0).equals(Collections.singletonList(q)));
         check(query(all,"CPU","",names,f,PRICE_DESC).get(0)==q);check(query(all,"CPU","",names,f,PRICE_ASC).get(0)==p);

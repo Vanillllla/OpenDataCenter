@@ -39,6 +39,7 @@ final class OdnsView {
     private long nextRefresh=Long.MAX_VALUE,itemExpires;
     private long clock(){return mc.world==null?0:mc.world.getTotalWorldTime();}
     private static final int DEAL=0xff19834b;
+    private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     private long pendingUntil;
@@ -410,7 +411,6 @@ final class OdnsView {
         if(promoCategoryPercent>0)hit(9,53,422,19,()->category(promoCategory));
         int x=10;
         for(String g:groups()){
-            if(PREBUILT_GROUP.equals(g))continue; // Ready-made servers live in Catalogue.
             final String v=g;button(tr("group."+g),x,79,65,16,WHITE,INK,()->{group=v;catalogue();});x+=70;
         }
         label(promoItemPercent>0?tr("flash_deal")+" -"+promoItemPercent+"%  ·  "+tr("remaining")+" "+Math.max(0,(itemExpires-clock()+999)/1000)+" h":tr("featured"),10,104,420,promoItemPercent>0?DEAL:INK);
@@ -430,11 +430,18 @@ final class OdnsView {
             });y+=21;
         }
         round(130,53,301,154,WHITE);label(tr("group."+group),139,61,287,INK);
-        List<String> cats=new ArrayList<>(categories(group));int end=Math.min(cats.size(),catalogScroll+10);
+        List<String> cats=new ArrayList<>(categories(group));
+        catalogScroll=clamp(catalogScroll,cats.size()-CATALOG_PAGE);
+        int end=Math.min(cats.size(),catalogScroll+CATALOG_PAGE);
         for(int i=catalogScroll;i<end;i++){
-            String cat=cats.get(i);int yy=76+((i-catalogScroll)%5)*21,xx=139+((i-catalogScroll)/5)*143;
+            String cat=cats.get(i);int yy=76+((i-catalogScroll)%CATALOG_ROWS)*21,xx=139+((i-catalogScroll)/CATALOG_ROWS)*143;
             long count=products.values().stream().filter(p->cat.equals(p.category)).count();
-            button(tr("cat."+cat)+(cat.equals(promoCategory)&&promoCategoryPercent>0?" -"+promoCategoryPercent+"%":" ("+count+")"),xx,yy,130,16,BG,cat.equals(promoCategory)&&promoCategoryPercent>0?DEAL:INK,()->category(cat));
+            String title=tr("cat."+cat);
+            boolean sale=cat.equals(promoCategory)&&promoCategoryPercent>0;
+            String suffix=sale?" -"+promoCategoryPercent+"%":" ("+count+")";
+            // Keep the full category name when a long translated label leaves no room for a count.
+            String caption=mc.fontRenderer.getStringWidth(title+suffix)<=133?title+suffix:title;
+            button(caption,xx,yy,137,16,BG,sale?DEAL:INK,()->category(cat));
         }
     }
     private void drawList(){
@@ -540,7 +547,7 @@ final class OdnsView {
             else configRight=clamp(configRight-sign,configCandidates(configuration()).size()-5);
         }else if(page.equals("list")){
             if(x<CARD_X)filterScroll=clamp(filterScroll-sign,maxFilterScroll());else scroll=productOffset(scroll-sign,results.size());
-        }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*5,categories(group).size()-10);
+        }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*CATALOG_ROWS,categories(group).size()-CATALOG_PAGE);
         else if(page.equals("product")&&selected!=null)detailScroll=clamp(detailScroll-sign,selected.specs.size()-4);
     }
     private static int clamp(int value,int max){return Math.max(0,Math.min(Math.max(0,max),value));}
