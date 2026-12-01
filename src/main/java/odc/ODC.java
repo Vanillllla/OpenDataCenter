@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.7.6.24-alpha";
+    public static final String ID="odc", VERSION="0.7.6.25-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static Path balanceRoot(){return BalanceProfiles.root(config);}
@@ -74,6 +74,9 @@ public final class ODC {
         }catch(java.io.IOException|IllegalArgumentException ex){
             throw new IllegalStateException("OpenDataCenter balance profile rejected at "+balanceRoot()+": "+ex.getMessage(),ex);
         }
+    }
+    @Mod.EventHandler public void serverStarting(net.minecraftforge.fml.common.event.FMLServerStartingEvent e){
+        EconomyCommands.register(e);
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){
         BalancePackets.stop();BalanceCatalog.activateServer(null);OdnsMarket.reset();ExchangeRuntime.reset();EconomyAccess.closeAll();

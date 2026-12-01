@@ -19,7 +19,7 @@ public final class EconomyStoreTest {
     }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-economy-test-");
-        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));walletWithdrawals(root.resolve("withdrawals"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
+        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));walletWithdrawals(root.resolve("withdrawals"));adminCredits(root.resolve("admin"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
         finally{cleanup(root);}
     }
     static void functional(Path p)throws Exception{
@@ -89,6 +89,23 @@ public final class EconomyStoreTest {
         try(RandomAccessFile f=new RandomAccessFile(p.resolve("economy-v1.wal").toFile(),"rw")){f.seek(f.length());f.writeInt(30);f.write(new byte[]{1,2,3});}
         try(EconomyStore s=open(p)){eq(s.account(dc).nc,4520);check(s.postSystem(credit("after-torn",Currency.NCOIN,1,dc)).ok());}
         try(EconomyStore s=open(p)){eq(s.account(dc).nc,4521);}
+    }
+    static void adminCredits(Path p)throws Exception{
+        UUID bank,wallet;
+        try(EconomyStore s=open(p)){
+            bank=s.bank("Admin",id()).id;
+            wallet=s.initializeCrypto(CryptoCredential.generate()).id;
+            long score=s.totalScore();
+            Operation nc=Operation.credit("admin:nc",Kind.CORRECTION_CREDIT,Currency.NCOIN,amount("12.345"),bank,"admin:console",1,null);
+            Operation kc=Operation.credit("admin:kc",Kind.CORRECTION_CREDIT,Currency.KRIPTOCOIN,amount("2.001"),wallet,"admin:console",1,null);
+            check(s.postSystem(nc).ok());check(s.postSystem(nc).ok());check(s.postSystem(kc).ok());
+            eq(s.account(bank).nc,12345);eq(s.account(wallet).kc,2001);eq(s.totalScore(),score);
+            check(s.postSystem(Operation.credit("admin:wrong",Kind.CORRECTION_CREDIT,Currency.KRIPTOCOIN,1,bank,"admin:console",1,null)).status==Status.INVALID);
+        }
+        try(EconomyStore s=open(p)){
+            eq(s.account(bank).nc,12345);eq(s.account(wallet).kc,2001);eq(s.totalScore(),0);
+            check(s.history(bank,0,1).size()==1);check(s.history(wallet,0,1).size()==1);
+        }
     }
     static void walletWithdrawals(Path p)throws Exception{
         UUID owner=id(),other=id(),center,bank,otherBank,nonce=id(),full=id();
