@@ -1,7 +1,0 @@
-{
-  "parent": "odc:block/module_1u",
-  "textures": {
-    "front": "odc:blocks/icon_low/chassis_1u_compact_front",
-    "lid": "odc:blocks/icon_low/module_lid_compact"
-  }
-}

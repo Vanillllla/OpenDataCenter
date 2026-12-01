@@ -1,6 +1,6 @@
 # OpenDataCenter Balance Editor
 
-Редактор работает в Windows и Linux на Python 3.10+ с Tkinter. В Linux установите пакет Tk для Python, если модуль отсутствует. Из корня репозитория выполните `python tools/balance_editor/main.py`. В отдельном ZIP запустите `BalanceEditor.bat` или `bash BalanceEditor.sh`. ZIP публикуется в артефактах GitHub Actions вместе с JAR и содержит каталог своей версии.
+Редактор работает в Windows и Linux на Python 3.10+ с Tkinter. В Linux установите пакет Tk для Python, если модуль отсутствует. Из корня репозитория выполните `python tools/balance_editor/main.py`. В отдельном ZIP запустите `BalanceEditor.bat` или `bash BalanceEditor.sh`. ZIP публикуется отдельно в артефактах GitHub Actions ветки `balance-editor` и содержит снимок каталога своей версии. Для изменения баланса основного мода откройте отдельную рабочую копию ветки `main`, а не снимок каталога в этой ветке.
 
 | Режим | Что открыть | Куда сохраняются изменения |
 | --- | --- | --- |
