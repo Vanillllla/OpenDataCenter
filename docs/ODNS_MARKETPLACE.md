@@ -61,3 +61,7 @@ The laptop is the only ODC crafting recipe. Existing market equipment, including
 ## 0.7.6.15 — Navigation polish
 
 Готовые серверы доступны через Каталог → Готовые серверы (не через отдельную кнопку в шапке). Поиск работает при вводе и Enter, стрелка и кнопка R удалены из шапки и корзины. Каталог и баланс автоматически обновляются при смене акции, не реже одного раза в 600 накопленных тиков при открытом приложении; при неопределённом результате покупки повторная проверка через 200 тиков. Кнопка повторной попытки остаётся только при отсутствии каталога. Шрифт не масштабируется; координаты шапки проверяются на непересечение с CLOSE.
+
+## 0.7.6.16 — Inventory delivery synchronization
+
+The server already inserted goods into all 36 main inventory slots, but LaptopMenu has no player slots. Ordinary window-0 slot updates can be ignored by the client for backpack slots while the laptop window is open. After delivery, send vanilla SPacketSetSlot with window -2 and raw InventoryPlayer indices 0–35, independently of the active container. Keep server-side stack insertion, persistence, transaction journal and actual overflow drops unchanged. Forge regression tests exercise full hotbar, last backpack slot, partial stacks, NBT separation and direct packet indices; live client/server verification remains open.

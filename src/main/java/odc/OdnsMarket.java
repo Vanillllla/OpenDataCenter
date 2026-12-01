@@ -222,15 +222,8 @@ final class OdnsMarket {
         while(left>0){
             int n=Math.min(left,template.getMaxStackSize());ItemStack s=template.copy();s.setCount(n);
             if(line.assembled){n=1;s.setCount(1);Hardware.ensureId(s);}
-            // Explicit slot insertion avoids creative-mode addItemStackToInventory discarding overflow.
-            for(int pass=0;pass<2&&!s.isEmpty();pass++)for(int i=0;i<p.inventory.mainInventory.size()&&!s.isEmpty();i++){
-                ItemStack old=p.inventory.mainInventory.get(i);
-                if(pass==0&&!old.isEmpty()&&ItemStack.areItemsEqual(old,s)&&ItemStack.areItemStackTagsEqual(old,s)){
-                    int add=Math.min(s.getCount(),Math.max(0,Math.min(old.getMaxStackSize(),p.inventory.getInventoryStackLimit())-old.getCount()));old.grow(add);s.shrink(add);
-                }else if(pass==1&&old.isEmpty()){
-                    int add=Math.min(s.getCount(),Math.min(s.getMaxStackSize(),p.inventory.getInventoryStackLimit()));ItemStack part=s.copy();part.setCount(add);p.inventory.mainInventory.set(i,part);s.shrink(add);
-                }
-            }
+            // The main inventory contains both hotbar and backpack; preserve any real overflow.
+            OdnsDeliveryInventory.insert(p.inventory.mainInventory,p.inventory.getInventoryStackLimit(),s);
             if(!s.isEmpty()){
                 int rest=s.getCount();EntityItem entity=new EntityItem(p.world,p.posX,p.posY+.5,p.posZ,s);entity.setPickupDelay(10);
                 if(!p.world.spawnEntity(entity))throw new IOException("Drop cancelled; order requires reconciliation");
@@ -239,6 +232,7 @@ final class OdnsMarket {
         }
         }
         p.inventory.markDirty();p.inventoryContainer.detectAndSendChanges();
+        OdnsDeliveryInventory.sync(p.inventory.mainInventory,packet->p.connection.sendPacket(packet));
         // Save player inventory before marking done. Dropped entities are still independently saved by Minecraft.
         p.getServerWorld().getSaveHandler().getPlayerNBTManager().writePlayerData(p);
         journal.transition(o.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);
