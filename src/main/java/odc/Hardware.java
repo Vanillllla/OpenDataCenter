@@ -46,7 +46,7 @@ final class Hardware {
         @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
             return ((Blocks.NetworkTerminal)block).canPlaceStructure(world,pos,state,player,stack,side)&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
         }
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.network_terminal.capacity",equipment.mbps));tips.add(equipment.watts+" W");}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.network_terminal.capacity",equipment.mbps()));tips.add(equipment.watts()+" W");}
     }
     static final class TransformerItem extends ItemBlock {
         private final int tier;
@@ -72,12 +72,12 @@ final class Hardware {
         }
     }
     static final class PoweredItem extends ItemBlock {
-        private final int watts;
-        PoweredItem(Block block,int watts){super(block);this.watts=watts;}
+        private final java.util.function.IntSupplier watts;
+        PoweredItem(Block block,java.util.function.IntSupplier watts){super(block);this.watts=watts;}
         @Override public boolean placeBlockAt(ItemStack stack,net.minecraft.entity.player.EntityPlayer player,World world,net.minecraft.util.math.BlockPos pos,net.minecraft.util.EnumFacing side,float hitX,float hitY,float hitZ,net.minecraft.block.state.IBlockState state){
             return (!(block instanceof Blocks.Station)||((Blocks.Station)block).canPlaceStructure(world,pos,state,player,stack,side))&&super.placeBlockAt(stack,player,world,pos,side,hitX,hitY,hitZ,state);
         }
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(watts+" W");if(block instanceof Blocks.Station)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.station.ports"));}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World world,List<String> tips,ITooltipFlag flag){super.addInformation(stack,world,tips,flag);tips.add(watts.getAsInt()+" W");if(block instanceof Blocks.Station)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.station.ports"));}
     }
     static boolean transformer(Block b){return b instanceof Blocks.Transformer;}
     static boolean networkTerminal(Block b){return b instanceof Blocks.NetworkTerminal;}
@@ -85,7 +85,7 @@ final class Hardware {
     static final java.util.Map<ChassisSpec,Item> CHASSIS=new java.util.EnumMap<>(ChassisSpec.class);
     static {for(ChassisSpec c:ChassisSpec.values())CHASSIS.put(c,new Chassis(c));}
     static final Item CHASSIS1=CHASSIS.get(ChassisSpec.BASIC_1),CHASSIS2=CHASSIS.get(ChassisSpec.BASIC_2),CHASSIS4=CHASSIS.get(ChassisSpec.BASIC_4);
-    static final Item CHIP=item("precision_chip",""), PATCH=item("ethernet_patch","100 Mb/s"), PATCH2=item("ethernet_patch_t2","1000 Mb/s"), PATCH3=item("ethernet_patch_t3","100000 Mb/s");
+    static final Item CHIP=item("precision_chip",""), PATCH=new PatchItem(1), PATCH2=new PatchItem(2), PATCH3=new PatchItem(3);
     static final Item LAPTOP=new LaptopItem(LAPTOP_BLOCK),CRYPTO_KEY=new CryptoKeyItem();
     static final Item MANIFOLD=item("liquid_manifold","0U | Rack liquid cooling");
     static final Item[] SWITCHES=new Item[SwitchLimits.count()+1];
@@ -93,7 +93,7 @@ final class Hardware {
     static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD,CRYPTO_KEY));
     static {
         for(ChassisSpec c:ChassisSpec.values())if(c!=ChassisSpec.legacy(c.units))ITEMS.add(CHASSIS.get(c));
-        for(int i=1;i<SWITCHES.length;i++){SwitchLimits.Model m=SwitchLimits.model(i);SWITCHES[i]=item(m.id,m.ports+" ports | "+m.total+" Mb/s total\n"+m.port+" Mb/s per port\n"+m.power+" W");ITEMS.add(SWITCHES[i]);}
+        for(int i=1;i<SWITCHES.length;i++){SWITCHES[i]=new SwitchItem(i);ITEMS.add(SWITCHES[i]);}
         for(Part model:Part.models()) if(model.index>0) {
             Item component=new PartItem(model);
             COMPONENTS[model.index]=component;
@@ -152,10 +152,34 @@ final class Hardware {
             if(model.onboardNicMbps()>0)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.board.onboard_nic",model.onboardNicMbps()));
         }
     }
+    private static final class SwitchItem extends Component {
+        final int index;
+        SwitchItem(int index){super(SwitchLimits.id(index),"");this.index=index;}
+        @Override public String getItemStackDisplayName(ItemStack stack){
+            SwitchLimits.Model model=SwitchLimits.model(index);
+            return net.minecraft.util.text.translation.I18n.translateToLocalFormatted("item.odc.switch.variant."+model.ports,model.total);
+        }
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
+            SwitchLimits.Model m=SwitchLimits.model(index);
+            tips.add(m.ports+" ports | "+m.total+" Mb/s total");tips.add(m.port+" Mb/s per port");tips.add(m.power+" W");
+        }
+    }
+    private static final class PatchItem extends Component {
+        final int tier;
+        PatchItem(int tier){super(Infrastructure.PATCH_IDS[tier-1],"");this.tier=tier;}
+        @Override public String getItemStackDisplayName(ItemStack stack){
+            int speed=LogicalLinks.speed(tier);
+            String unit=speed>=1000&&speed%1000==0?"gbps":"mbps";
+            return net.minecraft.util.text.translation.I18n.translateToLocalFormatted("item.odc.patch."+unit,tier,unit.equals("gbps")?speed/1000:speed);
+        }
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
+            tips.add(LogicalLinks.speed(tier)+" Mb/s");
+        }
+    }
     private static final class Chassis extends Component {
         final ChassisSpec model;
-        Chassis(ChassisSpec c){super(c.id,c.units+"U | "+c.psuSlots+" PSU | "+c.pcieSlots+" PCIe | "+c.fanSlots+" FAN");model=c;setMaxStackSize(1);addPropertyOverride(new ResourceLocation(ODC.ID,"ready"),(stack,world,entity)->state(stack)==ServerSpec.READY?1:0);}
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){super.addInformation(s,w,tips,flag);tips.add(net.minecraft.client.resources.I18n.format(model.liquid?"gui.odc.liquid_yes":"gui.odc.liquid_no"));int[] p=spec(s);tips.add(net.minecraft.client.resources.I18n.format("gui.odc.boot."+state(s)));tips.add(ServerSpec.cpuCores(p)+" cores | "+gpus(s)+" GPU");tips.add(ServerSpec.ramGB(p)+" GB RAM | "+ServerSpec.diskGB(p)+" GB disk | "+vram(s)+" GB VRAM");tips.add(ServerSpec.psu(p)+" W PSU | "+ServerSpec.nic(p)+" Mb/s NIC");if(state(s)==ServerSpec.READY){int idle=ServerSpec.idleInputWatts(p);tips.add(net.minecraft.client.resources.I18n.format(idle<0?"tooltip.odc.psu.overload":"tooltip.odc.server.idle",Math.max(0,idle)));}Part board=Part.at(p[ServerSpec.BOARD]);
+        Chassis(ChassisSpec c){super(c.id,"");model=c;setMaxStackSize(1);addPropertyOverride(new ResourceLocation(ODC.ID,"ready"),(stack,world,entity)->state(stack)==ServerSpec.READY?1:0);}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){tips.add(model.units+"U | "+model.psuSlots()+" PSU | "+model.pcieSlots()+" PCIe | "+model.fanSlots()+" FAN");super.addInformation(s,w,tips,flag);tips.add(net.minecraft.client.resources.I18n.format(model.liquid()?"gui.odc.liquid_yes":"gui.odc.liquid_no"));int[] p=spec(s);tips.add(net.minecraft.client.resources.I18n.format("gui.odc.boot."+state(s)));tips.add(ServerSpec.cpuCores(p)+" cores | "+gpus(s)+" GPU");tips.add(ServerSpec.ramGB(p)+" GB RAM | "+ServerSpec.diskGB(p)+" GB disk | "+vram(s)+" GB VRAM");tips.add(ServerSpec.psu(p)+" W PSU | "+ServerSpec.nic(p)+" Mb/s NIC");if(state(s)==ServerSpec.READY){int idle=ServerSpec.idleInputWatts(p);tips.add(net.minecraft.client.resources.I18n.format(idle<0?"tooltip.odc.psu.overload":"tooltip.odc.server.idle",Math.max(0,idle)));}Part board=Part.at(p[ServerSpec.BOARD]);
             for(ItemStack part:parts(s)) if(!part.isEmpty()) {
                 Part device=part(part.getItem());
                 String link=device!=null && (device.kind==Part.Kind.GPU || device.kind==Part.Kind.NIC) && board.pci>0

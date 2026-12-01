@@ -54,7 +54,10 @@ public final class TaskEngine {
             return watts;
         }
         private static int deviceWatts(int rated,int used,int capacity) {
-            return (rated*(capacity+9*used)+10*capacity-1)/(10*capacity);
+            int idle=Infrastructure.current().power.idlePercent;
+            long divisor=100L*capacity;
+            long total=(long)rated*(idle*capacity+(100-idle)*used);
+            return (int)((total+divisor-1)/divisor);
         }
         int inputWatts(int componentWatts){return ServerSpec.inputWatts(parts,componentWatts);}
         @Override public boolean equals(Object obj) {

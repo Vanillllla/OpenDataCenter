@@ -8,7 +8,7 @@ final class RackCoolingMesh {
     private static final RackPowerMesh.Face[][][][] HOSES=new RackPowerMesh.Face[2][9][5][];
     private RackCoolingMesh(){}
     static boolean connected(ChassisSpec c,int[] parts){
-        if(c==null||!c.liquid||parts.length!=ServerSpec.COUNT)return false;
+        if(c==null||!c.liquid()||parts.length!=ServerSpec.COUNT)return false;
         for(int i=ServerSpec.CPU_COOLER;i<ServerSpec.FAN;i++)
             if(Part.at(parts[i]).liquidCooling()&&ServerSpec.accepts(c,parts,i,Part.at(parts[i])))return true;
         return false;

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "odc:liquid_chiller_t1",
+    "name": "Liquid Chiller T1",
+    "coolingCapacityWatts": 5000,
+    "ratedWatts": 1500
+  },
+  {
+    "id": "odc:liquid_chiller_t2",
+    "name": "Liquid Chiller T2",
+    "coolingCapacityWatts": 25000,
+    "ratedWatts": 6000
+  },
+  {
+    "id": "odc:liquid_chiller_t3",
+    "name": "Liquid Chiller T3",
+    "coolingCapacityWatts": 100000,
+    "ratedWatts": 20000
+  }
+]

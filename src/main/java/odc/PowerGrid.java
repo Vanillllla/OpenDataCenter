@@ -392,7 +392,7 @@ final class PowerGrid {
     }
     static final class TestSupply implements Source {
         final BlockPos pos;TestSupply(BlockPos pos){this.pos=pos;}
-        @Override public long outputWatts(){return TestPresets.RACK_WATTS;}
+        @Override public long outputWatts(){return Infrastructure.current().testRackWatts;}
     }
     static final class SavedCreative implements Source {
         final BlockPos pos;final long watts;SavedCreative(BlockPos pos,long watts){this.pos=pos;this.watts=watts;}

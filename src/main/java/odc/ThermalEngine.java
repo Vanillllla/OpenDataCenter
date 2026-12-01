@@ -14,7 +14,7 @@ final class ThermalEngine {
         double take(int componentSlot,double requestedWatts);
     }
     static double safe(double value,double fallback){
-        if(!Double.isFinite(value))value=Double.isFinite(fallback)?fallback:25;
+        if(!Double.isFinite(value))value=Double.isFinite(fallback)?fallback:Infrastructure.current().thermal.ambient;
         return Math.max(0,Math.min(MAX_C,value));
     }
     static double exchange(double conductance,double a,double b){
@@ -32,22 +32,23 @@ final class ThermalEngine {
             int n=0;
             for(int i=0;i<ServerSpec.COUNT;i++)if(processor(profile.part(i)))n++;
             slots=new int[n];temp=new double[n];capacity=new double[n];onExchange=new double[n];offExchange=new double[n];
-            double flow=Math.max(1,profile.airConductance/2);
+            Infrastructure.Thermal rules=profile.rules;
+            double flow=Math.max(1,profile.airConductance/rules.caseConductance);
             for(int i=0,k=0;i<ServerSpec.COUNT;i++)if(processor(profile.part(i))){
                 slots[k]=i;capacity[k]=Math.max(1,profile.heatCapacity(i));
                 double resistance=profile.resistance(i),onR=resistance,offR=resistance;
                 Part cooler=profile.cooler(i);
-                if(profile.liquid(i)){onR=offR=3.0;} // weak leakage to air, not free liquid cooling
+                if(profile.liquid(i)){onR=offR=rules.liquidLeak;}
                 else if(profile.requiresCaseAirflow(i)){onR=resistance/Math.sqrt(flow);offR=resistance;}
-                else if(cooler.watts>0){offR=Math.max(1.2,resistance*4);}
+                else if(cooler.watts>0){offR=Math.max(rules.unpoweredCooler,resistance*rules.unpoweredMultiplier);}
                 onExchange[k]=exchange(1/Math.max(.01,onR),capacity[k],profile.airHeatCapacity);
                 offExchange[k]=exchange(1/Math.max(.01,offR),capacity[k],profile.airHeatCapacity);k++;
             }
-            internalOn=exchange(3+profile.airConductance*.5,profile.internalHeatCapacity,profile.airHeatCapacity);
-            internalOff=exchange(4,profile.internalHeatCapacity,profile.airHeatCapacity);
+            internalOn=exchange(rules.internalActive+profile.airConductance*rules.internalAirflowFraction,profile.internalHeatCapacity,profile.airHeatCapacity);
+            internalOff=exchange(rules.internalPassive,profile.internalHeatCapacity,profile.airHeatCapacity);
             airOn=-Math.expm1(-profile.airConductance/profile.airHeatCapacity);
-            airOff=-Math.expm1(-2/profile.airHeatCapacity);
-            air=internal=safe(ambient,25);Arrays.fill(temp,air);
+            airOff=-Math.expm1(-rules.caseConductance/profile.airHeatCapacity);
+            air=internal=safe(ambient,rules.ambient);Arrays.fill(temp,air);
         }
         private static boolean processor(Part p){return p.kind==Part.Kind.CPU||p.kind==Part.Kind.GPU;}
         double temperature(int slot){for(int k=0;k<slots.length;k++)if(slots[k]==slot)return temp[k];return Double.NaN;}
@@ -55,7 +56,7 @@ final class ThermalEngine {
         // preserve the same ratio for DC and PSU losses, including cumulative rounding.
         void step(int[] dc,int nominalAC,double actualAC,double ambient,LiquidSink sink){prepare(dc,nominalAC,actualAC,ambient);finish(ambient,sink);}
         void prepare(int[] dc,int nominalAC,double actualAC,double ambient){
-            ambient=safe(ambient,25);air=safe(air,ambient);internal=safe(internal,ambient);
+            ambient=safe(ambient,profile.rules.ambient);air=safe(air,ambient);internal=safe(internal,ambient);
             for(int i=0;i<temp.length;i++)temp[i]=safe(temp[i],ambient);
             double ratio=dc!=null&&dc.length==ServerSpec.COUNT&&nominalAC>0&&Double.isFinite(actualAC)&&actualAC>0?actualAC/nominalAC:0;
             double totalDC=0,inside=0,airHeat=0;
@@ -86,7 +87,7 @@ final class ThermalEngine {
             double total=0;for(int k=0;k<slots.length;k++)total+=request(k,coolant);return total;
         }
         void finish(double ambient,LiquidSink sink){
-            ambient=safe(ambient,25);
+            ambient=safe(ambient,profile.rules.ambient);
             if(sink!=null){
                 double coolant=safe(sink.temperature(),ambient);
                 for(int k=0;k<slots.length;k++)if(profile.liquid(slots[k])){
@@ -106,13 +107,13 @@ final class ThermalEngine {
         }
         int[] snapshot(){
             int[] saved=new int[ServerSpec.COUNT+2];Arrays.fill(saved,-1);
-            for(int k=0;k<slots.length;k++)saved[slots[k]]=(int)Math.round(safe(temp[k],25)*1000);
-            saved[ServerSpec.COUNT]=(int)Math.round(safe(internal,25)*1000);
-            saved[ServerSpec.COUNT+1]=(int)Math.round(safe(air,25)*1000);return saved;
+            for(int k=0;k<slots.length;k++)saved[slots[k]]=(int)Math.round(safe(temp[k],profile.rules.ambient)*1000);
+            saved[ServerSpec.COUNT]=(int)Math.round(safe(internal,profile.rules.ambient)*1000);
+            saved[ServerSpec.COUNT+1]=(int)Math.round(safe(air,profile.rules.ambient)*1000);return saved;
         }
         void restore(int[] saved,double ambient){
             if(saved.length!=ServerSpec.COUNT+2)return;
-            for(int k=0;k<slots.length;k++)temp[k]=saved[slots[k]]<0?safe(ambient,25):safe(saved[slots[k]]/1000.0,ambient);
+            for(int k=0;k<slots.length;k++)temp[k]=saved[slots[k]]<0?safe(ambient,profile.rules.ambient):safe(saved[slots[k]]/1000.0,ambient);
             internal=safe(saved[ServerSpec.COUNT]<0?ambient:saved[ServerSpec.COUNT]/1000.0,ambient);
             air=safe(saved[ServerSpec.COUNT+1]<0?ambient:saved[ServerSpec.COUNT+1]/1000.0,ambient);
         }

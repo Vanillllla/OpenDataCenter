@@ -1,0 +1,20 @@
+[
+  {
+    "id": "odc:rack",
+    "name": "Open Server Rack",
+    "singleUnits": 4,
+    "combinedUnits": 9
+  },
+  {
+    "id": "odc:rack_glass",
+    "name": "Glass Server Rack",
+    "singleUnits": 4,
+    "combinedUnits": 9
+  },
+  {
+    "id": "odc:test_rack",
+    "name": "Self-powered test rack",
+    "singleUnits": 4,
+    "combinedUnits": 9
+  }
+]

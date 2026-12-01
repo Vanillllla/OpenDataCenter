@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 public final class LogicalLinks {
  public enum Kind { FIBER, UPLINK, PATCH }
  public enum State { ACTIVE, OFFLINE, UNVERIFIED, SEPARATED }
- public static int speed(int tier){return tier==1?100:tier==2?1000:tier==3?100000:0;}
+ public static int speed(int tier){return Infrastructure.current().patchMbps(tier);}
  public static UUID automaticId(Kind k,UUID a,UUID b){return UUID.nameUUIDFromBytes((k+":"+a+":"+b).getBytes(StandardCharsets.UTF_8));}
  public static final class Link {
   public final UUID id,from,to; public final Kind kind; public final int tier,capacityMbps,usedMbps; public final State state;

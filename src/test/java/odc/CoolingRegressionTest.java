@@ -104,7 +104,7 @@ public final class CoolingRegressionTest {
                 check(ThermalProtection.exceeded(thermal)==null,preset.name+" sustained full load");
             }
             check(ThermalProtection.cooled(thermal),preset.name+" thermal reserve");
-            check(nominal*18<TestPresets.RACK_WATTS,preset.name+" test rack power headroom");
+            check(nominal*18<Infrastructure.current().testRackWatts,preset.name+" test rack power headroom");
         }
         check(presetSizes[1]==2&&presetSizes[2]==2&&presetSizes[4]==2,"two test presets per size");
         for(int w:new int[]{160,213,320,384,427,640,854,1280,1920})for(int h:new int[]{120,180,240,270,300,360,480,720,1080}){

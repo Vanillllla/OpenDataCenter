@@ -3,7 +3,6 @@ import static odc.ServerSpec.*;
 
 /** Ordinary editable hardware, no special thermal or task privileges. */
 final class TestPresets {
-    static final int RACK_WATTS=50000;
     static final class Preset {
         final String name; final ChassisSpec chassis; final int[] parts=new int[COUNT];
         Preset(String name,ChassisSpec chassis){this.name=name;this.chassis=chassis;}

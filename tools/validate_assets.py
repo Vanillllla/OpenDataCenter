@@ -11,11 +11,12 @@ def check(ok,msg):
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
 blocks={'laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
-items={'crypto_key','laptop','chassis_1u','chassis_2u','chassis_4u','precision_chip','switch_basic','switch_pro','switch_2p_100','switch_2p_500','switch_2p_1000','switch_2p_10000','switch_4p_1000','switch_4p_10000','switch_8p_10000','switch_8p_50000','ethernet_patch','ethernet_patch_t2','ethernet_patch_t3','liquid_manifold'}
+items={'crypto_key','laptop','precision_chip','liquid_manifold'}
 identities=read(root.parents[1]/'odc/balance/hardware-identities.json')
 items.update(row['id'].split(':',1)[1] for row in identities)
-chassis_catalog=(root.parents[4]/'src/main/java/odc/ChassisSpec.java').read_text(encoding='utf8')
-items.update(re.findall(r'^    [A-Z_0-9]+\("(chassis_[a-z0-9_]+)"',chassis_catalog,re.M))
+balance=root.parents[1]/'odc/balance/default/infrastructure'
+for catalog_file in ('chassis.json','switches.json','patch_cables.json'):
+    items.update(row['id'].split(':',1)[1] for row in read(balance/catalog_file))
 check(set(p.stem for p in (root/'models/item').glob('*.json')) == blocks|items|{name+'_ready' for name in items if name.startswith('chassis_')},'item model registry')
 for f in root.rglob('*.png'):
     b=f.read_bytes();check(b[:8]==b'\x89PNG\r\n\x1a\n',f'PNG header {f.name}');w,h=struct.unpack('>II',b[16:24]);check(w in (16,32,64) and h%w==0 and h<=64,f'texture resolution {f.name}');

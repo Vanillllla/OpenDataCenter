@@ -1,0 +1,10 @@
+[
+  {
+    "id": "odc:power",
+    "cpuGpuIdlePercent": 10,
+    "heMilliJoulesPerUnit": 50,
+    "feMilliJoulesPerUnit": 50,
+    "powerFluctuationPercent": 10,
+    "externalShortfallWindows": 3
+  }
+]

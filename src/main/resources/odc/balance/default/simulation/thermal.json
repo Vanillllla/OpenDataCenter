@@ -1,0 +1,23 @@
+[
+  {
+    "id": "odc:thermal",
+    "ambientTemperatureC": 25,
+    "baseCaseConductanceWPerK": 2.0,
+    "airHeatCapacityJPerKPerU": 40,
+    "internalHeatCapacityJPerK": 100,
+    "internalActiveConductanceWPerK": 3,
+    "internalPassiveConductanceWPerK": 4,
+    "internalAirflowFraction": 0.5,
+    "bareCpuResistanceKPerW": 2.5,
+    "bareGpuResistanceKPerW": 0.2,
+    "liquidLeakResistanceKPerW": 3,
+    "unpoweredCoolerResistanceKPerW": 1.2,
+    "unpoweredCoolerResistanceFactor": 4,
+    "liquidBaseHeatCapacityJPerK": 2000,
+    "liquidEndpointHeatCapacityJPerK": 1000,
+    "liquidHeatRejectionFraction": 0.1,
+    "liquidPassiveRetentionFraction": 0.998,
+    "failurePercent": 5,
+    "restartMarginC": 10
+  }
+]

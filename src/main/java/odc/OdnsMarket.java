@@ -84,8 +84,8 @@ final class OdnsMarket {
             put(map,prices,Hardware.component(p.index),"parts",p.kind.name(),p.name,base(p),partStats(p),perf(p));
         }
         for(Map.Entry<ChassisSpec,Item> e:Hardware.CHASSIS.entrySet()){
-            ChassisSpec p=e.getKey();put(map,prices,e.getValue(),"server","chassis",p.id,(80+40L*p.units+10L*p.pcieSlots)*1000,
-                stats("units",p.units,"pciSlots",p.pcieSlots,"psuSlots",p.psuSlots,"fanSlots",p.fanSlots,"sockets",p.maxSockets,"liquid",p.liquid),"units");
+            ChassisSpec p=e.getKey();put(map,prices,e.getValue(),"server","chassis",p.id,(80+40L*p.units+10L*p.pcieSlots())*1000,
+                stats("units",p.units,"pciSlots",p.pcieSlots(),"psuSlots",p.psuSlots(),"fanSlots",p.fanSlots(),"sockets",p.maxSockets(),"liquid",p.liquid()),"units");
         }
         for(int i=1;i<=SwitchLimits.count();i++){
             SwitchLimits.Model p=SwitchLimits.model(i);put(map,prices,Hardware.SWITCHES[i],"network","switch",p.id,(40+p.ports*10L+p.total/100L)*1000,stats("ports",p.ports,"mbps",p.total,"portMbps",p.port,"watts",p.power),"mbps");
@@ -94,7 +94,7 @@ final class OdnsMarket {
             if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
             String id=b.getRegistryName().getPath();Item item=Item.getItemFromBlock(b);
             NetworkEquipment net=NetworkEquipment.byId(id);
-            if(net!=null){put(map,prices,item,"network",net.terminal()?"terminal":"radio",id,(100+net.mbps/50L)*1000,stats("mbps",net.mbps,"watts",net.watts),"mbps");continue;}
+            if(net!=null){put(map,prices,item,"network",net.terminal()?"terminal":"radio",id,(100+net.mbps()/50L)*1000,stats("mbps",net.mbps(),"watts",net.watts()),"mbps");continue;}
             if(id.startsWith("transformer_t")){
                 int tier=Integer.parseInt(id.substring(id.length()-1));put(map,prices,item,"power","transformer",id,200000L*tier*tier,stats("tier",tier,"watts",ODC.transformerWatts(tier)),"watts");continue;
             }
@@ -104,12 +104,12 @@ final class OdnsMarket {
             String group=b==Hardware.POWER_CABLE||b==Hardware.RELAY?"power":b==Hardware.DATA_CABLE||b==Hardware.FIBER_CABLE?"network":b==Hardware.LIQUID_PIPE?"cooling":b==Hardware.RACK||b==Hardware.RACK_GLASS||b==Hardware.COMPUTER||b==Hardware.WORKBENCH?"server":"other";
             String cat=b==Hardware.RACK||b==Hardware.RACK_GLASS?"rack":b==Hardware.COMPUTER?"control":b==Hardware.WORKBENCH?"assembly":b==Hardware.LIQUID_PIPE?"pipe":group.equals("power")?"power_cable":group.equals("network")?"network_cable":"decor";
             long base=cat.endsWith("_cable")||cat.equals("pipe")?5000:group.equals("server")?120000:10000;
-            put(map,prices,item,group,cat,id,base,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.DATAOS_WATTS):stats(),"");
+            put(map,prices,item,group,cat,id,base,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.dataosWatts()):stats(),"");
         }
         for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP,Hardware.CRYPTO_KEY}){
             boolean patch=item==Hardware.PATCH||item==Hardware.PATCH2||item==Hardware.PATCH3;
             put(map,prices,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),patch?5000:item==Hardware.LAPTOP?80000:item==Hardware.CRYPTO_KEY?20000:30000,
-                patch?stats("mbps",item==Hardware.PATCH?100:item==Hardware.PATCH2?1000:100000):stats(),patch?"mbps":"");
+                patch?stats("mbps",LogicalLinks.speed(item==Hardware.PATCH?1:item==Hardware.PATCH2?2:3)):stats(),patch?"mbps":"");
         }
         if(prices.size()!=oldSize)try(OutputStream out=new FileOutputStream(pricesFile)){prices.store(out,"ODNS provisional BASE prices in NCoin; restart server after editing. Dynamic inflation is applied at runtime; these values stay unchanged.");}
         catalogue=Collections.unmodifiableMap(map);return catalogue;

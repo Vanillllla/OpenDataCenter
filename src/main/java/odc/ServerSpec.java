@@ -8,7 +8,7 @@ public final class ServerSpec {
         CPU_COOLER=36, GPU_COOLER=38, FAN=45, COUNT=53;
     static final int READY=0, NO_BOARD=1, NO_CPU=2, NO_RAM=3, NO_DISK=4, INVALID=5, CAPACITY=6, NO_PSU=7, BROKEN=8;
     static boolean chassis(int u) { return u==1 || u==2 || u==4; }
-    static int chassisPcie(int u) { ChassisSpec c=ChassisSpec.legacy(u);return c==null?0:c.pcieSlots; }
+    static int chassisPcie(int u) { ChassisSpec c=ChassisSpec.legacy(u);return c==null?0:c.pcieSlots(); }
     static int[] upgradeParts(int[] p){return p.length==LEGACY_COUNT?Arrays.copyOf(p,COUNT):p;}
     static int first(int slot) {
         if(slot>=FAN)return FAN;
@@ -26,16 +26,16 @@ public final class ServerSpec {
         Part b=Part.at(board);
         switch(first(slot)) {
             case BOARD: return 1;
-            case PSU: return c.psuSlots;
-            case FAN: return c.fanSlots;
-            case CPU_COOLER: return Math.min(c.maxSockets,b.sockets);
-            case GPU_COOLER: return c.liquid?Math.min(c.pcieSlots,b.pciSlots):0;
+            case PSU: return c.psuSlots();
+            case FAN: return c.fanSlots();
+            case CPU_COOLER: return Math.min(c.maxSockets(),b.sockets);
+            case GPU_COOLER: return c.liquid()?Math.min(c.pcieSlots(),b.pciSlots):0;
             case CPU: return Math.min(1,b.sockets);
             case CPU2: return Math.max(0,b.sockets-1);
             case RAM: return b.ramSlots;
             case SATA: return b.sataSlots;
             case NVME: return b.m2Slots;
-            default: return Math.min(c.pcieSlots,b.pciSlots);
+            default: return Math.min(c.pcieSlots(),b.pciSlots);
         }
     }
     static boolean fits(int u,int board,int slot){return fits(ChassisSpec.legacy(u),board,slot);}

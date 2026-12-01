@@ -13,20 +13,20 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid=ODC.ID, name="OpenDataCenter", version="0.7.6.1-alpha", acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:forge@[14.23.5.2859,);after:hbm")
+@Mod(modid=ODC.ID, name="OpenDataCenter", version="0.7.6.2-alpha", acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:forge@[14.23.5.2859,);after:hbm")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
     public static final String ID="odc";
     @Mod.Instance(ID) public static ODC instance;
-    static int batteryOutput=50000;
-    static final int[] transformerWatts=TransformerCore.DEFAULT_WATTS.clone();
-    static int heMilliJoules=50,feMilliJoules=50;
+    static int batteryOutput=Infrastructure.current().creativeBatteryWatts;
+    static final int[] transformerWatts={TransformerCore.defaultWatts(1),TransformerCore.defaultWatts(2),TransformerCore.defaultWatts(3)};
+    static int heMilliJoules=Infrastructure.current().power.heMilliJoules,feMilliJoules=Infrastructure.current().power.feMilliJoules;
     static int transformerWatts(int tier){return transformerWatts[TransformerCore.tierIndex(tier)];}
     static int conversionRate(TransformerCore.Input input){return input==TransformerCore.Input.HE?heMilliJoules:feMilliJoules;}
-    static int powerFluctuationPercent=10;
-    static int externalShortfallWindows=3;
-    static double ambientTemperature=25;
-    static int thermalFailurePercent=ThermalProtection.DEFAULT_FAILURE_PERCENT;
+    static int powerFluctuationPercent=Infrastructure.current().power.fluctuationPercent;
+    static int externalShortfallWindows=Infrastructure.current().power.externalShortfallWindows;
+    static double ambientTemperature=Infrastructure.current().thermal.ambient;
+    static int thermalFailurePercent=Infrastructure.current().thermal.failurePercent;
     static int persistentSourceChunks=64;
     static int journalLimit=256;
     static boolean requireEnergy=true;
@@ -35,15 +35,16 @@ public final class ODC {
         Configuration c=new Configuration(e.getSuggestedConfigurationFile());
         c.load();
         requireEnergy=c.getBoolean("requireEnergy","energy",true,"Require electricity for computers, racks and network devices.");
-        batteryOutput=c.getInt("creativeBatteryOutput","energy",50000,1,1000000,"Maximum watts from each creative battery (0.6.2+; previous numeric setting retained).");
+        Infrastructure defaults=Infrastructure.current();
+        batteryOutput=c.getInt("creativeBatteryOutput","energy",defaults.creativeBatteryWatts,1,1000000,"Maximum watts from each creative battery.");
         for(int tier=1;tier<=3;tier++)transformerWatts[tier-1]=c.getInt("transformerT"+tier+"Watts","energy",TransformerCore.defaultWatts(tier),1,TransformerCore.MAX_WATTS,"Maximum transformer output in watts.");
-        heMilliJoules=c.getInt("heMilliJoulesPerUnit","energy",50,1,100000000,"Millijoules per HE (provisional game balance).");
-        feMilliJoules=c.getInt("feMilliJoulesPerUnit","energy",50,1,100000000,"Millijoules per FE (provisional game balance).");
-        externalShortfallWindows=c.getInt("externalShortfallWindows","energy",3,1,10,"Consecutive unpaid 20-tick external supply windows before a breaker trip; 1 restores immediate protection. Unpaid work remains paused.");
-        powerFluctuationPercent=c.getInt("powerFluctuationPercent","energy",10,0,100,"Random symmetric power variation per electrical grid every 20 ticks, in percent; 0 disables it.");
+        heMilliJoules=c.getInt("heMilliJoulesPerUnit","energy",defaults.power.heMilliJoules,1,100000000,"Millijoules per HE.");
+        feMilliJoules=c.getInt("feMilliJoulesPerUnit","energy",defaults.power.feMilliJoules,1,100000000,"Millijoules per FE.");
+        externalShortfallWindows=c.getInt("externalShortfallWindows","energy",defaults.power.externalShortfallWindows,1,10,"Consecutive unpaid 20-tick external supply windows before a breaker trip.");
+        powerFluctuationPercent=c.getInt("powerFluctuationPercent","energy",defaults.power.fluctuationPercent,0,100,"Symmetric power variation in percent each second.");
         persistentSourceChunks=c.getInt("persistentSourceChunks","energy",64,0,1024,"Maximum source/connection chunks forced per dimension; 0 disables ODC chunk loading.");
-        ambientTemperature=c.getFloat("ambientTemperature","cooling",25,0,100,"Ambient air temperature in Celsius.");
-        thermalFailurePercent=c.getInt("thermalFailurePercent","cooling",5,0,100,"Independent percent chance per electronic component once per thermal shutdown.");
+        ambientTemperature=c.getFloat("ambientTemperature","cooling",(float)defaults.thermal.ambient,0,100,"Ambient air temperature in Celsius.");
+        thermalFailurePercent=c.getInt("thermalFailurePercent","cooling",defaults.thermal.failurePercent,0,100,"Independent percent chance per electronic component once per thermal shutdown.");
         journalLimit=c.getInt("journalLimit","dataos",256,16,4096,"Maximum retained events per data center.");
         ContractMarket.configure(c);ExchangeRuntime.configure(c);OdnsMarket.configure(c,e.getModConfigurationDirectory());c.save();
         market=Market.load(e.getModConfigurationDirectory());
@@ -62,7 +63,19 @@ public final class ODC {
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){OdnsMarket.reset();ExchangeRuntime.reset();EconomyAccess.closeAll();}
     @SubscribeEvent public static void blocks(RegistryEvent.Register<Block> e){e.getRegistry().registerAll(Hardware.BLOCKS);e.getRegistry().registerAll(Hardware.TOWER_SECTIONS);}
     @SubscribeEvent public static void items(RegistryEvent.Register<Item> e){
-        for(Block b:Hardware.BLOCKS){ItemBlock ib=b==Hardware.LAPTOP_BLOCK?(ItemBlock)Hardware.LAPTOP:b instanceof Blocks.Chiller?new Hardware.ChillerItem((Blocks.Chiller)b):b instanceof Blocks.NetworkTerminal?new Hardware.NetworkTerminalItem((Blocks.NetworkTerminal)b):b instanceof Blocks.Transformer?new Hardware.TransformerItem((Blocks.Transformer)b):b==Hardware.COMPUTER?new Hardware.PoweredItem(b,NetworkEquipment.DATAOS_WATTS):Hardware.antenna(b)?new Hardware.PoweredItem(b,NetworkEquipment.byId(b.getRegistryName().toString()).watts):new ItemBlock(b);ib.setRegistryName(b.getRegistryName());e.getRegistry().register(ib);}
+        for(Block b:Hardware.BLOCKS){
+            ItemBlock ib;
+            if(b==Hardware.LAPTOP_BLOCK)ib=(ItemBlock)Hardware.LAPTOP;
+            else if(b instanceof Blocks.Chiller)ib=new Hardware.ChillerItem((Blocks.Chiller)b);
+            else if(b instanceof Blocks.NetworkTerminal)ib=new Hardware.NetworkTerminalItem((Blocks.NetworkTerminal)b);
+            else if(b instanceof Blocks.Transformer)ib=new Hardware.TransformerItem((Blocks.Transformer)b);
+            else if(b==Hardware.COMPUTER)ib=new Hardware.PoweredItem(b,NetworkEquipment::dataosWatts);
+            else if(b==Hardware.BATTERY)ib=new Hardware.PoweredItem(b,()->batteryOutput);
+            else if(b==Hardware.TEST_RACK)ib=new Hardware.PoweredItem(b,()->Infrastructure.current().testRackWatts);
+            else if(Hardware.antenna(b))ib=new Hardware.PoweredItem(b,NetworkEquipment.byId(b.getRegistryName().toString())::watts);
+            else ib=new ItemBlock(b);
+            ib.setRegistryName(b.getRegistryName());e.getRegistry().register(ib);
+        }
         e.getRegistry().registerAll(Hardware.ITEMS.toArray(new Item[0]));
     }
 }

@@ -120,12 +120,12 @@ public final class ServerSpecTest {
         for(ChassisSpec c:ChassisSpec.values()){
             check(chassisIds.add(c.id)&&ChassisSpec.byId(c.id)==c,"unique stable chassis id");
             int[] config=new int[ServerSpec.COUNT];config[ServerSpec.BOARD]=model("ASBrick Rack EP2C612 WS");
-            check(ServerSpec.capacity(c,config[0],ServerSpec.PCIE)==c.pcieSlots,"model PCIe");
-            check(ServerSpec.capacity(c,config[0],ServerSpec.PSU)==c.psuSlots,"model PSU");
-            check(ServerSpec.capacity(c,config[0],ServerSpec.FAN)==c.fanSlots,"model fans");
-            check(c.supports(ChassisSpec.Cooling.TOWER)==(c.units==4)&&c.supports(ChassisSpec.Cooling.LIQUID)==c.liquid,"cooler compatibility");
+            check(ServerSpec.capacity(c,config[0],ServerSpec.PCIE)==c.pcieSlots(),"model PCIe");
+            check(ServerSpec.capacity(c,config[0],ServerSpec.PSU)==c.psuSlots(),"model PSU");
+            check(ServerSpec.capacity(c,config[0],ServerSpec.FAN)==c.fanSlots(),"model fans");
+            check(c.supports(ChassisSpec.Cooling.TOWER)==(c.units==4)&&c.supports(ChassisSpec.Cooling.LIQUID)==c.liquid(),"cooler compatibility");
             config[0]=0;
-            check(ServerSpec.accepts(c,config,ServerSpec.BOARD,Part.at(model("ASBrick Rack EP2C612 WS")))==(c.maxSockets==2),"board compatibility");
+            check(ServerSpec.accepts(c,config,ServerSpec.BOARD,Part.at(model("ASBrick Rack EP2C612 WS")))==(c.maxSockets()==2),"board compatibility");
         }
         check(chassisIds.size()==9,"nine models");
         int[] oldParts=new int[ServerSpec.LEGACY_COUNT];oldParts[ServerSpec.CPU2]=7;

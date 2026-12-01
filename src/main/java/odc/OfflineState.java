@@ -303,7 +303,7 @@ public final class OfflineState extends WorldSavedData {
                 NBTTagList sources=z.getTagList("Sources",10);Set<BlockPos> unique=new HashSet<>();
                 for(int k=0;k<sources.tagCount();k++){
                     NBTTagCompound q=sources.getCompoundTagAt(k);SourceSpec spec=new SourceSpec();spec.pos=BlockPos.fromLong(q.getLong("Pos"));spec.external=q.getBoolean("External");spec.testRack=q.getBoolean("TestRack");spec.watts=q.getLong("Watts");spec.inputs=readPositions(q.getTagList("Inputs",10));
-                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS||(spec.testRack&&(spec.external||spec.watts!=TestPresets.RACK_WATTS||!s.consumers.contains(spec.pos)))){valid=false;break;}
+                    if(!g.cells.contains(spec.pos)||!unique.add(spec.pos)||spec.watts<=0||spec.watts>TransformerCore.MAX_WATTS||(spec.testRack&&(spec.external||spec.watts!=Infrastructure.current().testRackWatts||!s.consumers.contains(spec.pos)))){valid=false;break;}
                     spec.inputs.removeIf(p->p.distanceSq(spec.pos)>1);g.sources.add(spec);
                 }
                 if(!valid||g.sources.isEmpty()){valid=false;break;}s.groups.add(g);

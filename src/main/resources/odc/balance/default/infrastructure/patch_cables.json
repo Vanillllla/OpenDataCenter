@@ -1,0 +1,20 @@
+[
+  {
+    "id": "odc:ethernet_patch",
+    "name": "LAN Cable T1",
+    "tier": 1,
+    "bandwidthMbps": 100
+  },
+  {
+    "id": "odc:ethernet_patch_t2",
+    "name": "LAN Cable T2",
+    "tier": 2,
+    "bandwidthMbps": 1000
+  },
+  {
+    "id": "odc:ethernet_patch_t3",
+    "name": "LAN Cable T3",
+    "tier": 3,
+    "bandwidthMbps": 100000
+  }
+]

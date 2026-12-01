@@ -4,7 +4,6 @@ import java.util.function.IntUnaryOperator;
 /** Side-independent, deterministic threshold and independent per-part failure
  * decisions. The caller commits one transition from running to latched off. */
 final class ThermalProtection {
-    static final int RESTART_MARGIN=10,DEFAULT_FAILURE_PERCENT=5;
     private ThermalProtection(){}
     static final class Limit {
         final int slot,critical;
@@ -28,7 +27,7 @@ final class ThermalProtection {
         for(int i=0;i<ServerSpec.COUNT;i++){
             int c=s.profile.criticalC(i);if(c<=0)continue;
             double t=temperature(s,i);
-            if(!Double.isFinite(t)||t>Math.max(0,c-RESTART_MARGIN))return false;
+            if(!Double.isFinite(t)||t>Math.max(0,c-s.profile.rules.restartMargin))return false;
         }
         return true;
     }

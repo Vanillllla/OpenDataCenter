@@ -1,0 +1,22 @@
+[
+  {
+    "id": "odc:data_cable",
+    "name": "Data Cable"
+  },
+  {
+    "id": "odc:fiber_cable",
+    "name": "Optical Fiber Cable"
+  },
+  {
+    "id": "odc:power_cable",
+    "name": "Power Cable"
+  },
+  {
+    "id": "odc:power_relay",
+    "name": "Power Relay"
+  },
+  {
+    "id": "odc:liquid_pipe",
+    "name": "Liquid Cooling Pipe"
+  }
+]

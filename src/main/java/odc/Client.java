@@ -164,7 +164,7 @@ public final class Client {
                 clipped(menu.chassis()==0?tr("choose_chassis"):chassis.getDisplayName()+" | "+tr("boot."+state),11,statusY+4,278,state==0?GREEN:AMBER);
                 clipped(ServerSpec.ramGB(spec)+" GB RAM   "+ServerSpec.occupiedPcie(spec)+"/"+ServerSpec.capacity(menu.chassisModel(),spec[0],ServerSpec.PCIE)+" PCIe   "+ServerSpec.drawWatts(spec)+"/"+ServerSpec.psu(spec)+" W",11,statusY+14,278,TEXT);
                 ChassisSpec c=menu.chassisModel();
-                if(c!=null)clipped("PSU: "+c.psuSlots+" | FAN: "+c.fanSlots+" | "+(c.liquid?tr("liquid_yes"):tr("liquid_no")),11,statusY+24,278,MUTED);
+                if(c!=null)clipped("PSU: "+c.psuSlots()+" | FAN: "+c.fanSlots()+" | "+(c.liquid()?tr("liquid_yes"):tr("liquid_no")),11,statusY+24,278,MUTED);
                 for(int i=0;i<ServerSpec.COUNT;i++)if(HardwareDamage.broken(menu.getSlot(i+1).getStack()))label("!",Menus.Menu.partX(i)+11,Menus.Menu.partY(i),0xffff4444);
             }
             else if(menu.type==Menus.CONTROL){clipped((d[1]==1?"ONLINE":"OFFLINE")+" | "+amount(d[0])+" NTC | "+d[8]+" H/s | "+d[2]+" W",12,27,276,d[1]==1?GREEN:RED);clipped("WAN "+d[5]+" | LAN "+d[6]+" | "+d[7]+" Mb/s | "+d[4]+" SRV",12,37,276,MUTED);for(int i=0;i<5;i++){int k=20+i*8;if(d[k]==0)continue;clipped(d[k+1]+","+d[k+2]+","+d[k+3]+" / U"+d[k+4],12,51+i*16,112,TEXT);clipped(tr("status."+d[k+6])+" "+d[k+7],125,51+i*16,77,MUTED);}label((d[10]+1)+"/"+Math.max(1,d[11]),219,133,TEXT);clipped(amount(d[9])+" NTC/s",130,133,61,GREEN);}

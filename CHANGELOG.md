@@ -1,3 +1,9 @@
+## 0.7.6.2-alpha — Data-Driven Infrastructure
+
+- Moved chassis, switches, WAN equipment, patch cables, transformers, chillers and creative sources into the standard catalog.
+- Read thermal and power coefficients from validated settings. Preserved electrical accounting, liquid arbitration, rack dimensions and physical connector positions.
+- Updated catalog-driven tooltips and added regressions for structural and network limits.
+
 ## 0.7.6.1-alpha — Data-Driven Hardware
 
 - Moved 92 component models to the bundled JSON catalog and preserved their registry IDs and persisted indices.

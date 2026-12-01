@@ -281,7 +281,7 @@ public final class Menus {
                     for(int i=0;i<visible.size();i++){Target t=visible.get(i);int k=20+i*8;boolean valid=false;for(Target live:reachable)if(live.rack==t.rack&&live.bay==t.bay&&live.item==t.item){valid=true;break;}if(!valid)continue;data[k]=1;BlockPos pos=t.rack.getPos();data[k+1]=pos.getX();data[k+2]=pos.getY();data[k+3]=pos.getZ();data[k+4]=t.bay+1;data[k+5]=((t.rack.enabledMask>>t.bay)&1)|(((t.rack.miningMask>>t.bay)&1)<<1);data[k+6]=t.rack.status[t.bay];data[k+7]=t.rack.work[t.bay];}}}
             else if(type==STATION||type==STATION_LIST){
                 Tiles.NetworkDevice s=(Tiles.NetworkDevice)tile;NetworkEquipment eq=s instanceof Tiles.Station?((Tiles.Station)s).equipment():((Tiles.NetworkTerminal)s).equipment();
-                data[0]=s.online?1:0;data[1]=eq.mbps;data[2]=s.energy.availableWatts();data[3]=eq.watts;data[4]=eq.ordinal();
+                data[0]=s.online?1:0;data[1]=eq.mbps();data[2]=s.energy.availableWatts();data[3]=eq.watts();data[4]=eq.ordinal();
                 BandwidthEngine.Result flow=PhysicalNetwork.bandwidth(player.world);BandwidthEngine.Usage self=flow.devices.get(s.networkId);data[9]=self==null?-1:(int)Math.round(self.served);
                 List<PhysicalTopology.Peer> peers=PhysicalNetwork.opticalPeers(player.world,s.getPos());
                 List<int[]> rows=new ArrayList<>();List<UUID> ids=new ArrayList<>();for(PhysicalTopology.Peer peer:peers){PhysicalTopology.Device d=peer.device;NetworkEquipment model=NetworkEquipment.byId(d.model);rows.add(new int[]{d.type.ordinal(),model==null?-1:model.ordinal(),d.pos.x,d.pos.y,d.pos.z,d.capacityMbps,peer.verified?(d.powered?2:1):0,-1});ids.add(d.id);}

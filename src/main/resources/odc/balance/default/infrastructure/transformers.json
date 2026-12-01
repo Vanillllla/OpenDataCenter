@@ -1,0 +1,17 @@
+[
+  {
+    "id": "odc:transformer_t1",
+    "name": "Transformer T1",
+    "outputWatts": 5000
+  },
+  {
+    "id": "odc:transformer_t2",
+    "name": "Transformer T2",
+    "outputWatts": 25000
+  },
+  {
+    "id": "odc:transformer_t3",
+    "name": "Transformer T3",
+    "outputWatts": 100000
+  }
+]

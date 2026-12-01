@@ -7,13 +7,12 @@ final class TransformerCore {
     static final int MILLIS_PER_WATT_TICK=50;
     static final int MAX_WATTS=100000000;
     enum Input { HE, FE }
-    static final int[] DEFAULT_WATTS={5000,25000,100000};
     private TransformerCore(){}
     static int tierIndex(int tier){
-        if(tier<1||tier>DEFAULT_WATTS.length)throw new IllegalArgumentException("tier");
+        if(tier<1||tier>3)throw new IllegalArgumentException("tier");
         return tier-1;
     }
-    static int defaultWatts(int tier){return DEFAULT_WATTS[tierIndex(tier)];}
+    static int defaultWatts(int tier){return Infrastructure.current().transformerWatts(tier);}
     static long energyMilliJoules(long watts,int ticks){
         return Math.multiplyExact(PowerEngine.energyUnits(watts,ticks),MILLIS_PER_WATT_TICK);
     }

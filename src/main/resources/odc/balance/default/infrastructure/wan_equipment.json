@@ -1,0 +1,38 @@
+[
+  {
+    "id": "odc:radio_station",
+    "name": "Radio Network Station",
+    "bandwidthMbps": 500,
+    "ratedWatts": 150
+  },
+  {
+    "id": "odc:satellite_station",
+    "name": "Satellite Network Station",
+    "bandwidthMbps": 2000,
+    "ratedWatts": 500
+  },
+  {
+    "id": "odc:telecom_tower",
+    "name": "Telecommunications Tower",
+    "bandwidthMbps": 10000,
+    "ratedWatts": 1500
+  },
+  {
+    "id": "odc:network_terminal",
+    "name": "Network Terminal T1",
+    "bandwidthMbps": 1000,
+    "ratedWatts": 20
+  },
+  {
+    "id": "odc:network_terminal_t2",
+    "name": "Network Terminal T2",
+    "bandwidthMbps": 10000,
+    "ratedWatts": 50
+  },
+  {
+    "id": "odc:network_terminal_t3",
+    "name": "Network Terminal T3",
+    "bandwidthMbps": 100000,
+    "ratedWatts": 100
+  }
+]

@@ -1307,6 +1307,694 @@
         "maximum": 100,
         "unit": "K/W"
       }
+    },
+    "infrastructure/chassis.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "units": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.units",
+        "descriptionKey": "balance.units.description",
+        "minimum": 1,
+        "maximum": 4,
+        "unit": "U"
+      },
+      "pcieSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pcieSlots",
+        "descriptionKey": "balance.pcieSlots.description",
+        "minimum": 0,
+        "maximum": 7
+      },
+      "psuSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.psuSlots",
+        "descriptionKey": "balance.psuSlots.description",
+        "minimum": 1,
+        "maximum": 4
+      },
+      "fanSlots": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.fanSlots",
+        "descriptionKey": "balance.fanSlots.description",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "maxCpuSockets": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.maxCpuSockets",
+        "descriptionKey": "balance.maxCpuSockets.description",
+        "minimum": 1,
+        "maximum": 2
+      },
+      "liquidCooling": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidCooling",
+        "descriptionKey": "balance.liquidCooling.description"
+      },
+      "passiveCoolers": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.passiveCoolers",
+        "descriptionKey": "balance.passiveCoolers.description"
+      },
+      "flatCoolers": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.flatCoolers",
+        "descriptionKey": "balance.flatCoolers.description"
+      },
+      "towerCoolers": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.towerCoolers",
+        "descriptionKey": "balance.towerCoolers.description"
+      }
+    },
+    "infrastructure/switches.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "legacyIndex": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.legacyIndex",
+        "descriptionKey": "balance.legacyIndex.description",
+        "minimum": 1,
+        "maximum": 10
+      },
+      "ports": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.ports",
+        "descriptionKey": "balance.ports.description",
+        "minimum": 2,
+        "maximum": 8
+      },
+      "bandwidthMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bandwidthMbps",
+        "descriptionKey": "balance.bandwidthMbps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "portBandwidthMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.portBandwidthMbps",
+        "descriptionKey": "balance.portBandwidthMbps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 0,
+        "maximum": 10000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/racks.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "singleUnits": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.singleUnits",
+        "descriptionKey": "balance.singleUnits.description",
+        "minimum": 4,
+        "maximum": 4,
+        "unit": "U"
+      },
+      "combinedUnits": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.combinedUnits",
+        "descriptionKey": "balance.combinedUnits.description",
+        "minimum": 9,
+        "maximum": 9,
+        "unit": "U"
+      }
+    },
+    "infrastructure/wan_equipment.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "bandwidthMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bandwidthMbps",
+        "descriptionKey": "balance.bandwidthMbps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 1,
+        "maximum": 10000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/dataos.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 1,
+        "maximum": 10000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/patch_cables.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "bandwidthMbps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bandwidthMbps",
+        "descriptionKey": "balance.bandwidthMbps.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      }
+    },
+    "infrastructure/transformers.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "outputWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.outputWatts",
+        "descriptionKey": "balance.outputWatts.description",
+        "minimum": 1,
+        "maximum": 100000000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/chillers.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "coolingCapacityWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.coolingCapacityWatts",
+        "descriptionKey": "balance.coolingCapacityWatts.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "W"
+      },
+      "ratedWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ratedWatts",
+        "descriptionKey": "balance.ratedWatts.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/creative_power.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "outputWatts": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.outputWatts",
+        "descriptionKey": "balance.outputWatts.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "W"
+      }
+    },
+    "infrastructure/cables.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      }
+    },
+    "infrastructure/other_equipment.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      }
+    },
+    "simulation/power.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "cpuGpuIdlePercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuGpuIdlePercent",
+        "descriptionKey": "balance.cpuGpuIdlePercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "heMilliJoulesPerUnit": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.heMilliJoulesPerUnit",
+        "descriptionKey": "balance.heMilliJoulesPerUnit.description",
+        "minimum": 1,
+        "maximum": 100000000,
+        "unit": "mJ/HE"
+      },
+      "feMilliJoulesPerUnit": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.feMilliJoulesPerUnit",
+        "descriptionKey": "balance.feMilliJoulesPerUnit.description",
+        "minimum": 1,
+        "maximum": 100000000,
+        "unit": "mJ/FE"
+      },
+      "powerFluctuationPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.powerFluctuationPercent",
+        "descriptionKey": "balance.powerFluctuationPercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "externalShortfallWindows": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.externalShortfallWindows",
+        "descriptionKey": "balance.externalShortfallWindows.description",
+        "minimum": 1,
+        "maximum": 10,
+        "unit": "s"
+      }
+    },
+    "simulation/thermal.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "ambientTemperatureC": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ambientTemperatureC",
+        "descriptionKey": "balance.ambientTemperatureC.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "°C"
+      },
+      "baseCaseConductanceWPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.baseCaseConductanceWPerK",
+        "descriptionKey": "balance.baseCaseConductanceWPerK.description",
+        "minimum": 0.01,
+        "maximum": 10000,
+        "unit": "W/K"
+      },
+      "airHeatCapacityJPerKPerU": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.airHeatCapacityJPerKPerU",
+        "descriptionKey": "balance.airHeatCapacityJPerKPerU.description",
+        "minimum": 1,
+        "maximum": 100000,
+        "unit": "J/K/U"
+      },
+      "internalHeatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.internalHeatCapacityJPerK",
+        "descriptionKey": "balance.internalHeatCapacityJPerK.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "J/K"
+      },
+      "internalActiveConductanceWPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.internalActiveConductanceWPerK",
+        "descriptionKey": "balance.internalActiveConductanceWPerK.description",
+        "minimum": 0.001,
+        "maximum": 10000,
+        "unit": "W/K"
+      },
+      "internalPassiveConductanceWPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.internalPassiveConductanceWPerK",
+        "descriptionKey": "balance.internalPassiveConductanceWPerK.description",
+        "minimum": 0.001,
+        "maximum": 10000,
+        "unit": "W/K"
+      },
+      "internalAirflowFraction": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.internalAirflowFraction",
+        "descriptionKey": "balance.internalAirflowFraction.description",
+        "minimum": 0,
+        "maximum": 10
+      },
+      "bareCpuResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bareCpuResistanceKPerW",
+        "descriptionKey": "balance.bareCpuResistanceKPerW.description",
+        "minimum": 0.01,
+        "maximum": 100,
+        "unit": "K/W"
+      },
+      "bareGpuResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.bareGpuResistanceKPerW",
+        "descriptionKey": "balance.bareGpuResistanceKPerW.description",
+        "minimum": 0.01,
+        "maximum": 100,
+        "unit": "K/W"
+      },
+      "liquidLeakResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidLeakResistanceKPerW",
+        "descriptionKey": "balance.liquidLeakResistanceKPerW.description",
+        "minimum": 0.01,
+        "maximum": 100,
+        "unit": "K/W"
+      },
+      "unpoweredCoolerResistanceKPerW": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.unpoweredCoolerResistanceKPerW",
+        "descriptionKey": "balance.unpoweredCoolerResistanceKPerW.description",
+        "minimum": 0.01,
+        "maximum": 100,
+        "unit": "K/W"
+      },
+      "unpoweredCoolerResistanceFactor": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.unpoweredCoolerResistanceFactor",
+        "descriptionKey": "balance.unpoweredCoolerResistanceFactor.description",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "liquidBaseHeatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidBaseHeatCapacityJPerK",
+        "descriptionKey": "balance.liquidBaseHeatCapacityJPerK.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "J/K"
+      },
+      "liquidEndpointHeatCapacityJPerK": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidEndpointHeatCapacityJPerK",
+        "descriptionKey": "balance.liquidEndpointHeatCapacityJPerK.description",
+        "minimum": 1,
+        "maximum": 1000000,
+        "unit": "J/K"
+      },
+      "liquidHeatRejectionFraction": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidHeatRejectionFraction",
+        "descriptionKey": "balance.liquidHeatRejectionFraction.description",
+        "minimum": 0.001,
+        "maximum": 1
+      },
+      "liquidPassiveRetentionFraction": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.liquidPassiveRetentionFraction",
+        "descriptionKey": "balance.liquidPassiveRetentionFraction.description",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "failurePercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.failurePercent",
+        "descriptionKey": "balance.failurePercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "restartMarginC": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.restartMarginC",
+        "descriptionKey": "balance.restartMarginC.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "°C"
+      }
     }
   }
 }

@@ -144,7 +144,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
                     rear("server_rear",.125,bottom,.875,top,RackPowerMesh.BACK);
                     int[] spec=Hardware.spec(item);ChassisSpec chassis=Hardware.chassis(item);int psu=RackPowerMesh.psuMask(chassis,spec);
                     if(rack.manifold&&RackCoolingMesh.connected(chassis,spec))coolingFaces(RackCoolingMesh.hoses(rack.capacity(),i,units));
-                    for(int slot=0;slot<chassis.psuSlots&&i+slot<rack.capacity();slot++)powerFaces(RackPowerMesh.lane(rack.capacity(),i+slot,(psu&(1<<slot))!=0));
+                    for(int slot=0;slot<chassis.psuSlots()&&i+slot<rack.capacity();slot++)powerFaces(RackPowerMesh.lane(rack.capacity(),i+slot,(psu&(1<<slot))!=0));
                     boolean on=(rack.poweredMask&(1<<i))!=0,run=(rack.runningMask&(1<<i))!=0;
                     serverPanel(chassis.frontPanel(Hardware.state(item)==ServerSpec.READY),bottom,top);
                     lamp(HardwareDamage.fault(item)!=0||Hardware.state(item)==ServerSpec.BROKEN?"power_lamp_red":on?"led_on":"led_off",.794,top-h*.27,.827,top-h*.10,RackLayout.Front.PANEL);

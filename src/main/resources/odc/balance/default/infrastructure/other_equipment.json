@@ -1,0 +1,50 @@
+[
+  {
+    "id": "odc:workbench",
+    "name": "Server Workbench"
+  },
+  {
+    "id": "odc:raised_floor",
+    "name": "Raised Floor Grate"
+  },
+  {
+    "id": "odc:wall_panel",
+    "name": "Industrial Wall Panel"
+  },
+  {
+    "id": "odc:liquid_manifold",
+    "name": "Rack Liquid Manifold"
+  },
+  {
+    "id": "odc:precision_chip",
+    "name": "Precision Chip"
+  },
+  {
+    "id": "odc:laptop",
+    "name": "Laptop"
+  },
+  {
+    "id": "odc:crypto_key",
+    "name": "Crypto Key"
+  },
+  {
+    "id": "odc:telecom_tower_section_0",
+    "name": "Telecommunications Tower section 1"
+  },
+  {
+    "id": "odc:telecom_tower_section_1",
+    "name": "Telecommunications Tower section 2"
+  },
+  {
+    "id": "odc:telecom_tower_section_2",
+    "name": "Telecommunications Tower section 3"
+  },
+  {
+    "id": "odc:telecom_tower_section_3",
+    "name": "Telecommunications Tower section 4"
+  },
+  {
+    "id": "odc:telecom_tower_section_4",
+    "name": "Telecommunications Tower section 5"
+  }
+]

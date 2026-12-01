@@ -39,9 +39,9 @@ public final class ThermalProtectionTest {
         ThermalProtection.Limit hit=ThermalProtection.exceeded(s);
         check(hit!=null&&hit.critical==s.profile.internalLimitC,"lowest internal component threshold");
         check(!ThermalProtection.canRestart(s,0),"hot restart denied");
-        s.internal=25;set(s,cpu,limit-ThermalProtection.RESTART_MARGIN+.001);
+        s.internal=25;set(s,cpu,limit-s.profile.rules.restartMargin+.001);
         check(!ThermalProtection.canRestart(s,0),"restart hysteresis");
-        set(s,cpu,limit-ThermalProtection.RESTART_MARGIN);
+        set(s,cpu,limit-s.profile.rules.restartMargin);
         check(ThermalProtection.canRestart(s,0)&&!ThermalProtection.canRestart(s,first),"cooled but broken cannot restart");
         set(s,cpu,limit);ThermalEngine.State copy=state();copy.restore(s.snapshot(),25);
         check(ThermalProtection.exceeded(copy)!=null&&!ThermalProtection.canRestart(copy,0),"hot persisted across state reload");

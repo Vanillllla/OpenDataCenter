@@ -1,0 +1,12 @@
+[
+  {
+    "id": "odc:creative_battery",
+    "name": "Creative Energy Source",
+    "outputWatts": 50000
+  },
+  {
+    "id": "odc:test_rack",
+    "name": "Self-powered test rack",
+    "outputWatts": 50000
+  }
+]

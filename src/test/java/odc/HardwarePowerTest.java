@@ -46,9 +46,9 @@ public final class HardwarePowerTest {
         check(h.inputWatts(h.watts(128,1))==-1,"loaded hardware exceeds output");
         PowerEngine.Budget b=new PowerEngine.Budget(800,20);
         check(ServerSpec.inputWatts(p,750)>800&&!b.use(ServerSpec.inputWatts(p,750)),"valid PSU but insufficient grid");
-        for(NetworkEquipment e:NetworkEquipment.values())check(e.watts>0,"constant network power");
+        for(NetworkEquipment e:NetworkEquipment.values())check(e.watts()>0,"constant network power");
         for(int t=1;t<=SwitchLimits.count();t++)check(SwitchLimits.power(t)>0,"constant switch power");
-        check(NetworkEquipment.DATAOS_WATTS==30,"controller nominal");
+        check(NetworkEquipment.dataosWatts()==30,"controller nominal");
         System.out.println("HardwarePower: "+checks+" checks passed");
     }
 }

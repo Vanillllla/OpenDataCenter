@@ -85,7 +85,7 @@ public final class Tiles {
         UUID id=UUID.randomUUID();
         public Rack(){super(9);}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){poweredMask=runningMask=0;switchOnline=false;if(role!=-1)PersistentThermal.reconcile(OfflineState.get(world),this);}}
-        int capacity(){return role==1?9:4;}
+        int capacity(){return role==1?Infrastructure.current().combinedRackUnits:Infrastructure.current().singleRackUnits;}
         Rack master(){if(role!=-1)return this;if(world==null||!world.isBlockLoaded(pos.down()))return null;TileEntity t=world.getTileEntity(pos.down());return t instanceof Rack&&((Rack)t).role==1?(Rack)t:null;}
         int[] layout(){int[] a=new int[capacity()];for(int i=0;i<a.length;i++)a[i]=Hardware.rackUnits(slots.get(i));return a;}
         int startAt(int bay){return RackLayout.startAt(layout(),bay);}
@@ -214,7 +214,7 @@ public final class Tiles {
         }
         int[] miningStats=new int[6]; // assigned, active, effective work, allocated Mbps, milli-NTC/s, requested Mbps
         int racks, servers, uplink, switching, networkUsed, clusterPower;
-        @Override int idlePower(){return NetworkEquipment.DATAOS_WATTS;}
+        @Override int idlePower(){return NetworkEquipment.dataosWatts();}
         void resetCycle(){Arrays.fill(miningStats,0);racks=servers=uplink=switching=networkUsed=clusterPower=0;}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setUniqueId("ControllerId",id);usb.write(n);return n;}
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);if(n.hasUniqueId("ControllerId"))id=n.getUniqueId("ControllerId");usb.read(n);}
@@ -232,13 +232,13 @@ public final class Tiles {
         @Override void setPowered(boolean value){boolean before=online;super.setPowered(value);if(before!=online)renderCabinet();}
         @Override void pauseForSnapshot(){boolean before=online;super.pauseForSnapshot();if(before!=online)renderCabinet();}
         @Override void refreshPower(){if(!Blocks.NetworkTerminal.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
-        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
+        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps();} @Override int idlePower(){return equipment().watts();}}
     public static final class Station extends NetworkDevice {
         void renderStation(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Station))return;BlockPos q=Blocks.Station.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),StationLayout.height(equipment())-1,equipment()==NetworkEquipment.TOWER?3:0);world.markBlockRangeForRenderUpdate(new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),q.getY(),Math.max(pos.getZ(),q.getZ())));}
         @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderStation();}
         @Override void refreshPower(){if(!Blocks.Station.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
         @Override boolean operational(){return world!=null&&Blocks.Station.complete(world,pos)&&super.operational();}
-        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps;} @Override int idlePower(){return equipment().watts;}}
+        NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps();} @Override int idlePower(){return equipment().watts();}}
     @net.minecraftforge.fml.common.Optional.Interface(iface="api.hbm.energy.IEnergyConnector",modid="hbm")
     public static final class Transformer extends Owned implements PowerGrid.Source, net.minecraft.util.ITickable, api.hbm.energy.IEnergyConnector {
         ExternalWindow window;
