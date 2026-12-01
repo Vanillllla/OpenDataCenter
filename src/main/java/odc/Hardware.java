@@ -85,7 +85,7 @@ final class Hardware {
     static final java.util.Map<ChassisSpec,Item> CHASSIS=new java.util.EnumMap<>(ChassisSpec.class);
     static {for(ChassisSpec c:ChassisSpec.values())CHASSIS.put(c,new Chassis(c));}
     static final Item CHASSIS1=CHASSIS.get(ChassisSpec.BASIC_1),CHASSIS2=CHASSIS.get(ChassisSpec.BASIC_2),CHASSIS4=CHASSIS.get(ChassisSpec.BASIC_4);
-    static final Item CHIP=item("precision_chip",""), PATCH=new PatchItem(1), PATCH2=new PatchItem(2), PATCH3=new PatchItem(3);
+    static final Item CHIP=new PrecisionChip(), PATCH=new PatchItem(1), PATCH2=new PatchItem(2), PATCH3=new PatchItem(3);
     static final Item LAPTOP=new LaptopItem(LAPTOP_BLOCK),CRYPTO_KEY=new CryptoKeyItem();
     static final Item MANIFOLD=item("liquid_manifold","0U | Rack liquid cooling");
     static final Item[] SWITCHES=new Item[SwitchLimits.count()+1];
@@ -138,6 +138,14 @@ final class Hardware {
         final String tip;
         Component(String id,String tip){this.tip=tip;setRegistryName(ODC.ID,id);setTranslationKey(ODC.ID+"."+id);setCreativeTab(TAB);}
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){if(!tip.isEmpty())java.util.Collections.addAll(tips,tip.split("\n"));if(HardwareDamage.broken(s))tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format("tooltip.odc.broken"));}
+    }
+    // Historical crafting component, deliberately retained as a market collectible.
+    private static final class PrecisionChip extends Component {
+        PrecisionChip(){super("precision_chip","");}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
+            super.addInformation(s,w,tips,flag);
+            tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.precision_chip.useless"));
+        }
     }
     private static final class PartItem extends Component {
         final int index;

@@ -39,3 +39,7 @@ The placed laptop and DataOS terminal now persist one physical Crypto Key each. 
 
 ## 0.7.4.2 — Open by Biit
 The installed laptop now exposes the exchange only after server validation of the physical Crypto Key. The application uses ExchangeRuntime and the existing ledger; its navigation, paged chart and trades, quote/confirm protocol and limits are documented in [OPEN_BY_BIIT.md](OPEN_BY_BIIT.md). Portable ODNS remains unchanged. Game verification is pending.
+
+## 0.7.6.14 — Laptop-only crafting
+
+The preliminary recipe above is historical. The only shipped crafting recipe is now `odc:laptop`, a normal shaped 3×3 recipe: glass pane ×3 across the top, iron block / diamond / iron block in the middle, stone button ×3 at the bottom. Output: one laptop. All other ODC crafting JSON files have been removed. Standard Forge crafting requires no JEI dependency or custom recipe adapter. Verify crafting and JEI display in a running client; no live check is claimed.

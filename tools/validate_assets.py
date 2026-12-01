@@ -151,8 +151,12 @@ for u in (1,2,4):
 for name in ('coolant_supply','coolant_return','chassis_1u_compact_front','chassis_1u_compute_front','chassis_2u_compact_front','chassis_2u_compute_front','chassis_4u_storage_front','chassis_4u_gpu_front','switch_panel_1','switch_panel_2','switch_panel_2port','led_on','led_off','rack_window','led_activity','module_side','patch_cable_mesh','patch_cable_mesh_t1','patch_cable_mesh_t3','patch_plug_mesh'):tex_ref('odc:blocks/'+name)
 # The switch PNG socket spans two centered pixels; inspect exact colors via optional Pillow test separately.
 check(not (root/'textures/blocks/patch_up.png').exists() and not (root/'textures/blocks/patch_down.png').exists(),'legacy flat patch sprites removed')
+recipe_files=sorted((root/'recipes').rglob('*.json'))
+check([p.relative_to(root/'recipes').as_posix() for p in recipe_files]==['laptop.json'],'ODC must ship exactly one crafting recipe')
+laptop_recipe=read(recipe_files[0])
+check(laptop_recipe=={"type": "minecraft:crafting_shaped","pattern": ["GGG","IDI","BBB"],"key": {"G": {"item": "minecraft:glass_pane"},"I": {"item": "minecraft:iron_block"},"D": {"item": "minecraft:diamond"},"B": {"item": "minecraft:stone_button"}},"result": {"item": "odc:laptop","count": 1}},'exact vanilla laptop recipe')
 recipes=set()
-for f in (root/'recipes').glob('*.json'):
+for f in recipe_files:
     data=read(f);pattern=data['pattern'];key=data['key'];check(len(pattern)<=3 and len(set(map(len,pattern)))==1 and len(pattern[0])<=3,f'recipe dimensions {f.name}')
     check(set(''.join(pattern).replace(' ',''))==set(key),f'recipe key mapping {f.name}')
     canonical=tuple(tuple(key[c]['item'] if c!=' ' else '' for c in row) for row in pattern);mirror=tuple(tuple(reversed(row)) for row in canonical);signature=min(canonical,mirror)
@@ -165,6 +169,7 @@ for lang in ('en_us','ru_ru'):
     entries=dict(line.split('=',1) for line in (root/'lang'/f'{lang}.lang').read_text(encoding='utf8').splitlines() if line)
     check(all(f'tile.odc.{b}.name' in entries for b in blocks),f'block translations {lang}');check(all(f'item.odc.{i}.name' in entries for i in items),f'item translations {lang}');langs.append(entries)
 check(set(langs[0])==set(langs[1]),'EN/RU translation parity')
+check(langs[0].get('tooltip.odc.precision_chip.useless')=='A useless item you can buy.' and langs[1].get('tooltip.odc.precision_chip.useless')=='Бесполезный предмет, который вы можете купить.','precision chip legacy tooltip')
 for role in range(3):
     elements=read(root/'models/block'/f'rack_glass_{role}.json')['elements']
     check(not any(e['from'][0]>=13 and e['to'][0]<=13.75 and e['from'][2]<.16 and e['to'][2]<=.15 for e in elements),'glass rack handle rendered dynamically')

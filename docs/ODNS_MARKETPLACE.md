@@ -53,3 +53,7 @@ ODNS offers a new blank `odc:crypto_key` for a provisional base price of 20 NCoi
 Действие 4 отправляет весь заказ с одноразовым nonce, итоговой котировкой и котировками строк. Сервер повторно проверяет каждую цену, совместимость, лимиты и баланс. При несовпадении цен возвращает PRICE_CHANGED и актуальный каталог без списания; игрок подтверждает заказ повторно. Оплата — одна операция MARKET_PURCHASE; журнал версии 4 сохраняет все линии выдачи до списания и читает версии 1–3. При неопределённом результате интерфейс проверяет финансовую квитанцию при обновлении. Наличие квитанции очищает оплаченную корзину, не повторяя оплату; DELIVERING по-прежнему требует ручной сверки после сбоя.
 
 Ограничения: 32 строки, 64 единицы на строку, 8192 физических предмета и 1024 стека выдачи на заказ; ограничен также размер сетевого запроса. Выдача в инвентарь, излишки выпадают рядом. Новые параметры баланса не добавлены, стоимость услуги сборки берётся из существующего профиля.
+
+## 0.7.6.14 — Market-first equipment
+
+The laptop is the only ODC crafting recipe. Existing market equipment, including the historical precision chip, retains its registered IDs, prices and purchasing mechanics. The chip has no crafting use and its localized tooltip identifies it as a deliberately useless purchasable item.

@@ -798,3 +798,4 @@ gui.odc.odns.CART_LIMIT=Заказ слишком большой
 gui.odc.odns.CHECKOUT_VERIFY=Проверка оплаты; обновите
 gui.odc.exchange.minimum=Минимум
 gui.odc.exchange.result.BELOW_MINIMUM=Минимальная сделка: 1 KC
+tooltip.odc.precision_chip.useless=Бесполезный предмет, который вы можете купить.
