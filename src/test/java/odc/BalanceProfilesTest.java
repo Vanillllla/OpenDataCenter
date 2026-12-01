@@ -28,7 +28,15 @@ public final class BalanceProfilesTest {
     public static void main(String[] args)throws Exception{
         BalanceCatalog original=BalanceCatalog.defaults();
         BalanceData base=original.data;
-        check(base.checksum.equals(BalanceCatalog.LEGACY_CHECKSUM),"stock checksum and pre-profile save mapping");
+        // Adding promotion fields changes the current checksum but must not rewrite the historical save mapping.
+        JsonObject legacyDocs=base.snapshot().getAsJsonObject("catalog");
+        JsonObject legacyOdns=legacyDocs.getAsJsonArray("economy/odns.json").get(0).getAsJsonObject();
+        for(String key:Arrays.asList("categoryDiscountEnabled","categoryIntervalHours","categoryDiscountMinPercent","categoryDiscountMaxPercent",
+            "randomDiscountEnabled","randomIntervalMinDays","randomIntervalMaxDays","randomDurationMinHours","randomDurationMaxHours",
+            "randomDiscountMinPercent","randomDiscountMaxPercent"))legacyOdns.remove(key);
+        byte[] legacyHash=java.security.MessageDigest.getInstance("SHA-256").digest(BalanceData.encoded(legacyDocs));
+        StringBuilder legacyHex=new StringBuilder();for(byte b:legacyHash)legacyHex.append(String.format("%02x",b&255));
+        check(legacyHex.toString().equals(BalanceCatalog.LEGACY_CHECKSUM)&&!base.checksum.equals(BalanceCatalog.LEGACY_CHECKSUM),"stock promotion fields and pre-profile save mapping");
         Path root=Files.createTempDirectory("odc-balance-profile-test");
         try{
             difficulty(root,base);
