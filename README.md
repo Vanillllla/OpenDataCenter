@@ -74,6 +74,10 @@ The standalone [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tre
 
 ### Roadmap
 
+<div align="center">
+<img src="docs/art/roadmap-en.webp" alt="OpenDataCenter development roadmap" width="100%">
+</div>
+
 | Version | Milestone | Status |
 | --- | --- | --- |
 | 0.5.x | DataOS, compute pools, tasks, event log and wallet overview | Implemented in source |
@@ -152,6 +156,10 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 > **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Финансовое ядро интегрировано; маркет и баланс выживания ещё не завершены. Единственный рецепт мода — ноутбук на обычном верстаке (3 стеклянные панели, 2 железных блока, 1 алмаз и 3 каменные кнопки); остальное оборудование приобретается в ODNS Market. [Миграция и технические ограничения](docs/ECONOMY_INTEGRATION_0712.md).
 
 ### Дорожная карта
+
+<div align="center">
+<img src="docs/art/roadmap-ru.webp" alt="Дорожная карта развития OpenDataCenter" width="100%">
+</div>
 
 | Версия | Этап | Статус |
 | --- | --- | --- |
