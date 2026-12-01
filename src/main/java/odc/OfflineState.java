@@ -28,7 +28,7 @@ public final class OfflineState extends WorldSavedData {
     }
     static final class Snapshot {
         UUID anchor,owner;
-        String balanceChecksum=BalanceCatalog.current().data.checksum;
+        String balanceChecksum=BalanceCatalog.current().data.checksum, allocationVersion=ODC.VERSION;
         boolean powerRequired=ODC.requireEnergy;
         Set<BlockPos> positions=new HashSet<>(),consumers=new HashSet<>();
         List<TaskEngine.Node> nodes=new ArrayList<>();
@@ -48,7 +48,7 @@ public final class OfflineState extends WorldSavedData {
         return mode==PersistentPower.Mode.LIVE&&!allLoaded(w,s)?PersistentPower.Mode.PARTIAL:mode;
     }
     boolean active(TaskData d,Snapshot s){for(TaskData.Job j:d.jobs)if(j.enabled&&s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&!j.terms.hasKey("End"))return true;return false;}
-    static boolean balanceMatches(Snapshot s){return s.powerRequired==ODC.requireEnergy&&s.balanceChecksum.equals(BalanceCatalog.current().data.checksum);}
+    static boolean balanceMatches(Snapshot s){return ODC.VERSION.equals(s.allocationVersion)&&s.powerRequired==ODC.requireEnergy&&s.balanceChecksum.equals(BalanceCatalog.current().data.checksum);}
     boolean validVirtual(World w,Snapshot s){return balanceMatches(s)&&snapshots.get(s.anchor)==s&&mode(w,s)==PersistentPower.Mode.VIRTUAL&&active(TaskData.get(w),s);}
     boolean hasVirtual(World w){for(Snapshot s:snapshots.values())if(validVirtual(w,s))return true;return false;}
     Set<BlockPos> paused(World w,TaskData d){
@@ -261,7 +261,7 @@ public final class OfflineState extends WorldSavedData {
         NBTTagList ss=new NBTTagList();
         for(Snapshot s:snapshots.values()){
             NBTTagCompound a=new NBTTagCompound();a.setUniqueId("Anchor",s.anchor);a.setUniqueId("Owner",s.owner);
-            a.setString("BalanceHash",s.balanceChecksum);a.setBoolean("BalancePowerRequired",s.powerRequired);
+            a.setString("BalanceHash",s.balanceChecksum);a.setString("AllocationVersion",s.allocationVersion);a.setBoolean("BalancePowerRequired",s.powerRequired);
             a.setIntArray("Caps",s.caps);a.setIntArray("Budget",s.budget);a.setIntArray("GridByRack",s.gridByRack);
             NBTTagList groups=new NBTTagList();
             for(Group g:s.groups){
@@ -296,6 +296,7 @@ public final class OfflineState extends WorldSavedData {
             NBTTagCompound a=ss.getCompoundTagAt(i);if(!a.hasUniqueId("Anchor")||!a.hasUniqueId("Owner"))continue;
             Snapshot s=new Snapshot();s.anchor=a.getUniqueId("Anchor");s.owner=a.getUniqueId("Owner");
             s.balanceChecksum=a.hasKey("BalanceHash",8)?a.getString("BalanceHash"):BalanceCatalog.LEGACY_CHECKSUM;
+            s.allocationVersion=a.getString("AllocationVersion");
             s.powerRequired=a.hasKey("BalancePowerRequired")?a.getBoolean("BalancePowerRequired"):ODC.requireEnergy;
             boolean sameBalance=balanceMatches(s);
             s.caps=a.getIntArray("Caps");s.budget=a.getIntArray("Budget");s.gridByRack=a.getIntArray("GridByRack");

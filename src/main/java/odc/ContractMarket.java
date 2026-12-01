@@ -98,7 +98,7 @@ final class ContractMarket {
         for(TaskData.Job j:d.jobs){
             long deadline=j.terms.getLong("Deadline");
             if(deadline>0 && now>=deadline){end(d,j,"deadline",0);continue;}
-            if(Workload.contract(j.type) && continuous(j.terms) && j.terms.hasKey("Start") && j.cachedRate==0){
+            if(Workload.contract(j.type) && continuous(j.terms) && j.terms.hasKey("Start") && !j.allocationReset() && j.cachedRate==0){
                 long idle=j.terms.getLong("Idle")+d.elapsedMillis;
                 j.terms.setLong("Idle",idle);
                 if(idle>j.terms.getInteger("Grace"))end(d,j,"downtime",0);

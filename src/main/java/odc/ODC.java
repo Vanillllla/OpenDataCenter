@@ -13,10 +13,10 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid=ODC.ID, name="OpenDataCenter", version="0.7.6.5-alpha", acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:forge@[14.23.5.2859,);after:hbm")
+@Mod(modid=ODC.ID, name="OpenDataCenter", version=ODC.VERSION, acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:forge@[14.23.5.2859,);after:hbm")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc";
+    public static final String ID="odc", VERSION="0.7.6.6-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static int transformerWatts(int tier){return Infrastructure.current().transformerWatts(tier);}

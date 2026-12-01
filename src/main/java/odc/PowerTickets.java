@@ -29,14 +29,14 @@ public final class PowerTickets {
             List<OfflineState.Snapshot> order=new ArrayList<>(state.snapshots.values());
             order.sort(Comparator.comparing(s->s.anchor.toString()));
             // First retain transformer chunks, then adjacent known external connection chunks.
-            for(OfflineState.Snapshot s:order)if(state.active(data,s))
+            for(OfflineState.Snapshot s:order)if(OfflineState.balanceMatches(s)&&state.active(data,s))
                 for(OfflineState.Group g:s.groups)if(PowerState.get(w).state(g.cells)==GridProtection.ON)
                     for(OfflineState.SourceSpec source:g.sources)if(source.external){wanted.add(new ChunkPos(source.pos));
                         // The four cells may cross a chunk boundary; retain only adjacent
                         // footprint chunks belonging to the transformer, not whole racks.
                         for(BlockPos p:g.cells)if(p.distanceSq(source.pos)<=2)wanted.add(new ChunkPos(p));
                     }
-            for(OfflineState.Snapshot s:order)if(state.active(data,s))
+            for(OfflineState.Snapshot s:order)if(OfflineState.balanceMatches(s)&&state.active(data,s))
                 for(OfflineState.Group g:s.groups)if(PowerState.get(w).state(g.cells)==GridProtection.ON)
                     for(OfflineState.SourceSpec source:g.sources)if(source.external)
                         for(BlockPos pos:source.inputs)wanted.add(new ChunkPos(pos));

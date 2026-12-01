@@ -30,11 +30,12 @@ final class FinanceRuntime {
             store=EconomyAccess.get(w);
             restore();
             migrate();
+            data.resetAfterRestore();
         }catch(IOException ex){throw failure(ex);}
     }
     // Headless integration tests use the same migration, settlement and recovery code.
     FinanceRuntime(TaskData d,EconomyStore s,String testScope)throws IOException{
-        data=d;world=null;store=s;scope=testScope;restore();migrate();
+        data=d;world=null;store=s;scope=testScope;resetStoredAllocations(store);restore();migrate();data.resetAfterRestore();
     }
     private IllegalStateException failure(Exception ex){
         return new IllegalStateException("ODC finance unavailable: stop and recover the world economy before retrying",ex);
@@ -94,6 +95,31 @@ final class FinanceRuntime {
         }
         if(!orphanAnchors.isEmpty()||!blockedOwners.isEmpty())
             System.err.println("[ODC] "+scope+": unresolved frozen economy rows; orphan anchors="+orphanAnchors+", blocked owners="+blockedOwners+". See migration documentation.");
+    }
+    /** All durable task marks share one world WAL, including unloaded dimensions.
+     * Each revision is advanced without financial operations. A partial failure is
+     * retryable: committed marks already carry the new version and profile hash. */
+    static void resetStoredAllocations(EconomyStore store)throws IOException{
+        String hash=BalanceCatalog.current().data.checksum;
+        List<TaskMark> batch=new ArrayList<>();
+        for(TaskMark old:store.taskMarks()){
+            NBTTagCompound state=CompressedStreamTools.readCompressed(new ByteArrayInputStream(old.state()));
+            NBTTagCompound saved=state.getCompoundTag("Job");
+            if(saved.getCompoundTag("Terms").hasKey("End")||saved.getCompoundTag("Terms").getBoolean("Finished"))continue;
+            if(ODC.VERSION.equals(saved.getString("AllocationVersion"))&&hash.equals(saved.getString("BalanceHash")))continue;
+            TaskData.Job job=TaskData.readJob(saved);
+            if(job==null||!old.task.equals(job.terms.getUniqueId("Key"))||job.financeRevision!=old.revision)
+                throw new IOException("Invalid durable task checkpoint during allocation reset: "+old.task);
+            if(!TaskData.resetForUpgrade(job,ODC.VERSION,hash))continue;
+            job.financeRevision=Math.addExact(old.revision,1);
+            state.setTag("Job",TaskData.writeJob(job));
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            CompressedStreamTools.writeCompressed(state,bytes);
+            batch.add(new TaskMark(old.task,job.financeRevision,bytes.toByteArray()));
+            // Stay well below the WAL frame size limit (each mark <= 1 MiB).
+            if(batch.size()>=32){store.postTaskBatch(Collections.emptyList(),batch);batch.clear();}
+        }
+        if(!batch.isEmpty())store.postTaskBatch(Collections.emptyList(),batch);
     }
     private void restore()throws IOException{
         Map<UUID,TaskData.Job> jobs=new HashMap<>();

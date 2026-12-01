@@ -72,9 +72,46 @@ public final class EconomyIntegrationTest {
             check(!paused.enabled&&paused.pending==12&&paused.elapsed==1000,"stale NBT cannot resume cut task");
         }
     }
+    static void upgradeReset(Path path)throws Exception{
+        UUID owner=id(),anchor=id(),host=id(),otherAnchor=id(),key,otherKey,center;
+        TaskData first=new TaskData(),other=new TaskData();
+        TaskData.Job mining=job(1,0,anchor,owner,host),service=job(2,21,otherAnchor,owner,host);
+        first.wallet(anchor)[0]=1000;other.wallet(otherAnchor)[0]=500;
+        first.jobs.add(mining);other.jobs.add(service);
+        key=mining.terms.getUniqueId("Key");otherKey=service.terms.getUniqueId("Key");
+        NBTTagCompound stale,staleOther;
+        try(EconomyStore store=open(path)){
+            first.attachFinanceForTest(store,"dimension:0");other.attachFinanceForTest(store,"dimension:7");
+            center=store.binding(member("controller",anchor));
+            check(first.financialJob(mining,center)&&other.financialJob(service,store.binding(member("controller",otherAnchor))),"bind before upgrade");
+            mining.allocationVersion="0.7.6.5-alpha";mining.pending=123;mining.elapsed=1000;mining.remainder=456;
+            mining.retained.put(host,new int[ServerSpec.PSU]);mining.manual.put(host,new TaskEngine.Limit());mining.machines=Collections.singleton(host);
+            service.balanceChecksum="different-profile";service.pending=987;service.elapsed=2000;service.terms.setLong("Start",1);
+            first.checkpoint(mining);other.checkpoint(service);
+            stale=first.writeToNBT(new NBTTagCompound()).copy();staleOther=other.writeToNBT(new NBTTagCompound()).copy();
+        }
+        try(EconomyStore store=open(path)){
+            long score=store.totalScore();FinanceRuntime.resetStoredAllocations(store);
+            check(store.taskMark(key).revision==2&&store.taskMark(otherKey).revision==2,"all dimensions and profile-only change reset durably");
+            FinanceRuntime.resetStoredAllocations(store);
+            check(store.taskMark(key).revision==2&&store.taskMark(otherKey).revision==2,"same version/profile idempotent");
+            TaskData restored=new TaskData();restored.readFromNBT(stale);restored.attachFinanceForTest(store,"dimension:0");
+            TaskData.Job paused=restored.jobs.get(0);
+            check(!paused.enabled&&paused.bindings.isEmpty()&&paused.retained.isEmpty()&&paused.manual.isEmpty()&&paused.machines.isEmpty(),"stale NBT cannot restore reservations");
+            check(paused.pending==123&&paused.elapsed==1000&&paused.remainder==456&&paused.allocationReset(),"earned fraction retained");
+            TaskData remote=new TaskData();remote.readFromNBT(staleOther);remote.attachFinanceForTest(store,"dimension:7");
+            TaskData.Job s=remote.jobs.get(0);check(!s.enabled&&s.bindings.isEmpty()&&s.pending==987&&s.elapsed==2000,"service pause without interruption loss");
+            check(store.account(center).nc==1000&&store.totalScore()==score,"no financial operations or score change");
+            // A new allocation stamped with the current version survives a normal restart.
+            paused.bindings.add(new PoolResources.Binding(host,PoolResources.Kind.CPU,ServerSpec.CPU,0,1,1));
+            paused.enabled=true;paused.terms.removeTag("AllocationReset");restored.checkpoint(paused);
+            FinanceRuntime.resetStoredAllocations(store);
+            check(store.taskMark(key).revision==3,"new allocation survives ordinary restart");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

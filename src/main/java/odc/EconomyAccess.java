@@ -20,7 +20,10 @@ final class EconomyAccess {
             World root=server.getWorld(0);
             if(root==null)throw new IllegalStateException("Overworld unavailable");
             Path folder=root.getSaveHandler().getWorldDirectory().toPath().resolve("data").resolve("odc-economy");
-            store=EconomyStore.open(folder);STORES.put(server,store);
+            store=EconomyStore.open(folder);
+            try{FinanceRuntime.resetStoredAllocations(store);}
+            catch(IOException|RuntimeException ex){try{store.close();}catch(IOException close){ex.addSuppressed(close);}throw ex;}
+            STORES.put(server,store);
         }
         return store;
     }

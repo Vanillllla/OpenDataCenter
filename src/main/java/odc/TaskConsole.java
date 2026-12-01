@@ -38,7 +38,7 @@ final class TaskConsole {
     FixedResources.Ledger ledger(TaskData d,Domain domain,TaskData.Job current){FixedResources.Ledger l=new FixedResources.Ledger(domain.nodes,domain.caps,domain.wan,domain.excluded,d.reservingJobs(),current);NetworkAdmission.Quote q=PhysicalNetwork.quote(domain.world,current);l.networkRoom=(server,draft)->{Map<UUID,Integer> requested=new TreeMap<>();for(PoolResources.Device dev:l.links){int amount=draft.getOrDefault(dev.key(),0);if(amount>0)requested.merge(dev.server,amount,Integer::sum);}return q.additional(server,requested);};l.networkFit=bs->q.failure(NetworkAdmission.amounts(bs)).isEmpty();return l;}
     TaskEngine.Task candidate(TaskData d,TaskData.Job current){TaskEngine.Task t=new TaskEngine.Task(current==null?d.next:current.id,type);t.pool=draftPool;t.enabled=true;t.auto=false;if(current!=null)t.base=current.base;t.bindings.addAll(locked(current)?current.bindings:draft);return t;}
     boolean draftEditable(Domain domain,TaskData.Job j,long now){return TaskActions.draftEditable(domain!=null,canEdit(j,now),locked(j));}
-    boolean locked(TaskData.Job j){return j!=null&&j.terms.hasKey("Start")&&j.terms.getBoolean("Fixed");}
+    boolean locked(TaskData.Job j){return j!=null&&!j.allocationReset()&&j.terms.hasKey("Start")&&j.terms.getBoolean("Fixed");}
     Map<String,List<PoolResources.Device>> families(FixedResources.Ledger l){Map<String,List<PoolResources.Device>> result=new TreeMap<>();for(PoolResources.Device device:l.devices.values())if(!PoolResources.groupedHardware(device.kind)&&draftPool.equals(l.nodes.get(l.index.get(device.server)).pool))result.computeIfAbsent(device.family(),k->new ArrayList<>()).add(device);return result;}
     Map<String,List<PoolResources.Device>> hardware(FixedResources.Ledger l,PoolResources.Kind kind){
         List<PoolResources.Device> devices=new ArrayList<>();
@@ -50,7 +50,7 @@ final class TaskConsole {
         if(j==null)return "";
         Map<String,Integer> old=FixedResources.amounts(j.bindings),next=FixedResources.amounts(draft);
         if(j.terms.getBoolean("Single")&&FixedResources.hosts(draft).size()!=1)return "single";
-        if(j.terms.hasKey("Start")){
+        if(j.terms.hasKey("Start")&&!j.allocationReset()){
             if(j.terms.getBoolean("Fixed")&&!old.equals(next))return "fixed";
             if(j.terms.getBoolean("Pinned")&&!FixedResources.hosts(draft).equals(FixedResources.hosts(j.bindings)))return "pinned";
             for(PoolResources.Binding b:j.bindings)if(b.storage()&&next.getOrDefault(FixedResources.key(b),0)<old.get(FixedResources.key(b)))return "retained";
@@ -114,7 +114,7 @@ final class TaskConsole {
         if(cmd.op==16){
             if(!assigning||domain==null||!selected.equals(cmd.key)||!selectionExists(d,owner,jobs,now)||!draftEditable(domain,current,now))return;
             PhysicalNetwork.refreshRouting(m.player.world);
-            boolean started=current!=null&&current.terms.hasKey("Start");
+            boolean started=current!=null&&!current.allocationReset()&&current.terms.hasKey("Start");
             Set<UUID> pinned=started&&current.terms.getBoolean("Pinned")?FixedResources.hosts(current.bindings):null;
             List<PoolResources.Binding> retained=new ArrayList<>();
             if(started)for(PoolResources.Binding b:current.bindings)if(b.storage())retained.add(b);
@@ -158,7 +158,7 @@ final class TaskConsole {
             FixedResources.Evaluation accepted=FixedResources.evaluate(candidate(d,current),ledger(d,domain,current),!locked(current));
             if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="unavailable";return;}d.jobs.add(current);}
             else if(!d.financialJob(current,center)){commitError="unavailable";return;}
-            current.bindings.clear();current.bindings.addAll(accepted.committed);current.auto=false;current.strict=false;current.manual.clear();current.retained.clear();current.unitLimit=Integer.MAX_VALUE;
+            current.bindings.clear();current.bindings.addAll(accepted.committed);current.auto=false;current.strict=false;current.manual.clear();current.retained.clear();current.unitLimit=Integer.MAX_VALUE;current.terms.removeTag("AllocationReset");current.allocationVersion=ODC.VERSION;current.balanceChecksum=BalanceCatalog.current().data.checksum;
             d.jobEvent(current,Level.SUCCESS,Category.RESOURCE,"resources_assigned","Physical reservations committed");d.jobEvent(current,Level.SUCCESS,Category.TASK,current.enabled?"task_reconfigured":"task_started",current.enabled?"Task resources updated":"Task started");if(current.notice>0)d.jobEvent(current,Level.INFO,Category.TASK,"maintenance_finished","Maintenance ended");current.enabled=true;current.notice=0;current.cachedRate=0;current.lastAccounting=now;current.promised=0;current.machines=Collections.emptySet();current.terms.setBoolean("Fault",false);
             d.checkpoint(current);selected=current.terms.getUniqueId("Key");assigning=false;section=0;draft.clear();d.markDirty();return;
         }

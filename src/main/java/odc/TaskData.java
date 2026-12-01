@@ -11,7 +11,9 @@ public final class TaskData extends WorldSavedData {
     static final class Job extends TaskEngine.Task { UUID anchor,owner; long financeRevision; boolean financeAllowed; int work,usedCPU,usedGPU,usedRAM,usedDisk,usedNet;long remainder,earned,elapsed,notice,pending;
         long paymentInterval;
         BigInteger carryNumerator,carryDenominator;
-        String balanceChecksum=BalanceCatalog.current().data.checksum;
+        String balanceChecksum=BalanceCatalog.current().data.checksum, allocationVersion=ODC.VERSION;
+        boolean upgradeNotice;
+        boolean allocationReset(){return terms.getBoolean("AllocationReset");}
         final long[] payments=new long[4];
         Set<UUID> machines=Collections.emptySet();
         boolean served;
@@ -34,7 +36,10 @@ public final class TaskData extends WorldSavedData {
     }
     final List<Job> jobs=new ArrayList<>();final Map<UUID,long[]> wallets=new HashMap<>();final EventJournal journal=new EventJournal(ODC.journalLimit); Map<UUID,EventSystem.Topology> eventTopology=new HashMap<>(); final Map<UUID,Boolean> routeFaults=new HashMap<>(); final Map<UUID,Boolean> resourceFaults=new HashMap<>(),networkState=new HashMap<>();int next=0;long ticks;int[] rate={1000,1500};
     public TaskData(){super(KEY);}public TaskData(String name){super(name);}
-    static TaskData get(World w){net.minecraft.world.storage.MapStorage s=w.getPerWorldStorage();TaskData d=(TaskData)s.getOrLoadData(TaskData.class,KEY);if(d==null){d=new TaskData();s.setData(KEY,d);}if(!w.isRemote)d.financeWorld=w;return d;}
+    static TaskData get(World w){net.minecraft.world.storage.MapStorage s=w.getPerWorldStorage();TaskData d=(TaskData)s.getOrLoadData(TaskData.class,KEY);if(d==null){d=new TaskData();s.setData(KEY,d);}if(!w.isRemote){d.financeWorld=w;
+        // Recover and reset reservations before any consumer (routing, GUI or virtual power) sees them.
+        if(w.getMinecraftServer()!=null&&w.getMinecraftServer().getWorld(0)!=null&&w.getMinecraftServer().isCallingFromMinecraftThread())d.finance();
+    }return d;}
     private World financeWorld;
     private FinanceRuntime finance;
     boolean liveFinance(){return finance!=null||financeWorld!=null&&!financeWorld.isRemote;}
@@ -91,6 +96,32 @@ public final class TaskData extends WorldSavedData {
     void jobEvent(Job j,Level l,Category c,String code,String message){jobEvent(j,l,c,code,message,-1,0);}
     void jobEvent(Job j,Level l,Category c,String code,String message,int coin,long amount){record(j.owner,j.anchor,j.terms.getUniqueId("Key"),l,c,Target.TASK,code,"#"+j.id+" "+message,coin,amount);}
     void resourceState(Job j,boolean fault){UUID id=j.terms.getUniqueId("Key");Boolean before=resourceFaults.put(id,fault);if(fault&&!Boolean.TRUE.equals(before))jobEvent(j,Level.ERROR,Category.RESOURCE,"resources_unavailable","Reserved resources unavailable");else if(!fault&&Boolean.TRUE.equals(before))jobEvent(j,Level.SUCCESS,Category.RESOURCE,"resources_restored","Reserved resources available");}
+    /** Administrative reset, deliberately not the hardware-loss/SLA interruption path. */
+    static boolean resetForUpgrade(Job j,String version,String hash){
+        if(j.terms.hasKey("End")||j.terms.getBoolean("Finished")||
+            version.equals(j.allocationVersion)&&hash.equals(j.balanceChecksum))return false;
+        boolean assigned=j.enabled||!j.bindings.isEmpty()||!j.retained.isEmpty()||!j.manual.isEmpty()||!j.machines.isEmpty()||j.terms.hasKey("Start");
+        j.allocationVersion=version;j.balanceChecksum=hash;
+        j.enabled=false;j.financeAllowed=false;j.cachedRate=0;j.lastAccounting=0;j.promised=0;j.notice=0;
+        j.bindings.clear();j.retained.clear();j.manual.clear();j.machines=Collections.emptySet();
+        j.auto=false;j.strict=false;j.unitLimit=Integer.MAX_VALUE;
+        j.work=j.usedCPU=j.usedGPU=j.usedRAM=j.usedDisk=j.usedNet=0;j.full=false;j.served=false;
+        if(assigned){j.terms.setBoolean("AllocationReset",true);j.terms.setBoolean("Locked",false);j.upgradeNotice=true;}
+        // Pending earned money, fractional carry, payment period, progress, accepted terms and UUID remain untouched.
+        return true;
+    }
+    void resetAfterRestore(){
+        String hash=BalanceCatalog.current().data.checksum;
+        for(Job j:jobs){
+            if(resetForUpgrade(j,ODC.VERSION,hash))markDirty();
+            if(j.upgradeNotice){
+                j.upgradeNotice=false;
+                jobEvent(j,Level.INFO,Category.RESOURCE,"upgrade_allocation_reset","Mod version or balance changed: task paused; all resource reservations released");
+                markDirty();
+            }
+        }
+        domains.clear();cache.clear();usedCaches.clear();routeFaults.clear();resourceFaults.clear();
+    }
     void pauseForBalance(Job job,String reason){
         job.enabled=false;job.cachedRate=0;job.machines=Collections.emptySet();
         job.work=0;job.served=false;
@@ -286,7 +317,7 @@ public final class TaskData extends WorldSavedData {
     static NBTTagCompound writeJob(Job j){NBTTagCompound x=new NBTTagCompound();x.setLong("FinanceRevision",j.financeRevision);x.setInteger("Id",j.id);x.setInteger("Type",j.type);x.setString("Name",j.name);x.setUniqueId("Anchor",j.anchor);x.setUniqueId("Owner",j.owner);x.setIntArray("Req",new int[]{0,j.cpu,j.gpus,j.ram,j.net,0,j.disk});if(j.pool!=null)x.setUniqueId("Pool",j.pool);x.setString("PoolLabel",j.poolLabel);x.setTag("Bindings",writeBindings(j.bindings));x.setBoolean("Strict",j.strict);x.setBoolean("Auto",j.auto);x.setBoolean("Enabled",j.enabled);x.setLong("Progress",j.progress);x.setLong("Remainder",j.remainder);
         x.setLong("Elapsed",j.elapsed);x.setLong("Pending",j.pending);x.setLong("Notice",j.notice);
         x.setLong("PaymentInterval",j.paymentInterval);
-        x.setString("BalanceHash",j.balanceChecksum);
+        x.setString("BalanceHash",j.balanceChecksum);x.setString("AllocationVersion",j.allocationVersion);x.setBoolean("UpgradeNotice",j.upgradeNotice);
         if(j.carryDenominator!=null){x.setString("CarryNumerator",j.carryNumerator.toString());x.setString("CarryDenominator",j.carryDenominator.toString());}
         NBTTagList stored=new NBTTagList();for(Map.Entry<UUID,int[]> h:j.retained.entrySet()){
             NBTTagCompound r=new NBTTagCompound();r.setUniqueId("Id",h.getKey());r.setIntArray("GB",h.getValue());stored.appendTag(r);}
@@ -299,6 +330,7 @@ public final class TaskData extends WorldSavedData {
         j.financeRevision=Math.max(0,x.getLong("FinanceRevision"));j.pool=x.hasUniqueId("Pool")?x.getUniqueId("Pool"):PoolResources.id(j.owner,PoolResources.DEFAULT);if(x.hasKey("PoolLabel"))j.poolLabel=x.getString("PoolLabel");readBindings(x.getTagList("Bindings",10),j.bindings);j.lastAccounting=0;j.terms.merge(x.getCompoundTag("Terms"));j.cachedRate=0;j.paidCount=Math.max(0,Math.min(j.payments.length,x.getInteger("PaidCount")));j.promised=x.getInteger("Promised");if(x.hasKey("Name"))j.name=x.getString("Name");j.strict=x.getBoolean("Strict");j.auto=x.getBoolean("Auto");j.enabled=x.getBoolean("Enabled")&&!j.bindings.isEmpty();j.progress=x.getLong("Progress");
         long legacyInterval=Workload.contract(type)?1000:j.periodic()?600_000:30_000;
         j.balanceChecksum=x.hasKey("BalanceHash",8)?x.getString("BalanceHash"):BalanceCatalog.LEGACY_CHECKSUM;
+        j.allocationVersion=x.getString("AllocationVersion");j.upgradeNotice=x.getBoolean("UpgradeNotice");
         long storedInterval=x.hasKey("PaymentInterval",99)?x.getLong("PaymentInterval"):legacyInterval;
         if(!Workload.contract(type))j.paymentInterval=storedInterval>=1000&&storedInterval<=3_600_000?storedInterval:legacyInterval;
         j.remainder=Math.max(0,x.getLong("Remainder"))%(j.paymentInterval*TaskEngine.SCALE);
