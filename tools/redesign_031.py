@@ -119,9 +119,9 @@ for glass in (False,True):
   omit=[('up',16)] if role==1 else [('down',0)] if role==2 else []
   model(name+'_'+str(role),union(a,omit))
   if role==0:model(name+'_item',union(a)+([simple([2,1,.6],[14,15,.7],'glass',['north','south'])] if glass else []))
-# Cable models: core missing faces where arms meet, arms missing both end faces.
+# Cable models: omit internal joints; retain textured outward end faces.
 D=[(1,-1),(1,1),(2,-1),(2,1),(0,-1),(0,1)]
-def cable(kind,mask,relay=False,opened=False):
+def cable(kind,mask,relay=False,opened=False,outer_caps=True):
  lo,hi=(4,12) if relay else (6,10);base='relay_open' if opened else 'relay_closed';
  # relay has larger core; keep its faces at arm junction since most of the panel is exposed, arm omits its inside end.
  faces={}
@@ -141,6 +141,7 @@ def cable(kind,mask,relay=False,opened=False):
    # Vanilla UV axes: top/bottom X/Z; side faces horizontal axis then Y.
    rot=90 if axis==1 or axis==2 and j<2 else 0
    side[f]=face_info(kind+'_strip',rot)
+  if outer_caps:side[F[i]]=face_info(kind+'_cap')
   out.append(elem(a,b,side))
  return out
 for name,kind,relay in [('data_cable','data',False),('power_cable','power',False),('power_relay','power',True)]:
@@ -151,7 +152,7 @@ for name,kind,relay in [('data_cable','data',False),('power_cable','power',False
    m=f'{name}_{mask:02x}'+('_open' if on else '_closed' if relay else '');model(m,cable(kind,mask,relay,on))
    state=','.join(f'{f}={str(bool(mask>>F.index(f)&1)).lower()}' for f in sorted(F));
    for active in ([on] if relay else [False,True]):variants['active='+str(active).lower()+','+state]={'model':'odc:'+m}
- dump(S/(name+'.json'),{'variants':variants});model(name+'_item',cable(kind,12,relay,False)+[simple([6,6,0],[10,10,.0625],kind+'_cap',['north']),simple([6,6,15.9375],[10,10,16],kind+'_cap',['south'])]);dump(I/(name+'.json'),{'parent':'odc:block/'+name+'_item'})
+ dump(S/(name+'.json'),{'variants':variants});model(name+'_item',cable(kind,12,relay,False,outer_caps=False)+[simple([6,6,0],[10,10,.0625],kind+'_cap',['north']),simple([6,6,15.9375],[10,10,16],kind+'_cap',['south'])]);dump(I/(name+'.json'),{'parent':'odc:block/'+name+'_item'})
 # Terminal, 2 actual blocks; upper and lower models meet only at side/back seam.
 for on in (False,True):
  suffix='on' if on else 'off';low=union([box([0,0,0],[16,1,16]),box([0,1,1],[2,16,16],'rack_side'),box([14,1,1],[16,16,16],'rack_side'),box([2,1,2],[14,16,16],'terminal_lower_'+suffix)], [('up',16)])

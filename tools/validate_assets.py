@@ -62,7 +62,13 @@ for name in ('data_cable','power_cable','power_relay','fiber_cable'):
         key=','.join(f'{p}={b}' for p,b in zip(props,bits));check(key in data,f'cable state {name} {key}')
         m=read(root/'models/block'/(data[key]['model'][4:]+'.json'))
         for face,axis,side in [('down',1,0),('up',1,16),('north',2,0),('south',2,16),('west',0,0),('east',0,16)]:
-            if bits[props.index(face)]=='true':check(not any(face in e['faces'] and e['from' if side==0 else 'to'][axis]==side for e in m['elements']),f'no cap at connected end {name}:{key}:{face}')
+            ends=[e for e in m['elements'] if face in e['faces'] and e['from' if side==0 else 'to'][axis]==side]
+            connected=bits[props.index(face)]=='true'
+            check(len(ends)==int(connected),f'exactly one cap per connected end {name}:{key}:{face}')
+            if connected:
+                end=ends[0];cap=end['faces'][face]
+                check(all(end['from'][j]==6 and end['to'][j]==10 for j in range(3) if j!=axis),f'cap covers entire cable cross section {name}:{face}')
+                check(cap['texture']=='#'+('power' if name=='power_relay' else name.split('_')[0])+'_cap' and 'cullface' not in cap,f'visible textured cable end {name}:{face}')
 for name in ('computer','creative_battery'):
     data=read(root/'blockstates'/f'{name}.json')['variants'];expected={f'active={a},facing={f}'+(f',upper={u}' if name=='computer' else '') for a in ('true','false') for f in ('north','east','south','west') for u in ('false','true')};expected={k+',usb='+v for k in expected for v in ('false','true')} if name=='computer' else expected;check(set(data)==expected,f'machine states {name}')
 # Active screen textures must be used only by powered model variants.
@@ -144,7 +150,7 @@ for p in (root/'models/block').glob('*.json'):
             axis,sign={'down':(1,0),'up':(1,1),'north':(2,0),'south':(2,1),'west':(0,0),'east':(0,1)}[f];pos=e['to' if sign else 'from'][axis];k=(axis,pos);rest=[j for j in range(3) if j!=axis];rect=tuple((e['from'][j],e['to'][j]) for j in rest)
             for old in planes.get(k,[]):check(not all(min(a[1],b[1])-max(a[0],b[0])>1e-8 for a,b in zip(rect,old)),f'coplanar overlap {p.stem} {f} {pos}')
             planes.setdefault(k,[]).append(rect)
-check(max_cable<=24,'cable quad budget')
+check(max_cable<=30,'cable quad budget including six end faces')
 print(f'Geometry: {mesh_count} meshes, {quad_count} authored faces, max {max_cable} quads per cable; no positive-area coplanar axis-aligned overlaps.')
 for u in (1,2,4):
     for state in ('ready','empty'):tex_ref(f'odc:blocks/server_{u}_{state}')
@@ -285,14 +291,20 @@ def pipe_planes(elements):
     return planes
 for direction,(axis,sign) in directions.items():
     arm=pipe_mesh(parts[direction,'true']);cap=pipe_mesh(parts[direction,'false'])
-    check(len(arm)==12 and len(cap)==3,'rounded pipe cross-section')
-    check(all(face not in (direction,next(d for d,(a,v) in directions.items() if a==axis and v!=sign)) for e in arm for face in e['faces']),'open arm ends')
+    check(len(arm)==15 and len(cap)==3,'rounded pipe cross-section with three outer cap faces')
+    outer=[e for e in arm if direction in e['faces']]
+    check(len(outer)==3,'three outer cap pieces')
+    for e,original in zip(outer,cap):
+        check(e['to' if sign else 'from'][axis]==(16 if sign else 0),'pipe outer cap at block boundary')
+        check(all(e['from'][i]==original['from'][i] and e['to'][i]==original['to'][i] for i in range(3) if i!=axis),'pipe cap covers original rounded cross section')
+        check(e['faces']==original['faces'] and 'cullface' not in e['faces'][direction],'pipe cap preserves metal texture and remains visible')
+    check(all(next(d for d,(a,v) in directions.items() if a==axis and v!=sign) not in e['faces'] for e in arm),'no internal arm caps')
     check(any(e['to' if sign else 'from'][axis]==(16 if sign else 0) for e in arm),'pipe reaches adjacent block')
     check(all(list(e['faces'])==[direction] for e in cap),'disconnected end closure')
 # Check every possible corner, straight line and junction, with no duplicate surfaces.
 for connected in itertools.product(('true','false'),repeat=6):
     elements=center+[e for d,state in zip(directions,connected) for e in pipe_mesh(parts[d,state])]
-    check(len(elements)<=96,'pipe face budget')
+    check(len(elements)<=114,'pipe face budget including outer caps')
     pipe_planes(elements)
 check(read(root/'models/item/liquid_pipe.json')['parent']=='odc:block/liquid_pipe_item','straight pipe inventory model')
 for tier in range(1,4):
