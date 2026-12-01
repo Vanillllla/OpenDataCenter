@@ -74,6 +74,25 @@ final class LaptopBlock extends Block {
         net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
         return s.withProperty(CryptoPort.CONNECTED,t instanceof LaptopTile&&((LaptopTile)t).usb.present());
     }
+    @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase placer,net.minecraft.item.ItemStack item){
+        super.onBlockPlacedBy(w,p,s,placer,item);
+        if(!w.isRemote){LaptopTile t=LaptopTile.ensure(w,p);if(t!=null)t.cart(OdnsCart.readItem(item));}
+    }
+    // Forge keeps the tile alive until harvestBlock/getDrops has copied the cart.
+    @Override public boolean removedByPlayer(IBlockState s,World w,BlockPos p,EntityPlayer player,boolean willHarvest){
+        if(willHarvest)return true;
+        return super.removedByPlayer(s,w,p,player,false);
+    }
+    @Override public void harvestBlock(World w,EntityPlayer player,BlockPos p,IBlockState s,@Nullable net.minecraft.tileentity.TileEntity tile,net.minecraft.item.ItemStack tool){
+        try{super.harvestBlock(w,player,p,s,tile,tool);}finally{w.setBlockToAir(p);}
+    }
+    @Override public boolean canSilkHarvest(World w,BlockPos p,IBlockState s,EntityPlayer player){return false;}
+    @Override public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops,IBlockAccess w,BlockPos p,IBlockState s,int fortune){
+        net.minecraft.item.ItemStack item=new net.minecraft.item.ItemStack(Hardware.LAPTOP);
+        net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
+        if(t instanceof LaptopTile){OdnsCart cart=((LaptopTile)t).cart();if(!cart.lines.isEmpty()||cart.locked())OdnsCart.writeItem(item,cart);}
+        drops.add(item);
+    }
     @Override public void breakBlock(World w,BlockPos p,IBlockState s){
         net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
         if(!w.isRemote&&t instanceof LaptopTile)((LaptopTile)t).usb.drop(t);

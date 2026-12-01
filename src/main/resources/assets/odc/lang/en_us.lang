@@ -821,3 +821,5 @@ gui.odc.odns.config.stat.psu=PSU rating
 gui.odc.odns.config.stat.load=DC peak
 gui.odc.odns.config.stat.input=AC idle/peak
 gui.odc.odns.config.stat.fans=Fans
+gui.odc.odns.CART_SAVED=Cart saved
+gui.odc.odns.CART_CHANGED=Cart changed on another session

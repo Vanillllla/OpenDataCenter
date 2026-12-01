@@ -149,16 +149,29 @@ final class OdnsRules {
             return Math.multiplyExact(quantity,p.pack);
         }
     }
-    static long cartTotal(List<CartLine> lines,Map<String,Product> catalogue,long fee){
-        if(lines.isEmpty()||lines.size()>CART_LINES)throw new IllegalArgumentException("Invalid cart size");
-        long amount=0;int items=0,bytes=64;
+    static void validateCartStorage(List<CartLine> lines){
+        if(lines.size()>CART_LINES)throw new IllegalArgumentException("Invalid cart size");
+        int bytes=80;
         for(CartLine line:lines){
-            amount=Math.addExact(amount,line.price(catalogue,fee));items=Math.addExact(items,line.items(catalogue));
-            // IDs are ASCII; count two bytes of framing per string conservatively.
+            // Bound encoded packets even when the catalogue has changed or a product was removed.
             bytes+=16+line.id.length();
             for(String part:line.components)bytes+=2+part.length();
         }
-        if(items>CART_ITEMS||bytes>28000)throw new IllegalArgumentException("Cart size limit");
+        if(bytes>28000)throw new IllegalArgumentException("Cart size limit");
+    }
+    static boolean sameCart(List<CartLine> a,List<CartLine> b){
+        if(a.size()!=b.size())return false;
+        for(int i=0;i<a.size();i++)if(a.get(i).quantity!=b.get(i).quantity||!a.get(i).same(b.get(i)))return false;
+        return true;
+    }
+    static long cartTotal(List<CartLine> lines,Map<String,Product> catalogue,long fee){
+        validateCartStorage(lines);
+        if(lines.isEmpty())throw new IllegalArgumentException("Empty cart");
+        long amount=0;int items=0;
+        for(CartLine line:lines){
+            amount=Math.addExact(amount,line.price(catalogue,fee));items=Math.addExact(items,line.items(catalogue));
+        }
+        if(items>CART_ITEMS)throw new IllegalArgumentException("Cart size limit");
         return amount;
     }
     static final class Configuration {

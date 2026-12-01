@@ -821,3 +821,5 @@ gui.odc.odns.config.stat.psu=Мощность БП
 gui.odc.odns.config.stat.load=Пик DC
 gui.odc.odns.config.stat.input=AC покой/пик
 gui.odc.odns.config.stat.fans=Вентиляторы
+gui.odc.odns.CART_SAVED=Корзина сохранена
+gui.odc.odns.CART_CHANGED=Корзина изменена в другом сеансе

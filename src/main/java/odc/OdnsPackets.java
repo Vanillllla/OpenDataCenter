@@ -17,21 +17,24 @@ public final class OdnsPackets {
     }
     public static final class Request implements IMessage {
         int window,action,quantity;long quote;UUID nonce;String item="";
-        List<OdnsRules.CartLine> cart=Collections.emptyList();long[] quotes=new long[0];
+        List<OdnsRules.CartLine> cart=Collections.emptyList();long[] quotes=new long[0];UUID revision=OdnsCart.EMPTY_REVISION;
         public Request(){}
         Request(int window,int action,UUID nonce,String item,int quantity,long quote){
             this.window=window;this.action=action;this.nonce=nonce==null?new UUID(0,0):nonce;this.item=item;this.quantity=quantity;this.quote=quote;
         }
-        Request(int window,UUID nonce,List<OdnsRules.CartLine> lines,long[] quotes,long total){
-            this(window,4,nonce,"",0,total);cart=new ArrayList<>(lines);this.quotes=quotes.clone();
+        Request(int window,UUID nonce,UUID revision,List<OdnsRules.CartLine> lines,long[] quotes,long total){
+            this(window,4,nonce,"",0,total);this.revision=revision;cart=new ArrayList<>(lines);this.quotes=quotes.clone();
+        }
+        Request(int window,UUID revision,List<OdnsRules.CartLine> lines){
+            this(window,5,null,"",0,0);this.revision=revision;cart=new ArrayList<>(lines);
         }
         public void toBytes(ByteBuf b){
             b.writeInt(window);b.writeByte(action);b.writeLong(nonce.getMostSignificantBits());b.writeLong(nonce.getLeastSignificantBits());
             b.writeInt(quantity);b.writeLong(quote);ByteBufUtils.writeUTF8String(b,item);
-            if(action==4){
-                b.writeByte(cart.size());
+            if(action==4||action==5){
+                b.writeLong(revision.getMostSignificantBits());b.writeLong(revision.getLeastSignificantBits());b.writeByte(cart.size());
                 for(int i=0;i<cart.size();i++){
-                    OdnsRules.CartLine line=cart.get(i);ByteBufUtils.writeUTF8String(b,line.id);b.writeByte(line.quantity);b.writeBoolean(line.assembled);b.writeLong(quotes[i]);
+                    OdnsRules.CartLine line=cart.get(i);ByteBufUtils.writeUTF8String(b,line.id);b.writeByte(line.quantity);b.writeBoolean(line.assembled);if(action==4)b.writeLong(quotes[i]);
                     String[] parts=line.components();b.writeByte(parts.length);for(String part:parts)ByteBufUtils.writeUTF8String(b,part);
                 }
             }
@@ -39,16 +42,18 @@ public final class OdnsPackets {
         public void fromBytes(ByteBuf b){
             if(b.readableBytes()>28000)throw new IllegalArgumentException("ODNS request too large");
             window=b.readInt();action=b.readUnsignedByte();nonce=new UUID(b.readLong(),b.readLong());quantity=b.readInt();quote=b.readLong();item=ByteBufUtils.readUTF8String(b);
-            if(item.length()>128||action!=0&&action!=2&&action!=4)throw new IllegalArgumentException("Invalid ODNS request");
-            if(action==4){
-                int n=b.readUnsignedByte();if(n<1||n>OdnsRules.CART_LINES)throw new IllegalArgumentException("Invalid cart size");
+            if(item.length()>128||action!=0&&action!=2&&action!=4&&action!=5)throw new IllegalArgumentException("Invalid ODNS request");
+            if(action==4||action==5){
+                revision=new UUID(b.readLong(),b.readLong());
+                int n=b.readUnsignedByte();if((action==4&&n<1)||n>OdnsRules.CART_LINES)throw new IllegalArgumentException("Invalid cart size");
                 cart=new ArrayList<>();quotes=new long[n];
                 for(int i=0;i<n;i++){
-                    String id=ByteBufUtils.readUTF8String(b);int count=b.readUnsignedByte();boolean assembled=b.readBoolean();quotes[i]=b.readLong();
+                    String id=ByteBufUtils.readUTF8String(b);int count=b.readUnsignedByte();boolean assembled=b.readBoolean();if(action==4)quotes[i]=b.readLong();
                     int slots=b.readUnsignedByte();if(slots!=0&&slots!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid slots");
                     String[] parts=new String[slots];for(int k=0;k<slots;k++)parts[k]=ByteBufUtils.readUTF8String(b);
                     cart.add(new OdnsRules.CartLine(id,count,assembled,parts));
                 }
+                OdnsRules.validateCartStorage(cart);
             }
             if(b.isReadable())throw new IllegalArgumentException("Invalid ODNS request");
         }
@@ -64,19 +69,30 @@ public final class OdnsPackets {
         }
     }
     private static void process(EntityPlayerMP p,Request m){
-        LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null||(m.action!=0&&m.action!=2&&m.action!=4))return;
+        LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null||(m.action!=0&&m.action!=2&&m.action!=4&&m.action!=5))return;
         if(m.action==2){menu.marketNonce=null;return;}
+        if(m.action==5){saveCart(p,menu,m);return;}
         if(m.action==0)menu.exchange.close();
         long now=p.getServerWorld().getTotalWorldTime();
         // At most one catalogue request per tick; purchases are independently nonce-bound.
         if(m.action==0&&menu.lastMarketRequest==now&&menu.marketNonce!=null)return;
         menu.lastMarketRequest=now;
-        if(m.action==4&&(menu.marketNonce==null||!menu.marketNonce.equals(m.nonce)))return;
+        boolean authorized=m.action==0||menu.marketNonce!=null&&menu.marketNonce.equals(m.nonce);
         menu.marketNonce=null;
         NBTTagCompound tag=new NBTTagCompound();
         try{
             EconomyStore store=EconomyAccess.get(p.world);EconomyStore.Account bank=EconomyAccess.bank(p);
-            String status=m.action==0?OdnsMarket.recover(p,store,bank):OdnsMarket.checkout(p,store,bank,m.nonce,m.cart,m.quotes,m.quote);
+            OdnsCart cart=reconcile(menu,store);
+            String status;
+            if(m.action==0)status=OdnsMarket.recover(p,store,bank);
+            else if(!authorized)status="STALE";
+            else if(!cart.revision.equals(m.revision)||!OdnsRules.sameCart(cart.lines,m.cart))status="CART_CHANGED";
+            else{
+                // Save the operation identity before charging; a later refresh can settle a lost reply.
+                menu.marketCart(cart.begin(bank.id,m.nonce));
+                status=OdnsMarket.checkout(p,store,bank,m.nonce,cart.lines,m.quotes,m.quote);
+                reconcile(menu,store);
+            }
             // A refresh after a lost reply checks the same immutable financial operation.
             if(m.action==4||m.action==0&&!m.nonce.equals(new UUID(0,0))){
                 EconomyStore.Receipt receipt=store.receipt("odns:"+bank.id+":"+m.nonce);
@@ -95,6 +111,32 @@ public final class OdnsPackets {
             tag.setLong("PromoRefresh",next==Long.MAX_VALUE?Long.MAX_VALUE:Math.max(1,next-clock));
             if(!"RECOVERY".equals(status)){menu.marketNonce=UUID.randomUUID();tag.setUniqueId("Nonce",menu.marketNonce);}
         }catch(Exception e){tag.setString("Result","ERROR");System.err.println("[ODC] ODNS operation failed for "+p.getName()+": "+e);}
+        tag.setTag("CartState",menu.marketCart().view());
+        channel.sendTo(new View(m.window,tag),p);
+    }
+    private static OdnsCart reconcile(LaptopMenu menu,EconomyStore store){
+        OdnsCart cart=menu.marketCart();
+        if(cart.locked()){
+            EconomyStore.Receipt receipt=store.receipt(cart.receiptKey());
+            cart=cart.settle(receipt!=null&&receipt.ok());menu.marketCart(cart);
+        }
+        return cart;
+    }
+    private static void saveCart(EntityPlayerMP p,LaptopMenu menu,Request m){
+        NBTTagCompound tag=new NBTTagCompound();
+        try{
+            OdnsCart cart=menu.marketCart();
+            if(cart.locked())cart=reconcile(menu,EconomyAccess.get(p.world));
+            if(!cart.revision.equals(m.revision))tag.setString("Result","CART_CHANGED");
+            else{
+                OdnsCart next=cart.replace(m.cart);
+                if(next!=cart)menu.marketCart(next);
+                tag.setString("Result","CART_SAVED");
+            }
+        }catch(Exception e){tag.setString("Result","ERROR");}
+        if(menu.marketNonce!=null)tag.setUniqueId("Nonce",menu.marketNonce);
+        tag.setTag("CartState",menu.marketCart().view());
+        tag.setBoolean("CartOnly",true);
         channel.sendTo(new View(m.window,tag),p);
     }
     public static final class ViewHandler implements IMessageHandler<View,IMessage>{

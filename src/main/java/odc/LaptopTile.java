@@ -10,6 +10,9 @@ import net.minecraft.world.World;
 /** Non-ticking storage for a placed laptop only. */
 public final class LaptopTile extends TileEntity {
     final CryptoPort usb=new CryptoPort();
+    private OdnsCart cart=OdnsCart.empty();
+    OdnsCart cart(){return cart;}
+    void cart(OdnsCart value){cart=value;markDirty();}
     static LaptopTile ensure(World w,BlockPos p){
         if(w==null||!w.isBlockLoaded(p)||w.getBlockState(p).getBlock()!=Hardware.LAPTOP_BLOCK)return null;
         TileEntity t=w.getTileEntity(p);
@@ -17,9 +20,9 @@ public final class LaptopTile extends TileEntity {
         return t instanceof LaptopTile?(LaptopTile)t:null;
     }
     @Override public boolean onlyOpsCanSetNbt(){return true;}
-    @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);usb.read(n);}
-    @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);usb.write(n);return n;}
-    @Override public NBTTagCompound getUpdateTag(){return usb.publicTag(writeToNBT(new NBTTagCompound()));}
+    @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);usb.read(n);cart=OdnsCart.read(n);}
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);usb.write(n);OdnsCart.store(n,cart);return n;}
+    @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=usb.publicTag(writeToNBT(new NBTTagCompound()));n.removeTag(OdnsCart.KEY);return n;}
     @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
     @Override public void onDataPacket(NetworkManager manager,SPacketUpdateTileEntity packet){readFromNBT(packet.getNbtCompound());if(world!=null)world.markBlockRangeForRenderUpdate(pos,pos);}
 }

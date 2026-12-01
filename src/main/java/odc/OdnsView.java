@@ -46,8 +46,14 @@ final class OdnsView {
     private final List<CartLine> cart=new ArrayList<>();
     private int cartScroll;
     private UUID checkoutToken;
+    private UUID cartRevision=OdnsCart.EMPTY_REVISION;
+    private boolean cartLoaded,cartLocked;
     private String cartBack="home";
-    private boolean cartEditable(){return checkoutToken==null&&!pending;}
+    private boolean cartEditable(){return cartLoaded&&!cartLocked&&checkoutToken==null&&!pending;}
+    private void saveCart(){
+        pending=true;pendingUntil=clock()+200;
+        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,cartRevision,cart));
+    }
     private void showCart(){
         if(!page.equals("cart"))cartBack=page;
         release();focus="";page="cart";
@@ -65,16 +71,16 @@ final class OdnsView {
         if(left>0)next.add(item.quantity(left));
         if(next.size()>CART_LINES){result="CART_LIMIT";return;}
         try{cartTotal(next,products,assemblyFee);}catch(IllegalArgumentException|ArithmeticException ex){result="CART_INVALID";return;}
-        cart.clear();cart.addAll(next);result="CART_ADDED";
+        cart.clear();cart.addAll(next);result="CART_ADDED";saveCart();
     }
     private void changeCart(int index,int delta){
         if(!cartEditable()||index<0||index>=cart.size())return;
         CartLine line=cart.get(index);int n=line.quantity+delta;
         if(n<1||n>MAX_QUANTITY)return;
-        cart.set(index,line.quantity(n));
+        cart.set(index,line.quantity(n));saveCart();
     }
     private void removeCart(int index){
-        if(cartEditable()&&index>=0&&index<cart.size())cart.remove(index);
+        if(cartEditable()&&index>=0&&index<cart.size()){cart.remove(index);saveCart();}
     }
     private long cartPrice(){
         try{return cartTotal(cart,products,assemblyFee);}
@@ -88,7 +94,7 @@ final class OdnsView {
         long total=cartPrice();if(total<=0||total>balance)return;
         long[] quotes=new long[cart.size()];for(int i=0;i<cart.size();i++)quotes[i]=linePrice(cart.get(i));
         checkoutToken=nonce;nonce=null;pending=true;pendingUntil=clock()+200;focus="";
-        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,checkoutToken,cart,quotes,total));
+        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,checkoutToken,cartRevision,cart,quotes,total));
     }
     private void cartIcon(){
         LaptopShell.Rect r=LaptopShell.MARKET_CART;int x=r.x,y=r.y;
@@ -328,9 +334,20 @@ final class OdnsView {
     private void send(int action,UUID token,String item,int qty,long quote){OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,action,token,item,qty,quote));}
     void update(NBTTagCompound tag){
         pending=false;nonce=tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null;
-        if(checkoutToken!=null&&tag.hasUniqueId("CheckoutToken")&&checkoutToken.equals(tag.getUniqueId("CheckoutToken"))){
-            if(tag.getBoolean("CheckoutPaid")){cart.clear();cartScroll=0;}
-            checkoutToken=null;
+        if(tag.hasKey("CartState",10)){
+            NBTTagCompound state=tag.getCompoundTag("CartState");
+            try{
+                List<CartLine> saved=OdnsCart.readLines(state);
+                if(!state.hasUniqueId("Revision"))throw new IllegalArgumentException("Missing revision");
+                cart.clear();cart.addAll(saved);cartRevision=state.getUniqueId("Revision");cartLoaded=true;cartLocked=state.getBoolean("Locked");
+                if(!cartLocked)checkoutToken=null;
+                cartScroll=clamp(cartScroll,cart.size()-CART_ROWS);
+            }catch(IllegalArgumentException ex){cartLoaded=false;}
+        }
+        if(tag.getBoolean("CartOnly")){
+            result=tag.getString("Result");
+            nextRefresh=Math.min(nextRefresh,clock()+200);
+            return;
         }
         if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
         if(tag.hasKey("AssemblyFee"))assemblyFee=tag.getLong("AssemblyFee");
@@ -340,7 +357,7 @@ final class OdnsView {
             promoItem=tag.getString("PromoItem");promoItemPercent=tag.getInteger("PromoItemPercent");
             itemExpires=clock()+tag.getLong("PromoItemRemaining");
         }else nextRefresh=clock()+200;
-        if(checkoutToken!=null)nextRefresh=Math.min(nextRefresh,clock()+200);
+        if(checkoutToken!=null||cartLocked||!cartLoaded)nextRefresh=Math.min(nextRefresh,clock()+200);
         if(tag.hasKey("Products")){
             products.clear();names.clear();labels.clear();icons.clear();
             NBTTagList list=tag.getTagList("Products",10);
@@ -425,7 +442,7 @@ final class OdnsView {
     }
     private String specLabel(String k){return k.matches("slot[0-9]+")?tr("spec.component")+" "+(Integer.parseInt(k.substring(4))+1):tr("spec."+k);}
     private String spec(String k,String v){return specLabel(k)+": "+displayValue(k,v);}
-    private String status(){if(pending)return tr("loading");if(checkoutToken!=null)return tr("CHECKOUT_VERIFY");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
+    private String status(){if(pending)return tr("loading");if(checkoutToken!=null||cartLocked)return tr("CHECKOUT_VERIFY");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
     private String sale(Product p){
         if(p.itemDiscount>0&&p.categoryDiscount>0)return "-"+p.categoryDiscount+"% / -"+p.itemDiscount+"%";
         return "-"+Math.max(p.categoryDiscount,p.itemDiscount)+"%";

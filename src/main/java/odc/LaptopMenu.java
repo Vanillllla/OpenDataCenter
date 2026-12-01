@@ -16,6 +16,7 @@ final class LaptopMenu extends Container {
     private final EnumHand hand;
     private final int slot;
     private final BlockPos placed;
+    private final ItemStack heldLaptop;
     private final UUID sessionId=UUID.randomUUID();
     private boolean closed;
     final CryptoSession crypto=new CryptoSession();
@@ -26,9 +27,9 @@ final class LaptopMenu extends Container {
     UUID marketNonce;
     long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){
-        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;placed=null;placedTile=null;
+        this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;heldLaptop=player.getHeldItem(hand);placed=null;placedTile=null;
     }
-    private LaptopMenu(EntityPlayer player,World world,BlockPos placed){this.player=player;this.world=world;this.placed=placed.toImmutable();hand=null;slot=-1;placedTile=world.isRemote?world.getTileEntity(placed):LaptopTile.ensure(world,placed);}
+    private LaptopMenu(EntityPlayer player,World world,BlockPos placed){this.player=player;this.world=world;this.placed=placed.toImmutable();hand=null;slot=-1;heldLaptop=ItemStack.EMPTY;placedTile=world.isRemote?world.getTileEntity(placed):LaptopTile.ensure(world,placed);}
     static LaptopMenu openPlaced(EntityPlayer player,World world,BlockPos pos){
         if(player==null||world==null||pos==null||player.world!=world)return null;
         LaptopMenu menu=new LaptopMenu(player,world,pos);return menu.canInteractWith(player)?menu:null;
@@ -45,7 +46,7 @@ final class LaptopMenu extends Container {
             p.getDistanceSq(placed.getX()+.5,placed.getY()+.5,placed.getZ()+.5));
         ItemStack stack=p.getHeldItem(hand);
         return LaptopShell.sessionValid(closed,p.isEntityAlive(),p.isSpectator(),!stack.isEmpty()&&stack.getItem()==Hardware.LAPTOP,
-            hand!=EnumHand.MAIN_HAND||slot==p.inventory.currentItem);
+            (hand!=EnumHand.MAIN_HAND||slot==p.inventory.currentItem)&&(world.isRemote||stack==heldLaptop));
     }
     /** Future server handlers must call this after scheduling onto the server thread.
      * The connection supplies the player; window ID and active container are not sufficient alone.
@@ -58,6 +59,22 @@ final class LaptopMenu extends Container {
     }
     boolean hasUsb(){return placed!=null;}
     LaptopTile usbTile(){return placedTile instanceof LaptopTile?(LaptopTile)placedTile:null;}
+    OdnsCart marketCart(){
+        if(world.isRemote||!canInteractWith(player))throw new IllegalStateException("Inactive laptop");
+        return placed!=null?usbTile().cart():OdnsCart.readItem(heldLaptop);
+    }
+    void marketCart(OdnsCart value){
+        if(world.isRemote||!canInteractWith(player))throw new IllegalStateException("Inactive laptop");
+        if(placed!=null)usbTile().cart(value);
+        else{
+            OdnsCart.writeItem(heldLaptop,value);player.inventory.markDirty();
+            if(player instanceof EntityPlayerMP){
+                EntityPlayerMP mp=(EntityPlayerMP)player;
+                mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketSetSlot(-2,hand==EnumHand.MAIN_HAND?slot:40,heldLaptop.copy()));
+                mp.inventoryContainer.detectAndSendChanges();
+            }
+        }
+    }
     UUID sessionId(){return sessionId;}
     @Override public ItemStack transferStackInSlot(EntityPlayer player,int index){return ItemStack.EMPTY;}
     @Override public boolean enchantItem(EntityPlayer player,int id){return false;}
