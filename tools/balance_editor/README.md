@@ -15,3 +15,5 @@ Use the separate **ODNS Market — settings** section to edit inflation, categor
 **ODNS Prebuilt Servers** provides eight editable offers, physical slot dropdowns, a separate base price in NCoin and the sum of component prices. Disabled offers are spare templates. Incompatible enabled builds are excluded from the in-game market; see diagnostics.
 
 The **ODNS Market — settings** section includes the fixed assembly fee in NCoin per server. It is independent of promotions and inflation; enter zero for free assembly.
+
+The Pool Configurator (`odc:pool_configurator`) is available under Other equipment; its base price is editable in NCoin (default 25).

@@ -32,7 +32,8 @@ class EditorTests(unittest.TestCase):
         self.model.clone("draft", "Writable test profile")
 
     def test_default_and_exact_round_trip(self):
-        self.assertEqual(len(self.stock[PRICE]), 141)
+        self.assertEqual(len(self.stock[PRICE]), 142)
+        self.assertEqual(self.stock[PRICE]['odc:pool_configurator'][PRICE_KEY], 25000)
         self.assertEqual(sum(len(rows) for name, rows in self.stock.items() if name.startswith("hardware/")), 92)
         self.assertEqual(sum(len(rows) for name, rows in self.stock.items() if name.startswith("workloads/")), 38)
         self.assertFalse(validate(self.schema, self.stock))
@@ -40,6 +41,8 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(catalog.loads(catalog.dump(value), "round trip"), value)
         legacy = deepcopy(self.stock)
         legacy.pop("economy/prebuilt_servers.json")
+        legacy[PRICE].pop("odc:pool_configurator")
+        legacy["infrastructure/other_equipment.json"].pop("odc:pool_configurator")
         old_odns = legacy["economy/odns.json"]["odc:odns"]
         for key in list(old_odns):
             if key not in ("id", "worldPriceMultiplier", "inflationScoreStep", "inflationPercent"):
@@ -62,6 +65,12 @@ class EditorTests(unittest.TestCase):
         reopened = profiles.Workspace.server(self.root)
         self.assertEqual(reopened.tables[file][id_]["randomIntervalMinDays"], 5)
         self.assertEqual(reopened.tables[file][id_]["randomDiscountMaxPercent"], 40)
+
+    def test_pool_configurator_price(self):
+        file = "infrastructure/other_equipment.json"
+        item = "odc:pool_configurator"
+        self.model.set_fields(file, item, {PRICE_KEY: "37.125"})
+        self.assertEqual(self.model.value(file, item, PRICE_KEY), 37125)
 
     def test_assembly_fee(self):
         file, id_, key = "economy/odns.json", "odc:odns", "assemblyFeeMilliNCoin"

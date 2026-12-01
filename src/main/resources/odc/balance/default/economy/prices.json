@@ -562,5 +562,9 @@
   {
     "id": "odc:workbench",
     "basePriceMilliNCoin": 120000
+  },
+  {
+    "id": "odc:pool_configurator",
+    "basePriceMilliNCoin": 25000
   }
 ]
