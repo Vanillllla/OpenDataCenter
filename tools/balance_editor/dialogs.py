@@ -1,5 +1,6 @@
 """Batch preview, comparisons and profile tools for the native editor."""
 
+from copy import deepcopy
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -183,9 +184,22 @@ def compare_profiles(app):
     field = tk.StringVar()
     ttk.Label(controls, text=app.tr("filter_field")).pack(side="left")
     ttk.Entry(controls, textvariable=field, width=23).pack(side="left", padx=5)
+    workspace = app.model.workspace
+    names = workspace.profiles() if workspace.mode in ("developer", "server", "jar") else []
+    selection = ttk.Frame(window, padding=(10, 0, 10, 0))
+    if names:
+        selection.pack(fill="x")
+    labels = [app.profile_label(id_) for id_ in names]
+    left = ttk.Combobox(selection, state="readonly", values=labels, width=20)
+    right = ttk.Combobox(selection, state="readonly", values=labels, width=20)
+    if names:
+        left.current(names.index("normal"))
+        active = workspace.manifest["profileId"]
+        right.current(names.index(active) if active in names else names.index("normal"))
+    left.pack(side="left")
+    right.pack(side="left", padx=5)
     view = grid(app, window, (("file", 150), ("record", 185), ("parameter", 150), ("before", 130),
                               ("after", 130), ("delta", 90), ("percent", 85)))
-    workspace = app.model.workspace
     pair = [workspace.stock, app.model.tables]
 
     def render(*_):
@@ -200,6 +214,13 @@ def compare_profiles(app):
     def set_pair(left, right):
         pair[:] = [left, right]
         render()
+    def compare_selected():
+        def values(box):
+            id_ = names[box.current()]
+            if app.model.workspace is workspace and id_ == workspace.manifest["profileId"]:
+                return app.model.tables
+            return workspace.open_profile(id_).tables
+        app.attempt(lambda: set_pair(values(left), values(right)))
     def choose_both():
         left = filedialog.askopenfilename(parent=window, filetypes=[("Profile", "*.json *.zip")])
         if not left:
@@ -215,24 +236,27 @@ def compare_profiles(app):
     app.button(controls, "stock_compare", lambda: set_pair(workspace.stock, app.model.tables)).pack(side="left", padx=2)
     app.button(controls, "saved_compare", lambda: set_pair(app.model.saved, app.model.tables)).pack(side="left", padx=2)
     app.button(controls, "pick_two", choose_both).pack(side="left", padx=2)
+    if names:
+        app.button(selection, "compare_profiles", compare_selected).pack(side="left", padx=2)
     field.trace_add("write", render)
     render()
 
 
 def manage(app):
     workspace = app.model.workspace
-    if workspace.mode != "server":
-        messagebox.showinfo(app.root.title(), app.tr("server_only"), parent=app.root)
+    if workspace.mode not in ("developer", "server", "jar"):
+        messagebox.showinfo(app.root.title(), app.tr("profile_sources"), parent=app.root)
         return
+    server = workspace.mode == "server"
     window = dialog(app, "manage", 500, 350)
     view = grid(app, window, (("profile", 240), ("active", 160)))
     def refresh():
         view.delete(*view.get_children())
-        active = active_profile(workspace.root)
+        active = active_profile(workspace.root) if server else app.model.workspace.manifest["profileId"]
         for id_ in workspace.profiles():
-            view.insert("", "end", iid=id_, values=(id_, app.tr("active") if id_ == active else ""))
+            view.insert("", "end", iid=id_, values=(app.profile_label(id_), app.tr("active") if id_ == active else ""))
     def open_selected():
-        if view.selection() and app.confirm_workspace() and app.attempt(lambda: app.set_workspace(Workspace.server(workspace.root, view.selection()[0]))):
+        if view.selection() and app.open_selected_profile(view.selection()[0]):
             window.destroy()
     def activate():
         if not view.selection() or not app.confirm_workspace():
@@ -243,10 +267,41 @@ def manage(app):
     buttons = ttk.Frame(window, padding=8)
     buttons.pack(fill="x")
     app.button(buttons, "open_action", open_selected).pack(side="left")
-    app.button(buttons, "activate", activate).pack(side="left", padx=4)
-    app.button(buttons, "clone", lambda: (app.clone_profile(), refresh())).pack(side="left")
+    if server:
+        app.button(buttons, "activate", activate).pack(side="left", padx=4)
+    if workspace.mode == "jar" or server:
+        def clone_selected():
+            if view.selection() and not app.open_selected_profile(view.selection()[0]):
+                return
+            if app.clone_profile():
+                window.destroy()
+        app.button(buttons, "clone", clone_selected).pack(side="left", padx=4)
     view.bind("<Double-1>", lambda _: open_selected())
     app.attempt(refresh)
+
+
+def copy_values(app):
+    workspace = app.model.workspace
+    if workspace.mode != "developer" or not app.apply_fields():
+        return
+    window = dialog(app, "copy_values", 455, 205)
+    window.grab_set()
+    form = ttk.Frame(window, padding=12)
+    form.pack(fill="both", expand=True)
+    ttk.Label(form, text=app.tr("copy_into", profile=app.profile_label(workspace.manifest["profileId"])),
+              wraplength=410).pack(anchor="w", pady=(0, 8))
+    choices = [id_ for id_ in workspace.profiles() if id_ != workspace.manifest["profileId"]]
+    pick = ttk.Combobox(form, state="readonly", values=tuple(app.profile_label(id_) for id_ in choices))
+    pick.pack(fill="x", pady=(0, 12))
+    if choices:
+        pick.current(0)
+    def apply():
+        selected = choices[pick.current()]
+        if app.attempt(lambda: app.model.commit(deepcopy(workspace.open_profile(selected).tables))):
+            app.render_rows()
+            app.render_form()
+            window.destroy()
+    app.button(form, "apply", apply, state="normal" if choices else "disabled").pack(anchor="e")
 
 
 def import_into(app, folder=False):
@@ -258,7 +313,8 @@ def import_into(app, folder=False):
         return
     workspace = app.model.workspace
     if workspace.mode != "server":
-        app.attempt(lambda: app.set_workspace(Workspace.standalone(Path(path))))
+        source = workspace.source
+        app.attempt(lambda: app.set_workspace(Workspace.standalone(Path(path), source if source and source.jar else None)))
         return
     def run():
         envelope = read_profile(Path(path))

@@ -29,6 +29,7 @@ class EditorTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.workspace = profiles.Workspace.server(self.root)
         self.model = Model(self.workspace)
+        self.model.clone("draft", "Writable test profile")
 
     def test_default_and_exact_round_trip(self):
         self.assertEqual(len(self.stock[PRICE]), 141)
@@ -177,6 +178,79 @@ class EditorTests(unittest.TestCase):
         self.assertEqual({name: (source / name).read_bytes() for name in before}, before)
         model.save()
         self.assertEqual(profiles.Workspace.developer(self.root).tables[CPU_FILE][CPU]["cores"], 4)
+
+    def test_developer_difficulty_edits_are_sparse_and_independent(self):
+        directory = self.root / catalog.REPO_DATA
+        shutil.copytree(catalog.bundled_path(), directory)
+        workspace = profiles.Workspace.developer(self.root, "easy")
+        self.assertEqual(workspace.profiles(), ["easy", "normal", "hard"])
+        model = Model(workspace)
+        model.set_fields(CPU_FILE, CPU, {"cores": "4"})
+        model.save()
+        preset = directory / "presets/easy.json"
+        self.assertEqual(catalog.read(preset)["overrides"], {CPU_FILE: [{"id": CPU, "cores": 4}]})
+        self.assertEqual(workspace.open_profile("normal").tables, self.stock)
+        self.assertEqual(workspace.open_profile("hard").tables, self.stock)
+        model.commit(deepcopy(workspace.stock))
+        model.save()
+        self.assertEqual(catalog.read(preset)["overrides"], {})
+
+    def test_server_builtin_is_read_only_and_clone_is_activatable(self):
+        hard = self.workspace.open_profile("hard")
+        self.assertTrue(hard.read_only)
+        with self.assertRaises(BalanceError):
+            Model(hard).set_fields(CPU_FILE, CPU, {"cores": "4"})
+        with self.assertRaises(BalanceError):
+            hard.clone("easy", "Reserved", hard.tables)
+        hard.activate("hard")
+        self.assertEqual(profiles.Workspace.server(hard.root).manifest["profileId"], "hard")
+        model = Model(hard)
+        model.clone("server_hard", "Server balance")
+        model.set_fields(CPU_FILE, CPU, {"cores": "5"})
+        model.save()
+        hard.activate("server_hard")
+        self.assertEqual(profiles.Workspace.server(hard.root).tables[CPU_FILE][CPU]["cores"], 5)
+
+    def test_jar_uses_its_own_catalog_and_writes_only_external_profile(self):
+        jar = self.root / "OpenDataCenter.jar"
+        mod_data = catalog.bundled_path()
+        with zipfile.ZipFile(jar, "w") as archive:
+            for path in mod_data.rglob("*.json"):
+                location = path.relative_to(mod_data).as_posix()
+                data = catalog.read(path)
+                if location == "schema.json":
+                    data["files"][CPU_FILE]["cores"]["labelKey"] = "test.jar.cores"
+                elif location == f"default/{CPU_FILE}":
+                    next(row for row in data if row["id"] == CPU)["cores"] = 5
+                elif location == "default/manifest.json":
+                    data["catalogVersion"] = "7.0.0-test"
+                elif location in catalog.PRESET_FILES.values():
+                    data["manifest"]["catalogVersion"] = "7.0.0-test"
+                    if location == "presets/hard.json":
+                        data["overrides"][CPU_FILE] = [{"id": CPU, "cores": 8}]
+                archive.writestr(catalog.RESOURCE_PREFIX + location, catalog.dump(data))
+            archive.writestr("assets/odc/lang/en_us.lang", "test.jar=JAR translation\n")
+        original = jar.read_bytes()
+        workspace = profiles.Workspace.jar(jar, "hard")
+        self.assertTrue(workspace.read_only)
+        self.assertEqual(workspace.profiles(), ["easy", "normal", "hard"])
+        self.assertEqual(workspace.schema["files"][CPU_FILE]["cores"]["labelKey"], "test.jar.cores")
+        self.assertEqual(workspace.source.manifest["catalogVersion"], "7.0.0-test")
+        self.assertIn(CPU, [row["id"] for row in workspace.source.identities["hardware"]])
+        self.assertIn("test.jar=JAR translation", workspace.source.translations["en"])
+        self.assertEqual(workspace.open_profile("normal").tables[CPU_FILE][CPU]["cores"], 5)
+        self.assertEqual(workspace.tables[CPU_FILE][CPU]["cores"], 8)
+
+        directory = self.root / "player.zip"
+        copy = Model(workspace.external_copy(directory, "player.zip", "Portable balance"))
+        self.assertFalse(copy.workspace.read_only)
+        copy.set_fields(CPU_FILE, CPU, {"cores": "7"})
+        copy.save()
+        override = catalog.read(directory / "profile.json")
+        self.assertEqual(override["overrides"], {CPU_FILE: [{"id": CPU, "cores": 7}]})
+        self.assertEqual(override["manifest"]["catalogVersion"], "7.0.0-test")
+        self.assertEqual(profiles.Workspace.standalone(directory, workspace.source).tables, copy.tables)
+        self.assertEqual(jar.read_bytes(), original)
 
     def test_localized_schema(self):
         for language in ("en", "ru"):

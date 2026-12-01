@@ -6,14 +6,11 @@ import tempfile
 import zipfile
 
 from . import VERSION, catalog
-from .validation import check_manifest, require_valid, validate
 
 
 def build(output):
     source = catalog.REPO / catalog.REPO_DATA
-    schema, manifest, tables = catalog.load_default(source)
-    check_manifest(schema, manifest)
-    require_valid(validate(schema, tables))
+    catalog.CatalogSource.directory(source).validate()
     output.parent.mkdir(parents=True, exist_ok=True)
     prefix = f"OpenDataCenter-Balance-Editor-{VERSION}"
     package_files = sorted(catalog.PACKAGE.glob("*.py")) + sorted((catalog.PACKAGE / "locales").glob("*.json"))

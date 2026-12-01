@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from . import VERSION, catalog
-from .validation import check_manifest, require_valid, validate
+from .validation import validate
 
 
 def main(argv=None):
@@ -14,13 +14,13 @@ def main(argv=None):
     parser.add_argument("--data", type=Path, help="override the catalog root used by --validate")
     args = parser.parse_args(argv)
     if args.validate:
-        schema, manifest, tables = catalog.load_default(args.data or catalog.bundled_path())
-        check_manifest(schema, manifest)
-        issues = validate(schema, tables)
-        require_valid(issues)
+        source = catalog.CatalogSource.directory(args.data or catalog.bundled_path())
+        source.validate()
+        issues = validate(source.schema, source.stock)
         for issue in issues:
             print(issue)
-        print(f"PASS balance catalog: {len(tables)} files, SHA-256 {catalog.checksum(tables)}")
+        print(f"PASS balance catalog: {len(source.stock)} files, {len(source.built_ins())} difficulty profiles, "
+              f"SHA-256 {catalog.checksum(source.stock)}")
         return
     try:
         from .app import run

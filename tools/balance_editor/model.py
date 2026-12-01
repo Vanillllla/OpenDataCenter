@@ -93,6 +93,8 @@ class Model:
         return validate(self.workspace.schema, self.tables if tables is None else tables, self.workspace.stock)
 
     def commit(self, candidate):
+        if self.workspace.read_only:
+            raise BalanceError("create a writable copy of the built-in profile")
         issues = self.issues(candidate)
         if any(issue.severity == "error" for issue in issues):
             raise InvalidEdit(issues)
@@ -125,6 +127,8 @@ class Model:
         result = dict(self.workspace.schema["files"][file])
         if file != PRICE and file.startswith(("hardware/", "infrastructure/")) and id_ in self.tables[PRICE]:
             result[PRICE_KEY] = self.workspace.schema["files"][PRICE][PRICE_KEY]
+        if self.workspace.read_only:
+            return {key: {**rule, "editable": False} for key, rule in result.items()}
         return result
 
     @staticmethod

@@ -4,7 +4,9 @@ import java.nio.file.Path;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -13,12 +15,17 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid=ODC.ID, name="OpenDataCenter", version=ODC.VERSION, acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:forge@[14.23.5.2859,);after:hbm")
+@Mod(modid=ODC.ID, name="OpenDataCenter", version=ODC.VERSION, acceptedMinecraftVersions="[1.12.2]",
+    dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.7.6.6-alpha";
+    public static final String ID="odc", VERSION="0.7.6.7-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
+    static Path balanceRoot(){return BalanceProfiles.root(config);}
+    static Path worldBalanceSelection(MinecraftServer server){
+        return server.getActiveAnvilConverter().getFile(server.getFolderName(),BalanceProfiles.WORLD_FILE).toPath();
+    }
     static int transformerWatts(int tier){return Infrastructure.current().transformerWatts(tier);}
     static int conversionRate(TransformerCore.Input input){
         Infrastructure.Power power=Infrastructure.current().power;
@@ -53,14 +60,19 @@ public final class ODC {
     @Mod.EventHandler public void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent event){
         try{
             LegacyBalance.migrate(config,forgeConfig);
-            BalanceCatalog selected=BalanceProfiles.load(BalanceProfiles.root(config));
+            MinecraftServer server=event.getServer();
+            BalanceCatalog selected=server.isDedicatedServer()?BalanceProfiles.load(balanceRoot()):
+                BalanceProfiles.loadWorld(balanceRoot(),worldBalanceSelection(server),()->{
+                    WorldInfo info=server.getActiveAnvilConverter().getWorldInfo(server.getFolderName());
+                    return info!=null&&info.isInitialized();
+                });
             BalancePackets.start(selected);
             BalanceCatalog.activateServer(selected);
             OdnsMarket.reset();ExchangeRuntime.reset();
             System.out.println("[ODC] Balance profile "+selected.data.profileId+" SHA-256 "+selected.data.checksum);
             for(String warning:selected.warnings)System.err.println("[ODC] Balance warning: "+warning);
         }catch(java.io.IOException|IllegalArgumentException ex){
-            throw new IllegalStateException("OpenDataCenter balance profile rejected at "+BalanceProfiles.root(config)+": "+ex.getMessage(),ex);
+            throw new IllegalStateException("OpenDataCenter balance profile rejected at "+balanceRoot()+": "+ex.getMessage(),ex);
         }
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){

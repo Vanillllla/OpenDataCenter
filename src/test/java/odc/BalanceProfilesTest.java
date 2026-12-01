@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 public final class BalanceProfilesTest {
@@ -31,17 +32,17 @@ public final class BalanceProfilesTest {
         check(base.checksum.equals(BalanceCatalog.LEGACY_CHECKSUM),"stock checksum and pre-profile save mapping");
         Path root=Files.createTempDirectory("odc-balance-profile-test");
         try{
-            check(BalanceProfiles.load(root)==original&&Files.isRegularFile(root.resolve("default.json")),"default exported outside jar");
+            difficulty(root,base);
             check(!BalanceProfiles.validId("../outside")&&!BalanceProfiles.validId("con"),"profile IDs stay within the configuration directory");
             JsonObject legacy=overrides(Part.Kind.CPU.file,CPU,"cores",3);
             JsonObject custom=profile(base,"custom",overrides(Part.Kind.CPU.file,CPU,"cores",4));
             LegacyPrices.atomicWrite(root.resolve("legacy.json"),BalanceData.encoded(legacy));
-            JsonObject selector=new JsonObject();selector.addProperty("schemaVersion",1);selector.addProperty("activeProfile","custom");
-            LegacyPrices.atomicWrite(root.resolve("settings.json"),BalanceData.encoded(selector));
+            settings(root,"custom");
             Path profileFile=root.resolve("profiles/custom/profile.json");
             LegacyPrices.atomicWrite(profileFile,BalanceData.encoded(custom));
             BalanceCatalog first=BalanceProfiles.load(root);
             check(first.parts.byId(CPU).cores==4&&first.parts.byId(CPU).mhz==2400,"profile overrides migrator, inherits other fields");
+            worldSelection(root);
 
             byte[] wire=BalanceWire.encode(first);
             check(BalanceWire.decode(wire,first.data.checksum).parts.byId(CPU).cores==4,"network round trip");
@@ -83,6 +84,57 @@ public final class BalanceProfilesTest {
             }
         }
         System.out.println("PASS balance profiles: inheritance, validation, checksum, wire limits and session isolation");
+    }
+
+    private static void difficulty(Path root,BalanceData stock)throws Exception{
+        settings(root,"hard");
+        LegacyPrices.atomicWrite(root.resolve("profiles/hard/profile.json"),BalanceData.encoded(
+            profile(stock,"hard",overrides(Part.Kind.CPU.file,CPU,"cores",5))));
+        BalanceData hard=BalanceProfiles.load(root).data;
+        check(hard.profileId.equals("hard")&&hard.checksum.equals(stock.checksum),"reserved profile folder cannot shadow Hard");
+        check(BalanceProfiles.choices(root).equals(Arrays.asList("easy","normal","hard")),"built-in choices are unique");
+        check(Files.isRegularFile(root.resolve("default.json"))&&Files.isRegularFile(root.resolve("presets/hard.json")),"export for server editor");
+        settings(root,"default");
+        BalanceData normal=BalanceProfiles.load(root).data;
+        check(normal.profileId.equals("normal")&&normal.checksum.equals(stock.checksum),"Default is a legacy alias for Normal");
+        BalanceCatalog easy=BalanceProfiles.resolve(root,"easy");
+        check(BalanceWire.decode(BalanceWire.encode(easy),easy.data.checksum).data.profileId.equals("easy"),"wire keeps built-in identity");
+        TaskData.Job running=new TaskData.Job(1,0,new UUID(0,1),new UUID(0,2));
+        running.balanceChecksum=easy.data.checksum;
+        running.enabled=true;
+        check(!TaskData.resetForUpgrade(running,ODC.VERSION,hard.checksum)&&running.enabled,"equal effective profiles keep tasks running");
+
+        Path legacyRoot=root.resolve("previous-install");
+        JsonObject snapshot=stock.snapshot();
+        snapshot.getAsJsonObject("manifest").addProperty("modVersion","0.7.6.6-alpha");
+        LegacyPrices.atomicWrite(legacyRoot.resolve("default.json"),BalanceData.encoded(snapshot));
+        LegacyPrices.atomicWrite(legacyRoot.resolve("profiles/hard/profile.json"),BalanceData.encoded(
+            profile(stock,"hard",overrides(Part.Kind.CPU.file,CPU,"cores",5))));
+        settings(legacyRoot,"hard");
+        BalanceCatalog migrated=BalanceProfiles.load(legacyRoot);
+        check(migrated.data.profileId.equals("hard-legacy")&&migrated.parts.byId(CPU).cores==5,"preserve explicitly selected legacy profile");
+        settings(legacyRoot,"hard");
+        check(BalanceProfiles.load(legacyRoot).data.checksum.equals(stock.checksum),"migration no longer intercepts Hard");
+    }
+
+    private static void worldSelection(Path root)throws Exception{
+        Path old=root.resolve("saves/existing").resolve(BalanceProfiles.WORLD_FILE);
+        Path fresh=root.resolve("saves/new").resolve(BalanceProfiles.WORLD_FILE);
+        check(BalanceProfiles.singleplayerDefault(root).equals("normal"),"new worlds default to Normal");
+        BalanceProfiles.selectSingleplayerDefault(root,"easy");
+        check(BalanceProfiles.loadWorld(root,old,()->true).data.profileId.equals("custom"),"existing world inherits previous selection");
+        check(BalanceProfiles.loadWorld(root,fresh,()->false).data.profileId.equals("easy"),"new world inherits new default");
+        BalanceProfiles.selectWorld(root,old,"hard");
+        BalanceProfiles.selectSingleplayerDefault(root,"normal");
+        BalanceCatalog changed=BalanceProfiles.loadWorld(root,old,()->{throw new AssertionError("saved selection wins");});
+        check(changed.data.profileId.equals("hard")&&changed.parts.byId(CPU).cores==3,"world keeps its own profile and legacy overrides");
+        check(BalanceProfiles.loadWorld(root,fresh,()->true).data.profileId.equals("easy"),"another world keeps its choice");
+        check(BalanceProfiles.selected(root).equals("custom"),"world and new-world selections leave server selection independent");
+    }
+
+    private static void settings(Path root,String id)throws IOException{
+        JsonObject selector=new JsonObject();selector.addProperty("schemaVersion",1);selector.addProperty("activeProfile",id);
+        LegacyPrices.atomicWrite(root.resolve("settings.json"),BalanceData.encoded(selector));
     }
 
     private interface Checked {void run()throws Exception;}

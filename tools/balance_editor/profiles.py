@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 from . import catalog
-from .catalog import BalanceError, MAX_BYTES, SCHEMA_VERSION
+from .catalog import BalanceError, CatalogSource, MAX_BYTES, PRESET_FILES, RESERVED, SCHEMA_VERSION
 from .validation import check_manifest, require_valid, validate
 
 
@@ -86,10 +86,12 @@ def save_source(base, journal_root, replacements, expected, known):
         for past in sorted(journal_root.glob("transaction-*")):
             recover(base, past, known)
         before = {}
-        for file in replacements:
-            before[file] = (base / file).read_bytes()
-            if before[file] != expected[file]:
+        for file, payload in expected.items():
+            path = (base.parent if file in PRESET_FILES.values() else base) / file
+            if path.read_bytes() != payload:
                 raise BalanceError(f"{file}: changed on disk; reopen the workspace")
+            if file in replacements:
+                before[file] = payload
         if not before:
             return
         journal = journal_root / f"transaction-{stamp()}"
@@ -131,8 +133,8 @@ def unpack_profile(schema, inherit, envelope):
         raise BalanceError("profile.json: expected manifest and overrides")
     manifest = envelope["manifest"]
     check_manifest(schema, manifest)
-    if manifest["profileId"] == "default":
-        raise BalanceError("default is reserved for the bundled catalog")
+    if manifest["profileId"] in RESERVED:
+        raise BalanceError(f"{manifest['profileId']} is reserved for a built-in profile")
     tables = catalog.merge(schema, inherit, envelope["overrides"])
     require_valid(validate(schema, tables, inherit))
     return manifest, tables
@@ -172,17 +174,17 @@ def server_root(path):
 def active_profile(path):
     file = path / "settings.json"
     if not file.exists():
-        return "default"
+        return "normal"
     value = catalog.read(file)
     if (not isinstance(value, dict) or set(value) != {"schemaVersion", "activeProfile"}
             or type(value["schemaVersion"]) is bool or value["schemaVersion"] != SCHEMA_VERSION
             or not catalog.valid_id(value["activeProfile"])):
         raise BalanceError(f"{file}: invalid schema or profile ID")
-    return value["activeProfile"]
+    return catalog.canonical_id(value["activeProfile"])
 
 
 def profile_path(root, id_):
-    if not catalog.valid_id(id_) or id_ == "default":
+    if not catalog.valid_id(id_) or id_ in RESERVED:
         raise BalanceError("invalid or reserved profile ID")
     file = root / "profiles" / id_ / "profile.json"
     if not file.resolve().is_relative_to(root.resolve()):
@@ -199,89 +201,151 @@ class Workspace:
     stock: dict
     inherit: dict
     tables: dict
-    lang: Path
+    lang: Path | None
     expected: dict | None = None
+    source: CatalogSource | None = None
 
     @classmethod
-    def developer(cls, path):
-        source = path / catalog.REPO_DATA
-        schema = catalog.read(source / "schema.json")
+    def developer(cls, path, selected="normal"):
+        directory = path / catalog.REPO_DATA
+        lang = path / "src/main/resources/assets/odc/lang"
+        schema = catalog.read(directory / "schema.json")
         files = schema["files"]
         journal = path / "build/balance-editor"
         with locked(journal):
             for past in sorted(journal.glob("transaction-*")):
-                recover(source / "default", past, files)
-            schema, manifest, tables = catalog.load_default(source)
-            expected = {file: (source / "default" / file).read_bytes() for file in files}
-        check_manifest(schema, manifest)
-        require_valid(validate(schema, tables))
-        return cls("developer", path, schema, manifest, tables, tables, deepcopy(tables),
-                   path / "src/main/resources/assets/odc/lang", expected)
+                recover(directory / "default", past, files)
+            source = CatalogSource.directory(directory, lang)
+            expected = {file: (directory / "default" / file).read_bytes() for file in files}
+            expected.update({file: (directory / file).read_bytes()
+                             for id_, file in PRESET_FILES.items() if id_ in source.presets})
+        source.validate()
+        manifest, effective = source.effective(selected)
+        return cls("developer", path, schema, manifest, source.stock, source.stock,
+                   deepcopy(effective), lang, expected, source)
 
     @classmethod
     def server(cls, path, selected=None):
         root = server_root(path)
-        schema, manifest, stock = (catalog.load_export(root) if (root / "default.json").exists()
-                                    else catalog.load_default(catalog.bundled_path()))
-        check_manifest(schema, manifest)
-        require_valid(validate(schema, stock))
-        legacy = root / "legacy.json"
-        inherit = catalog.merge(schema, stock, catalog.read(legacy)) if legacy.is_file() else stock
-        require_valid(validate(schema, inherit, stock))
-        selected = selected or active_profile(root)
+        lang = bundled_lang()
+        source = (CatalogSource.exported(root, lang) if (root / "default.json").exists()
+                  else CatalogSource.directory(catalog.bundled_path(), lang))
+        source.validate()
+        schema, stock = source.schema, source.stock
+        legacy_path = root / "legacy.json"
+        legacy = catalog.read(legacy_path) if legacy_path.is_file() else None
+        inherit = catalog.merge(schema, stock, legacy) if legacy is not None else stock
+        selected = catalog.canonical_id(selected or active_profile(root))
         if not catalog.valid_id(selected):
             raise BalanceError("invalid profile ID")
-        effective = inherit
-        if selected != "default":
+        if selected in RESERVED:
+            manifest, effective = source.effective(selected)
+            if legacy is not None:
+                effective = catalog.merge(schema, effective, legacy)
+            require_valid(validate(schema, effective, stock))
+        else:
             manifest, effective = unpack_profile(schema, inherit, read_profile(profile_path(root, selected)))
             if manifest["profileId"] != selected:
                 raise BalanceError("profile ID differs from folder name")
-        return cls("server", root, schema, manifest, stock, inherit, deepcopy(effective), bundled_lang())
+        return cls("server", root, schema, manifest, stock, inherit, deepcopy(effective), lang, source=source)
 
     @classmethod
-    def standalone(cls, path):
-        schema, _, stock = catalog.load_default(catalog.bundled_path())
-        manifest, effective = unpack_profile(schema, stock, read_profile(path))
-        # A ZIP can be inspected and exported. A folder is the writable standalone workspace.
-        return cls("standalone", path, schema, manifest, stock, stock, effective, bundled_lang())
+    def jar(cls, path, selected="normal", source=None):
+        source = source or CatalogSource.from_jar(path)
+        source.validate()
+        manifest, effective = source.effective(selected)
+        return cls("jar", path, source.schema, manifest, source.stock, source.stock, deepcopy(effective), None,
+                   source=source)
+
+    @classmethod
+    def standalone(cls, path, source=None):
+        source = source or CatalogSource.directory(catalog.bundled_path(), bundled_lang())
+        manifest, effective = unpack_profile(source.schema, source.stock, read_profile(path))
+        return cls("standalone", path, source.schema, manifest, source.stock, source.stock, effective,
+                   source.lang, source=source)
+
+    @property
+    def read_only(self):
+        return self.mode == "jar" or self.mode == "server" and self.manifest["profileId"] in RESERVED
+
+    def open_profile(self, id_):
+        if self.mode == "developer":
+            return self.developer(self.root, id_)
+        if self.mode == "server":
+            return self.server(self.root, id_)
+        if self.mode == "jar":
+            return self.jar(self.root, id_, self.source)
+        raise BalanceError("profile selection requires a repository, server configuration or JAR")
 
     def clone(self, id_, description, current):
-        if not catalog.valid_id(id_) or id_ == "default":
+        if not catalog.valid_id(id_) or id_ in RESERVED:
             raise BalanceError("invalid or reserved profile ID")
-        if self.mode == "server" and (self.root / "profiles" / id_ / "profile.json").exists():
+        if self.mode == "server" and profile_path(self.root, id_).exists():
             raise BalanceError("profile ID already exists")
-        manifest = {**self.manifest, "profileId": id_, "description": description}
+        base_manifest = self.source.manifest if self.source is not None else self.manifest
+        manifest = {**base_manifest, "profileId": id_, "description": description}
         check_manifest(self.schema, manifest)
         self.manifest = manifest
         self.tables = deepcopy(current)
 
+    def external_copy(self, destination, id_, description):
+        if self.mode != "jar":
+            raise BalanceError("open a mod JAR to copy its built-in profile")
+        copy = replace(self, mode="standalone", root=destination)
+        copy.clone(id_, description, self.tables)
+        file = destination / "profile.json"
+        if file.exists():
+            raise BalanceError("profile ID already exists in the destination")
+        destination.mkdir(parents=True, exist_ok=True)
+        copy.save(copy.tables, copy.stock)
+        return copy
+
     def save(self, tables, previous):
+        if self.read_only:
+            raise BalanceError("create a writable copy of the built-in profile")
         require_valid(validate(self.schema, tables, self.stock))
         if self.mode == "developer":
-            folder = self.root / catalog.REPO_DATA / "default"
+            source = self.root / catalog.REPO_DATA
+            journal = self.root / "build/balance-editor"
+            if self.manifest["profileId"] != "normal":
+                file = PRESET_FILES[self.manifest["profileId"]]
+                envelope = catalog.profile_data(self.manifest, self.stock, tables)
+                path = source / file
+                with locked(journal):
+                    for name, expected in self.expected.items():
+                        current = source / (name if name in PRESET_FILES.values() else "default/" + name)
+                        if current.read_bytes() != expected:
+                            raise BalanceError(f"{name}: changed on disk; reopen the workspace")
+                    save_profile(path, envelope, journal)
+                    self.expected[file] = path.read_bytes()
+                return
+            replace(self.source, stock=tables).validate()
             changes = {file: catalog.dump(list(rows.values())) for file, rows in tables.items() if rows != previous[file]}
-            save_source(folder, self.root / "build/balance-editor", changes, self.expected, self.schema["files"])
+            save_source(source / "default", journal, changes, self.expected, self.schema["files"])
             self.expected.update(changes)
             return
         if self.mode == "server":
             id_ = self.manifest["profileId"]
-            if id_ == "default":
-                raise BalanceError("clone the default before saving server overrides")
             file, backup = profile_path(self.root, id_), self.root / "backups"
         else:
-            if self.root.suffix.casefold() == ".zip":
+            suffix = "" if self.root.is_dir() else self.root.suffix.casefold()
+            if suffix == ".zip":
                 raise BalanceError("export the imported ZIP to a writable profile folder")
-            file = self.root / "profile.json" if self.root.is_dir() else self.root
+            file = self.root if suffix == ".json" else self.root / "profile.json"
             backup = file.parent / "backups"
         save_profile(file, catalog.profile_data(self.manifest, self.inherit, tables), backup)
 
     def profiles(self):
+        built_ins = self.source.built_ins() if self.source else []
+        if self.mode != "server":
+            return built_ins
         directory = self.root / "profiles"
         names = [path.name for path in directory.iterdir() if catalog.valid_id(path.name)
-                 and path.name != "default" and (path / "profile.json").is_file()] if directory.exists() else []
-        return ["default", *sorted(names)]
+                 and path.name not in RESERVED and (path / "profile.json").is_file()] if directory.exists() else []
+        return [*built_ins, *sorted(names)]
 
     def activate(self, id_):
+        id_ = catalog.canonical_id(id_)
         if self.mode != "server" or id_ not in self.profiles():
             raise BalanceError("profile does not exist in this server")
         # Verify the selected profile before the single atomic configuration change.

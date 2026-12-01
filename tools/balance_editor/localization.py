@@ -7,13 +7,17 @@ from . import catalog
 class Labels:
     def __init__(self, language, workspace):
         self.strings = catalog.read(catalog.PACKAGE / "locales" / f"{language}.json")
-        locale = workspace.lang / ("ru_ru.lang" if language == "ru" else "en_us.lang")
+        filename = "ru_ru.lang" if language == "ru" else "en_us.lang"
+        locale = workspace.lang / filename if workspace.lang else None
+        source = workspace.source
+        translation = source.translations.get(language, "") if source else ""
+        if not translation and locale and locale.is_file():
+            translation = locale.read_text(encoding="utf-8")
         self.minecraft = {}
-        if locale.is_file():
-            for line in locale.read_text(encoding="utf-8").splitlines():
-                if "=" in line and not line.startswith("#"):
-                    key, value = line.split("=", 1)
-                    self.minecraft[key] = value
+        for line in translation.splitlines():
+            if "=" in line and not line.startswith("#"):
+                key, value = line.split("=", 1)
+                self.minecraft[key] = value
         self.workspace = workspace
 
     def __call__(self, key, **values):

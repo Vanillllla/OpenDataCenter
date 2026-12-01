@@ -6,8 +6,8 @@ import tkinter as tk
 from tkinter import filedialog, font, messagebox, simpledialog, ttk
 import zipfile
 
-from . import VERSION, catalog
-from .catalog import BalanceError, OPEN_REGISTRIES, PRICE, PRICE_KEY
+from . import catalog
+from .catalog import BalanceError, OPEN_REGISTRIES, PRICE, PRICE_KEY, RESERVED
 from .export import export_csv
 from .localization import Labels
 from .model import InvalidEdit, Model, display, parse_decimal
@@ -73,15 +73,21 @@ class Editor:
     def field_title(self, key):
         return self.tr("balance." + key)
 
+    def profile_label(self, id_):
+        id_ = catalog.canonical_id(id_)
+        return self.tr("difficulty." + id_) if id_ in RESERVED else id_
+
     def menu(self):
         top = tk.Menu(self.root)
         groups = (
             ("file", (("open_repo", lambda: self.open("developer")), ("open_server", lambda: self.open("server")),
+                      ("open_jar", lambda: self.open("jar")),
                       ("open_folder", lambda: self.open("standalone_folder")), ("open_profile", lambda: self.open("standalone")),
                       ("save", self.save), ("exit", self.close))),
             ("edit", (("undo", lambda: self.history(False)), ("redo", lambda: self.history(True)),
                       ("batch", self.batch), ("reset_row", self.reset_row), ("reset_profile", self.reset_profile))),
             ("profile", (("manage", self.manage), ("clone", self.clone_profile), ("import", self.import_profile),
+                         ("copy_values", self.copy_values),
                          ("import_folder", lambda: self.import_profile(True)),
                          ("export_folder", lambda: self.export(False)), ("export_zip", lambda: self.export(True)))),
             ("tools", (("validate", self.diagnostics), ("compare_items", self.compare_items),
@@ -91,7 +97,11 @@ class Editor:
         for key, commands in groups:
             sub = tk.Menu(top, tearoff=False)
             for label, func in commands:
-                sub.add_command(label=self.tr(label) if label not in ("English", "Русский") else label, command=func)
+                if label == "copy_values" and self.model.workspace.mode != "developer":
+                    continue
+                editable = label not in ("save", "undo", "redo", "batch", "reset_row", "reset_profile") or not self.model.workspace.read_only
+                sub.add_command(label=self.tr(label) if label not in ("English", "Русский") else label, command=func,
+                                state="normal" if editable else "disabled")
             top.add_cascade(label=self.tr(key), menu=sub)
         self.root.configure(menu=top)
 
@@ -104,11 +114,22 @@ class Editor:
         top = ttk.Frame(self.root, padding=(14, 7))
         top.pack(fill="x")
         ttk.Label(top, text=TITLE, style="Title.TLabel").pack(side="left")
+        workspace = self.model.workspace
+        self.profile_box = None
+        if workspace.mode in ("developer", "server", "jar"):
+            self.profile_box = ttk.Combobox(top, state="readonly", width=22)
+            self.profile_box.pack(side="right")
+            ttk.Label(top, text=self.tr("profile")).pack(side="right", padx=(0, 6))
+            self.update_profile_box()
+            self.profile_box.bind("<<ComboboxSelected>>", self.pick_profile)
         toolbar = ttk.Frame(self.root, padding=(12, 0, 12, 6))
         toolbar.pack(fill="x")
         for key, command in (("save", self.save), ("undo", lambda: self.history(False)), ("redo", lambda: self.history(True)),
                              ("validate", self.diagnostics), ("batch", self.batch), ("compare_items", self.compare_items)):
-            self.button(toolbar, key, command).pack(side="left", padx=2)
+            editable = not workspace.read_only or key in ("validate", "compare_items")
+            self.button(toolbar, key, command, state="normal" if editable else "disabled").pack(side="left", padx=2)
+        if workspace.mode in ("server", "jar"):
+            self.button(toolbar, "clone", self.clone_profile).pack(side="left", padx=2)
         panes = ttk.Panedwindow(self.root, orient="horizontal")
         panes.pack(fill="both", expand=True, padx=10, pady=(0, 5))
         nav, middle, right = (ttk.Frame(panes, padding=4, width=width) for width in (174, 600, 408))
@@ -169,8 +190,9 @@ class Editor:
 
         actions = ttk.Frame(right)
         actions.pack(fill="x")
-        self.button(actions, "apply", self.apply_fields).pack(side="left")
-        self.button(actions, "reset_row", self.reset_row).pack(side="left", padx=4)
+        edit_state = "disabled" if workspace.read_only else "normal"
+        self.button(actions, "apply", self.apply_fields, state=edit_state).pack(side="left")
+        self.button(actions, "reset_row", self.reset_row, state=edit_state).pack(side="left", padx=4)
         self.extra = ttk.Frame(right, padding=(0, 4))
         self.extra.pack(fill="x")
         self.form = ScrollForm(right)
@@ -185,12 +207,35 @@ class Editor:
         self.refresh_status()
 
     def set_workspace(self, workspace):
+        previous = self.file
         self.model = Model(workspace)
         self.title = Labels(self.language, workspace)
-        self.file = self.id = None
+        self.file = previous if previous in workspace.tables else None
+        self.id = None
         self.field_vars = {}
         self.attempted_issues = []
         self.build()
+
+    def update_profile_box(self):
+        if self.profile_box is None:
+            return
+        workspace = self.model.workspace
+        self.profile_ids = workspace.profiles()
+        self.profile_box.configure(values=tuple(self.profile_label(id_) for id_ in self.profile_ids))
+        self.profile_box.set(self.profile_label(workspace.manifest["profileId"]))
+
+    def pick_profile(self, _event):
+        index = self.profile_box.current()
+        if index >= 0:
+            self.open_selected_profile(self.profile_ids[index])
+
+    def open_selected_profile(self, id_):
+        if id_ == self.model.workspace.manifest["profileId"]:
+            return True
+        if self.confirm_workspace() and self.attempt(lambda: self.set_workspace(self.model.workspace.open_profile(id_))):
+            return True
+        self.update_profile_box()
+        return False
 
     def navigation(self, _event):
         if self.loading or not self.nav.selection():
@@ -352,8 +397,9 @@ class Editor:
         for widget in self.extra.winfo_children():
             widget.destroy()
         if self.file in OPEN_REGISTRIES:
-            self.button(self.extra, "add_compat", self.add_compat).pack(side="left")
-            self.button(self.extra, "remove", self.remove_compat).pack(side="left", padx=4)
+            if not self.model.workspace.read_only:
+                self.button(self.extra, "add_compat", self.add_compat).pack(side="left")
+                self.button(self.extra, "remove", self.remove_compat).pack(side="left", padx=4)
             self.button(self.extra, "dependencies", self.dependencies).pack(side="left")
         if self.file.startswith("workloads/"):
             self.button(self.extra, "requirements", self.requirements).pack(side="left")
@@ -382,7 +428,7 @@ class Editor:
                 if "reference" in rule:
                     choices = tuple(self.model.tables[rule["reference"]])
                 widget = (ttk.Combobox(line, textvariable=var, values=choices, state="readonly")
-                          if choices else ttk.Entry(line, textvariable=var, state=state))
+                          if choices and rule["editable"] else ttk.Entry(line, textvariable=var, state=state))
             widget.pack(side="left", fill="x", expand=True)
             self.field_widgets[key] = widget
             if rule["editable"]:
@@ -444,7 +490,7 @@ class Editor:
         from .model import differences
         issues = self.attempted_issues or self.model.issues()
         workspace = self.model.workspace
-        self.status.configure(text=self.tr("status", mode=self.tr(workspace.mode), profile=workspace.manifest["profileId"],
+        self.status.configure(text=self.tr("status", mode=self.tr(workspace.mode), profile=self.profile_label(workspace.manifest["profileId"]),
             count=len(list(differences(self.model.saved, self.model.tables))), errors=sum(i.severity == "error" for i in issues),
             warnings=sum(i.severity == "warning" for i in issues), shown=len(self.visible)))
         self.root.title(TITLE + (" *" if self.model.dirty else ""))
@@ -493,11 +539,18 @@ class Editor:
     def open(self, mode):
         if not self.confirm_workspace():
             return
-        path = (filedialog.askopenfilename(parent=self.root, filetypes=[("Profile", "*.json *.zip")])
-                if mode == "standalone" else filedialog.askdirectory(parent=self.root))
+        if mode in ("jar", "standalone"):
+            types = [("OpenDataCenter JAR", "*.jar")] if mode == "jar" else [("Profile", "*.json *.zip")]
+            path = filedialog.askopenfilename(parent=self.root, filetypes=types)
+        else:
+            path = filedialog.askdirectory(parent=self.root)
         if path:
-            method = Workspace.standalone if mode.startswith("standalone") else getattr(Workspace, mode)
-            self.attempt(lambda: self.set_workspace(method(Path(path))))
+            if mode.startswith("standalone"):
+                source = self.model.workspace.source
+                self.attempt(lambda: self.set_workspace(
+                    Workspace.standalone(Path(path), source if source and source.jar else None)))
+            else:
+                self.attempt(lambda: self.set_workspace(getattr(Workspace, mode)(Path(path))))
 
     def save(self):
         if not self.apply_fields():
@@ -505,42 +558,51 @@ class Editor:
         workspace = self.model.workspace
         if workspace.mode == "preview":
             return self.export(False)
-        if workspace.mode == "server" and workspace.manifest["profileId"] == "default":
-            if not self.model.dirty:
-                return True
-            if not self.clone_profile(save=False):
-                return False
+        if workspace.read_only:
+            return self.clone_profile()
         if not self.attempt(self.model.save):
             return False
+        self.update_profile_box()
         self.render_rows()
         if workspace.mode == "server":
             messagebox.showinfo(TITLE, self.tr("restart"), parent=self.root)
         return True
 
-    def clone_profile(self, save=True):
+    def clone_profile(self):
         if not self.apply_fields():
             return False
-        if self.model.workspace.mode != "server":
+        workspace = self.model.workspace
+        if workspace.mode not in ("server", "jar"):
             return self.export(False)
         id_ = simpledialog.askstring(TITLE, self.tr("profile_id"), parent=self.root)
         if not id_:
             return False
+        if not catalog.valid_id(id_) or id_ in RESERVED:
+            messagebox.showerror(TITLE, self.tr("reserved_profile"), parent=self.root)
+            return False
         description = simpledialog.askstring(TITLE, self.tr("profile_description"), initialvalue=id_, parent=self.root)
         if description is None:
             return False
+        if workspace.mode == "jar":
+            directory = filedialog.askdirectory(parent=self.root)
+            return bool(directory) and self.attempt(lambda: self.set_workspace(
+                workspace.external_copy(Path(directory) / id_, id_, description)))
         if not self.attempt(lambda: self.model.clone(id_, description)):
             return False
-        self.refresh_status()
-        return self.save() if save else True
+        self.build()
+        return self.save()
 
     def export(self, archive):
         if not self.apply_fields():
             return False
         workspace = self.model.workspace
         id_ = workspace.manifest["profileId"]
-        if id_ == "default":
+        if id_ in RESERVED:
             id_ = simpledialog.askstring(TITLE, self.tr("profile_id"), initialvalue="custom", parent=self.root)
-        if not catalog.valid_id(id_) or id_ == "default":
+        if not id_:
+            return False
+        if not catalog.valid_id(id_) or id_ in RESERVED:
+            messagebox.showerror(TITLE, self.tr("reserved_profile"), parent=self.root)
             return False
         path = (filedialog.asksaveasfilename(parent=self.root, defaultextension=".zip", initialfile=id_ + ".zip",
                                            filetypes=[("ZIP", "*.zip")])
@@ -548,7 +610,8 @@ class Editor:
         if not path:
             return False
         def write():
-            manifest = {**workspace.manifest, "profileId": id_}
+            manifest = {**workspace.manifest, "profileId": id_,
+                        "catalogVersion": workspace.source.manifest["catalogVersion"] if workspace.source else workspace.manifest["catalogVersion"]}
             target = Path(path) if archive else Path(path) / id_
             export_profile(target, catalog.profile_data(manifest, workspace.stock, self.model.tables))
             if workspace.mode == "preview" and not archive:
@@ -562,6 +625,10 @@ class Editor:
     def manage(self):
         from .dialogs import manage
         manage(self)
+
+    def copy_values(self):
+        from .dialogs import copy_values
+        copy_values(self)
 
     def diagnostics(self):
         from .dialogs import diagnostics
