@@ -79,6 +79,20 @@ public final class OdnsTest {
                 check(store.account(bank).nc==7000);
             }
         }finally{EconomyStoreTest.cleanup(path);}
+        check(BalanceEconomy.current().assemblyFee==25000);
+        BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get("odc:prebuilt_cpu");
+        String[] configuration=offer.components();
+        OdnsRules.Configuration config=new OdnsRules.Configuration(offer.chassis,configuration);
+        check(config.ready());
+        Map<String,Product> catalogue=new HashMap<>();
+        catalogue.put(offer.chassis,new Product(offer.chassis,"server","chassis","body",100,0,1,Collections.emptyMap(),""));
+        for(String id:configuration)if(!"none".equals(id))catalogue.put(id,new Product(id,"parts","CPU",id,10,0,1,Collections.emptyMap(),""));
+        long looseCost=OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,false,5);
+        check(OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,true,5)==looseCost+125);
+        check(OdnsRules.Configuration.looseItems(offer.chassis,configuration,5).get("odc:ram_susung_server_16")==10);
+        configuration[ServerSpec.PSU]="none";
+        config=new OdnsRules.Configuration(offer.chassis,configuration);check(config.compatible()&&!config.ready()&&config.state()==ServerSpec.NO_PSU);
+        configuration[ServerSpec.RAM]="odc:cpu_introll_corex_4770";check(!new OdnsRules.Configuration(offer.chassis,configuration).compatible());
         Path assemblyPath=Files.createTempDirectory("odns-assembly");
         try{
             String[] components=new String[ServerSpec.COUNT];Arrays.fill(components,"none");components[0]="odc:board_asbrick_h81_s";
@@ -87,6 +101,8 @@ public final class OdnsTest {
             OdnsJournal journal=new OdnsJournal(assemblyPath);journal.prepare(order);
             OdnsJournal.Order loaded=new OdnsJournal(assemblyPath).pending(order.bank);
             check(loaded.components()[0].equals("odc:board_asbrick_h81_s")&&loaded.count==2);
+            OdnsJournal.Order loose=new OdnsJournal.Order(UUID.randomUUID(),UUID.randomUUID(),"odc:chassis_1u",0,5,1000,OdnsJournal.Stage.PREPARED,offer.components(),true);
+            journal.prepare(loose);check(journal.pending(loose.bank).loose&&journal.pending(loose.bank).count==5);
             journal.transition(loaded,OdnsJournal.Stage.DELIVERING);
             check(new OdnsJournal(assemblyPath).pending(order.bank).components()[0].equals("odc:board_asbrick_h81_s"));
         }finally{try(java.util.stream.Stream<Path> paths=Files.walk(assemblyPath)){for(Path entry:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.delete(entry);}}

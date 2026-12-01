@@ -157,9 +157,27 @@ final class OdnsMarket {
             components=offer.components();
         }
         OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,product.itemId(),product.metadata,count,total,OdnsJournal.Stage.PREPARED,components);
-        orderStack(o); // validate the exact immutable delivery before debit
+        return purchase(p,store,bank,journal,o,id);
+    }
+    static String buyConfiguration(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID nonce,String chassis,String[] components,boolean assembled,int count,long quoted)throws IOException{
+        long total;
+        try{
+            Configuration configuration=new Configuration(chassis,components);
+            if(!configuration.compatible()||assembled&&!configuration.ready())return "INVALID_CONFIGURATION";
+            total=Configuration.cost(catalogue(store,p.world),chassis,components,BalanceEconomy.current().assemblyFee,assembled,count);
+        }catch(IllegalArgumentException|ArithmeticException e){return "INVALID_CONFIGURATION";}
+        if(total!=quoted)return "PRICE_CHANGED";
+        if(store.receipt("odns:"+bank.id+":"+nonce)!=null)return "STALE";
+        if(bank.nc<total)return "INSUFFICIENT";
+        OdnsJournal journal=journal(p);if(journal.pending(bank.id)!=null)return "RECOVERY";
+        OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,chassis,0,count,total,OdnsJournal.Stage.PREPARED,components,!assembled);
+        return purchase(p,store,bank,journal,o,assembled?"configured_assembled":"configured_parts");
+    }
+    private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal journal,OdnsJournal.Order o,String id)throws IOException{
+        // Validate the entire immutable delivery before debiting, not one component at a time.
+        delivery(o);
         journal.prepare(o);
-        EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,total,bank.id,"ODNS:"+id+" x"+count,p.getServerWorld().getTotalWorldTime(),null));
+        EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,o.total,bank.id,"ODNS:"+id+" x"+o.count,p.getServerWorld().getTotalWorldTime(),null));
         if(!result.ok()){journal.transition(o,OdnsJournal.Stage.REJECTED);return result.status.name();}
         return deliver(p,journal,o);
     }
@@ -178,13 +196,31 @@ final class OdnsMarket {
         }
         return template;
     }
+    private static final class Delivery {
+        final ItemStack stack;final int count;final boolean assembled;
+        Delivery(ItemStack stack,int count,boolean assembled){this.stack=stack;this.count=count;this.assembled=assembled;}
+    }
+    private static List<Delivery> delivery(OdnsJournal.Order o){
+        List<Delivery> lines=new ArrayList<>();
+        if(o.loose){
+            if(Hardware.chassis(stack(o.item,0,1))==null)throw new IllegalArgumentException("Invalid chassis");
+            for(Map.Entry<String,Integer> line:Configuration.looseItems(o.item,o.components(),o.count).entrySet()){
+                ItemStack item=stack(line.getKey(),0,1);
+                if(!line.getKey().equals(o.item)&&Hardware.part(item.getItem())==null)throw new IllegalArgumentException("Invalid component");
+                lines.add(new Delivery(item,line.getValue(),false));
+            }
+        }else lines.add(new Delivery(orderStack(o),o.count,o.components().length!=0));
+        return lines;
+    }
     private static String deliver(EntityPlayerMP p,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
-        ItemStack template=orderStack(o);
+        List<Delivery> lines=delivery(o);
         journal.transition(o,OdnsJournal.Stage.DELIVERING);
-        int left=o.count,dropped=0;
+        int dropped=0;
+        for(Delivery line:lines){
+        ItemStack template=line.stack;int left=line.count;
         while(left>0){
             int n=Math.min(left,template.getMaxStackSize());ItemStack s=template.copy();s.setCount(n);
-            if(o.components().length!=0){n=1;s.setCount(1);Hardware.ensureId(s);}
+            if(line.assembled){n=1;s.setCount(1);Hardware.ensureId(s);}
             // Explicit slot insertion avoids creative-mode addItemStackToInventory discarding overflow.
             for(int pass=0;pass<2&&!s.isEmpty();pass++)for(int i=0;i<p.inventory.mainInventory.size()&&!s.isEmpty();i++){
                 ItemStack old=p.inventory.mainInventory.get(i);
@@ -199,6 +235,7 @@ final class OdnsMarket {
                 if(!p.world.spawnEntity(entity))throw new IOException("Drop cancelled; order requires reconciliation");
                 dropped+=rest;
             }left-=n;
+        }
         }
         p.inventory.markDirty();p.inventoryContainer.detectAndSendChanges();
         // Save player inventory before marking done. Dropped entities are still independently saved by Minecraft.

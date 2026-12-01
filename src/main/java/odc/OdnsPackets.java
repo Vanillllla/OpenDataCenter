@@ -17,12 +17,16 @@ public final class OdnsPackets {
     }
     public static final class Request implements IMessage {
         int window,action,quantity;long quote;UUID nonce;String item="";
+        boolean assembled;String[] components=new String[0];
         public Request(){}
         Request(int window,int action,UUID nonce,String item,int quantity,long quote){
             this.window=window;this.action=action;this.nonce=nonce==null?new UUID(0,0):nonce;this.item=item;this.quantity=quantity;this.quote=quote;
         }
-        public void toBytes(ByteBuf b){b.writeInt(window);b.writeByte(action);b.writeLong(nonce.getMostSignificantBits());b.writeLong(nonce.getLeastSignificantBits());b.writeInt(quantity);b.writeLong(quote);ByteBufUtils.writeUTF8String(b,item);}
-        public void fromBytes(ByteBuf b){window=b.readInt();action=b.readUnsignedByte();nonce=new UUID(b.readLong(),b.readLong());quantity=b.readInt();quote=b.readLong();item=ByteBufUtils.readUTF8String(b);if(item.length()>128||b.isReadable())throw new IllegalArgumentException("Invalid ODNS request");}
+        Request(int window,UUID nonce,String chassis,int quantity,long quote,boolean assembled,String[] components){
+            this(window,3,nonce,chassis,quantity,quote);this.assembled=assembled;this.components=components.clone();
+        }
+        public void toBytes(ByteBuf b){b.writeInt(window);b.writeByte(action);b.writeLong(nonce.getMostSignificantBits());b.writeLong(nonce.getLeastSignificantBits());b.writeInt(quantity);b.writeLong(quote);ByteBufUtils.writeUTF8String(b,item);if(action==3){b.writeBoolean(assembled);for(String part:components)ByteBufUtils.writeUTF8String(b,part);}}
+        public void fromBytes(ByteBuf b){window=b.readInt();action=b.readUnsignedByte();nonce=new UUID(b.readLong(),b.readLong());quantity=b.readInt();quote=b.readLong();item=ByteBufUtils.readUTF8String(b);if(item.length()>128)throw new IllegalArgumentException("Invalid ODNS request");if(action==3){assembled=b.readBoolean();components=new String[ServerSpec.COUNT];for(int i=0;i<components.length;i++){components[i]=ByteBufUtils.readUTF8String(b);if(!components[i].matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");}}if(b.isReadable())throw new IllegalArgumentException("Invalid ODNS request");}
     }
     public static final class View implements IMessage {
         int window;NBTTagCompound tag;public View(){}View(int window,NBTTagCompound tag){this.window=window;this.tag=tag;}
@@ -35,19 +39,20 @@ public final class OdnsPackets {
         }
     }
     private static void process(EntityPlayerMP p,Request m){
-        LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null||m.action<0||m.action>2)return;
+        LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null||m.action<0||m.action>3)return;
         if(m.action==2){menu.marketNonce=null;return;}
         if(m.action==0)menu.exchange.close();
         long now=p.getServerWorld().getTotalWorldTime();
         // At most one catalogue request per tick; purchases are independently nonce-bound.
         if(m.action==0&&menu.lastMarketRequest==now&&menu.marketNonce!=null)return;
         menu.lastMarketRequest=now;
-        if(m.action==1&&(menu.marketNonce==null||!menu.marketNonce.equals(m.nonce)))return;
+        if((m.action==1||m.action==3)&&(menu.marketNonce==null||!menu.marketNonce.equals(m.nonce)))return;
         menu.marketNonce=null;
         NBTTagCompound tag=new NBTTagCompound();
         try{
             EconomyStore store=EconomyAccess.get(p.world);EconomyStore.Account bank=EconomyAccess.bank(p);
-            String status=m.action==0?OdnsMarket.recover(p,store,bank):OdnsMarket.buy(p,store,bank,m.nonce,m.item,m.quantity,m.quote);
+            String status=m.action==0?OdnsMarket.recover(p,store,bank):m.action==3?OdnsMarket.buyConfiguration(p,store,bank,m.nonce,m.item,m.components,m.assembled,m.quantity,m.quote):OdnsMarket.buy(p,store,bank,m.nonce,m.item,m.quantity,m.quote);
+            tag.setLong("AssemblyFee",BalanceEconomy.current().assemblyFee);
             tag.setLong("Balance",store.account(bank.id).nc);tag.setString("Result",status);tag.setString("PriceMultiplier",OdnsMarket.worldMultiplier(store).stripTrailingZeros().toPlainString());
             OdnsRules.Promotions promo=OdnsMarket.promotions(p.world);
             long clock=OdnsPromotions.overworld(p.world).getTotalWorldTime();

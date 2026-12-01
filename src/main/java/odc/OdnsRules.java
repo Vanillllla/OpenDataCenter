@@ -114,6 +114,54 @@ final class OdnsRules {
             .setScale(0,RoundingMode.HALF_UP);
         return value.max(BigDecimal.ONE).min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
     }
+    /** Configurator uses the same slot rules as the physical workbench. */
+    static final class Configuration {
+        final ChassisSpec chassis;
+        final int[] parts;
+        Configuration(String chassisId,String[] components){
+            chassis=chassisId.startsWith("odc:")?ChassisSpec.byId(chassisId.substring(4)):null;
+            if(chassis==null||components.length!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid chassis or slot count");
+            parts=new int[components.length];
+            for(int i=0;i<parts.length;i++)if(!"none".equals(components[i])){
+                Part part=Part.byId(components[i]);
+                if(part==null||part.index<=0)throw new IllegalArgumentException("Unknown component");
+                parts[i]=part.index;
+            }
+        }
+        boolean compatible(){
+            if(parts[ServerSpec.BOARD]==0){
+                for(int i=0;i<parts.length;i++)if(parts[i]!=0)return false;
+                return true;
+            }
+            for(int i=0;i<parts.length;i++)if(parts[i]!=0&&!canSelect(chassis,parts,i,Part.at(parts[i])))return false;
+            return true;
+        }
+        int state(){return ServerSpec.state(chassis,parts);}
+        boolean ready(){return compatible()&&state()==ServerSpec.READY;}
+        static boolean canSelect(ChassisSpec chassis,int[] parts,int slot,Part candidate){
+            if(chassis==null||slot<0||slot>=ServerSpec.COUNT||candidate==null||candidate.index<=0)return false;
+            int[] copy=parts.clone();copy[slot]=0;
+            return ServerSpec.accepts(chassis,copy,slot,candidate);
+        }
+        static long cost(Map<String,Product> catalogue,String chassis,String[] components,long fee,boolean assembled,int count){
+            if(fee<0||count<1||count>MAX_QUANTITY||components.length!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid order");
+            Product body=catalogue.get(chassis);
+            if(body==null||!"chassis".equals(body.category))throw new IllegalArgumentException("Unknown chassis");
+            long unit=body.price;
+            for(String id:components)if(!"none".equals(id)){
+                Product p=catalogue.get(id);
+                if(p==null||!"parts".equals(p.group))throw new IllegalArgumentException("Unknown part");
+                unit=Math.addExact(unit,p.price);
+            }
+            if(assembled)unit=Math.addExact(unit,fee);
+            return total(unit,count);
+        }
+        static Map<String,Integer> looseItems(String chassis,String[] parts,int count){
+            Map<String,Integer> items=new LinkedHashMap<>();items.put(chassis,count);
+            for(String id:parts)if(!"none".equals(id))items.merge(id,count,Math::addExact);
+            return items;
+        }
+    }
     static final class Product {
         final String id,group,category,name;final long price,regularPrice;final int metadata,pack,categoryDiscount,itemDiscount;final Map<String,String> specs;final String performance;
         Product(String id,String group,String category,String name,long price,int metadata,int pack,Map<String,String> specs,String performance){

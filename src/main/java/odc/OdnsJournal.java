@@ -12,11 +12,16 @@ import java.util.zip.CRC32;
 final class OdnsJournal {
     enum Stage { PREPARED, DELIVERING, DONE, REJECTED }
     static final class Order {
-        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;private final String[] components;
+        final UUID bank,nonce;final String item;final int metadata,count;final long total;final Stage stage;private final String[] components;final boolean loose;
         Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage){
             this(bank,nonce,item,metadata,count,total,stage,new String[0]);
         }
         Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage,String[] components){
+            this(bank,nonce,item,metadata,count,total,stage,components,false);
+        }
+        Order(UUID bank,UUID nonce,String item,int metadata,int count,long total,Stage stage,String[] components,boolean loose){
+            this.loose=loose;
+            if(loose&&(components.length!=ServerSpec.COUNT||count>OdnsRules.MAX_QUANTITY))throw new IllegalArgumentException("Invalid loose order");
             if(components.length!=0&&components.length!=ServerSpec.COUNT)throw new IllegalArgumentException("Invalid assembly");
             this.components=components.clone();
             for(String part:components)if(!part.matches("none|odc:[a-z0-9_]{1,100}"))throw new IllegalArgumentException("Invalid component");
@@ -25,7 +30,7 @@ final class OdnsJournal {
         }
         String[] components(){return components.clone();}
         String key(){return "odns:"+bank+":"+nonce;}
-        Order stage(Stage s){return new Order(bank,nonce,item,metadata,count,total,s,components);}
+        Order stage(Stage s){return new Order(bank,nonce,item,metadata,count,total,s,components,loose);}
     }
     final Path root;
     OdnsJournal(Path root)throws IOException{this.root=root;Files.createDirectories(root);}
@@ -53,7 +58,7 @@ final class OdnsJournal {
     }
     private void write(Path target,Order o)throws IOException{
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-        try(DataOutputStream d=new DataOutputStream(bytes)){d.writeInt(2);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeUTF(o.item);d.writeInt(o.metadata);d.writeInt(o.count);d.writeLong(o.total);d.writeByte(o.stage.ordinal());d.writeInt(o.components.length);for(String part:o.components)d.writeUTF(part);}
+        try(DataOutputStream d=new DataOutputStream(bytes)){d.writeInt(3);d.writeUTF(o.bank.toString());d.writeUTF(o.nonce.toString());d.writeUTF(o.item);d.writeInt(o.metadata);d.writeInt(o.count);d.writeLong(o.total);d.writeByte(o.stage.ordinal());d.writeInt(o.components.length);for(String part:o.components)d.writeUTF(part);d.writeBoolean(o.loose);}
         byte[] body=bytes.toByteArray();CRC32 crc=new CRC32();crc.update(body);
         Path temp=Files.createTempFile(root,"order-",".tmp");
         try{
@@ -68,12 +73,12 @@ final class OdnsJournal {
             byte[] body=new byte[n];in.readFully(body);CRC32 crc=new CRC32();crc.update(body);
             if(in.readInt()!=(int)crc.getValue()||in.read()!=-1)throw new IOException("Invalid order CRC");
             try(DataInputStream d=new DataInputStream(new ByteArrayInputStream(body))){
-                int version=d.readInt();if(version!=1&&version!=2)throw new IOException("Order version");
+                int version=d.readInt();if(version!=1&&version!=2&&version!=3)throw new IOException("Order version");
                 UUID bank=UUID.fromString(d.readUTF()),nonce=UUID.fromString(d.readUTF());String item=d.readUTF();
                 int meta=d.readInt(),count=d.readInt();long total=d.readLong();Stage stage=Stage.values()[d.readUnsignedByte()];
-                int slots=version==2?d.readInt():0;if(slots!=0&&slots!=ServerSpec.COUNT)throw new IOException("Invalid assembly slots");
+                int slots=version>=2?d.readInt():0;if(slots!=0&&slots!=ServerSpec.COUNT)throw new IOException("Invalid assembly slots");
                 String[] parts=new String[slots];for(int i=0;i<slots;i++)parts[i]=d.readUTF();
-                Order o=new Order(bank,nonce,item,meta,count,total,stage,parts);
+                Order o=new Order(bank,nonce,item,meta,count,total,stage,parts,version>=3&&d.readBoolean());
                 if(d.read()!=-1)throw new IOException("Trailing order data");return o;
             }catch(RuntimeException ex){throw new IOException("Invalid order",ex);}
         }

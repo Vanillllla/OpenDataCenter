@@ -41,6 +41,120 @@ final class OdnsView {
     private static final int DEAL=0xff19834b;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
+    private String configChassis="";
+    private final String[] configParts=new String[ServerSpec.COUNT];
+    private int configSlot=-1,configLeft,configRight,configCount=1;
+    private boolean configAssembly;
+    private long assemblyFee;
+    private void configurator(){
+        release();page="configurator";focus="";
+        for(int i=0;i<configParts.length;i++)if(configParts[i]==null)configParts[i]="none";
+    }
+    private void resetConfiguration(String chassis){
+        configChassis=chassis;Arrays.fill(configParts,"none");configSlot=chassis.isEmpty()?-1:ServerSpec.BOARD;configLeft=configRight=0;
+    }
+    private OdnsRules.Configuration configuration(){
+        try{return new OdnsRules.Configuration(configChassis,configParts);}catch(IllegalArgumentException ex){return null;}
+    }
+    private List<Integer> configSlots(OdnsRules.Configuration c){
+        List<Integer> slots=new ArrayList<>();slots.add(-1);
+        if(c==null)return slots;
+        slots.add(ServerSpec.BOARD);
+        if(c.parts[ServerSpec.BOARD]==0)return slots;
+        int[] order=new int[ServerSpec.COUNT-1];int at=0;order[at++]=ServerSpec.CPU;order[at++]=ServerSpec.CPU2;
+        for(int i=ServerSpec.RAM;i<ServerSpec.CPU2;i++)order[at++]=i;
+        for(int i=ServerSpec.CPU_COOLER;i<ServerSpec.COUNT;i++)order[at++]=i;
+        for(int slot:order)if(c.parts[slot]!=0||ServerSpec.slotAvailable(c.chassis,c.parts,slot))slots.add(slot);
+        return slots;
+    }
+    private String configSlotName(int slot){
+        if(slot<0)return tr("config.chassis");
+        if(slot==ServerSpec.BOARD)return tr("config.board");
+        if(slot==ServerSpec.CPU||slot==ServerSpec.CPU2)return "CPU "+(slot==ServerSpec.CPU?1:2);
+        int start=ServerSpec.first(slot);
+        String group=start==ServerSpec.RAM?"ram":start==ServerSpec.SATA?"sata":start==ServerSpec.NVME?"nvme":start==ServerSpec.PCIE?"pcie":start==ServerSpec.PSU?"psu":start==ServerSpec.CPU_COOLER?"cpu_cooler":start==ServerSpec.GPU_COOLER?"gpu_cooler":"fan";
+        return tr("config."+group)+" "+(slot-start+1);
+    }
+    private List<Product> configCandidates(OdnsRules.Configuration c){
+        List<Product> out=new ArrayList<>();
+        for(Product p:products.values()){
+            if(configSlot<0){if("chassis".equals(p.category))out.add(p);continue;}
+            if(c==null||!"parts".equals(p.group))continue;
+            Part part=Part.byId(p.id);
+            int[] current=c.parts;
+            if(configSlot==ServerSpec.BOARD)current=new int[ServerSpec.COUNT];
+            if(OdnsRules.Configuration.canSelect(c.chassis,current,configSlot,part))out.add(p);
+        }
+        out.sort(Comparator.comparingLong(p->p.price));return out;
+    }
+    private void selectConfig(Product p){
+        if(configSlot<0){if(!configChassis.equals(p.id))resetConfiguration(p.id);return;}
+        if(configSlot==ServerSpec.BOARD&&!p.id.equals(configParts[configSlot]))Arrays.fill(configParts,"none");
+        // Replacing a CPU/GPU may invalidate a dedicated cooler; remove its old attachment.
+        int linked=ServerSpec.linkedCoolingSlot(configSlot);
+        if(linked>=0&&!p.id.equals(configParts[configSlot]))configParts[linked]="none";
+        configParts[configSlot]=p.id;
+        if(configSlot==ServerSpec.BOARD)configSlot=ServerSpec.CPU;
+        configRight=0;
+    }
+    private void clearConfigSlot(){
+        if(configSlot<0){resetConfiguration("");return;}
+        if(configSlot==ServerSpec.BOARD){Arrays.fill(configParts,"none");return;}
+        configParts[configSlot]="none";int linked=ServerSpec.linkedCoolingSlot(configSlot);
+        if(linked>=0)configParts[linked]="none";
+    }
+    private long configCost(boolean assembled,int count){
+        try{return OdnsRules.Configuration.cost(products,configChassis,configParts,assemblyFee,assembled,count);}
+        catch(IllegalArgumentException|ArithmeticException ex){return -1;}
+    }
+    private void buyConfiguration(long total){
+        if(nonce==null||pending||total<0)return;
+        UUID token=nonce;nonce=null;pending=true;focus="";
+        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,token,configChassis,configCount,total,configAssembly,configParts));
+    }
+    private void drawConfigurator(){
+        OdnsRules.Configuration c=configuration();
+        List<Integer> slots=configSlots(c);
+        if(!slots.contains(configSlot)){configSlot=slots.get(slots.size()-1);configRight=0;}
+        List<Product> candidates=configCandidates(c);
+        configLeft=clamp(configLeft,slots.size()-6);configRight=clamp(configRight,candidates.size()-5);
+        round(7,38,202,115,WHITE);round(213,38,220,115,WHITE);
+        label(tr("config.build"),11,41,194,INK);label(tr("config.compatible"),217,41,210,INK);
+        for(int i=configLeft;i<Math.min(slots.size(),configLeft+6);i++){
+            int slot=slots.get(i),y=53+(i-configLeft)*16;String id=slot<0?configChassis:configParts[slot];
+            Product chosen=products.get(id);
+            round(10,y,194,15,slot==configSlot?0xffffe6cb:BG);
+            label(configSlotName(slot),13,y+3,72,INK);label(chosen==null?"—":name(chosen),88,y+3,112,MUTED);
+            hit(10,y,194,15,()->{configSlot=slot;configRight=0;});
+        }
+        for(int i=configRight;i<Math.min(candidates.size(),configRight+5);i++){
+            Product p=candidates.get(i);int y=53+(i-configRight)*19;
+            round(216,y,213,18,BG);icon(p,218,y+1,16);
+            label(name(p),237,y+1,189,INK);label(money(p.price),237,y+10,189,p.discounted()?DEAL:MUTED);
+            hit(216,y,213,18,()->selectConfig(p));
+        }
+        if(candidates.isEmpty())label(tr("config.no_parts"),218,65,210,MUTED);
+        if(slots.size()>6){rect(205,53,2,96,BORDER);rect(205,53+configLeft*80/Math.max(1,slots.size()-6),2,16,ORANGE);}
+        if(candidates.size()>5){rect(430,53,2,95,BORDER);rect(430,53+configRight*79/Math.max(1,candidates.size()-5),2,16,ORANGE);}
+        button(tr("config.clear"),7,156,97,14,WHITE,INK,this::clearConfigSlot);
+        button(tr("config.reset"),107,156,102,14,WHITE,INK,()->resetConfiguration(""));
+        String warning=c==null?tr("config.choose_chassis"):tr("config.state"+(c.compatible()?c.state():ServerSpec.INVALID));
+        if(c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)<0)warning=tr("config.psu_limit");
+        if(c!=null){
+            int[] p=c.parts;
+            label("CPU "+ServerSpec.cpuCores(p)+" | GPU "+ServerSpec.gpuTotal(p)+" | RAM "+ServerSpec.ramGB(p)+" GB | SSD/HDD "+ServerSpec.diskGB(p)+" GB",8,174,424,INK);
+        }else label(tr("config.reset_hint"),8,174,424,MUTED);
+        label(warning,213,158,218,c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)>=0?DEAL:0xffae7200);
+        long total=configCost(configAssembly,configCount),unit=configCost(false,1);
+        label(tr("config.parts_price")+": "+(unit<0?"—":money(unit)),8,186,213,INK);
+        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble")+" +"+EconomyStore.format(assemblyFee),218,182,214,15,WHITE,INK,()->configAssembly=!configAssembly);
+        button("-",8,199,17,15,WHITE,INK,()->configCount=Math.max(1,configCount-1));
+        label("x"+configCount,29,203,30,INK);button("+",58,199,17,15,WHITE,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
+        label(total<0?"—":money(total),80,203,124,INK);
+        boolean can=c!=null&&c.compatible()&&(!configAssembly||c.ready())&&total>0&&nonce!=null&&!pending;
+        button(tr("config.order"),218,199,104,15,can?ORANGE:0xffcccccc,WHITE,can?()->buyConfiguration(total):null);
+        label(status(),326,203,106,MUTED);
+    }
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
     private void loadNames(String lang,Properties p){
         try(InputStream in=OdnsView.class.getResourceAsStream("/assets/odc/lang/"+lang+".lang")){
@@ -73,6 +187,7 @@ final class OdnsView {
     void update(NBTTagCompound tag){
         pending=false;nonce=tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null;
         if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
+        if(tag.hasKey("AssemblyFee"))assemblyFee=tag.getLong("AssemblyFee");
         if(tag.hasKey("PromoRefresh")){
             long until=tag.getLong("PromoRefresh");nextRefresh=until==Long.MAX_VALUE?Long.MAX_VALUE:clock()+Math.max(1,until);
             promoCategory=tag.getString("PromoCategory");promoCategoryPercent=tag.getInteger("PromoCategoryPercent");
@@ -174,9 +289,10 @@ final class OdnsView {
         button("\u00a7lODNS",8,6,45,22,ORANGE,WHITE,this::home);
         button(tr("catalog"),57,6,61,22,ORANGE,WHITE,this::catalogue);
         button(tr("servers"),122,6,67,22,ORANGE,WHITE,()->category("prebuilt"));
-        field(search,tr("search"),"search",193,9,64);
-        button(">",259,9,18,16,BORDER,INK,()->{focus="";search();});
-        label(money(balance),282,12,122,INK);
+        button(tr("config.tab"),193,6,94,22,ORANGE,WHITE,this::configurator);
+        field(search,tr("search"),"search",291,9,50);
+        button(">",343,9,16,16,BORDER,INK,()->{focus="";search();});
+        label(EconomyStore.format(balance),362,12,44,INK);
         button("R",408,9,24,16,BORDER,INK,pending?null:this::open);
         if(products.isEmpty()){
             label(status(),12,46,410,INK);button(tr("refresh"),12,66,90,20,ORANGE,WHITE,this::open);return;
@@ -184,6 +300,7 @@ final class OdnsView {
         if(page.equals("home"))drawHome();
         else if(page.equals("catalog"))drawCatalog();
         else if(page.equals("list"))drawList();
+        else if(page.equals("configurator"))drawConfigurator();
         else if(selected!=null)drawProduct();
     }
     private void drawHome(){
@@ -313,7 +430,10 @@ final class OdnsView {
     }
     void wheel(int x,int y,int sign){
         if(y<36||y>=216||dragFacet!=null)return;
-        if(page.equals("list")){
+        if(page.equals("configurator")){
+            if(x<211)configLeft=clamp(configLeft-sign,configSlots(configuration()).size()-6);
+            else configRight=clamp(configRight-sign,configCandidates(configuration()).size()-5);
+        }else if(page.equals("list")){
             if(x<CARD_X)filterScroll=clamp(filterScroll-sign,maxFilterScroll());else scroll=productOffset(scroll-sign,results.size());
         }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*5,categories(group).size()-10);
         else if(page.equals("product")&&selected!=null)detailScroll=clamp(detailScroll-sign,selected.specs.size()-4);

@@ -15,6 +15,7 @@ final class BalanceEconomy {
         INCOME_FILE="economy/income.json", EXCHANGE_FILE="economy/exchange.json",
         TRENDS_FILE="economy/exchange_trends.json";
     final Map<String,Long> prices;
+    final long assemblyFee;
     final Map<String,ServerOffer> serverOffers;
     final BigDecimal multiplier,inflationPercent,ncoinPerScoreMilli;
     final int inflationScoreStep,servicePenaltyPeriods;
@@ -26,6 +27,7 @@ final class BalanceEconomy {
 
     BalanceEconomy(BalanceData data,Workload.Catalog workloads){
         BalanceData.Row odns=Infrastructure.only(data,ODNS_FILE,"odns");
+        assemblyFee=odns.whole("assemblyFeeMilliNCoin");
         multiplier=odns.decimal("worldPriceMultiplier");
         if(multiplier.stripTrailingZeros().scale()>6)throw odns.error("worldPriceMultiplier","at most six decimal places");
         inflationPercent=odns.decimal("inflationPercent");inflationScoreStep=odns.integer("inflationScoreStep");
