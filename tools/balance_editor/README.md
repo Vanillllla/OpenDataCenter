@@ -13,3 +13,5 @@ The header shows the current mode, profile, catalog version, opened path, curren
 Use the separate **ODNS Market — settings** section to edit inflation, category sales and flash sales. Equal minimum and maximum values give fixed intervals, durations or discount percentages. The same section works in each profile.
 
 **ODNS Prebuilt Servers** provides eight editable offers, physical slot dropdowns, a separate base price in NCoin and the sum of component prices. Disabled offers are spare templates. Incompatible enabled builds are excluded from the in-game market; see diagnostics.
+
+The **ODNS Market — settings** section includes the fixed assembly fee in NCoin per server. It is independent of promotions and inflation; enter zero for free assembly.

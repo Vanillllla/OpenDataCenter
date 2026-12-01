@@ -439,5 +439,7 @@
   "balance.serverSlot49": "Вентиляторы 5",
   "balance.serverSlot50": "Вентиляторы 6",
   "balance.serverSlot51": "Вентиляторы 7",
-  "balance.serverSlot52": "Вентиляторы 8"
+  "balance.serverSlot52": "Вентиляторы 8",
+  "balance.assemblyFeeMilliNCoin": "Плата за сборку одного сервера",
+  "balance.assemblyFeeMilliNCoin.description": "Фиксированная цена услуги сборки в NCoin за каждый сервер. Не зависит от инфляции и скидок; ноль — бесплатно."
 }

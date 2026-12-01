@@ -1,6 +1,6 @@
 # OpenDataCenter Balance Editor
 
-Standalone Python/Tkinter tool for editing OpenDataCenter balance profiles. This branch contains only the editor, its regression tests, documentation and a bundled schema/catalog snapshot from OpenDataCenter 0.7.6.10-alpha. The game mod is maintained in [main](https://github.com/Vanillllla/OpenDataCenter/tree/main).
+Standalone Python/Tkinter tool for editing OpenDataCenter balance profiles. This branch contains only the editor, its regression tests, documentation and a bundled schema/catalog snapshot from OpenDataCenter 0.7.6.11-alpha. The game mod is maintained in [main](https://github.com/Vanillllla/OpenDataCenter/tree/main).
 
 ## Run / Запуск
 
@@ -30,4 +30,4 @@ python -m tools.balance_editor.build_package
 
 ## Editor 0.7.6.8-alpha
 
-Added a live workspace header and copyable input/output paths for repository, server, JAR and portable profiles. The bundled mod catalog remains 0.7.6.10-alpha.
+Added a live workspace header and copyable input/output paths for repository, server, JAR and portable profiles. The bundled mod catalog remains 0.7.6.11-alpha.

@@ -481,7 +481,7 @@ class Editor:
                 self.field_values[key] = var.get()
                 if old is not None:
                     self.button(line, "reset", lambda field=key: self.reset_field(field)).pack(side="left", padx=(6, 0))
-            unit = "NCoin" if key in (PRICE_KEY, SERVER_PRICE) else rule.get("unit", "")
+            unit = "NCoin" if key in (PRICE_KEY, SERVER_PRICE, "assemblyFeeMilliNCoin") else rule.get("unit", "")
             details = [self.tr("stock_value", value=display(old, key))]
             if unit:
                 details.append(self.tr("unit." + unit) if "unit." + unit in self.tr.strings else unit)

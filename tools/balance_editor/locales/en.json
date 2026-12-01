@@ -439,5 +439,7 @@
   "balance.serverSlot49": "Fans 5",
   "balance.serverSlot50": "Fans 6",
   "balance.serverSlot51": "Fans 7",
-  "balance.serverSlot52": "Fans 8"
+  "balance.serverSlot52": "Fans 8",
+  "balance.assemblyFeeMilliNCoin": "Assembly fee per server",
+  "balance.assemblyFeeMilliNCoin.description": "Fixed NCoin fee for each assembled server. No inflation or discounts; zero makes assembly free."
 }

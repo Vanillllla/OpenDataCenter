@@ -14,6 +14,7 @@
     "randomDurationMinHours": 12,
     "randomDurationMaxHours": 24,
     "randomDiscountMinPercent": 30,
-    "randomDiscountMaxPercent": 65
+    "randomDiscountMaxPercent": 65,
+    "assemblyFeeMilliNCoin": 25000
   }
 ]

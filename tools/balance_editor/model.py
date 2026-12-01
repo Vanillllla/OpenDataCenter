@@ -25,7 +25,7 @@ def parse_decimal(raw):
 def display(value, key=""):
     if value is None:
         return "—"
-    if key in (PRICE_KEY, SERVER_PRICE):
+    if key in (PRICE_KEY, SERVER_PRICE, "assemblyFeeMilliNCoin"):
         return format(Decimal(value).scaleb(-3), ".3f")
     if isinstance(value, Decimal):
         return format(value, "f")
@@ -40,7 +40,7 @@ def parse_field(raw, rule, key):
     if rule["type"] == "string":
         return str(raw).strip()
     value = parse_decimal(raw)
-    if key in (PRICE_KEY, SERVER_PRICE):
+    if key in (PRICE_KEY, SERVER_PRICE, "assemblyFeeMilliNCoin"):
         value = value * 1000
     if rule["type"] == "integer":
         if value != int(value):

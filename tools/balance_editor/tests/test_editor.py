@@ -63,6 +63,18 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(reopened.tables[file][id_]["randomIntervalMinDays"], 5)
         self.assertEqual(reopened.tables[file][id_]["randomDiscountMaxPercent"], 40)
 
+    def test_assembly_fee(self):
+        file, id_, key = "economy/odns.json", "odc:odns", "assemblyFeeMilliNCoin"
+        self.assertEqual(self.stock[file][id_][key], 25000)
+        self.model.set_fields(file, id_, {key: "12.345"})
+        self.assertEqual(self.model.value(file, id_, key), 12345)
+        self.model.save()
+        self.model.workspace.activate("draft")
+        reopened = profiles.Workspace.server(self.root)
+        self.assertEqual(reopened.tables[file][id_][key], 12345)
+        self.model.set_fields(file, id_, {key: "0"})
+        self.assertEqual(self.model.value(file, id_, key), 0)
+
     def test_prebuilt_servers(self):
         from tools.balance_editor.validation import SERVER_FILE, SERVER_PRICE, server_slot_options
         file, id_ = SERVER_FILE, "odc:prebuilt_cpu"
