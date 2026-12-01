@@ -5,3 +5,4 @@ run-server/
 .odc-mdk/
 .idea/
 *.iml
+__pycache__/

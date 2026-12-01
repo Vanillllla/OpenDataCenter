@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "profileId": "default",
-  "catalogVersion": "0.7.6.4-alpha",
-  "modVersion": "0.7.6.4-alpha",
+  "catalogVersion": "0.7.6.5-alpha",
+  "modVersion": "0.7.6.5-alpha",
   "description": "OpenDataCenter standard balance"
 }

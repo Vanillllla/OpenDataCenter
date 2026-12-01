@@ -1,3 +1,9 @@
+## 0.7.6.5-alpha — OpenDataCenter Balance Editor
+
+- Added the English and Russian Tkinter editor for repository, server and standalone profiles.
+- Added schema-driven forms, compatibility registries, batch preview and undo/redo, comparisons, profile import/export and CSV.
+- Added Python regression checks and a standalone Balance Editor ZIP to GitHub Actions.
+
 ## 0.7.6.4-alpha — Balance Profiles, Synchronization & Migration
 
 - Added validated server profile overlays, one-time legacy imports, stock catalog export and SHA-256 verification.

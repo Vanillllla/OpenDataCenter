@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.4-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.5-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -68,6 +68,8 @@ Run the appropriate command from the repository root:
 
 After a successful build, place the JAR from `build/libs/` into the profile's `mods/` folder. Build status and available CI artifacts: [GitHub Actions](https://github.com/Vanillllla/OpenDataCenter/actions).
 
+Run `python tools/balance_editor/main.py` or download the **OpenDataCenter-Balance-Editor** ZIP from GitHub Actions to edit the catalog and server profiles. See [Balance Editor](docs/BALANCE_EDITOR.md).
+
 > **Alpha notice:** Back up existing worlds before updating. Some multiblock equipment from older versions must be placed and connected again. In-game and external-mod integration tests remain ongoing. Survival progression and the full economy are not yet finalized.
 
 ### Roadmap
@@ -84,7 +86,7 @@ After a successful build, place the JAR from `build/libs/` into the profile's `m
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | **0.7.4.x** | Cryptocurrency exchange | **Open by Biit implemented; game checks pending** |
 | **0.7.5.x** | Bugfixes & Economy Improvements | **In progress: physical Crypto Key interaction and power stability** |
-| 0.7.6.x | Balance & Polish (survival progression) | Planned |
+| 0.7.6.1–0.7.6.5 | JSON balance, server profiles and Balance Editor | Implemented in source |
 | 0.8.1 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned | 
 | 0.8.2–0.8.4 | Public API, configuration and external-mod integrations | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
@@ -143,6 +145,8 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 
 После успешной сборки поместите JAR из `build/libs/` в папку `mods/` игрового профиля. Статус сборок и доступные артефакты: [GitHub Actions](https://github.com/Vanillllla/OpenDataCenter/actions).
 
+Запустите `python tools/balance_editor/main.py` или скачайте ZIP **OpenDataCenter-Balance-Editor** из GitHub Actions для правки каталога и серверных профилей. [Документация редактора](docs/BALANCE_EDITOR.md).
+
 > **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Финансовое ядро интегрировано; маркет и баланс выживания ещё не завершены. [Миграция и технические ограничения](docs/ECONOMY_INTEGRATION_0712.md).
 
 ### Дорожная карта
@@ -159,7 +163,7 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | **0.7.4.x** | Криптовалютная биржа | **Open by Biit реализована; игровые проверки впереди** |
 | **0.7.5.x** | Исправление ошибок и доработка экономики | **В работе: физическое подключение Crypto Key и стабильность питания** |
-| 0.7.6.x | Баланс, прогрессия выживания и финальная полировка | Запланировано |
+| 0.7.6.1–0.7.6.5 | JSON-баланс, серверные профили и Balance Editor | Реализовано в исходниках |
 | 0.8.1 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.8.2–0.8.4 | Публичный API, конфигурация и интеграции с другими модами | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
