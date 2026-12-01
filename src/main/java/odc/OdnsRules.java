@@ -183,7 +183,10 @@ final class OdnsRules {
             return true;
         }
         int state(){return ServerSpec.state(chassis,parts);}
-        boolean ready(){return compatible()&&state()==ServerSpec.READY;}
+        // Commercial assembly requires a usable LAN endpoint, including onboard NICs.
+        // Do not change the simulation's hardware state or loose-component purchases.
+        boolean hasNetwork(){return ServerSpec.nic(parts)>0;}
+        boolean ready(){return compatible()&&state()==ServerSpec.READY&&hasNetwork();}
         static boolean canSelect(ChassisSpec chassis,int[] parts,int slot,Part candidate){
             if(chassis==null||slot<0||slot>=ServerSpec.COUNT||candidate==null||candidate.index<=0)return false;
             int[] copy=parts.clone();copy[slot]=0;

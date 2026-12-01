@@ -131,6 +131,15 @@ public final class OdnsTest {
         long looseCost=OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,false,5);
         check(OdnsRules.Configuration.cost(catalogue,offer.chassis,configuration,25,true,5)==looseCost+125);
         check(OdnsRules.Configuration.looseItems(offer.chassis,configuration,5).get("odc:ram_susung_server_16")==10);
+        String[] noNic=configuration.clone();noNic[ServerSpec.PCIE]="none";
+        OdnsRules.Configuration disconnected=new OdnsRules.Configuration(offer.chassis,noNic);
+        check(disconnected.compatible()&&disconnected.state()==ServerSpec.READY&&!disconnected.hasNetwork()&&!disconnected.ready());
+        rejects(()->cartTotal(Collections.singletonList(new CartLine(offer.chassis,1,true,noNic)),catalogue,25));
+        check(cartTotal(Collections.singletonList(new CartLine(offer.chassis,1,false,noNic)),catalogue,25)>0);
+        BalanceEconomy.ServerOffer storageOffer=BalanceEconomy.current().serverOffers.get("odc:prebuilt_storage");
+        String[] onboard=storageOffer.components();onboard[ServerSpec.PCIE]="none";
+        OdnsRules.Configuration onboardConfig=new OdnsRules.Configuration(storageOffer.chassis,onboard);
+        check(onboardConfig.hasNetwork()&&onboardConfig.ready());
         configuration[ServerSpec.PSU]="none";
         config=new OdnsRules.Configuration(offer.chassis,configuration);check(config.compatible()&&!config.ready()&&config.state()==ServerSpec.NO_PSU);
         configuration[ServerSpec.RAM]="odc:cpu_introll_corex_4770";check(!new OdnsRules.Configuration(offer.chassis,configuration).compatible());

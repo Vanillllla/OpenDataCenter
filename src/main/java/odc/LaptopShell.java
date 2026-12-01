@@ -47,6 +47,21 @@ final class LaptopShell {
     static final Rect MARKET_HOME=new Rect(8,8,40,18), MARKET_CATALOG=new Rect(52,8,57,18),
         MARKET_CONFIG=new Rect(113,8,86,18), MARKET_SEARCH=new Rect(203,9,113,16),
         MARKET_BALANCE=new Rect(320,12,48,9), MARKET_CART=new Rect(372,8,30,18);
+    // Three-column configurator. All controls stay above the shared taskbar.
+    static final class ConfigLayout {
+        static final Rect STATS=new Rect(6,37,145,APP_BOTTOM-40),
+            BUILD=new Rect(155,37,133,APP_BOTTOM-40),
+            PARTS=new Rect(292,37,142,APP_BOTTOM-40);
+        static final int LIST_TOP=51,SLOT_STEP=18,PART_STEP=19,
+            CLEAR_Y=216,ORDER_Y=215,FOOTER=166;
+        static final int SLOTS=(CLEAR_Y-LIST_TOP)/SLOT_STEP,
+            CANDIDATES=(FOOTER-LIST_TOP)/PART_STEP;
+        static int scrollColumn(int x,int y){
+            if(BUILD.hit(x,y)&&y>=LIST_TOP&&y<CLEAR_Y)return 1;
+            if(PARTS.hit(x,y)&&y>=LIST_TOP&&y<FOOTER)return 2;
+            return 0;
+        }
+    }
     static Rect app(App app){return new Rect(18+app.ordinal()*103,76,95,83);}
     static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
     static final class View {

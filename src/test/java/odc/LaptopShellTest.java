@@ -39,6 +39,17 @@ public final class LaptopShellTest {
         LaptopShell.Rect home=LaptopShell.HOME;
         check(home.w==home.h&&home.y>=LaptopShell.APP_BOTTOM&&home.y+home.h<=LaptopShell.HEIGHT);
         check(!home.hit(home.x,LaptopShell.APP_BOTTOM-1));
+        LaptopShell.Rect[] columns={LaptopShell.ConfigLayout.STATS,LaptopShell.ConfigLayout.BUILD,LaptopShell.ConfigLayout.PARTS};
+        for(int i=0;i<columns.length;i++){
+            LaptopShell.Rect col=columns[i];check(col.y>=33&&col.y+col.h<=LaptopShell.APP_BOTTOM&&col.x+col.w<=LaptopShell.WIDTH);
+            if(i>0)check(columns[i-1].x+columns[i-1].w<col.x);
+        }
+        check(LaptopShell.ConfigLayout.SLOTS==9&&LaptopShell.ConfigLayout.CANDIDATES==6);
+        check(LaptopShell.ConfigLayout.LIST_TOP+LaptopShell.ConfigLayout.SLOTS*LaptopShell.ConfigLayout.SLOT_STEP<=LaptopShell.ConfigLayout.CLEAR_Y);
+        check(LaptopShell.ConfigLayout.LIST_TOP+LaptopShell.ConfigLayout.CANDIDATES*LaptopShell.ConfigLayout.PART_STEP<=LaptopShell.ConfigLayout.FOOTER);
+        check(LaptopShell.ConfigLayout.ORDER_Y+14<=LaptopShell.APP_BOTTOM);
+        check(LaptopShell.ConfigLayout.scrollColumn(20,80)==0&&LaptopShell.ConfigLayout.scrollColumn(170,80)==1&&LaptopShell.ConfigLayout.scrollColumn(310,80)==2);
+        check(LaptopShell.ConfigLayout.scrollColumn(310,220)==0&&LaptopShell.ConfigLayout.scrollColumn(170,232)==0);
         LaptopShell.Rect[] header={LaptopShell.MARKET_HOME,LaptopShell.MARKET_CATALOG,LaptopShell.MARKET_CONFIG,
             LaptopShell.MARKET_SEARCH,LaptopShell.MARKET_BALANCE,LaptopShell.MARKET_CART,LaptopShell.CLOSE};
         for(int i=0;i<header.length;i++){

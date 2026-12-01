@@ -39,7 +39,7 @@ final class OdnsView {
     private long nextRefresh=Long.MAX_VALUE,itemExpires;
     private long clock(){return mc.world==null?0:mc.world.getTotalWorldTime();}
     private static final int DEAL=0xff19834b;
-    private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS,CART_ROWS=6,CONFIG_SLOTS=7,CONFIG_CANDIDATES=6,DETAIL_ROWS=6;
+    private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS,CART_ROWS=6,CONFIG_SLOTS=LaptopShell.ConfigLayout.SLOTS,CONFIG_CANDIDATES=LaptopShell.ConfigLayout.CANDIDATES,DETAIL_ROWS=6;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
     private long pendingUntil;
@@ -205,48 +205,94 @@ final class OdnsView {
     private void addConfiguration(){
         addCart(new CartLine(configChassis,configCount,configAssembly,configParts));
     }
+    private void configStat(String key,String value,int y,int color){
+        label(tr("config.stat."+key),10,y,74,MUTED);
+        String v=mc.fontRenderer.trimStringToWidth(value,62);
+        label(v,147-mc.fontRenderer.getStringWidth(v),y,62,color);
+    }
+    private void drawConfigStats(OdnsRules.Configuration c){
+        label(tr("config.stats"),10,40,137,INK);
+        if(c==null){
+            label(tr("config.choose_chassis"),10,54,137,0xffae7200);
+            return;
+        }
+        int[] p=c.parts,storage=ServerSpec.storageGB(p);
+        int network=ServerSpec.nic(p),max=ServerSpec.maxInputWatts(p),idle=ServerSpec.idleInputWatts(p);
+        ThermalProfile thermal=ServerSpec.thermalProfile(c.chassis,p);
+        int board=p[ServerSpec.BOARD],fans=0,cpus=0;
+        if(p[ServerSpec.CPU]!=0)cpus++;if(p[ServerSpec.CPU2]!=0)cpus++;
+        for(int i=ServerSpec.FAN;i<ServerSpec.COUNT;i++)if(p[i]!=0)fans++;
+        configStat("size",c.chassis.units+"U",51,INK);
+        configStat("cpu",cpus+" / "+c.chassis.maxSockets(),61,INK);
+        configStat("cores",Integer.toString(ServerSpec.cpuCores(p)),71,INK);
+        configStat("gpu",Integer.toString(ServerSpec.gpuTotal(p)),81,INK);
+        configStat("vram",ServerSpec.vram(p)+" GB",91,INK);
+        configStat("ram",ServerSpec.ramGB(p)+" GB",101,INK);
+        configStat("ram_clock",ServerSpec.ramClock(p)+" MHz",111,INK);
+        configStat("nvme",storage[0]+" GB",121,INK);
+        configStat("ssd",storage[1]+" GB",131,INK);
+        configStat("hdd",storage[2]+" GB",141,INK);
+        configStat("lan",network+" Mb/s",151,network>0?INK:0xffae7200);
+        configStat("psu",ServerSpec.psu(p)+" W",161,INK);
+        configStat("load",ServerSpec.drawWatts(p)+" W",171,INK);
+        configStat("input",(idle<0?"—":Integer.toString(idle))+"/"+(max<0?"—":Integer.toString(max))+" W",181,max<0?0xffae7200:INK);
+        configStat("fans",fans+"/"+c.chassis.fanSlots(),191,INK);
+        // Keep the remaining two thermal figures visible in the selected chassis/cooling summary.
+        // The cooling values are nominal, not a promise of safe temperature in a rack.
+        String thermalText=String.format(Locale.ROOT,"%.1f W/K | %d W",thermal.airConductance,thermal.liquidRatedWatts);
+        label(thermalText,10,201,137,MUTED);
+        int warningColor=0xffae7200;
+        String warning=c.compatible()?tr("config.state"+c.state()):tr("config.state"+ServerSpec.INVALID);
+        if(c.compatible()&&c.state()==ServerSpec.READY&&!c.hasNetwork())warning=tr("config.no_nic");
+        else if(c.ready()&&max<0)warning=tr("config.psu_limit");
+        label(warning,10,211,137,c.ready()&&max>=0?DEAL:warningColor);
+        if(!c.hasNetwork()&&c.state()!=ServerSpec.READY)label(tr("config.no_nic"),10,221,137,warningColor);
+        else if(c.ready()&&max<0)label(tr("config.state0"),10,221,137,MUTED);
+        else label(status(),10,221,137,MUTED);
+    }
     private void drawConfigurator(){
         OdnsRules.Configuration c=configuration();
         List<Integer> slots=configSlots(c);
         if(!slots.contains(configSlot)){configSlot=slots.get(slots.size()-1);configRight=0;}
         List<Product> candidates=configCandidates(c);
         configLeft=clamp(configLeft,slots.size()-CONFIG_SLOTS);configRight=clamp(configRight,candidates.size()-CONFIG_CANDIDATES);
-        round(7,38,202,131,WHITE);round(213,38,220,131,WHITE);
-        label(tr("config.build"),11,41,194,INK);label(tr("config.compatible"),217,41,210,INK);
+        LaptopShell.Rect stats=LaptopShell.ConfigLayout.STATS,build=LaptopShell.ConfigLayout.BUILD,parts=LaptopShell.ConfigLayout.PARTS;
+        int top=LaptopShell.ConfigLayout.LIST_TOP,step=LaptopShell.ConfigLayout.SLOT_STEP,partStep=LaptopShell.ConfigLayout.PART_STEP;
+        for(LaptopShell.Rect r:new LaptopShell.Rect[]{stats,build,parts})round(r.x,r.y,r.w,r.h,WHITE);
+        drawConfigStats(c);
+        label(tr("config.build"),159,40,125,INK);
+        label(tr("config.pick"),296,40,134,INK);
         for(int i=configLeft;i<Math.min(slots.size(),configLeft+CONFIG_SLOTS);i++){
-            int slot=slots.get(i),y=53+(i-configLeft)*16;String id=slot<0?configChassis:configParts[slot];
+            int slot=slots.get(i),y=top+(i-configLeft)*step;String id=slot<0?configChassis:configParts[slot];
             Product chosen=products.get(id);
-            round(10,y,194,15,slot==configSlot?0xffffe6cb:BG);
-            label(configSlotName(slot),13,y+3,72,INK);label(chosen==null?"—":name(chosen),88,y+3,112,MUTED);
-            hit(10,y,194,15,()->{configSlot=slot;configRight=0;});
+            round(158,y,125,step-1,slot==configSlot?0xffffe6cb:BG);
+            if(chosen!=null)icon(chosen,160,y+1,14);
+            label(configSlotName(slot),176,y+1,105,INK);
+            label(chosen==null?"—":name(chosen),176,y+9,105,MUTED);
+            hit(158,y,125,step-1,()->{configSlot=slot;configRight=0;});
         }
         for(int i=configRight;i<Math.min(candidates.size(),configRight+CONFIG_CANDIDATES);i++){
-            Product p=candidates.get(i);int y=53+(i-configRight)*19;
-            round(216,y,213,18,BG);icon(p,218,y+1,16);
-            label(name(p),237,y+1,189,INK);label(money(p.price),237,y+10,189,p.discounted()?DEAL:MUTED);
-            hit(216,y,213,18,()->selectConfig(p));
+            Product p=candidates.get(i);int y=top+(i-configRight)*partStep;
+            boolean selected=p.id.equals(configSlot<0?configChassis:configParts[configSlot]);
+            round(295,y,134,partStep-1,selected?0xffffe6cb:BG);icon(p,297,y+1,16);
+            label(name(p),315,y+1,112,INK);label(money(p.price),315,y+10,112,p.discounted()?DEAL:MUTED);
+            hit(295,y,134,partStep-1,()->selectConfig(p));
         }
-        if(candidates.isEmpty())label(tr("config.no_parts"),218,65,210,MUTED);
-        if(slots.size()>CONFIG_SLOTS){rect(205,53,2,112,BORDER);rect(205,53+configLeft*96/Math.max(1,slots.size()-CONFIG_SLOTS),2,16,ORANGE);}
-        if(candidates.size()>CONFIG_CANDIDATES){rect(430,53,2,114,BORDER);rect(430,53+configRight*98/Math.max(1,candidates.size()-CONFIG_CANDIDATES),2,16,ORANGE);}
-        button(tr("config.clear"),7,172,97,14,WHITE,INK,this::clearConfigSlot);
-        button(tr("config.reset"),107,172,102,14,WHITE,INK,()->resetConfiguration(""));
-        String warning=c==null?tr("config.choose_chassis"):tr("config.state"+(c.compatible()?c.state():ServerSpec.INVALID));
-        if(c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)<0)warning=tr("config.psu_limit");
-        if(c!=null){
-            int[] p=c.parts;
-            label("CPU "+ServerSpec.cpuCores(p)+" | GPU "+ServerSpec.gpuTotal(p)+" | RAM "+ServerSpec.ramGB(p)+" GB | SSD/HDD "+ServerSpec.diskGB(p)+" GB",8,190,424,INK);
-        }else label(tr("config.reset_hint"),8,174,424,MUTED);
-        label(warning,213,174,218,c!=null&&c.ready()&&ServerSpec.maxInputWatts(c.parts)>=0?DEAL:0xffae7200);
+        if(candidates.isEmpty())label(tr("config.no_parts"),296,62,134,MUTED);
+        if(slots.size()>CONFIG_SLOTS){int h=CONFIG_SLOTS*step;rect(284,top,2,h,BORDER);rect(284,top+configLeft*(h-16)/Math.max(1,slots.size()-CONFIG_SLOTS),2,16,ORANGE);}
+        if(candidates.size()>CONFIG_CANDIDATES){int h=CONFIG_CANDIDATES*partStep;rect(430,top,2,h,BORDER);rect(430,top+configRight*(h-16)/Math.max(1,candidates.size()-CONFIG_CANDIDATES),2,16,ORANGE);}
+        int clearY=LaptopShell.ConfigLayout.CLEAR_Y;
+        button(tr("config.clear_short"),158,clearY,61,13,BG,INK,this::clearConfigSlot);
+        button(tr("config.reset_short"),222,clearY,62,13,BG,INK,()->resetConfiguration(""));
         long total=configCost(configAssembly,configCount),unit=configCost(false,1);
-        label(tr("config.parts_price")+": "+(unit<0?"—":money(unit)),8,202,213,INK);
-        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble")+" +"+EconomyStore.format(assemblyFee),218,198,214,15,WHITE,INK,()->configAssembly=!configAssembly);
-        button("-",8,215,17,15,WHITE,INK,()->configCount=Math.max(1,configCount-1));
-        label("x"+configCount,29,219,30,INK);button("+",58,215,17,15,WHITE,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
-        label(total<0?"—":money(total),80,219,124,INK);
+        label(tr("config.parts_price")+": "+(unit<0?"—":EconomyStore.format(unit)),296,167,134,INK);
+        button((configAssembly?"[x] ":"[ ] ")+tr("config.assemble_short")+" +"+EconomyStore.format(assemblyFee),295,178,134,13,BG,INK,()->configAssembly=!configAssembly);
+        button("-",296,193,15,12,BG,INK,()->configCount=Math.max(1,configCount-1));
+        centered("x"+configCount,312,195,37,INK);
+        button("+",350,193,15,12,BG,INK,()->configCount=Math.min(MAX_QUANTITY,configCount+1));
+        label(tr("cart.total")+": "+(total<0?"—":money(total)),296,206,134,INK);
         boolean can=c!=null&&c.compatible()&&(!configAssembly||c.ready())&&total>0&&cartEditable();
-        button(tr("cart.add"),218,215,104,15,can?ORANGE:0xffcccccc,WHITE,can?this::addConfiguration:null);
-        label(status(),326,219,106,MUTED);
+        button(tr("cart.add"),295,LaptopShell.ConfigLayout.ORDER_Y,134,14,can?ORANGE:0xffcccccc,WHITE,can?this::addConfiguration:null);
     }
     OdnsView(LaptopMenu menu){this.menu=menu;loadNames("en_us",english);loadNames("ru_ru",russian);}
     private void loadNames(String lang,Properties p){
@@ -543,8 +589,9 @@ final class OdnsView {
         if(y<36||y>=LaptopShell.APP_BOTTOM||dragFacet!=null)return;
         if(page.equals("cart"))cartScroll=clamp(cartScroll-sign,cart.size()-CART_ROWS);
         else if(page.equals("configurator")){
-            if(x<211)configLeft=clamp(configLeft-sign,configSlots(configuration()).size()-CONFIG_SLOTS);
-            else configRight=clamp(configRight-sign,configCandidates(configuration()).size()-CONFIG_CANDIDATES);
+            int column=LaptopShell.ConfigLayout.scrollColumn(x,y);
+            if(column==1)configLeft=clamp(configLeft-sign,configSlots(configuration()).size()-CONFIG_SLOTS);
+            else if(column==2)configRight=clamp(configRight-sign,configCandidates(configuration()).size()-CONFIG_CANDIDATES);
         }else if(page.equals("list")){
             if(x<CARD_X)filterScroll=clamp(filterScroll-sign,maxFilterScroll());else scroll=productOffset(scroll-sign,results.size());
         }else if(page.equals("catalog"))catalogScroll=clamp(catalogScroll-sign*CATALOG_ROWS,categories(group).size()-CATALOG_PAGE);
