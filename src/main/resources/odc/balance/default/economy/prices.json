@@ -1,0 +1,566 @@
+[
+  {
+    "id": "odc:board_asbrick_h81_s",
+    "basePriceMilliNCoin": 95000
+  },
+  {
+    "id": "odc:board_asbrick_rack_ep2c612_ws",
+    "basePriceMilliNCoin": 240000
+  },
+  {
+    "id": "odc:board_asbrick_x99_pro",
+    "basePriceMilliNCoin": 195000
+  },
+  {
+    "id": "odc:board_asuspect_z890_extreme",
+    "basePriceMilliNCoin": 345000
+  },
+  {
+    "id": "odc:board_gigabite_sp6_titan",
+    "basePriceMilliNCoin": 365000
+  },
+  {
+    "id": "odc:board_supermacro_sp6_enterprise_dual",
+    "basePriceMilliNCoin": 390000
+  },
+  {
+    "id": "odc:board_supermacro_x612_dual",
+    "basePriceMilliNCoin": 240000
+  },
+  {
+    "id": "odc:board_supermacro_x79",
+    "basePriceMilliNCoin": 105000
+  },
+  {
+    "id": "odc:chassis_1u",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:chassis_1u_compact",
+    "basePriceMilliNCoin": 130000
+  },
+  {
+    "id": "odc:chassis_1u_compute",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:chassis_2u",
+    "basePriceMilliNCoin": 200000
+  },
+  {
+    "id": "odc:chassis_2u_compact",
+    "basePriceMilliNCoin": 190000
+  },
+  {
+    "id": "odc:chassis_2u_compute",
+    "basePriceMilliNCoin": 200000
+  },
+  {
+    "id": "odc:chassis_4u",
+    "basePriceMilliNCoin": 310000
+  },
+  {
+    "id": "odc:chassis_4u_gpu",
+    "basePriceMilliNCoin": 310000
+  },
+  {
+    "id": "odc:chassis_4u_storage",
+    "basePriceMilliNCoin": 290000
+  },
+  {
+    "id": "odc:computer",
+    "basePriceMilliNCoin": 120000
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9654",
+    "basePriceMilliNCoin": 524000
+  },
+  {
+    "id": "odc:cpu_amdead_epyx_9996_titan",
+    "basePriceMilliNCoin": 722000
+  },
+  {
+    "id": "odc:cpu_cooler_flat_150",
+    "basePriceMilliNCoin": 159000
+  },
+  {
+    "id": "odc:cpu_cooler_flat_80",
+    "basePriceMilliNCoin": 65000
+  },
+  {
+    "id": "odc:cpu_cooler_flat_turbo",
+    "basePriceMilliNCoin": 312000
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_150",
+    "basePriceMilliNCoin": 67000
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_300",
+    "basePriceMilliNCoin": 165000
+  },
+  {
+    "id": "odc:cpu_cooler_hydro_cpu_500",
+    "basePriceMilliNCoin": 325000
+  },
+  {
+    "id": "odc:cpu_cooler_passive_copper",
+    "basePriceMilliNCoin": 156000
+  },
+  {
+    "id": "odc:cpu_cooler_passive_mini",
+    "basePriceMilliNCoin": 63000
+  },
+  {
+    "id": "odc:cpu_cooler_passive_titan",
+    "basePriceMilliNCoin": 310000
+  },
+  {
+    "id": "odc:cpu_cooler_tower_120",
+    "basePriceMilliNCoin": 68000
+  },
+  {
+    "id": "odc:cpu_cooler_tower_dual",
+    "basePriceMilliNCoin": 163000
+  },
+  {
+    "id": "odc:cpu_cooler_tower_titan",
+    "basePriceMilliNCoin": 319000
+  },
+  {
+    "id": "odc:cpu_introll_celoron_g1820",
+    "basePriceMilliNCoin": 90000
+  },
+  {
+    "id": "odc:cpu_introll_core_ultrax_990",
+    "basePriceMilliNCoin": 424000
+  },
+  {
+    "id": "odc:cpu_introll_corex_4770",
+    "basePriceMilliNCoin": 106000
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2630_v4",
+    "basePriceMilliNCoin": 202000
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2670_v2",
+    "basePriceMilliNCoin": 115000
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2680_v4",
+    "basePriceMilliNCoin": 223000
+  },
+  {
+    "id": "odc:cpu_introll_zeon_2696_v4",
+    "basePriceMilliNCoin": 306000
+  },
+  {
+    "id": "odc:crypto_key",
+    "basePriceMilliNCoin": 20000
+  },
+  {
+    "id": "odc:data_cable",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:ethernet_patch",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:ethernet_patch_t2",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:ethernet_patch_t3",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:fan_breeze_40",
+    "basePriceMilliNCoin": 60000
+  },
+  {
+    "id": "odc:fan_breeze_60",
+    "basePriceMilliNCoin": 150000
+  },
+  {
+    "id": "odc:fan_breeze_turbo",
+    "basePriceMilliNCoin": 300000
+  },
+  {
+    "id": "odc:fiber_cable",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_200",
+    "basePriceMilliNCoin": 70000
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_400",
+    "basePriceMilliNCoin": 170000
+  },
+  {
+    "id": "odc:gpu_cooler_hydro_gpu_800",
+    "basePriceMilliNCoin": 340000
+  },
+  {
+    "id": "odc:gpu_novideo_b300_titan",
+    "basePriceMilliNCoin": 930000
+  },
+  {
+    "id": "odc:gpu_novideo_gtx_1060",
+    "basePriceMilliNCoin": 123000
+  },
+  {
+    "id": "odc:gpu_novideo_gtx_750",
+    "basePriceMilliNCoin": 107000
+  },
+  {
+    "id": "odc:gpu_novideo_h200x",
+    "basePriceMilliNCoin": 638000
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_3080",
+    "basePriceMilliNCoin": 227000
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_6090",
+    "basePriceMilliNCoin": 454000
+  },
+  {
+    "id": "odc:gpu_novideo_rtx_a6000",
+    "basePriceMilliNCoin": 342000
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m10",
+    "basePriceMilliNCoin": 214000
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m20",
+    "basePriceMilliNCoin": 333000
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_m30",
+    "basePriceMilliNCoin": 538000
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_p4",
+    "basePriceMilliNCoin": 126000
+  },
+  {
+    "id": "odc:gpu_novideo_teslo_t4",
+    "basePriceMilliNCoin": 244000
+  },
+  {
+    "id": "odc:hdd_eastern_digital_red_4",
+    "basePriceMilliNCoin": 280000
+  },
+  {
+    "id": "odc:hdd_seabait_barracuda_1",
+    "basePriceMilliNCoin": 93000
+  },
+  {
+    "id": "odc:hdd_seabait_basic_256",
+    "basePriceMilliNCoin": 69000
+  },
+  {
+    "id": "odc:hdd_seabait_exos_12",
+    "basePriceMilliNCoin": 687000
+  },
+  {
+    "id": "odc:hdd_seabait_exos_titan_16",
+    "basePriceMilliNCoin": 817000
+  },
+  {
+    "id": "odc:hdd_seabait_ironwolf_8",
+    "basePriceMilliNCoin": 408000
+  },
+  {
+    "id": "odc:laptop",
+    "basePriceMilliNCoin": 80000
+  },
+  {
+    "id": "odc:liquid_chiller_t1",
+    "basePriceMilliNCoin": 250000
+  },
+  {
+    "id": "odc:liquid_chiller_t2",
+    "basePriceMilliNCoin": 1000000
+  },
+  {
+    "id": "odc:liquid_chiller_t3",
+    "basePriceMilliNCoin": 2250000
+  },
+  {
+    "id": "odc:liquid_manifold",
+    "basePriceMilliNCoin": 30000
+  },
+  {
+    "id": "odc:liquid_pipe",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:network_terminal",
+    "basePriceMilliNCoin": 120000
+  },
+  {
+    "id": "odc:network_terminal_t2",
+    "basePriceMilliNCoin": 300000
+  },
+  {
+    "id": "odc:network_terminal_t3",
+    "basePriceMilliNCoin": 2100000
+  },
+  {
+    "id": "odc:nic_faketek_g1000",
+    "basePriceMilliNCoin": 62000
+  },
+  {
+    "id": "odc:nic_introll_ethernet_x2500",
+    "basePriceMilliNCoin": 65000
+  },
+  {
+    "id": "odc:nic_introll_ethernet_x550",
+    "basePriceMilliNCoin": 170000
+  },
+  {
+    "id": "odc:nic_melonox_connect_100",
+    "basePriceMilliNCoin": 500000
+  },
+  {
+    "id": "odc:nic_melonox_connect_25",
+    "basePriceMilliNCoin": 200000
+  },
+  {
+    "id": "odc:nic_melonox_connect_40",
+    "basePriceMilliNCoin": 380000
+  },
+  {
+    "id": "odc:nvme_kingstoned_nv1000",
+    "basePriceMilliNCoin": 136000
+  },
+  {
+    "id": "odc:nvme_kingstoned_nv2000",
+    "basePriceMilliNCoin": 154000
+  },
+  {
+    "id": "odc:nvme_susung_1100_pro",
+    "basePriceMilliNCoin": 439000
+  },
+  {
+    "id": "odc:nvme_susung_1200_titan",
+    "basePriceMilliNCoin": 508000
+  },
+  {
+    "id": "odc:nvme_susung_980_evo",
+    "basePriceMilliNCoin": 247000
+  },
+  {
+    "id": "odc:nvme_susung_990_pro",
+    "basePriceMilliNCoin": 284000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p100",
+    "basePriceMilliNCoin": 136000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p200",
+    "basePriceMilliNCoin": 155000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p4800",
+    "basePriceMilliNCoin": 249000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p5800",
+    "basePriceMilliNCoin": 286000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9800",
+    "basePriceMilliNCoin": 442000
+  },
+  {
+    "id": "odc:pcie_introll_optan_p9900_titan",
+    "basePriceMilliNCoin": 508000
+  },
+  {
+    "id": "odc:power_cable",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:power_relay",
+    "basePriceMilliNCoin": 5000
+  },
+  {
+    "id": "odc:precision_chip",
+    "basePriceMilliNCoin": 30000
+  },
+  {
+    "id": "odc:psu_aerohot_vx500",
+    "basePriceMilliNCoin": 110000
+  },
+  {
+    "id": "odc:psu_aerohot_vx650",
+    "basePriceMilliNCoin": 125000
+  },
+  {
+    "id": "odc:psu_corserror_rm1000_gold",
+    "basePriceMilliNCoin": 250000
+  },
+  {
+    "id": "odc:psu_corserror_rm750_gold",
+    "basePriceMilliNCoin": 225000
+  },
+  {
+    "id": "odc:psu_supermacro_1200_platinum",
+    "basePriceMilliNCoin": 420000
+  },
+  {
+    "id": "odc:psu_supermacro_1500_titanium",
+    "basePriceMilliNCoin": 450000
+  },
+  {
+    "id": "odc:rack",
+    "basePriceMilliNCoin": 120000
+  },
+  {
+    "id": "odc:rack_glass",
+    "basePriceMilliNCoin": 120000
+  },
+  {
+    "id": "odc:radio_station",
+    "basePriceMilliNCoin": 110000
+  },
+  {
+    "id": "odc:raised_floor",
+    "basePriceMilliNCoin": 10000
+  },
+  {
+    "id": "odc:ram_corserror_vengeance_32",
+    "basePriceMilliNCoin": 364000
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_32",
+    "basePriceMilliNCoin": 214000
+  },
+  {
+    "id": "odc:ram_kingstoned_fury_64",
+    "basePriceMilliNCoin": 428000
+  },
+  {
+    "id": "odc:ram_kingstoned_value_4",
+    "basePriceMilliNCoin": 68000
+  },
+  {
+    "id": "odc:ram_kingstoned_value_8",
+    "basePriceMilliNCoin": 76000
+  },
+  {
+    "id": "odc:ram_susung_enterprise_128",
+    "basePriceMilliNCoin": 556000
+  },
+  {
+    "id": "odc:ram_susung_enterprise_64",
+    "basePriceMilliNCoin": 278000
+  },
+  {
+    "id": "odc:ram_susung_server_16",
+    "basePriceMilliNCoin": 92000
+  },
+  {
+    "id": "odc:ram_susung_server_16_pro",
+    "basePriceMilliNCoin": 182000
+  },
+  {
+    "id": "odc:satellite_station",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:ssd_kingstoned_a400",
+    "basePriceMilliNCoin": 66000
+  },
+  {
+    "id": "odc:ssd_kingstoned_a500",
+    "basePriceMilliNCoin": 79000
+  },
+  {
+    "id": "odc:ssd_susung_860_evo",
+    "basePriceMilliNCoin": 186000
+  },
+  {
+    "id": "odc:ssd_susung_870_pro",
+    "basePriceMilliNCoin": 219000
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_4",
+    "basePriceMilliNCoin": 433000
+  },
+  {
+    "id": "odc:ssd_susung_enterprise_8",
+    "basePriceMilliNCoin": 561000
+  },
+  {
+    "id": "odc:switch_2p_100",
+    "basePriceMilliNCoin": 61000
+  },
+  {
+    "id": "odc:switch_2p_1000",
+    "basePriceMilliNCoin": 70000
+  },
+  {
+    "id": "odc:switch_2p_10000",
+    "basePriceMilliNCoin": 160000
+  },
+  {
+    "id": "odc:switch_2p_500",
+    "basePriceMilliNCoin": 65000
+  },
+  {
+    "id": "odc:switch_4p_1000",
+    "basePriceMilliNCoin": 90000
+  },
+  {
+    "id": "odc:switch_4p_10000",
+    "basePriceMilliNCoin": 180000
+  },
+  {
+    "id": "odc:switch_8p_10000",
+    "basePriceMilliNCoin": 220000
+  },
+  {
+    "id": "odc:switch_8p_50000",
+    "basePriceMilliNCoin": 620000
+  },
+  {
+    "id": "odc:switch_basic",
+    "basePriceMilliNCoin": 82000
+  },
+  {
+    "id": "odc:switch_pro",
+    "basePriceMilliNCoin": 130000
+  },
+  {
+    "id": "odc:telecom_tower",
+    "basePriceMilliNCoin": 300000
+  },
+  {
+    "id": "odc:transformer_t1",
+    "basePriceMilliNCoin": 200000
+  },
+  {
+    "id": "odc:transformer_t2",
+    "basePriceMilliNCoin": 800000
+  },
+  {
+    "id": "odc:transformer_t3",
+    "basePriceMilliNCoin": 1800000
+  },
+  {
+    "id": "odc:wall_panel",
+    "basePriceMilliNCoin": 10000
+  },
+  {
+    "id": "odc:workbench",
+    "basePriceMilliNCoin": 120000
+  }
+]

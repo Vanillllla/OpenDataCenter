@@ -49,7 +49,7 @@ final class FixedResources {
     static final class Evaluation { final TaskEngine.Result result=new TaskEngine.Result();final List<PoolResources.Binding> committed=new ArrayList<>();String error="",detail=""; }
     static Evaluation evaluate(TaskEngine.Task job,Ledger ledger){return evaluate(job,ledger,false);}
     static Evaluation evaluate(TaskEngine.Task job,Ledger ledger,boolean draft){
-        Evaluation e=new Evaluation();TaskEngine.Result r=e.result;Workload w=Workload.ALL[job.type];
+        Evaluation e=new Evaluation();TaskEngine.Result r=e.result;Workload w=Workload.at(job.type);
         if(job.bindings.isEmpty()){e.error="empty";return e;}
         if(!ledger.valid(job.pool,job.bindings)){e.error="unavailable";return e;}
         if(!draft){e.committed.addAll(job.bindings);Map<String,Integer> usedIO=new HashMap<>();for(PoolResources.Binding b:job.bindings)if(b.storage()){PoolResources.Device d=ledger.devices.get(key(b));int used=usedIO.merge(key(b),b.io,Integer::sum);if(used>ledger.freeIO(d)){e.error="unavailable";e.detail="Disk I/O: "+b.server.toString().substring(0,8)+" / slot "+b.slot;return e;}}}
@@ -72,9 +72,9 @@ final class FixedResources {
                 for(PoolResources.Binding b:disks){int amount=Math.min(need,ledger.freeIO(ledger.devices.get(key(b))));need-=amount;e.committed.add(new PoolResources.Binding(b.server,b.kind,b.slot,b.unit,b.model,b.amount,amount));}
             }
             // Existing score coefficients; only complete local units perform work.
-            Collections.sort(clocks,Collections.reverseOrder());chips.sort(Comparator.comparingDouble((Part p)->1000*p.gb*w.weights[2]+20*p.mhz*w.weights[1]).reversed());
-            long rate=0;for(int u=0;u<units;u++){double boost=TaskEngine.SCALE+(job.ram>0?ramClock/Math.max(1,ram)*w.weights[3]:0)+(job.disk>0?10*diskSpeed/Math.max(1,disk)*w.weights[4]:0);for(int c=0;c<job.cpu;c++)boost+=w.weights[0]*clocks.get(u*job.cpu+c)/job.cpu;for(int g=0;g<job.gpus;g++){Part p=chips.get(u*job.gpus+g);boost+=(1000*p.gb*w.weights[2]+20*p.mhz*w.weights[1])/job.gpus;}rate+=Math.round(boost*w.x*job.base);}
-            TaskEngine.Slice slice=new TaskEngine.Slice(i,units,mask,rate,job);slice.host=n.id;slice.cores=cores;r.slices.add(slice);r.rate+=rate;r.units+=units;r.machines.add(n.id);r.placement.put(n.id,held);
+            Collections.sort(clocks,Collections.reverseOrder());chips.sort(Comparator.comparingDouble((Part p)->1000*p.gb*w.weight(2)+20*p.mhz*w.weight(1)).reversed());
+            long rate=0;for(int u=0;u<units;u++){double boost=TaskEngine.SCALE+(job.ram>0?ramClock/Math.max(1,ram)*w.weight(3):0)+(job.disk>0?10*diskSpeed/Math.max(1,disk)*w.weight(4):0);for(int c=0;c<job.cpu;c++)boost+=w.weight(0)*clocks.get(u*job.cpu+c)/job.cpu;for(int g=0;g<job.gpus;g++){Part p=chips.get(u*job.gpus+g);boost+=(1000*p.gb*w.weight(2)+20*p.mhz*w.weight(1))/job.gpus;}rate=EventJournal.saturate(rate,Math.round(boost*w.x*job.base));}
+            TaskEngine.Slice slice=new TaskEngine.Slice(i,units,mask,rate,job);slice.host=n.id;slice.cores=cores;r.slices.add(slice);r.rate=EventJournal.saturate(r.rate,rate);r.units=(int)Math.min(Integer.MAX_VALUE,(long)r.units+units);r.machines.add(n.id);r.placement.put(n.id,held);
         }
         for(PoolResources.Binding b:job.bindings)switch(b.kind){case CPU:r.cpu+=b.amount;break;case GPU:r.gpus+=b.amount;break;case RAM:r.ram+=b.amount;break;case NETWORK:r.net+=b.amount*10;break;default:r.disk+=b.amount;break;}
         r.work=TaskEngine.display(r.rate);r.full=r.units>0&&e.error.isEmpty();if(r.units<=0&&e.error.isEmpty())e.error="local requirements";return e;
@@ -126,7 +126,7 @@ final class MaxResourceAllocator {
     private boolean impossible;
     private int[] minimum;
     private MaxResourceAllocator(TaskEngine.Task task,FixedResources.Ledger ledger,Set<UUID> pinned,Collection<PoolResources.Binding> keep){
-        this.task=task;this.workload=Workload.ALL[task.type];this.ledger=ledger;
+        this.task=task;this.workload=Workload.at(task.type);this.ledger=ledger;
         if(pinned!=null)required.addAll(pinned);
         for(PoolResources.Binding b:keep){
             PoolResources.Device device=ledger.devices.get(FixedResources.key(b));

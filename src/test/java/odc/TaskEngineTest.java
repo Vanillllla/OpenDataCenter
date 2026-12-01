@@ -3,17 +3,17 @@ import java.util.*;
 public final class TaskEngineTest {
     public static void main(String[] args) {
         // Every catalogue task uses the actual scheduler requirements, not installed hardware.
-        for(int type=0;type<Workload.ALL.length;type++){
-            Workload w=Workload.ALL[type];TaskEngine.Task t=new TaskEngine.Task(0,type);
+        for(int type=0;type<Workload.count();type++){
+            Workload w=Workload.at(type);TaskEngine.Task t=new TaskEngine.Task(0,type);
             for(int n:new int[]{1,5,100}){
                 Workload.Requirements p=w.preview(n);
                 if(p.units!=n||p.cpu!=t.cpu*n||p.gpu!=t.gpus*n||p.ram!=t.ram*n||p.disk!=t.disk*n||p.io!=w.io*n||p.vramPerGpu!=(t.gpus==0?0:w.vram)||p.netTenths!=t.net*n||p.netReserved!=(t.net*n+9)/10)throw new AssertionError("preview type "+type+" units "+n);
             }
             if(w.preview(0).units!=1||w.preview(101).units!=100)throw new AssertionError("preview bounds");
         }
-        Workload.Requirements mining=Workload.ALL[0].preview(5);
+        Workload.Requirements mining=Workload.at(0).preview(5);
         if(mining.cpu!=5||mining.ram!=5||mining.gpu!=0||mining.disk!=0||mining.netTenths!=40||mining.netReserved!=4)throw new AssertionError("CPU mining preview");
-        Workload.Requirements ai=Workload.ALL[20].preview(5);
+        Workload.Requirements ai=Workload.at(20).preview(5);
         if(ai.gpu!=10||ai.vramPerGpu!=32||ai.ram!=640||ai.disk!=5120||ai.io!=7500||ai.netReserved!=8000)throw new AssertionError("AI preview");
         int[] parts=ServerSpecTest.minimal();
         parts[ServerSpec.CPU]=ServerSpecTest.model("InTroll CoreX 4770");

@@ -99,6 +99,7 @@ final class BalanceData {
 
     List<Row> rows(String file){return new ArrayList<>(files.get(file).values());}
     Set<String> ids(String file){return files.get(file).keySet();}
+    Set<String> fileNames(){return files.keySet();}
     Row row(String file,String id){
         Row row=files.get(file).get(id);
         if(row==null)throw invalid(file,"unknown ID "+id);

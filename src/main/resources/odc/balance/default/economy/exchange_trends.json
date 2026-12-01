@@ -1,0 +1,20 @@
+[
+  {
+    "id": "odc:bull",
+    "weight": 1,
+    "minChangePercent": -4,
+    "maxChangePercent": 10
+  },
+  {
+    "id": "odc:bear",
+    "weight": 1,
+    "minChangePercent": -10,
+    "maxChangePercent": 4
+  },
+  {
+    "id": "odc:sideways",
+    "weight": 1,
+    "minChangePercent": -3,
+    "maxChangePercent": 3
+  }
+]

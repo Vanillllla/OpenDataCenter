@@ -17,5 +17,5 @@ final class DashboardStats {
     /** A pool shares rack switches and WAN with other pools. Free bandwidth is a maximum, not a reservation. */
     static long networkFree(long wan,long totalHeld,Map<?,Long> candidate,Map<?,Long> capacities,Map<?,Long> held){long room=0;for(Map.Entry<?,Long> e:candidate.entrySet())room+=Math.min(e.getValue(),Math.max(0,capacities.getOrDefault(e.getKey(),0L)-held.getOrDefault(e.getKey(),0L)));return Math.min(room,Math.max(0,wan-totalHeld));}
     /** Gross current recurring income, in milli-coins per hour. No completed/future one-off contracts. */
-    static long hourly(int type,long rate,boolean running,double mineFactor,double serviceFactor){if(!running||rate<=0||Workload.contract(type))return 0;double factor=Workload.service(type)?serviceFactor:mineFactor;double perPeriod=Math.round(rate*factor*1000)/(double)TaskEngine.SCALE;return Math.max(0,Math.round(perPeriod*(Workload.service(type)?6:120)));}
+    static long hourly(int type,long rate,boolean running,double mineFactor,double serviceFactor){if(!running||rate<=0||Workload.contract(type))return 0;double factor=Workload.service(type)?serviceFactor:mineFactor;double perPeriod=Math.round(rate*factor*1000)/(double)TaskEngine.SCALE;return Math.max(0,Math.round(perPeriod*(3600000.0/BalanceEconomy.current().interval(type))));}
 }

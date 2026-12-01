@@ -14,46 +14,36 @@ import net.minecraftforge.common.config.Configuration;
 import static odc.OdnsRules.*;
 
 final class OdnsMarket {
-    private static BigDecimal multiplier=BigDecimal.ONE,inflationPercent=new BigDecimal("5");
-    private static int inflationScoreStep=4000;
+    private static BigDecimal multiplier=BalanceEconomy.current().multiplier,inflationPercent=BalanceEconomy.current().inflationPercent;
+    private static int inflationScoreStep=BalanceEconomy.current().inflationScoreStep;
     private static BigDecimal cachedMultiplier;
     private static Map<String,Product> pricedCatalogue;
-    private static File pricesFile;
+    private static Map<String,Long> prices=BalanceEconomy.current().prices;
     private static Map<String,Product> catalogue;
     private OdnsMarket(){}
     static void configure(Configuration c,File dir){
-        String raw=c.getString("worldPriceMultiplier","odns","1.0","Global ODNS price multiplier, positive decimal, 0.000001 to 1000; restart to apply.");
+        BalanceEconomy defaults=BalanceEconomy.current();
+        String raw=c.getString("worldPriceMultiplier","odns",defaults.multiplier.toPlainString(),"Global ODNS price multiplier, positive decimal, 0.000001 to 1000; restart to apply.");
         multiplier=OdnsRules.multiplier(raw);
-        inflationScoreStep=c.getInt("inflationScoreStep","odns",4000,1,Integer.MAX_VALUE,"Confirmed global score per inflation step; restart to apply.");
-        inflationPercent=new BigDecimal(Float.toString(c.getFloat("inflationPercent","odns",5f,0f,100f,"Additive percent of base price per score step; 0 disables inflation; restart to apply.")));
-        pricesFile=new File(dir,"odns-prices.properties");reset();
+        inflationScoreStep=c.getInt("inflationScoreStep","odns",defaults.inflationScoreStep,1,Integer.MAX_VALUE,"Confirmed global score per inflation step; restart to apply.");
+        inflationPercent=new BigDecimal(Float.toString(c.getFloat("inflationPercent","odns",defaults.inflationPercent.floatValue(),0f,100f,"Additive percent of base price per score step; 0 disables inflation; restart to apply.")));
+        try{prices=LegacyPrices.load(dir.toPath(),defaults.prices,multiplier);}
+        catch(IOException e){throw new IllegalStateException("Cannot migrate ODNS prices in "+dir,e);}
+        reset();
     }
     static void reset(){catalogue=null;pricedCatalogue=null;cachedMultiplier=null;}
     static BigDecimal worldMultiplier(EconomyStore store){return multiplier.multiply(inflation(store.totalScore(),inflationScoreStep,inflationPercent));}
     private static Map<String,String> stats(Object... pairs){
         Map<String,String> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],String.valueOf(pairs[i+1]));return m;
     }
-    private static void put(Map<String,Product> map,Properties prices,Item item,String group,String category,String name,long base,Map<String,String> specs,String perf){
+    private static void put(Map<String,Product> map,Item item,String group,String category,String name,Map<String,String> specs,String perf){
         String id=item.getRegistryName().toString();
         if(!id.startsWith("odc:")||item==net.minecraft.init.Items.AIR)throw new IllegalStateException("Invalid ODNS registered item");
-        String raw=prices.getProperty(id);
-        if(raw==null){raw=EconomyStore.format(base);prices.setProperty(id,raw);}
-        long p=EconomyStore.amount(raw);OdnsRules.price(p,multiplier); // validate configured base price
+        Long p=prices.get(id);
+        if(p==null)throw new IllegalStateException("Missing ODNS price for "+id);
+        OdnsRules.price(p,multiplier);
         Product product=new Product(id,group,category,name,p,0,1,specs,perf);
         if(map.put(id,product)!=null)throw new IllegalStateException("Duplicate product "+id);
-    }
-    private static long base(Part p){
-        long value=30+30L*p.tier*p.tier;
-        switch(p.kind){
-            case CPU:value+=p.cores*3L+p.mhz/100;break;
-            case GPU:value+=p.chips*30L+p.gb*3L+p.mhz/100;break;
-            case RAM:value+=p.gb*2L;break;
-            case HDD:case SSD:case NVME:case PCIE:value+=p.gb/32L+p.speed/100L;break;
-            case BOARD:value+=p.sockets*25L+p.ramSlots*5L;break;
-            case PSU:value+=p.watts/10L;break;
-            case NIC:value+=p.mbps/500L;break;
-            default:value+=p.coolingWatts/20L;break;
-        }return value*1000;
     }
     private static String perf(Part p){
         switch(p.kind){case CPU:return "cores";case GPU:return "gb";case RAM:return "gb";case HDD:case SSD:case NVME:case PCIE:return "speed";case NIC:return "mbps";case PSU:return "watts";case CPU_COOLER:case GPU_COOLER:return "coolingWatts";case FAN:return "conductance";default:return "tier";}
@@ -77,41 +67,38 @@ final class OdnsMarket {
     }
     private static Map<String,Product> baseCatalogue()throws IOException{
         if(catalogue!=null)return catalogue;
-        Properties prices=new Properties();
-        if(pricesFile.isFile())try(InputStream in=new FileInputStream(pricesFile)){prices.load(in);}
-        int oldSize=prices.size();Map<String,Product> map=new TreeMap<>();
+        Map<String,Product> map=new TreeMap<>();
         for(Part p:Part.models())if(p.index>0){
-            put(map,prices,Hardware.component(p.index),"parts",p.kind.name(),p.name,base(p),partStats(p),perf(p));
+            put(map,Hardware.component(p.index),"parts",p.kind.name(),p.name,partStats(p),perf(p));
         }
         for(Map.Entry<ChassisSpec,Item> e:Hardware.CHASSIS.entrySet()){
-            ChassisSpec p=e.getKey();put(map,prices,e.getValue(),"server","chassis",p.id,(80+40L*p.units+10L*p.pcieSlots())*1000,
+            ChassisSpec p=e.getKey();put(map,e.getValue(),"server","chassis",p.id,
                 stats("units",p.units,"pciSlots",p.pcieSlots(),"psuSlots",p.psuSlots(),"fanSlots",p.fanSlots(),"sockets",p.maxSockets(),"liquid",p.liquid()),"units");
         }
         for(int i=1;i<=SwitchLimits.count();i++){
-            SwitchLimits.Model p=SwitchLimits.model(i);put(map,prices,Hardware.SWITCHES[i],"network","switch",p.id,(40+p.ports*10L+p.total/100L)*1000,stats("ports",p.ports,"mbps",p.total,"portMbps",p.port,"watts",p.power),"mbps");
+            SwitchLimits.Model p=SwitchLimits.model(i);put(map,Hardware.SWITCHES[i],"network","switch",p.id,stats("ports",p.ports,"mbps",p.total,"portMbps",p.port,"watts",p.power),"mbps");
         }
         for(Block b:Hardware.BLOCKS){
             if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
             String id=b.getRegistryName().getPath();Item item=Item.getItemFromBlock(b);
             NetworkEquipment net=NetworkEquipment.byId(id);
-            if(net!=null){put(map,prices,item,"network",net.terminal()?"terminal":"radio",id,(100+net.mbps()/50L)*1000,stats("mbps",net.mbps(),"watts",net.watts()),"mbps");continue;}
+            if(net!=null){put(map,item,"network",net.terminal()?"terminal":"radio",id,stats("mbps",net.mbps(),"watts",net.watts()),"mbps");continue;}
             if(id.startsWith("transformer_t")){
-                int tier=Integer.parseInt(id.substring(id.length()-1));put(map,prices,item,"power","transformer",id,200000L*tier*tier,stats("tier",tier,"watts",ODC.transformerWatts(tier)),"watts");continue;
+                int tier=Integer.parseInt(id.substring(id.length()-1));put(map,item,"power","transformer",id,stats("tier",tier,"watts",ODC.transformerWatts(tier)),"watts");continue;
             }
             if(id.startsWith("liquid_chiller_t")){
-                int tier=Integer.parseInt(id.substring(id.length()-1));put(map,prices,item,"cooling","chiller",id,250000L*tier*tier,stats("tier",tier,"coolingWatts",LiquidCore.rated(tier),"watts",LiquidCore.electric(tier)),"coolingWatts");continue;
+                int tier=Integer.parseInt(id.substring(id.length()-1));put(map,item,"cooling","chiller",id,stats("tier",tier,"coolingWatts",LiquidCore.rated(tier),"watts",LiquidCore.electric(tier)),"coolingWatts");continue;
             }
             String group=b==Hardware.POWER_CABLE||b==Hardware.RELAY?"power":b==Hardware.DATA_CABLE||b==Hardware.FIBER_CABLE?"network":b==Hardware.LIQUID_PIPE?"cooling":b==Hardware.RACK||b==Hardware.RACK_GLASS||b==Hardware.COMPUTER||b==Hardware.WORKBENCH?"server":"other";
             String cat=b==Hardware.RACK||b==Hardware.RACK_GLASS?"rack":b==Hardware.COMPUTER?"control":b==Hardware.WORKBENCH?"assembly":b==Hardware.LIQUID_PIPE?"pipe":group.equals("power")?"power_cable":group.equals("network")?"network_cable":"decor";
-            long base=cat.endsWith("_cable")||cat.equals("pipe")?5000:group.equals("server")?120000:10000;
-            put(map,prices,item,group,cat,id,base,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.dataosWatts()):stats(),"");
+            put(map,item,group,cat,id,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.dataosWatts()):stats(),"");
         }
         for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP,Hardware.CRYPTO_KEY}){
             boolean patch=item==Hardware.PATCH||item==Hardware.PATCH2||item==Hardware.PATCH3;
-            put(map,prices,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),patch?5000:item==Hardware.LAPTOP?80000:item==Hardware.CRYPTO_KEY?20000:30000,
+            put(map,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),
                 patch?stats("mbps",LogicalLinks.speed(item==Hardware.PATCH?1:item==Hardware.PATCH2?2:3)):stats(),patch?"mbps":"");
         }
-        if(prices.size()!=oldSize)try(OutputStream out=new FileOutputStream(pricesFile)){prices.store(out,"ODNS provisional BASE prices in NCoin; restart server after editing. Dynamic inflation is applied at runtime; these values stay unchanged.");}
+        if(!prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
     static Map<String,Product> catalogue(EconomyStore store)throws IOException{

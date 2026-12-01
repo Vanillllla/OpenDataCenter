@@ -1,0 +1,13 @@
+[
+  {
+    "id": "odc:income",
+    "ncoinPerScoreMilli": 9.99999977648258209228515625,
+    "miningFactor": 1,
+    "serviceFactor": 1,
+    "scoreFactor": 1,
+    "miningIntervalSeconds": 30,
+    "serviceIntervalSeconds": 600,
+    "serviceNoticeSeconds": 300,
+    "servicePenaltyPeriods": 4
+  }
+]

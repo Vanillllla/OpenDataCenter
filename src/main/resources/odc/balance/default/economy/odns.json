@@ -1,0 +1,8 @@
+[
+  {
+    "id": "odc:odns",
+    "worldPriceMultiplier": 1.0,
+    "inflationScoreStep": 4000,
+    "inflationPercent": 5.0
+  }
+]

@@ -85,7 +85,7 @@ public final class TaskEngine {
         final Map<UUID,Limit> manual=new HashMap<>();
         Task(int id,int type) {
             this.id=id; this.type=type;
-            Workload w=Workload.ALL[type];
+            Workload w=Workload.at(type);
             cpu=w.cpu;gpus=w.gpu;ram=w.ram;disk=w.disk;net=w.netTenths();
 
         }
@@ -140,7 +140,7 @@ public final class TaskEngine {
             }
         }
         for(Task job:sorted) {
-            Workload spec=Workload.ALL[job.type];
+            Workload spec=Workload.at(job.type);
             Map<Integer,int[][]> rollback=new HashMap<>();
             Result result=new Result();
             plan.tasks.put(job.id,result);
@@ -171,8 +171,7 @@ public final class TaskEngine {
                 if(job.strict) rollback.put(i,new int[][]{space[i].clone(),io[i].clone()});
                 long rate=0;
                 for(int unit=0;unit<units;unit++) {
-                    double[] weights=spec.weights;
-                    double boost=SCALE+(job.ram>0?node.ramMHz*weights[3]:0);
+                    double boost=SCALE+(job.ram>0?node.ramMHz*spec.weight(3):0);
                     if(job.disk>0 || spec.io>0){
                         int drive=-1;
                         for(int slot=ServerSpec.SATA;slot<ServerSpec.PSU;slot++)
@@ -180,7 +179,7 @@ public final class TaskEngine {
                                 (drive<0 || Part.at(node.parts[slot]).speed>Part.at(node.parts[drive]).speed)) drive=slot;
                         if(drive>=0){
                             held[drive]+=job.disk;space[i][drive]-=job.disk;io[i][drive]-=spec.io;
-                            boost+=10*Part.at(node.parts[drive]).speed*weights[4];
+                            boost+=10*Part.at(node.parts[drive]).speed*spec.weight(4);
                         }else{
                             // Split data proportionally to the throughput each actual drive can supply.
                             int[] pieces=new int[ServerSpec.PSU];int left=job.disk;
@@ -192,24 +191,24 @@ public final class TaskEngine {
                             for(int k=ServerSpec.SATA;k<ServerSpec.PSU;k++)if(pieces[k]>0){
                                 held[k]+=pieces[k];space[i][k]-=pieces[k];
                                 io[i][k]-=(int)(((long)spec.io*pieces[k]+job.disk-1)/job.disk);
-                                boost+=10.0*Part.at(node.parts[k]).speed*weights[4]*pieces[k]/job.disk;
+                                boost+=10.0*Part.at(node.parts[k]).speed*spec.weight(4)*pieces[k]/job.disk;
                             }
                         }
                     }
                     int clocks=0;
                     for(int c=0;c<job.cpu;c++){int core=availableCores.nextSetBit(0);availableCores.clear(core);chosenCores.set(core);clocks+=node.cpuMHz(core);}
-                    if(job.cpu>0) boost+=weights[0]*clocks/job.cpu;
+                    if(job.cpu>0) boost+=spec.weight(0)*clocks/job.cpu;
                     for(int g=0;g<job.gpus;g++) {
                         int bit=Integer.lowestOneBit(availableMask);
                         Part chip=Part.at(node.gpu[Integer.numberOfTrailingZeros(bit)]);
-                        boost+=(1000*chip.gb*weights[2]+20*chip.mhz*weights[1])/job.gpus;
+                        boost+=(1000*chip.gb*spec.weight(2)+20*chip.mhz*spec.weight(1))/job.gpus;
                         mask|=bit; availableMask^=bit;
                     }
-                    rate+=Math.round(boost*spec.x*job.base);
+                    rate=EventJournal.saturate(rate,Math.round(boost*spec.x*job.base));
                 }
                 if(units==0)continue;
                 Slice slice=new Slice(i,units,mask,rate,job);
-                slice.host=node.id;slice.cores=chosenCores;plan.usedCores[i].or(chosenCores);result.rate+=rate; result.units+=units; result.machines.add(node.id);result.placement.put(node.id,held); result.slices.add(slice);
+                slice.host=node.id;slice.cores=chosenCores;plan.usedCores[i].or(chosenCores);result.rate=EventJournal.saturate(result.rate,rate); result.units=(int)Math.min(Integer.MAX_VALUE,(long)result.units+units); result.machines.add(node.id);result.placement.put(node.id,held); result.slices.add(slice);
                 result.cpu+=slice.cpu; result.gpus+=Integer.bitCount(mask); result.ram+=slice.ram; result.disk+=slice.disk; result.net+=slice.net;
                 plan.cpu[i]+=slice.cpu; plan.gpu[i]|=mask; plan.ram[i]+=slice.ram; plan.disk[i]+=slice.disk; plan.net[i]+=slice.net;
                 local[node.rack]-=slice.net; wan-=slice.net;

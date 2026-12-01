@@ -1,4 +1,5 @@
 package odc;
+import java.math.BigInteger;
 import static odc.EventJournal.*;
 import java.util.*;
 import net.minecraft.nbt.*;
@@ -8,6 +9,8 @@ import net.minecraft.world.storage.WorldSavedData;
 public final class TaskData extends WorldSavedData {
     static final String KEY="odc_compute_v053"; static final String[] COINS={"NCoin","KriptoCoin"};static final String[] TYPES={"KriptoCoin / CoreHash","KriptoCoin / ParallelHash","KriptoCoin / MemoryHash","Bank service","AI training","AI inference"};
     static final class Job extends TaskEngine.Task { UUID anchor,owner; long financeRevision; boolean financeAllowed; int work,usedCPU,usedGPU,usedRAM,usedDisk,usedNet;long remainder,earned,elapsed,notice,pending;
+        long paymentInterval;
+        BigInteger carryNumerator,carryDenominator;
         final long[] payments=new long[4];
         Set<UUID> machines=Collections.emptySet();
         boolean served;
@@ -15,7 +18,7 @@ public final class TaskData extends WorldSavedData {
         long cachedRate,lastAccounting;
         int promised,paidCount;
         boolean periodic(){return Workload.service(type);}
-        String name,poolLabel=PoolResources.DEFAULT;boolean full; Job(int id,int type,UUID a,UUID o){super(id,type);anchor=a;owner=o;name="task.odc."+type;terms.setUniqueId("Key",UUID.randomUUID());} }
+        String name,poolLabel=PoolResources.DEFAULT;boolean full; Job(int id,int type,UUID a,UUID o){super(id,type);anchor=a;owner=o;name="task.odc."+type;paymentInterval=BalanceEconomy.current().interval(type);terms.setUniqueId("Key",UUID.randomUUID());} }
     final Map<UUID,String> pools=new HashMap<>();
     String poolName(UUID server){return pools.getOrDefault(server,PoolResources.DEFAULT);}
     UUID poolId(UUID owner,UUID server){return PoolResources.id(owner,poolName(server));}
@@ -124,22 +127,19 @@ public final class TaskData extends WorldSavedData {
         long deadline=j.terms.getLong("Deadline");
         long remainingMs=Math.max(0,(deadline>0?Math.min(now,deadline):now)-from);
         long previous=j.cachedRate;
-        long interval=j.periodic()?600_000:30_000;
+        boolean contract=Workload.contract(j.type);
         while(remainingMs>0 && j.enabled) {
-            long step=Math.min(remainingMs,interval-j.elapsed);
-            long period=Workload.contract(j.type)?1000:interval;
-            double factor=j.periodic()?ContractMarket.serviceFactor:Workload.contract(j.type)?ContractMarket.scoreFactor:ContractMarket.mineFactor;
-            long perSecond=Math.round(previous*factor*(Workload.contract(j.type)?1:1000));
+            long period=j.paymentInterval;
+            long step=Math.min(remainingMs,contract?30000:period-j.elapsed);
+            long perSecond=Math.round(previous*ContractMarket.factor(j.type)*(contract?1:1000));
             // Split off the whole part first to avoid multiplying a large cluster rate by a ten-minute period.
             long divisor=period*TaskEngine.SCALE;
-            long scaled=(perSecond%divisor)*step+j.remainder;
             // 1 normalized reward = 1 milli-coin or one contract point before type-specific balancing.
-            long whole=(perSecond/divisor)*step+scaled/divisor;
-            j.remainder=scaled%(period*TaskEngine.SCALE);
+            long whole=saturate((perSecond/divisor)*step,settleFraction(j,(perSecond%divisor)*step,divisor));
             remainingMs-=step;
-            if(Workload.contract(j.type)) {
+            if(contract) {
                 long before=j.progress;
-                j.progress=Math.min(j.terms.getLong("Goal"),j.progress+whole);
+                j.progress=Math.min(j.terms.getLong("Goal"),saturate(j.progress,whole));
                 if(liveFinance()&&j.progress>before)finance().recordScore(j,EconomyStore.scoreForMillis(j.progress-before,EconomyStore.SCORE_SCALE*1000));
                 if(j.progress==j.terms.getLong("Goal")) {
                     j.earned=jobCredit(j,0,ContractMarket.payout(j,now()));
@@ -152,19 +152,53 @@ public final class TaskData extends WorldSavedData {
             // Mining and services have no contract Score counter: use their
             // confirmed compute rate before monetary factors, in score-equivalent units.
             if(liveFinance())finance().recordScore(j,EconomyStore.scoreForMillis(previous,step));
-            j.pending+=whole;
+            j.pending=saturate(j.pending,whole);
             j.elapsed+=step;
-            if(j.elapsed==interval) {
+            if(j.elapsed==period) {
                 long amount=jobCredit(j,j.periodic()?0:1,j.pending);
-                j.earned+=amount;j.terms.setLong("Received",j.terms.getLong("Received")+amount);
+                j.earned=saturate(j.earned,amount);j.terms.setLong("Received",saturate(j.terms.getLong("Received"),amount));
                 if(j.periodic()) {
                     System.arraycopy(j.payments,1,j.payments,0,3);
                     j.payments[3]=amount;j.paidCount=Math.min(4,j.paidCount+1);
                 }
                 j.pending=0;
                 j.elapsed=0;
+                j.paymentInterval=BalanceEconomy.current().interval(j.type);
+                if(j.paymentInterval!=period&&j.remainder!=0){
+                    j.carryNumerator=BigInteger.valueOf(j.remainder);
+                    j.carryDenominator=BigInteger.valueOf(divisor);
+                    j.remainder=0;
+                }
             }
         }
+    }
+    private static long settleFraction(Job j,long scaled,long divisor){
+        if(j.carryDenominator==null){
+            long total=scaled+j.remainder;
+            j.remainder=total%divisor;
+            return total/divisor;
+        }
+        BigInteger denominator=BigInteger.valueOf(divisor);
+        BigInteger combined=j.carryDenominator.multiply(denominator);
+        BigInteger numerator=j.carryNumerator.multiply(denominator).add(j.carryDenominator.multiply(BigInteger.valueOf(scaled)));
+        BigInteger[] paid=numerator.divideAndRemainder(combined);
+        BigInteger gcd=paid[1].gcd(combined);
+        j.carryNumerator=paid[1].divide(gcd);j.carryDenominator=combined.divide(gcd);
+        if(denominator.mod(j.carryDenominator).signum()==0){
+            j.remainder=j.carryNumerator.multiply(denominator.divide(j.carryDenominator)).longValueExact();
+            j.carryNumerator=j.carryDenominator=null;
+        }
+        return paid[0].longValueExact();
+    }
+
+    static long servicePenalty(Job job){
+        int periods=BalanceEconomy.current().servicePenaltyPeriods;
+        int known=Math.min(periods,job.paidCount);
+        long penalty=0;
+        for(int i=job.payments.length-known;i<job.payments.length;i++)penalty=saturate(penalty,job.payments[i]);
+        long estimate=Math.round(job.cachedRate*ContractMarket.serviceFactor*1000/TaskEngine.SCALE);
+        for(int i=known;i<periods;i++)penalty=saturate(penalty,estimate);
+        return penalty;
     }
     void finishCycle() {
         for(Job j:jobs)if(j.enabled&&!j.served&&!j.bindings.isEmpty())resourceState(j,true);
@@ -182,7 +216,7 @@ public final class TaskData extends WorldSavedData {
         if(liveFinance()&&!finance().bound(j)){j.cachedRate=0;j.machines=Collections.emptySet();return;}
         if(liveFinance())finance().begin(j);
         if(!planned || j.notice==0 || now()<j.notice) {
-            long penalty=Arrays.stream(j.payments).sum()+(4-j.paidCount)*Math.round(j.cachedRate*ContractMarket.serviceFactor*1000/TaskEngine.SCALE);
+            long penalty=servicePenalty(j);
             j.terms.setBoolean("Fault",true);market.record(this,j,"interrupted",penalty);
             long paid;
             if(liveFinance())paid=finance().penalty(j,penalty);
@@ -229,7 +263,7 @@ public final class TaskData extends WorldSavedData {
         int wait=-1;
         long now=now();
         for(Job j:jobs) if(j.enabled && j.periodic() && (j.machines.contains(server)||FixedResources.hosts(j.bindings).contains(server))) {
-            if(announce && j.notice==0) { j.notice=now+300_000; jobEvent(j,Level.INFO,Category.TASK,"maintenance_started","Maintenance notice announced");checkpoint(j);markDirty(); }
+            if(announce && j.notice==0) { j.notice=Math.max(1,now+BalanceEconomy.current().serviceNotice); jobEvent(j,Level.INFO,Category.TASK,"maintenance_started","Maintenance notice announced");checkpoint(j);markDirty(); }
             int seconds=j.notice==0?Integer.MAX_VALUE:(int)Math.max(0,(j.notice-now+999)/1000);
             wait=Math.max(wait,seconds);
         }
@@ -239,6 +273,8 @@ public final class TaskData extends WorldSavedData {
     static void readBindings(NBTTagList list,List<PoolResources.Binding> bindings){bindings.clear();for(int i=0;i<list.tagCount();i++){NBTTagCompound x=list.getCompoundTagAt(i);if(!x.hasUniqueId("Server"))continue;try{bindings.add(new PoolResources.Binding(x.getUniqueId("Server"),PoolResources.Kind.valueOf(x.getString("Kind")),x.getInteger("Slot"),x.getInteger("Unit"),x.getInteger("Model"),x.getInteger("Amount"),x.getInteger("IO")));}catch(IllegalArgumentException ignored){}}}
     static NBTTagCompound writeJob(Job j){NBTTagCompound x=new NBTTagCompound();x.setLong("FinanceRevision",j.financeRevision);x.setInteger("Id",j.id);x.setInteger("Type",j.type);x.setString("Name",j.name);x.setUniqueId("Anchor",j.anchor);x.setUniqueId("Owner",j.owner);x.setIntArray("Req",new int[]{0,j.cpu,j.gpus,j.ram,j.net,0,j.disk});if(j.pool!=null)x.setUniqueId("Pool",j.pool);x.setString("PoolLabel",j.poolLabel);x.setTag("Bindings",writeBindings(j.bindings));x.setBoolean("Strict",j.strict);x.setBoolean("Auto",j.auto);x.setBoolean("Enabled",j.enabled);x.setLong("Progress",j.progress);x.setLong("Remainder",j.remainder);
         x.setLong("Elapsed",j.elapsed);x.setLong("Pending",j.pending);x.setLong("Notice",j.notice);
+        x.setLong("PaymentInterval",j.paymentInterval);
+        if(j.carryDenominator!=null){x.setString("CarryNumerator",j.carryNumerator.toString());x.setString("CarryDenominator",j.carryDenominator.toString());}
         NBTTagList stored=new NBTTagList();for(Map.Entry<UUID,int[]> h:j.retained.entrySet()){
             NBTTagCompound r=new NBTTagCompound();r.setUniqueId("Id",h.getKey());r.setIntArray("GB",h.getValue());stored.appendTag(r);}
         x.setTag("Storage",stored);x.setLong("Accounted",j.lastAccounting);x.setTag("Terms",j.terms.copy());x.setLong("Cached",j.cachedRate);x.setInteger("PaidCount",j.paidCount);x.setInteger("Promised",j.promised);x.setInteger("Units",j.unitLimit);x.setInteger("Base",j.base);
@@ -246,9 +282,20 @@ public final class TaskData extends WorldSavedData {
         NBTTagList hosts=new NBTTagList();
         for(UUID id:j.machines){NBTTagCompound host=new NBTTagCompound();host.setUniqueId("Id",id);hosts.appendTag(host);}
         x.setTag("Hosts",hosts);NBTTagList ms=new NBTTagList();for(Map.Entry<UUID,TaskEngine.Limit> e:j.manual.entrySet()){NBTTagCompound m=new NBTTagCompound();m.setUniqueId("Id",e.getKey());m.setInteger("CPU",e.getValue().cpu);if(e.getValue().allowedCores!=null)m.setByteArray("Cores",e.getValue().allowedCores.toByteArray());m.setInteger("GPU",e.getValue().mask);m.setInteger("IO",e.getValue().io);m.setInteger("RAM",e.getValue().ram);m.setInteger("NET",e.getValue().net);m.setInteger("Disk",e.getValue().disk);m.setInteger("IO",e.getValue().io);ms.appendTag(m);}x.setTag("Manual",ms);return x;}
-    static Job readJob(NBTTagCompound x){int type=x.getInteger("Type");if(type<0||type>=Workload.ALL.length||!x.hasUniqueId("Anchor")||!x.hasUniqueId("Owner"))return null;Job j=new Job(x.getInteger("Id"),type,x.getUniqueId("Anchor"),x.getUniqueId("Owner"));NBTTagList storage=x.getTagList("Storage",10);for(int k=0;k<storage.tagCount();k++){NBTTagCompound h=storage.getCompoundTagAt(k);int[] gb=h.getIntArray("GB");if(gb.length==ServerSpec.PSU)j.retained.put(h.getUniqueId("Id"),gb);}
-        j.financeRevision=Math.max(0,x.getLong("FinanceRevision"));j.pool=x.hasUniqueId("Pool")?x.getUniqueId("Pool"):PoolResources.id(j.owner,PoolResources.DEFAULT);if(x.hasKey("PoolLabel"))j.poolLabel=x.getString("PoolLabel");readBindings(x.getTagList("Bindings",10),j.bindings);j.lastAccounting=0;j.terms.merge(x.getCompoundTag("Terms"));j.cachedRate=0;j.paidCount=x.getInteger("PaidCount");j.promised=x.getInteger("Promised");int[] q=x.getIntArray("Req");if(q.length==7){j.cpu=q[1];j.gpus=q[2];j.ram=q[3];j.net=q[4];j.disk=q[6];}if(x.hasKey("Name"))j.name=x.getString("Name");j.strict=x.getBoolean("Strict");j.auto=x.getBoolean("Auto");j.enabled=x.getBoolean("Enabled")&&!j.bindings.isEmpty();j.progress=x.getLong("Progress");j.remainder=Math.max(0,x.getLong("Remainder"))%((Workload.contract(type)?1000L:j.periodic()?600000L:30000L)*TaskEngine.SCALE);
-        j.elapsed=Math.max(0,x.getLong("Elapsed"))%(j.periodic()?600_000:30_000);
+    static Job readJob(NBTTagCompound x){int type=x.getInteger("Type");if(type<0||type>=Workload.count()||!x.hasUniqueId("Anchor")||!x.hasUniqueId("Owner"))return null;Job j=new Job(x.getInteger("Id"),type,x.getUniqueId("Anchor"),x.getUniqueId("Owner"));NBTTagList storage=x.getTagList("Storage",10);for(int k=0;k<storage.tagCount();k++){NBTTagCompound h=storage.getCompoundTagAt(k);int[] gb=h.getIntArray("GB");if(gb.length==ServerSpec.PSU)j.retained.put(h.getUniqueId("Id"),gb);}
+        j.financeRevision=Math.max(0,x.getLong("FinanceRevision"));j.pool=x.hasUniqueId("Pool")?x.getUniqueId("Pool"):PoolResources.id(j.owner,PoolResources.DEFAULT);if(x.hasKey("PoolLabel"))j.poolLabel=x.getString("PoolLabel");readBindings(x.getTagList("Bindings",10),j.bindings);j.lastAccounting=0;j.terms.merge(x.getCompoundTag("Terms"));j.cachedRate=0;j.paidCount=Math.max(0,Math.min(j.payments.length,x.getInteger("PaidCount")));j.promised=x.getInteger("Promised");if(x.hasKey("Name"))j.name=x.getString("Name");j.strict=x.getBoolean("Strict");j.auto=x.getBoolean("Auto");j.enabled=x.getBoolean("Enabled")&&!j.bindings.isEmpty();j.progress=x.getLong("Progress");
+        long legacyInterval=Workload.contract(type)?1000:j.periodic()?600_000:30_000;
+        long storedInterval=x.hasKey("PaymentInterval",99)?x.getLong("PaymentInterval"):legacyInterval;
+        if(!Workload.contract(type))j.paymentInterval=storedInterval>=1000&&storedInterval<=3_600_000?storedInterval:legacyInterval;
+        j.remainder=Math.max(0,x.getLong("Remainder"))%(j.paymentInterval*TaskEngine.SCALE);
+        j.elapsed=Math.max(0,x.getLong("Elapsed"))%j.paymentInterval;
+        String numerator=x.getString("CarryNumerator"),denominator=x.getString("CarryDenominator");
+        if(numerator.matches("[0-9]{1,2000}")&&denominator.matches("[1-9][0-9]{0,1999}")){
+            BigInteger n=new BigInteger(numerator),d=new BigInteger(denominator);
+            if(n.compareTo(d)<0){j.carryNumerator=n;j.carryDenominator=d;j.remainder=0;}
+        }
+        if(j.elapsed==0&&j.remainder==0&&j.carryDenominator==null&&x.getLong("Pending")==0)
+            j.paymentInterval=BalanceEconomy.current().interval(type);
         j.pending=Math.max(0,x.getLong("Pending"));j.notice=x.getLong("Notice");
         if(x.hasKey("Units"))j.unitLimit=Math.max(1,x.getInteger("Units"));
         if(x.hasKey("Base"))j.base=Math.max(1,x.getInteger("Base"));

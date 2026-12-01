@@ -1,0 +1,12 @@
+[
+  {
+    "id": "odc:exchange",
+    "initialRateMilliNCoin": 100000,
+    "minRateMilliNCoin": 20000,
+    "maxRateMilliNCoin": 500000,
+    "updateIntervalTicks": 12000,
+    "minTrendTicks": 48000,
+    "maxTrendTicks": 168000,
+    "historyRetentionTicks": 2400000
+  }
+]

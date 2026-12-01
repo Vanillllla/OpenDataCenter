@@ -47,8 +47,8 @@ public class TaskSystemTest {
             d.settle(j,now+1000);long paid=d.wallet(wallet)[0];d.settle(j,now+2000);
             check(j.terms.hasKey("End") && paid==d.wallet(wallet)[0],"single completion");
             j=accept(d,rule,now);
-            if(ContractMarket.TIMED[rule]){long deadline=j.terms.getLong("Deadline");TaskData saved=new TaskData();saved.readFromNBT(d.writeToNBT(new NBTTagCompound()));saved.market.tick(saved,deadline+1);check(saved.jobs.stream().allMatch(k->k.terms.hasKey("End")),"deadline after reload");}
-            else if(ContractMarket.CONTINUOUS[rule]){j.terms.setLong("Start",now);d.elapsedMillis=121000;d.market.tick(d,now+121000);check(j.terms.hasKey("End"),"cumulative downtime");}
+            if(BalanceEconomy.current().contracts.timed(rule)){long deadline=j.terms.getLong("Deadline");TaskData saved=new TaskData();saved.readFromNBT(d.writeToNBT(new NBTTagCompound()));saved.market.tick(saved,deadline+1);check(saved.jobs.stream().allMatch(k->k.terms.hasKey("End")),"deadline after reload");}
+            else if(ContractMarket.continuous(j.terms)){j.terms.setLong("Start",now);d.elapsedMillis=121000;d.market.tick(d,now+121000);check(j.terms.hasKey("End"),"cumulative downtime");}
             else{d.market.end(d,j,"cancelled",0);check(j.terms.hasKey("End"),"cancel");}
         }
         TaskData d=new TaskData();d.market.supply(owner,now);NBTTagCompound stored=d.writeToNBT(new NBTTagCompound());TaskData loaded=new TaskData();loaded.readFromNBT(stored);
@@ -107,5 +107,19 @@ public class TaskSystemTest {
         check(!restored.jobs.get(0).enabled&&!restored.jobs.get(1).enabled&&restored.jobs.get(2).enabled,"pause persists after reload");
         check(restored.jobs.get(1).progress==42&&restored.jobs.get(1).bindings.size()==2,"retained contract resources");
     }
-    public static void main(String[] args){poolPersistence();hardware();contracts();services();reservations();persistence();lossPause();System.out.println("PASS task system");}
+    static void balanceIntervals(){
+        TaskData d=new TaskData();
+        TaskData.Job legacy=new TaskData.Job(1,0,wallet,owner);
+        legacy.bindings.add(new PoolResources.Binding(UUID.randomUUID(),PoolResources.Kind.CPU,ServerSpec.CPU,0,1,1));
+        legacy.enabled=true;legacy.elapsed=12000;legacy.pending=3;legacy.remainder=1;
+        // A world that used a different period finishes the partly elapsed window first.
+        legacy.paymentInterval=13000;
+        TaskData.Job j=TaskData.readJob(TaskData.writeJob(legacy));
+        check(j.paymentInterval==13000&&j.elapsed==12000&&j.pending==3&&j.remainder==1,"old period and fractional amount restored");
+        j.cachedRate=1;j.lastAccounting=1000;d.settle(j,2000);
+        check(j.paymentInterval==30000&&j.elapsed==0&&d.wallet(wallet)[1]==3&&j.carryNumerator!=null,"fraction preserved when the period changes");
+        TaskData.Job decoded=TaskData.readJob(TaskData.writeJob(j));
+        check(decoded.carryNumerator.equals(j.carryNumerator)&&decoded.carryDenominator.equals(j.carryDenominator),"exact fraction survives reload");
+    }
+    public static void main(String[] args){poolPersistence();hardware();contracts();services();reservations();persistence();lossPause();balanceIntervals();System.out.println("PASS task system");}
 }

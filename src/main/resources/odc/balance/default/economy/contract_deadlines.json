@@ -1,0 +1,22 @@
+[
+  {
+    "id": "odc:contract_deadline_1",
+    "minutes": 5
+  },
+  {
+    "id": "odc:contract_deadline_2",
+    "minutes": 15
+  },
+  {
+    "id": "odc:contract_deadline_3",
+    "minutes": 30
+  },
+  {
+    "id": "odc:contract_deadline_4",
+    "minutes": 60
+  },
+  {
+    "id": "odc:contract_deadline_5",
+    "minutes": 120
+  }
+]

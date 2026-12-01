@@ -1,0 +1,18 @@
+[
+  {
+    "id": "odc:contract_grace_1",
+    "seconds": 0
+  },
+  {
+    "id": "odc:contract_grace_2",
+    "seconds": 30
+  },
+  {
+    "id": "odc:contract_grace_3",
+    "seconds": 60
+  },
+  {
+    "id": "odc:contract_grace_4",
+    "seconds": 120
+  }
+]

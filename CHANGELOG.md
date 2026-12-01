@@ -1,3 +1,9 @@
+## 0.7.6.3-alpha — Data-Driven Workloads & Economy
+
+- Moved the 38 workloads, 141 ODNS base prices and contract, income, inflation and exchange settings into JSON.
+- Preserved workload indices, per-device allocations and durable economy state. Contract obligations stay in the accepted terms.
+- Existing accounting windows retain their original duration and carry fractional amounts into the next window. Legacy ODNS prices are imported once.
+
 ## 0.7.6.2-alpha — Data-Driven Infrastructure
 
 - Moved chassis, switches, WAN equipment, patch cables, transformers, chillers and creative sources into the standard catalog.

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "odc:contract_tier_1",
+    "weight": 50
+  },
+  {
+    "id": "odc:contract_tier_2",
+    "weight": 35
+  },
+  {
+    "id": "odc:contract_tier_3",
+    "weight": 15
+  }
+]

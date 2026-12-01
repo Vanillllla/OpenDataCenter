@@ -17,21 +17,23 @@ public final class ExchangeRuntime {
     private static final Set<net.minecraft.server.MinecraftServer> failed=Collections.newSetFromMap(new IdentityHashMap<>());
     private ExchangeRuntime(){}
     private static String value(Configuration c,String name,String def,String comment){return c.getString(name,"exchange",def,comment);}
+    private static String days(long ticks){return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(ExchangeMarket.DAY),12,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();}
     static void configure(Configuration c){
         try{
-            long initial=EconomyStore.amount(value(c,"initialRate","100.0","NC per KC, initial market only"));
-            long min=EconomyStore.amount(value(c,"minRate","20.0","NC per KC, minimum"));
-            long max=EconomyStore.amount(value(c,"maxRate","500.0","NC per KC, maximum"));
-            long interval=ExchangeMarket.ticks(value(c,"rateUpdateIntervalDays","0.5","Game days between observations, minimum 0.01; 0.5 = midnight and noon"));
-            long trendMin=ExchangeMarket.ticks(value(c,"trendMinDurationDays","2","Minimum trend duration, game days"));
-            long trendMax=ExchangeMarket.ticks(value(c,"trendMaxDurationDays","7","Maximum trend duration, game days"));
-            long retention=ExchangeMarket.ticks(value(c,"historyRetentionDays","100","Market history in game days, max 8192 points"));
-            String[] names={"bull","bear","sideways"};String[] lows={"-4","-10","-3"},highs={"10","4","3"};
+            ExchangeMarket.Config base=ExchangeMarket.Config.defaults();
+            long initial=EconomyStore.amount(value(c,"initialRate",EconomyStore.format(base.initial),"NC per KC, initial market only"));
+            long min=EconomyStore.amount(value(c,"minRate",EconomyStore.format(base.min),"NC per KC, minimum"));
+            long max=EconomyStore.amount(value(c,"maxRate",EconomyStore.format(base.max),"NC per KC, maximum"));
+            long interval=ExchangeMarket.ticks(value(c,"rateUpdateIntervalDays",days(base.interval),"Game days between observations."));
+            long trendMin=ExchangeMarket.ticks(value(c,"trendMinDurationDays",days(base.trendMin),"Minimum trend duration, game days"));
+            long trendMax=ExchangeMarket.ticks(value(c,"trendMaxDurationDays",days(base.trendMax),"Maximum trend duration, game days"));
+            long retention=ExchangeMarket.ticks(value(c,"historyRetentionDays",days(base.retention),"Market history in game days, max 8192 points"));
+            String[] names={"bull","bear","sideways"};
             double[] weights=new double[3],low=new double[3],high=new double[3];
             for(int i=0;i<3;i++){
-                weights[i]=Double.parseDouble(value(c,names[i]+"MarketWeight","1.0","Relative probability of trend"));
-                low[i]=Double.parseDouble(value(c,names[i]+"MinChangePercent",lows[i],"Minimum change per observation, percent"));
-                high[i]=Double.parseDouble(value(c,names[i]+"MaxChangePercent",highs[i],"Maximum change per observation, percent"));
+                weights[i]=Double.parseDouble(value(c,names[i]+"MarketWeight",Double.toString(base.weights[i]),"Relative probability of trend"));
+                low[i]=Double.parseDouble(value(c,names[i]+"MinChangePercent",Double.toString(base.low[i]),"Minimum change per observation, percent"));
+                high[i]=Double.parseDouble(value(c,names[i]+"MaxChangePercent",Double.toString(base.high[i]),"Maximum change per observation, percent"));
             }
             config=new ExchangeMarket.Config(initial,min,max,interval,trendMin,trendMax,retention,weights,low,high);
         }catch(IllegalArgumentException|ArithmeticException e){throw new IllegalArgumentException("Invalid Open by Biit configuration in [exchange]: "+e.getMessage(),e);}

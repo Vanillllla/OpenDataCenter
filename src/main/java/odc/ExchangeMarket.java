@@ -31,7 +31,7 @@ final class ExchangeMarket {
             }
             if(total<=0||enabled<2)throw new IllegalArgumentException("At least two positive trend weights required");
         }
-        static Config defaults(){return new Config(100000,20000,500000,12000,2*DAY,7*DAY,100*DAY,new double[]{1,1,1},new double[]{-4,-10,-3},new double[]{10,4,3});}
+        static Config defaults(){return BalanceEconomy.current().exchange;}
     }
     static long ticks(String days){return new BigDecimal(days).multiply(BigDecimal.valueOf(DAY)).setScale(0,RoundingMode.HALF_UP).longValueExact();}
     static long clock(long worldTime){return Math.max(0,Math.min(MAX_CLOCK,worldTime>MAX_CLOCK-OFFSET?MAX_CLOCK:worldTime+OFFSET));}

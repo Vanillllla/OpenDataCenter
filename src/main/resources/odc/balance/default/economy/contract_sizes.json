@@ -1,0 +1,32 @@
+[
+  {
+    "id": "odc:contract_size_1",
+    "weight": 30,
+    "goalMultiplier": 0.5,
+    "priceMultiplier": 0.5
+  },
+  {
+    "id": "odc:contract_size_2",
+    "weight": 35,
+    "goalMultiplier": 1,
+    "priceMultiplier": 1
+  },
+  {
+    "id": "odc:contract_size_3",
+    "weight": 20,
+    "goalMultiplier": 3,
+    "priceMultiplier": 3.3
+  },
+  {
+    "id": "odc:contract_size_4",
+    "weight": 12,
+    "goalMultiplier": 10,
+    "priceMultiplier": 12
+  },
+  {
+    "id": "odc:contract_size_5",
+    "weight": 3,
+    "goalMultiplier": 25,
+    "priceMultiplier": 32
+  }
+]

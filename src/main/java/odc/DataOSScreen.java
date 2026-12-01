@@ -453,8 +453,8 @@ final class DataOSScreen extends GuiContainer {
     private List<String> detailLines(){detailLinks.clear();
         NBTTagCompound r=detail(),d=data();boolean draft=d.getBoolean("Assign");
         int t=d.getInteger("SelectedType");if(!draft && r.hasKey("Type"))t=r.getInteger("Type");
-        List<String> lines=new ArrayList<>();if(t<0||t>=Workload.ALL.length)return lines;
-        Workload w=Workload.ALL[t];long now=d.getLong("Now");
+        List<String> lines=new ArrayList<>();if(t<0||t>=Workload.count())return lines;
+        Workload w=Workload.at(t);long now=d.getLong("Now");
         NBTTagList hosts=r.getTagList("Bindings",10);Set<UUID> unique=new LinkedHashSet<>();for(int i=0;i<hosts.tagCount();i++){NBTTagCompound b=hosts.getCompoundTagAt(i);UUID key=b.getUniqueId("Server");if(unique.add(key)){lines.add(tr("Server: ","Сервер: ")+b.getString("Host")+"  >");detailLinks.add(key);}}
         lines.add(title(t)+"   T"+w.tier+"   "+ui(status(r)));
         lines.add("CPU "+w.cpu+"   GPU "+w.gpu+" × "+w.vram+" GB   RAM "+w.ram+" GB");
@@ -469,8 +469,10 @@ final class DataOSScreen extends GuiContainer {
         NBTTagCompound stats=draft?d:r;
         double rate=stats.getLong("Rate")/100000.0*d.getDouble("Factor");
         lines.add(ui("units")+" "+stats.getInteger("CountUnits")+"   CPU "+stats.getInteger("CPU")+"   GPU "+stats.getInteger("GPU")+"   RAM "+stats.getInteger("RAM")+" GB");
-        lines.add(ui("rate")+" "+decimal(rate)+(t<9?" KriptoCoin / 30 s":t<21?" Score/s":" NCoin / 10 min"));
-        if(t>=21){lines.add(decimal(rate*6)+" NCoin/h   "+ui("next")+" "+(600000-r.getLong("Elapsed"))/1000+" s");
+        long period=r.hasKey("PaymentInterval",99)?r.getLong("PaymentInterval"):BalanceEconomy.current().interval(t);
+        lines.add(ui("rate")+" "+decimal(rate)+(Workload.contract(t)?" Score/s":
+            (Workload.service(t)?" NCoin / ":" KriptoCoin / ")+(period/1000)+" s"));
+        if(t>=21){lines.add(decimal(rate*3600000/period)+" NCoin/h   "+ui("next")+" "+(period-r.getLong("Elapsed"))/1000+" s");
             lines.add(ui("payments")+" "+decimal(r.getLong("Paid0")/1000.)+" / "+decimal(r.getLong("Paid1")/1000.)+" / "+decimal(r.getLong("Paid2")/1000.)+" / "+decimal(r.getLong("Paid3")/1000.));
             lines.add(ui("penalty")+" "+decimal(r.getLong("Penalty")/1000.)+" NCoin");}
         if(draft && d.hasKey("Contract"))r=d.getCompoundTag("Contract");
@@ -479,7 +481,7 @@ final class DataOSScreen extends GuiContainer {
             lines.add("Score "+r.getLong("Progress")+"/"+r.getLong("Goal")+"   "+decimal(100.0*r.getLong("Progress")/r.getLong("Goal"))+"%");
             lines.add(ui("fee")+" "+decimal(r.getLong("Fee")/1000.)+"   "+ui("pay")+" "+decimal(r.getLong("Pay")/1000.)+"   "+ui("profit")+" "+decimal((r.getLong("Pay")-r.getLong("Fee"))/1000.)+" NCoin");
             lines.add(ui("time0")+" "+(r.hasKey("Deadline")?Math.max(0,r.getLong("Deadline")-now):r.getLong("Duration"))/1000+" s   "+ui("early")+" "+r.getInteger("Bonus")+"%");
-            lines.add(ui("downtime")+" "+r.getLong("Idle")/1000+"/"+r.getInteger("Grace")/1000+" s   "+ui(ContractMarket.CONTINUOUS[r.getInteger("Rule")]?"pause2":"pause1"));
+            lines.add(ui("downtime")+" "+r.getLong("Idle")/1000+"/"+r.getInteger("Grace")/1000+" s   "+ui(ContractMarket.continuous(r)?"pause2":"pause1"));
             lines.add(ui("fixed")+" "+ui(r.getBoolean("Fixed")?"yes":"no")+"   "+ui("pinned")+" "+ui(r.getBoolean("Pinned")?"yes":"no")+"   "+ui("single")+" "+ui(r.getBoolean("Single")?"yes":"no"));
             if(!r.hasKey("Job"))lines.add(ui("expires")+" "+Math.max(0,r.getLong("Expires")-now)/1000+" s");
             double speed=rate>0?rate:d.getLong("Capacity")/100000.*d.getDouble("Factor");
@@ -528,7 +530,7 @@ final class DataOSScreen extends GuiContainer {
     private String draftError(String key){switch(key){case "":return tr("Ready to apply","Готово к запуску");case "empty":return tr("Select resources below","Выберите ресурсы ниже");case "offline":return tr("Network snapshot unavailable","Нет данных доступной сети");case "bandwidth":return tr("Insufficient network bandwidth","Недостаточно пропускной способности сети");case "unavailable":return tr("Resource unavailable or reserved by another task","Ресурс недоступен или занят другой задачей");case "local requirements":return tr("Each selected server needs a complete work unit (incl. disk I/O and VRAM)","На каждом выбранном сервере нужна полная единица (в т.ч. I/O и VRAM)");case "single":return tr("Contract requires one server","Контракт требует один сервер");case "fixed":return tr("Contract has fixed resources","Контракт запрещает менять ресурсы");case "pinned":return tr("Contract fixes the server set","Контракт фиксирует набор серверов");case "retained":return tr("Retained data cannot be moved or reduced","Сохранённые данные нельзя переносить или уменьшать");default:return tr("Invalid selection","Недопустимый выбор");}}
     private boolean autoEnabled(NBTTagCompound d){return !pending&&d.getBoolean("Online")&&d.getBoolean("DraftAvailable");}
     private void draftPanel(){
-        NBTTagCompound d=data();int t=d.getInteger("SelectedType");if(t<0||t>=Workload.ALL.length)return;Workload w=Workload.ALL[t];int[] sum=d.getIntArray("Totals");if(sum.length!=7)sum=new int[7];
+        NBTTagCompound d=data();int t=d.getInteger("SelectedType");if(t<0||t>=Workload.count())return;Workload w=Workload.at(t);int[] sum=d.getIntArray("Totals");if(sum.length!=7)sum=new int[7];
         rect(7,TOP+1,458,74,0xffedf2f7);text(title(t)+"  |  "+tr("Pool: ","Пул: ")+d.getString("DraftPoolName"),12,TOP+5,AUTO_X-18,BLUE);
         text("CPU "+sum[0]+"   GPU "+sum[1]+"   RAM "+sum[2]+" GB   HDD "+sum[3]+" GB",12,TOP+17,AUTO_X-18,FG);
         text("SSD "+sum[4]+" GB   M.2 "+sum[5]+" GB   NET "+sum[6]+" Mb/s",12,TOP+28,AUTO_X-18,FG);
@@ -582,11 +584,11 @@ final class DataOSScreen extends GuiContainer {
     private boolean previewAvailable(){
         if(tab!=2||!ready()||!detailsOpen||pending||expectedTask!=null||data().getBoolean("Assign"))return false;
         NBTTagCompound row=detail();
-        return row.hasKey("Type")&&row.getInteger("Type")>=0&&row.getInteger("Type")<Workload.ALL.length;
+        return row.hasKey("Type")&&row.getInteger("Type")>=0&&row.getInteger("Type")<Workload.count();
     }
     private void previewPanel(){
         int y=DataOSUiState.TaskPreviewLayout.top(h),x=DataOSUiState.TaskPreviewLayout.LEFT,w=DataOSUiState.TaskPreviewLayout.WIDTH;
-        NBTTagCompound row=detail();Workload.Requirements req=Workload.ALL[row.getInteger("Type")].preview(previewUnits);
+        NBTTagCompound row=detail();Workload.Requirements req=Workload.at(row.getInteger("Type")).preview(previewUnits);
         rect(x,y,w,DataOSUiState.TaskPreviewLayout.HEIGHT,0xffedf2f7);
         text(tr("Resource calculator (preview only)","Предварительный расчёт ресурсов"),x+5,y+5,w-10,BLUE);
         text(tr("Units: ","Единиц: ")+req.units+" / "+Workload.MAX_PREVIEW_UNITS,x+5,y+20,109,FG);

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "odc:contract_rule_1",
+    "weight": 30,
+    "feeMultiplier": 0,
+    "rewardMultiplier": 1,
+    "timed": false,
+    "continuous": false
+  },
+  {
+    "id": "odc:contract_rule_2",
+    "weight": 20,
+    "feeMultiplier": 0.2,
+    "rewardMultiplier": 1.5,
+    "timed": false,
+    "continuous": false
+  },
+  {
+    "id": "odc:contract_rule_3",
+    "weight": 15,
+    "feeMultiplier": 0,
+    "rewardMultiplier": 1.5,
+    "timed": true,
+    "continuous": false
+  },
+  {
+    "id": "odc:contract_rule_4",
+    "weight": 12,
+    "feeMultiplier": 0,
+    "rewardMultiplier": 1.4,
+    "timed": false,
+    "continuous": true
+  },
+  {
+    "id": "odc:contract_rule_5",
+    "weight": 8,
+    "feeMultiplier": 0.15,
+    "rewardMultiplier": 2,
+    "timed": true,
+    "continuous": false
+  },
+  {
+    "id": "odc:contract_rule_6",
+    "weight": 7,
+    "feeMultiplier": 0.25,
+    "rewardMultiplier": 2.2,
+    "timed": false,
+    "continuous": true
+  },
+  {
+    "id": "odc:contract_rule_7",
+    "weight": 5,
+    "feeMultiplier": 0,
+    "rewardMultiplier": 2,
+    "timed": true,
+    "continuous": true
+  },
+  {
+    "id": "odc:contract_rule_8",
+    "weight": 3,
+    "feeMultiplier": 0.4,
+    "rewardMultiplier": 3.5,
+    "timed": true,
+    "continuous": true
+  }
+]

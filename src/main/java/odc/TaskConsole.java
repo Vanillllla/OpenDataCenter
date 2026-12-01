@@ -74,9 +74,9 @@ final class TaskConsole {
         for(int i=0;i<rows.tagCount();i++){NBTTagCompound r=rows.getCompoundTagAt(i);if(key.equals(r.getUniqueId("Key")))return r;}return null;
     }
     boolean visibleJob(TaskData.Job j){return j!=null&&(section==0||section==3&&Workload.contract(j.type)||section==4&&j.periodic());}
-    boolean catalog(int t){return selected.equals(NONE)&&((section==1&&t>=0&&t<9)||(section==4&&t>=21&&t<Workload.ALL.length));}
+    boolean catalog(int t){return selected.equals(NONE)&&((section==1&&t>=0&&t<9)||(section==4&&t>=21&&t<Workload.count()));}
     boolean selectionExists(TaskData d,UUID owner,List<TaskData.Job> jobs,long now){
-        if(type<0||type>=Workload.ALL.length)return false;
+        if(type<0||type>=Workload.count())return false;
         if(catalog(type))return true;
         TaskData.Job j=find(jobs,selected);
         if(visibleJob(j))return j.type==type&&!j.terms.hasKey("End")&&!j.terms.getBoolean("Finished")&&(j.terms.getLong("Deadline")==0||now<j.terms.getLong("Deadline"));
@@ -88,7 +88,7 @@ final class TaskConsole {
         TaskData.Job j=find(jobs,selected);boolean live=visibleJob(j);
         NBTTagCompound offer=marketRow(d,m.tile.owner,2,selected);
         boolean affordable=jobs.size()<256&&offer!=null&&offer.getLong("Fee")<=d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0];
-        int mask=TaskActions.mask(((Tiles.Computer)m.tile).online&&m.tile.allows(m.player),section,selectionExists(d,m.tile.owner,jobs,now),live,live&&j.enabled,live&&j.periodic(),live&&Workload.contract(j.type)&&ContractMarket.CONTINUOUS[j.terms.getInteger("Rule")],live?j.notice:0,now,affordable);
+        int mask=TaskActions.mask(((Tiles.Computer)m.tile).online&&m.tile.allows(m.player),section,selectionExists(d,m.tile.owner,jobs,now),live,live&&j.enabled,live&&j.periodic(),live&&Workload.contract(j.type)&&ContractMarket.continuous(j.terms),live?j.notice:0,now,affordable);
         return live&&!canEdit(j,now)?mask&~(1<<3):mask;
     }
     String validate(TaskData d,Domain domain,List<TaskData.Job> jobs,TaskData.Job j,long now){
@@ -174,10 +174,10 @@ final class TaskConsole {
             else {NBTTagCompound r=marketRow(d,owner,section,cmd.key);if(r!=null&&r.getInteger("Type")==cmd.value){selected=cmd.key;type=cmd.value;}}
             if(!selectionExists(d,owner,jobs,now))reset(section);break;
         case 3: if(j!=null&&canEdit(j,now)&&j.pool!=null)openDraft(j.pool,j);break;
-        case 8: if(j!=null&&j.enabled&&j.periodic()&&j.notice==0){j.notice=now+300000;d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_started","Maintenance notice announced");}break;
+        case 8: if(j!=null&&j.enabled&&j.periodic()&&j.notice==0){j.notice=Math.max(1,now+BalanceEconomy.current().serviceNotice);d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_started","Maintenance notice announced");}break;
         case 9: if(j!=null&&now<j.notice){j.notice=0;d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_cancelled","Maintenance notice cancelled");}break;
         case 10: if(j!=null){d.market.end(d,j,"cancelled",0);reset(section);}break;
-        case 7: if(j!=null&&j.enabled&&(!j.periodic()||j.notice>0&&now>=j.notice)&&(!Workload.contract(j.type)||!ContractMarket.CONTINUOUS[j.terms.getInteger("Rule")])){d.jobEvent(j,Level.INFO,Category.TASK,"task_paused","Task paused");d.jobEvent(j,Level.INFO,Category.RESOURCE,"compute_released","Compute reservations released; storage retained");if(j.notice>0)d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_finished","Maintenance stop completed");j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.notice=0;}break;
+        case 7: if(j!=null&&j.enabled&&(!j.periodic()||j.notice>0&&now>=j.notice)&&(!Workload.contract(j.type)||!ContractMarket.continuous(j.terms))){d.jobEvent(j,Level.INFO,Category.TASK,"task_paused","Task paused");d.jobEvent(j,Level.INFO,Category.RESOURCE,"compute_released","Compute reservations released; storage retained");if(j.notice>0)d.jobEvent(j,Level.INFO,Category.TASK,"maintenance_finished","Maintenance stop completed");j.enabled=false;j.cachedRate=0;j.machines=Collections.emptySet();j.notice=0;}break;
         }
         if(j!=null&&(cmd.op==7||cmd.op==8||cmd.op==9))d.checkpoint(j);
         d.markDirty();
@@ -228,17 +228,17 @@ final class TaskConsole {
         out.setBoolean("Online",((Tiles.Computer)m.tile).online);out.setLong("Now",d.now()/1000*1000);
         NBTTagList rows=new NBTTagList();
         UUID anchor=ClusterScheduler.key((Tiles.Computer)m.tile);Domain domain=live(m,d,anchor);
-        if(assigning){draftView(out,m,d,domain,jobs,find(jobs,selected),now);out.setDouble("Factor",Workload.contract(type)?ContractMarket.scoreFactor:Workload.service(type)?ContractMarket.serviceFactor:ContractMarket.mineFactor);return out;}
+        if(assigning){draftView(out,m,d,domain,jobs,find(jobs,selected),now);out.setDouble("Factor",ContractMarket.factor(type));return out;}
         else if(section==2||section==5)rows=ContractMarket.list(d.market.owner(m.tile.owner),section==2?"Offers":"History").copy();
         else{
             if(section==1||section==4)for(int i=section==1?0:21;i<(section==1?9:38);i++){NBTTagCompound r=new NBTTagCompound();r.setInteger("Type",i);r.setUniqueId("Key",NONE);rows.appendTag(r);}
             for(TaskData.Job j:jobs)if(!j.terms.hasKey("End")&&!j.terms.getBoolean("Finished")&&visibleJob(j)){
-                NBTTagCompound r=j.terms.copy();r.setInteger("Type",j.type);r.setInteger("Job",j.id);if(j.pool!=null){r.setUniqueId("Pool",j.pool);r.setString("PoolName",j.poolLabel);}r.setLong("Progress",j.progress);r.setBoolean("Enabled",j.enabled);r.setLong("Notice",j.notice);r.setLong("Rate",j.cachedRate);r.setLong("Elapsed",j.elapsed);r.setInteger("CountUnits",j.promised);r.setInteger("CPU",j.usedCPU);r.setInteger("RAM",j.usedRAM);r.setInteger("GPU",j.usedGPU);r.setInteger("Disk",j.usedDisk);r.setInteger("Net",j.usedNet);r.setInteger("Hosts",FixedResources.hosts(j.bindings).size());if(selected.equals(j.terms.getUniqueId("Key"))){NBTTagList binds=TaskData.writeBindings(j.bindings);Map<UUID,String> labels=new HashMap<>();List<Menus.Target> hosts=DataOSView.servers(m.tile);for(int i=0;i<hosts.size();i++)labels.put(ClusterScheduler.serverId(hosts.get(i).item),"#"+i+" "+hosts.get(i).item.getDisplayName());for(int i=0;i<binds.tagCount();i++){NBTTagCompound b=binds.getCompoundTagAt(i);UUID host=b.getUniqueId("Server");b.setString("Host",labels.getOrDefault(host,host.toString().substring(0,8)));}r.setTag("Bindings",binds);}
+                NBTTagCompound r=j.terms.copy();r.setInteger("Type",j.type);r.setInteger("Job",j.id);if(j.pool!=null){r.setUniqueId("Pool",j.pool);r.setString("PoolName",j.poolLabel);}r.setLong("Progress",j.progress);r.setBoolean("Enabled",j.enabled);r.setLong("Notice",j.notice);r.setLong("Rate",j.cachedRate);r.setLong("Elapsed",j.elapsed);r.setLong("PaymentInterval",j.paymentInterval);r.setInteger("CountUnits",j.promised);r.setInteger("CPU",j.usedCPU);r.setInteger("RAM",j.usedRAM);r.setInteger("GPU",j.usedGPU);r.setInteger("Disk",j.usedDisk);r.setInteger("Net",j.usedNet);r.setInteger("Hosts",FixedResources.hosts(j.bindings).size());if(selected.equals(j.terms.getUniqueId("Key"))){NBTTagList binds=TaskData.writeBindings(j.bindings);Map<UUID,String> labels=new HashMap<>();List<Menus.Target> hosts=DataOSView.servers(m.tile);for(int i=0;i<hosts.size();i++)labels.put(ClusterScheduler.serverId(hosts.get(i).item),"#"+i+" "+hosts.get(i).item.getDisplayName());for(int i=0;i<binds.tagCount();i++){NBTTagCompound b=binds.getCompoundTagAt(i);UUID host=b.getUniqueId("Server");b.setString("Host",labels.getOrDefault(host,host.toString().substring(0,8)));}r.setTag("Bindings",binds);}
                 StringBuilder names=new StringBuilder();for(UUID id:FixedResources.hosts(j.bindings))names.append(id.toString().substring(0,8)).append(" ");r.setString("Machines",names.toString());StringBuilder hostKeys=new StringBuilder();for(UUID id:FixedResources.hosts(j.bindings))hostKeys.append(id.toString()).append(" ");r.setString("HostKeys",hostKeys.toString());
                 for(int k=0;k<4;k++)r.setLong("Paid"+k,j.payments[k]);
-                r.setLong("Penalty",Arrays.stream(j.payments).sum()+(4-j.paidCount)*Math.round(j.cachedRate*ContractMarket.serviceFactor*1000/TaskEngine.SCALE));rows.appendTag(r);}
+                r.setLong("Penalty",TaskData.servicePenalty(j));rows.appendTag(r);}
         }
-        out.setDouble("Factor",type<0?0:Workload.contract(type)?ContractMarket.scoreFactor:Workload.service(type)?ContractMarket.serviceFactor:ContractMarket.mineFactor);
+        out.setDouble("Factor",type<0?0:ContractMarket.factor(type));
         out.setTag("Rows",rows);return out;
     }
 }

@@ -1995,6 +1995,1013 @@
         "maximum": 100,
         "unit": "°C"
       }
+    },
+    "workloads/mining.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "legacyIndex": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.legacyIndex",
+        "descriptionKey": "balance.legacyIndex.description",
+        "minimum": 0,
+        "maximum": 37
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "cpuCores": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuCores",
+        "descriptionKey": "balance.cpuCores.description",
+        "minimum": 0,
+        "maximum": 512
+      },
+      "gpuCount": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuCount",
+        "descriptionKey": "balance.gpuCount.description",
+        "minimum": 0,
+        "maximum": 31
+      },
+      "vramPerChipGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.vramPerChipGB",
+        "descriptionKey": "balance.vramPerChipGB.description",
+        "minimum": 0,
+        "maximum": 65536,
+        "unit": "GB"
+      },
+      "ramGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramGB",
+        "descriptionKey": "balance.ramGB.description",
+        "minimum": 0,
+        "maximum": 524288,
+        "unit": "GB"
+      },
+      "storageGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageGB",
+        "descriptionKey": "balance.storageGB.description",
+        "minimum": 0,
+        "maximum": 210000000,
+        "unit": "GB"
+      },
+      "storageSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageSpeedMBps",
+        "descriptionKey": "balance.storageSpeedMBps.description",
+        "minimum": 0,
+        "maximum": 21000000,
+        "unit": "MB/s"
+      },
+      "networkMbps": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.networkMbps",
+        "descriptionKey": "balance.networkMbps.description",
+        "minimum": 0,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "performanceMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.performanceMultiplier",
+        "descriptionKey": "balance.performanceMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 100
+      },
+      "cpuWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuWeight",
+        "descriptionKey": "balance.cpuWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuFrequencyWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuFrequencyWeight",
+        "descriptionKey": "balance.gpuFrequencyWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuMemoryWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuMemoryWeight",
+        "descriptionKey": "balance.gpuMemoryWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "ramWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramWeight",
+        "descriptionKey": "balance.ramWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "storageWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageWeight",
+        "descriptionKey": "balance.storageWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "workloads/contracts.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "legacyIndex": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.legacyIndex",
+        "descriptionKey": "balance.legacyIndex.description",
+        "minimum": 0,
+        "maximum": 37
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "cpuCores": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuCores",
+        "descriptionKey": "balance.cpuCores.description",
+        "minimum": 0,
+        "maximum": 512
+      },
+      "gpuCount": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuCount",
+        "descriptionKey": "balance.gpuCount.description",
+        "minimum": 0,
+        "maximum": 31
+      },
+      "vramPerChipGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.vramPerChipGB",
+        "descriptionKey": "balance.vramPerChipGB.description",
+        "minimum": 0,
+        "maximum": 65536,
+        "unit": "GB"
+      },
+      "ramGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramGB",
+        "descriptionKey": "balance.ramGB.description",
+        "minimum": 0,
+        "maximum": 524288,
+        "unit": "GB"
+      },
+      "storageGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageGB",
+        "descriptionKey": "balance.storageGB.description",
+        "minimum": 0,
+        "maximum": 210000000,
+        "unit": "GB"
+      },
+      "storageSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageSpeedMBps",
+        "descriptionKey": "balance.storageSpeedMBps.description",
+        "minimum": 0,
+        "maximum": 21000000,
+        "unit": "MB/s"
+      },
+      "networkMbps": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.networkMbps",
+        "descriptionKey": "balance.networkMbps.description",
+        "minimum": 0,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "performanceMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.performanceMultiplier",
+        "descriptionKey": "balance.performanceMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 100
+      },
+      "cpuWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuWeight",
+        "descriptionKey": "balance.cpuWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuFrequencyWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuFrequencyWeight",
+        "descriptionKey": "balance.gpuFrequencyWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuMemoryWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuMemoryWeight",
+        "descriptionKey": "balance.gpuMemoryWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "ramWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramWeight",
+        "descriptionKey": "balance.ramWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "storageWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageWeight",
+        "descriptionKey": "balance.storageWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "baseScore": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.baseScore",
+        "descriptionKey": "balance.baseScore.description",
+        "minimum": 1,
+        "maximum": 10000000,
+        "unit": "Score"
+      }
+    },
+    "workloads/services.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "legacyIndex": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.legacyIndex",
+        "descriptionKey": "balance.legacyIndex.description",
+        "minimum": 0,
+        "maximum": 37
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "tier": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.tier",
+        "descriptionKey": "balance.tier.description",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "cpuCores": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuCores",
+        "descriptionKey": "balance.cpuCores.description",
+        "minimum": 0,
+        "maximum": 512
+      },
+      "gpuCount": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuCount",
+        "descriptionKey": "balance.gpuCount.description",
+        "minimum": 0,
+        "maximum": 31
+      },
+      "vramPerChipGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.vramPerChipGB",
+        "descriptionKey": "balance.vramPerChipGB.description",
+        "minimum": 0,
+        "maximum": 65536,
+        "unit": "GB"
+      },
+      "ramGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramGB",
+        "descriptionKey": "balance.ramGB.description",
+        "minimum": 0,
+        "maximum": 524288,
+        "unit": "GB"
+      },
+      "storageGB": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageGB",
+        "descriptionKey": "balance.storageGB.description",
+        "minimum": 0,
+        "maximum": 210000000,
+        "unit": "GB"
+      },
+      "storageSpeedMBps": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageSpeedMBps",
+        "descriptionKey": "balance.storageSpeedMBps.description",
+        "minimum": 0,
+        "maximum": 21000000,
+        "unit": "MB/s"
+      },
+      "networkMbps": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.networkMbps",
+        "descriptionKey": "balance.networkMbps.description",
+        "minimum": 0,
+        "maximum": 1000000,
+        "unit": "Mb/s"
+      },
+      "performanceMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.performanceMultiplier",
+        "descriptionKey": "balance.performanceMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 100
+      },
+      "cpuWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuWeight",
+        "descriptionKey": "balance.cpuWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuFrequencyWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuFrequencyWeight",
+        "descriptionKey": "balance.gpuFrequencyWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuMemoryWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuMemoryWeight",
+        "descriptionKey": "balance.gpuMemoryWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "ramWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ramWeight",
+        "descriptionKey": "balance.ramWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "storageWeight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.storageWeight",
+        "descriptionKey": "balance.storageWeight.description",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "economy/prices.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "basePriceMilliNCoin": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.basePriceMilliNCoin",
+        "descriptionKey": "balance.basePriceMilliNCoin.description",
+        "minimum": 1,
+        "maximum": 9223372036854775807,
+        "unit": "mNCoin"
+      }
+    },
+    "economy/odns.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "worldPriceMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.worldPriceMultiplier",
+        "descriptionKey": "balance.worldPriceMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 1000
+      },
+      "inflationScoreStep": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.inflationScoreStep",
+        "descriptionKey": "balance.inflationScoreStep.description",
+        "minimum": 1,
+        "maximum": 2147483647,
+        "unit": "Score"
+      },
+      "inflationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.inflationPercent",
+        "descriptionKey": "balance.inflationPercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      }
+    },
+    "economy/income.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "ncoinPerScoreMilli": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.ncoinPerScoreMilli",
+        "descriptionKey": "balance.ncoinPerScoreMilli.description",
+        "minimum": 0,
+        "maximum": 100000,
+        "unit": "mNCoin/Score"
+      },
+      "miningFactor": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.miningFactor",
+        "descriptionKey": "balance.miningFactor.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "serviceFactor": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serviceFactor",
+        "descriptionKey": "balance.serviceFactor.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "scoreFactor": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.scoreFactor",
+        "descriptionKey": "balance.scoreFactor.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "miningIntervalSeconds": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.miningIntervalSeconds",
+        "descriptionKey": "balance.miningIntervalSeconds.description",
+        "minimum": 1,
+        "maximum": 3600,
+        "unit": "s"
+      },
+      "serviceIntervalSeconds": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serviceIntervalSeconds",
+        "descriptionKey": "balance.serviceIntervalSeconds.description",
+        "minimum": 1,
+        "maximum": 3600,
+        "unit": "s"
+      },
+      "serviceNoticeSeconds": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serviceNoticeSeconds",
+        "descriptionKey": "balance.serviceNoticeSeconds.description",
+        "minimum": 0,
+        "maximum": 604800,
+        "unit": "s"
+      },
+      "servicePenaltyPeriods": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.servicePenaltyPeriods",
+        "descriptionKey": "balance.servicePenaltyPeriods.description",
+        "minimum": 0,
+        "maximum": 4
+      }
+    },
+    "economy/contract_tiers.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "weight": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.weight",
+        "descriptionKey": "balance.weight.description",
+        "minimum": 0,
+        "maximum": 1000000
+      }
+    },
+    "economy/contract_sizes.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "weight": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.weight",
+        "descriptionKey": "balance.weight.description",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "goalMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.goalMultiplier",
+        "descriptionKey": "balance.goalMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 1000
+      },
+      "priceMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.priceMultiplier",
+        "descriptionKey": "balance.priceMultiplier.description",
+        "minimum": 1e-06,
+        "maximum": 1000
+      }
+    },
+    "economy/contract_rules.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "weight": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.weight",
+        "descriptionKey": "balance.weight.description",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "feeMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.feeMultiplier",
+        "descriptionKey": "balance.feeMultiplier.description",
+        "minimum": 0,
+        "maximum": 1000
+      },
+      "rewardMultiplier": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.rewardMultiplier",
+        "descriptionKey": "balance.rewardMultiplier.description",
+        "minimum": 0,
+        "maximum": 1000
+      },
+      "timed": {
+        "type": "boolean",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.timed",
+        "descriptionKey": "balance.timed.description"
+      },
+      "continuous": {
+        "type": "boolean",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.continuous",
+        "descriptionKey": "balance.continuous.description"
+      }
+    },
+    "economy/contract_deadlines.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "minutes": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.minutes",
+        "descriptionKey": "balance.minutes.description",
+        "minimum": 1,
+        "maximum": 10080,
+        "unit": "min"
+      }
+    },
+    "economy/contract_grace.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "seconds": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.seconds",
+        "descriptionKey": "balance.seconds.description",
+        "minimum": 0,
+        "maximum": 604800,
+        "unit": "s"
+      }
+    },
+    "economy/contract_market.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "refreshSeconds": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.refreshSeconds",
+        "descriptionKey": "balance.refreshSeconds.description",
+        "minimum": 1,
+        "maximum": 3600,
+        "unit": "s"
+      },
+      "offersPerPlayer": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.offersPerPlayer",
+        "descriptionKey": "balance.offersPerPlayer.description",
+        "minimum": 1,
+        "maximum": 20
+      },
+      "offerExpiresMinMinutes": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.offerExpiresMinMinutes",
+        "descriptionKey": "balance.offerExpiresMinMinutes.description",
+        "minimum": 1,
+        "maximum": 10080,
+        "unit": "min"
+      },
+      "offerExpiresMaxMinutes": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.offerExpiresMaxMinutes",
+        "descriptionKey": "balance.offerExpiresMaxMinutes.description",
+        "minimum": 1,
+        "maximum": 10080,
+        "unit": "min"
+      },
+      "deadlineSizingCores": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.deadlineSizingCores",
+        "descriptionKey": "balance.deadlineSizingCores.description",
+        "minimum": 1,
+        "maximum": 512
+      },
+      "deadlineBonusMaxPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.deadlineBonusMaxPercent",
+        "descriptionKey": "balance.deadlineBonusMaxPercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "singleServerPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.singleServerPercent",
+        "descriptionKey": "balance.singleServerPercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "fixedAllocationPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.fixedAllocationPercent",
+        "descriptionKey": "balance.fixedAllocationPercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "pinnedHardwarePercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.pinnedHardwarePercent",
+        "descriptionKey": "balance.pinnedHardwarePercent.description",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%"
+      }
+    },
+    "economy/exchange.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "initialRateMilliNCoin": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.initialRateMilliNCoin",
+        "descriptionKey": "balance.initialRateMilliNCoin.description",
+        "minimum": 1,
+        "maximum": 1000000000,
+        "unit": "mNCoin/KC"
+      },
+      "minRateMilliNCoin": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.minRateMilliNCoin",
+        "descriptionKey": "balance.minRateMilliNCoin.description",
+        "minimum": 1,
+        "maximum": 1000000000,
+        "unit": "mNCoin/KC"
+      },
+      "maxRateMilliNCoin": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.maxRateMilliNCoin",
+        "descriptionKey": "balance.maxRateMilliNCoin.description",
+        "minimum": 1,
+        "maximum": 1000000000,
+        "unit": "mNCoin/KC"
+      },
+      "updateIntervalTicks": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.updateIntervalTicks",
+        "descriptionKey": "balance.updateIntervalTicks.description",
+        "minimum": 240,
+        "maximum": 8760000,
+        "unit": "ticks"
+      },
+      "minTrendTicks": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.minTrendTicks",
+        "descriptionKey": "balance.minTrendTicks.description",
+        "minimum": 240,
+        "maximum": 8760000,
+        "unit": "ticks"
+      },
+      "maxTrendTicks": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.maxTrendTicks",
+        "descriptionKey": "balance.maxTrendTicks.description",
+        "minimum": 240,
+        "maximum": 8760000,
+        "unit": "ticks"
+      },
+      "historyRetentionTicks": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.historyRetentionTicks",
+        "descriptionKey": "balance.historyRetentionTicks.description",
+        "minimum": 24000,
+        "maximum": 87600000,
+        "unit": "ticks"
+      }
+    },
+    "economy/exchange_trends.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "weight": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.weight",
+        "descriptionKey": "balance.weight.description",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "minChangePercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.minChangePercent",
+        "descriptionKey": "balance.minChangePercent.description",
+        "minimum": -99.999999,
+        "maximum": 100,
+        "unit": "%"
+      },
+      "maxChangePercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.maxChangePercent",
+        "descriptionKey": "balance.maxChangePercent.description",
+        "minimum": -99.999999,
+        "maximum": 100,
+        "unit": "%"
+      }
     }
   }
 }
