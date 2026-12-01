@@ -251,6 +251,8 @@ final class EconomyStore implements Closeable {
             buy?bank.id:key.id,buy?key.id:bank.id,player.toString(),tick,null,kc,rate,period);
         Receipt old=receipts.get(op.key);
         if(old!=null)return Arrays.equals(fingerprint(op),old.digest)?old:new Receipt(old.id,Status.CONFLICT,fingerprint(op));
+        // Preserve idempotent receipts for pre-upgrade fractional trades, but reject new sub-minimum trades.
+        if(kc<ExchangeMarket.MIN_TRADE_KC)return new Receipt(UUID.randomUUID(),Status.INVALID,new byte[32]);
         if(market==null||market.rate!=rate||market.period!=period)return new Receipt(UUID.randomUUID(),Status.CONFLICT,new byte[32]);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }

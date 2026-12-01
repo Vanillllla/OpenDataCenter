@@ -10,7 +10,7 @@ final class ExchangeSession {
         final boolean buy;
         final long kc,nc,rate,period;
         Quote(UUID session,UUID player,UUID bank,UUID wallet,UUID revision,boolean buy,long kc,long rate,long period){
-            this.token=UUID.randomUUID();this.session=session;this.player=player;this.bank=bank;this.wallet=wallet;this.revision=revision;this.buy=buy;this.kc=kc;this.rate=rate;this.period=period;this.nc=ExchangeMarket.cost(kc,rate);
+            this.token=UUID.randomUUID();this.session=session;this.player=player;this.bank=bank;this.wallet=wallet;this.revision=revision;this.buy=buy;this.kc=kc;this.rate=rate;this.period=period;this.nc=ExchangeMarket.tradeCost(kc,rate);
         }
     }
     private UUID openedRevision;

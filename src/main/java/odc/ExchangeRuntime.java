@@ -53,11 +53,11 @@ public final class ExchangeRuntime {
     static List<EconomyStore.History> trades(EntityPlayerMP p,int window,int offset,int count)throws IOException{
         Access a=new Access(p,window,true);return a.store.exchangeHistory(a.bank.id,a.wallet.id,offset,count);
     }
-    static long cost(EntityPlayerMP p,int window,long kc)throws IOException{return ExchangeMarket.cost(kc,new Access(p,window,true).market.rate);}
+    static long cost(EntityPlayerMP p,int window,long kc)throws IOException{return ExchangeMarket.tradeCost(kc,new Access(p,window,true).market.rate);}
     static ExchangeSession.Quote quote(EntityPlayerMP p,int window,boolean buy,long kc)throws IOException{
         Access a=new Access(p,window,true);
         a.menu.exchange.invalidate();
-        long nc=ExchangeMarket.cost(kc,a.market.rate);
+        long nc=ExchangeMarket.tradeCost(kc,a.market.rate);
         if(buy?a.bank.nc<nc:a.wallet.kc<kc)throw new IllegalArgumentException("Insufficient funds");
         return a.menu.exchange.issue(a.menu.sessionId(),p.getUniqueID(),a.bank.id,a.wallet.id,a.port.revision(),buy,kc,a.market.rate,a.market.period);
     }

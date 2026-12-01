@@ -144,8 +144,27 @@ final class ExchangeView {
         button("<",16,152,29,15,GOLD,tradeOffset>0);text(Integer.toString(tradeOffset/6+1),52,156,40,INK);button(">",96,152,29,15,GOLD,moreTrades);
     }
     private long quantity(){try{return EconomyStore.amount(amount);}catch(IllegalArgumentException|ArithmeticException e){return 0;}}
-    private long estimated(){try{return ExchangeMarket.cost(quantity(),rate);}catch(IllegalArgumentException|ArithmeticException e){return -1;}}
-    private boolean canQuote(){long nc=estimated();return nc>0&&(buy?bank>=nc:wallet>=quantity());}
+    private long estimated(){try{return ExchangeMarket.tradeCost(quantity(),rate);}catch(IllegalArgumentException|ArithmeticException e){return -1;}}
+    private boolean canQuote(){return ExchangeMarket.canTrade(buy,bank,wallet,quantity(),rate);}
+    private static final int[] PERCENTAGES={25,50,75,100};
+    private long quickQuantity(int percent){
+        try{return ExchangeMarket.percentageQuantity(buy,bank,wallet,rate,percent);}
+        catch(IllegalArgumentException|ArithmeticException e){return 0;}
+    }
+    private void invalidateAmount(){
+        if(quote!=null||pendingAction==ExchangePackets.QUOTE){
+            send(ExchangePackets.CANCEL,0,0,0,false,null);
+            // Do not discard an unrelated STATUS/GRAPH request.
+            if(pendingAction==ExchangePackets.QUOTE){pending=0;pendingAction=-1;}
+        }
+        quote=null;result="";
+    }
+    private void choosePercent(int percent){
+        if(pendingAction==ExchangePackets.CONFIRM)return;
+        long kc=quickQuantity(percent);
+        if(kc==0){invalidateAmount();amount="";focus=true;result="BELOW_MINIMUM";return;}
+        invalidateAmount();amount=fmt(kc);focus=true;
+    }
     private void drawTrade(){
         rect(0,30,440,186,0xb0000000);rect(66,36,308,172,PANEL);rect(66,36,308,2,GOLD);
         text(tr(buy?"buy":"sell")+" KriptoCoin",78,45,280,GOLD);
@@ -153,11 +172,16 @@ final class ExchangeView {
         text(tr("available")+": "+fmt(buy?bank:wallet)+(buy?" NC":" KC"),78,72,284,INK);
         text(tr("quantity")+" (KC)",78,87,284,MUTED);
         rect(78,98,284,19,focus?EDGE:BG);text(amount+(focus?"_":""),83,104,274,INK);
-        text(tr("step")+": "+fmt(step)+" KC",78,121,284,MUTED);
-        long value=estimated();text(tr(buy?"pay":"receive")+": "+(value<0?"—":fmt(value)+" NC"),78,134,284,INK);
-        if(quote!=null)text(tr("offer")+": "+fmt(quoteKC)+" KC / "+fmt(quoteNC)+" NC @ "+fmt(quoteRate),78,147,284,GOLD);
-        else if(!result.isEmpty())text(tr("result."+result),78,147,284,GOLD);
-        else if(value>0&&!canQuote())text(tr("result.INSUFFICIENT"),78,147,284,DOWN);
+        for(int i=0;i<PERCENTAGES.length;i++){
+            int percent=PERCENTAGES[i];long quick=quickQuantity(percent);
+            button(percent+"%",78+i*72,120,68,14,GOLD,pendingAction!=ExchangePackets.CONFIRM&&quick>0);
+        }
+        text(tr("minimum")+": "+fmt(ExchangeMarket.MIN_TRADE_KC)+" KC  |  "+tr("step")+": "+fmt(step)+" KC",78,137,284,MUTED);
+        long value=estimated();text(tr(buy?"pay":"receive")+": "+(value<0?"—":fmt(value)+" NC"),78,149,284,INK);
+        if(quote!=null)text(tr("offer")+": "+fmt(quoteKC)+" KC / "+fmt(quoteNC)+" NC @ "+fmt(quoteRate),78,161,284,GOLD);
+        else if(!result.isEmpty())text(tr("result."+result),78,161,284,GOLD);
+        else if(!amount.isEmpty()&&quantity()<ExchangeMarket.MIN_TRADE_KC||quickQuantity(100)==0)text(tr("result.BELOW_MINIMUM"),78,161,284,DOWN);
+        else if(value>0&&!canQuote())text(tr("result.INSUFFICIENT"),78,161,284,DOWN);
         button(tr(quote==null?"quote":"confirm"),78,174,174,22,UP,pending==0&&(quote!=null||canQuote()));
         button(tr("cancel"),258,174,104,22,GOLD,pendingAction!=ExchangePackets.CONFIRM);
     }
@@ -168,6 +192,7 @@ final class ExchangeView {
             if(hit(x,y,258,174,104,22)){cancelTrade();return;}
             if(pendingAction==ExchangePackets.CONFIRM)return;
             if(hit(x,y,78,98,284,19)){focus=true;return;}
+            for(int i=0;i<PERCENTAGES.length;i++)if(hit(x,y,78+i*72,120,68,14)){choosePercent(PERCENTAGES[i]);return;}
             if(hit(x,y,78,174,174,22)&&pending==0){
                 focus=false;
                 if(quote!=null&&quotePeriod==period){UUID token=quote;quote=null;send(ExchangePackets.CONFIRM,0,0,0,false,token);}
@@ -188,8 +213,7 @@ final class ExchangeView {
         if(pendingAction==ExchangePackets.CONFIRM)return true;
         if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER){click(80,175);return true;}
         if(focus&&(key==Keyboard.KEY_BACK||key==Keyboard.KEY_DELETE||ch>='0'&&ch<='9'||ch=='.')){
-            if(quote!=null||pendingAction==ExchangePackets.QUOTE){send(ExchangePackets.CANCEL,0,0,0,false,null);pending=0;pendingAction=-1;}
-            quote=null;result="";amount=DataOSUiState.edit(amount,ch,key==Keyboard.KEY_BACK,key==Keyboard.KEY_DELETE,22);
+            invalidateAmount();amount=DataOSUiState.edit(amount,ch,key==Keyboard.KEY_BACK,key==Keyboard.KEY_DELETE,22);
         }return true;
     }
     String desktopMessage(){return result.isEmpty()?"":tr("result."+result);}

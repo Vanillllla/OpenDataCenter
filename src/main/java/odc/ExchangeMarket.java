@@ -47,6 +47,30 @@ final class ExchangeMarket {
         return parts[0].longValueExact();
     }
     static long stepSize(long rate){if(rate<=0)throw new IllegalArgumentException("Invalid rate");return 1000/BigInteger.valueOf(rate).gcd(BigInteger.valueOf(1000)).longValueExact();}
+    static final long MIN_TRADE_KC=1000; // 1 KC; the exact settlement step is independent.
+    static long tradeCost(long kc,long rate){
+        if(kc<MIN_TRADE_KC)throw new IllegalArgumentException("Minimum exchange amount is 1 KC");
+        return cost(kc,rate);
+    }
+    /** Floor the percentage budget to a legal exact-price quantity; never spend more than selected.
+     * Also respect the receiving account's remaining representable balance. */
+    static long percentageQuantity(boolean buy,long bank,long wallet,long rate,int percent){
+        if(bank<0||wallet<0||rate<=0||rate>1000000000L||percent<1||percent>100)
+            throw new IllegalArgumentException("Invalid percentage selection");
+        BigInteger scale=BigInteger.valueOf(1000),r=BigInteger.valueOf(rate);
+        BigInteger selected=BigInteger.valueOf(buy?bank:wallet).multiply(BigInteger.valueOf(percent)).divide(BigInteger.valueOf(100));
+        BigInteger limit=buy?selected.multiply(scale).divide(r).min(BigInteger.valueOf(Long.MAX_VALUE-wallet)):
+            selected.min(BigInteger.valueOf(Long.MAX_VALUE-bank).multiply(scale).divide(r));
+        BigInteger step=BigInteger.valueOf(stepSize(rate));
+        long kc=limit.divide(step).multiply(step).longValueExact();
+        return kc>=MIN_TRADE_KC?kc:0;
+    }
+    static boolean canTrade(boolean buy,long bank,long wallet,long kc,long rate){
+        try{
+            long nc=tradeCost(kc,rate);
+            return bank>=0&&wallet>=0&&(buy?bank>=nc&&Long.MAX_VALUE-wallet>=kc:wallet>=kc&&Long.MAX_VALUE-bank>=nc);
+        }catch(IllegalArgumentException|ArithmeticException e){return false;}
+    }
     static final class Point {
         final long time,rate,period;final Trend trend;
         Point(long time,long rate,long period,Trend trend){this.time=time;this.rate=rate;this.period=period;this.trend=trend;}

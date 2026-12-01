@@ -30,3 +30,7 @@ Standalone ExchangeEngineTest covers clock alignment, trends, bounds, retention,
 
 ## 0.7.4.2 — Open by Biit
 The installed laptop now exposes the exchange only after server validation of the physical Crypto Key. The application uses ExchangeRuntime and the existing ledger; its navigation, paged chart and trades, quote/confirm protocol and limits are documented in [OPEN_BY_BIIT.md](OPEN_BY_BIIT.md). Portable ODNS remains unchanged. Game verification is pending.
+
+## 0.7.6.13 — Percentage shortcuts
+
+Minimum new trade is 1000 milli-KC (1 KC) for both directions, independently of the exact settlement step. Existing financial receipts remain readable and idempotent. The client calculates the purchase budget as floor(bank NC × percentage / 100), or the sale quantity as floor(wallet KC × percentage / 100). It floors the resulting KC to the exact step and respects the receiving account's representable balance. If the result is below 1 KC, no valid quantity is selected. Changing the amount invalidates any previous quote; the ordinary quote/confirm workflow remains mandatory. All calculations use integer arithmetic.

@@ -20,7 +20,7 @@ public final class ExchangeEngineTest {
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-exchange-");
         try{
-            market();quotes();ledger(root);System.out.println("PASS ExchangeEngine: "+checks+" checks");
+            market();percentages();quotes();ledger(root);System.out.println("PASS ExchangeEngine: "+checks+" checks");
         }finally{EconomyStoreTest.cleanup(root);}
     }
     static void market()throws Exception{
@@ -60,6 +60,36 @@ public final class ExchangeEngineTest {
         check(read.rate==big.rate&&read.period==big.period&&read.history.size()==big.history.size());
         check(catchup(read,c,24000*401L).rate==catchup(big,c,24000*401L).rate);
     }
+    static void percentages(){
+        for(int p:new int[]{25,50,75,100}){
+            check(ExchangeMarket.percentageQuantity(true,400000,0,100000,p)==40L*p);
+            check(ExchangeMarket.percentageQuantity(false,0,4000,100000,p)==40L*p);
+        }
+        check(ExchangeMarket.percentageQuantity(true,399999,0,100000,25)==0);
+        check(ExchangeMarket.percentageQuantity(false,0,3999,100001,25)==0);
+        check(ExchangeMarket.percentageQuantity(true,250000,0,100001,100)==2000);
+        check(ExchangeMarket.percentageQuantity(false,0,2750,100001,100)==2000);
+        check(ExchangeMarket.percentageQuantity(false,0,2750,100000,100)==2750);
+        check(ExchangeMarket.percentageQuantity(true,Long.MAX_VALUE,Long.MAX_VALUE-500,1,100)==0);
+        check(ExchangeMarket.percentageQuantity(false,Long.MAX_VALUE-100,Long.MAX_VALUE,100000,100)==0);
+        for(long rate:new long[]{1,17,100000,100001,100005,999999999}){
+            for(int p:new int[]{25,50,75,100}){
+                long balance=987654321;
+                long buy=ExchangeMarket.percentageQuantity(true,balance,0,rate,p);
+                if(buy>0){
+                    check(ExchangeMarket.cost(buy,rate)<=balance*p/100);
+                    check(ExchangeMarket.canTrade(true,balance,0,buy,rate));
+                    check(ExchangeMarket.cost(buy+ExchangeMarket.stepSize(rate),rate)>balance*p/100);
+                }
+                long sell=ExchangeMarket.percentageQuantity(false,0,balance,rate,p);
+                if(sell>0){check(sell<=balance*p/100&&sell%ExchangeMarket.stepSize(rate)==0);check(ExchangeMarket.canTrade(false,0,balance,sell,rate));}
+            }
+        }
+        long max=ExchangeMarket.percentageQuantity(true,Long.MAX_VALUE,0,1,100);
+        check(max>0&&ExchangeMarket.canTrade(true,Long.MAX_VALUE,0,max,1));
+        check(!ExchangeMarket.canTrade(true,Long.MAX_VALUE,0,999,100000));
+        try{ExchangeMarket.tradeCost(999,100000);throw new AssertionError("Sub-minimum trade");}catch(IllegalArgumentException expected){checks++;}
+    }
     static void quotes(){
         ExchangeSession a=new ExchangeSession(),b=new ExchangeSession();UUID session=id(),player=id(),bank=id(),wallet=id(),rev=id();
         a.open(rev);ExchangeSession.Quote q=a.issue(session,player,bank,wallet,rev,true,1000,100000,1);
@@ -84,6 +114,8 @@ public final class ExchangeEngineTest {
             check(s.exchange(bank,other,wallet,key,id(),true,1000,m.rate,m.period,1).status==Status.DENIED);
             check(s.exchange(bank,player,wallet,wrong,id(),true,1000,m.rate,m.period,1).status==Status.DENIED);
             check(s.exchange(bank,player,null,null,id(),true,1000,m.rate,m.period,1).status==Status.DENIED);
+            check(s.exchange(bank,player,wallet,key,id(),true,999,m.rate,m.period,1).status==Status.INVALID);
+            check(s.exchange(bank,player,wallet,key,id(),false,999,m.rate,m.period,1).status==Status.INVALID);
             check(s.exchange(bank,player,wallet,key,id(),true,4000,m.rate,m.period,1).status==Status.INSUFFICIENT);
             check(s.exchange(bank,player,wallet,key,id(),true,Long.MAX_VALUE,m.rate,m.period,1).status==Status.OVERFLOW);
             check(s.exchange(bank,player,wallet,key,nonce,true,2000,m.rate,m.period,1).ok());

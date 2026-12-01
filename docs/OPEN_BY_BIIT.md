@@ -15,3 +15,7 @@ ExchangeChartTest covers empty/single-point and uneven-time scale, axis and near
 
 ## 0.7.5.3 — Desktop hint
 The disabled exchange card says “Insert a Crypto Key” on a placed laptop (no valid key), or “Place the laptop” in portable mode. DataOS/NetOS still say “Coming later”. Authorization is unchanged. The two-line labels are localized in RU/EN; actual GUI rendering remains to be verified in game.
+
+## Быстрые суммы (0.7.6.13)
+
+Кнопки 25%, 50%, 75% и 100% заполняют поле количества KC: при покупке доля от банковского NC, при продаже доля от KC в кошельке. Округление вниз до допустимого шага курса, минимум 1 KC. Нажатие кнопки не совершает сделку, подтверждение остаётся обязательным.

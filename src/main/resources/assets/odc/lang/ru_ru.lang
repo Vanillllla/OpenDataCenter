@@ -796,3 +796,5 @@ gui.odc.odns.CART_ADDED=Добавлено в корзину
 gui.odc.odns.CART_INVALID=Проверьте товары и лимиты
 gui.odc.odns.CART_LIMIT=Заказ слишком большой
 gui.odc.odns.CHECKOUT_VERIFY=Проверка оплаты; обновите
+gui.odc.exchange.minimum=Минимум
+gui.odc.exchange.result.BELOW_MINIMUM=Минимальная сделка: 1 KC
