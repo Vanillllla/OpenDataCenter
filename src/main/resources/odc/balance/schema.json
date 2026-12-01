@@ -2648,6 +2648,528 @@
         "unit": "%"
       }
     },
+    "economy/prebuilt_servers.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.name",
+        "descriptionKey": "balance.name.description",
+        "maxLength": 100
+      },
+      "enabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverOfferEnabled",
+        "descriptionKey": "balance.serverOfferEnabled.description"
+      },
+      "serverPriceMilliNCoin": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverPriceMilliNCoin",
+        "descriptionKey": "balance.serverPriceMilliNCoin.description",
+        "minimum": 1,
+        "maximum": 9223372036854775807,
+        "unit": "mNCoin"
+      },
+      "chassis": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverChassis",
+        "descriptionKey": "balance.serverChassis.description",
+        "maxLength": 100,
+        "reference": "infrastructure/chassis.json"
+      },
+      "slot0": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot0",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot1": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot1",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot2": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot2",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot3": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot3",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot4": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot4",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot5": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot5",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot6": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot6",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot7": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot7",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot8": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot8",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot9": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot9",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot10": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot10",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot11": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot11",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot12": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot12",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot13": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot13",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot14": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot14",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot15": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot15",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot16": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot16",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot17": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot17",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot18": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot18",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot19": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot19",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot20": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot20",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot21": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot21",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot22": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot22",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot23": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot23",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot24": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot24",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot25": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot25",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot26": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot26",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot27": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot27",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot28": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot28",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot29": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot29",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot30": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot30",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot31": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot31",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot32": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot32",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot33": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot33",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot34": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot34",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot35": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot35",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot36": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot36",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot37": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot37",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot38": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot38",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot39": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot39",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot40": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot40",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot41": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot41",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot42": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot42",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot43": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot43",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot44": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot44",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot45": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot45",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot46": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot46",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot47": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot47",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot48": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot48",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot49": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot49",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot50": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot50",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot51": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot51",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      },
+      "slot52": {
+        "type": "string",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.serverSlot52",
+        "descriptionKey": "balance.serverSlot.description",
+        "maxLength": 100,
+        "pattern": "(?:none|odc:[a-z0-9_]+)"
+      }
+    },
     "economy/income.json": {
       "id": {
         "type": "string",

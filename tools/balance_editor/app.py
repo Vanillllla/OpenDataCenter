@@ -13,6 +13,7 @@ from .localization import Labels
 from .model import InvalidEdit, Model, display, parse_decimal
 from .profiles import Workspace, bundled_lang, export_profile
 from .widgets import ScrollForm, table
+from .validation import SERVER_FILE, SERVER_PRICE, server_slot_options, server_slot_group
 
 TITLE = "OpenDataCenter Balance Editor"
 ERRORS = (OSError, ValueError, ArithmeticError, KeyError, TypeError, zipfile.BadZipFile)
@@ -166,10 +167,12 @@ class Editor:
         for group in GROUPS:
             self.nav.insert("", "end", iid=group, text=self.tr("group." + group), open=group == "hardware")
             for file in self.model.tables:
-                if file.startswith(group + "/") and file != "economy/odns.json":
+                if file.startswith(group + "/") and file not in ("economy/odns.json", SERVER_FILE):
                     self.nav.insert(group, "end", iid=file, text=self.tr("category." + Path(file).stem))
         if "economy/odns.json" in self.model.tables:
             self.nav.insert("", "end", iid="economy/odns.json", text=self.tr("category.odns"))
+        if SERVER_FILE in self.model.tables:
+            self.nav.insert("", "end", iid=SERVER_FILE, text=self.tr("category.prebuilt_servers"))
         self.nav.insert("", "end", iid="profiles", text=self.tr("manage"))
         self.nav.bind("<<TreeviewSelect>>", self.navigation)
 
@@ -289,7 +292,9 @@ class Editor:
             preferred = [k for k in fields if k not in ("name", "id")][:6]
         if PRICE_KEY in fields and PRICE_KEY not in preferred:
             preferred.append(PRICE_KEY)
-        if self.file == PRICE:
+        if self.file == SERVER_FILE:
+            self.columns = ("name", "id", "enabled", SERVER_PRICE, "chassis")
+        elif self.file == PRICE:
             self.columns = ("name", "id", "category", PRICE_KEY, "standardPrice", "priceDelta")
         else:
             self.columns = ("name", "id", *preferred)
@@ -357,7 +362,7 @@ class Editor:
             for file, records in self.model.tables.items():
                 if file.startswith(("hardware/", "infrastructure/")) and id_ in records:
                     return self.tr.name(file, records[id_])
-        return self.tr.name(self.file, row)
+        return row["name"] if self.file == SERVER_FILE else self.tr.name(self.file, row)
 
     def column_value(self, id_, key):
         if key == "name":
@@ -429,7 +434,25 @@ class Editor:
         ttk.Label(self.form.body, text=self.name(self.id), style="Title.TLabel", wraplength=355).pack(fill="x", pady=(0, 8))
         if self.file == "economy/odns.json" and "categoryDiscountEnabled" in self.model.fields(self.file, self.id):
             ttk.Label(self.form.body, text=self.tr("odns.promotions_hint"), style="Muted.TLabel", wraplength=350).pack(anchor="w", pady=(0, 6))
-        for key, rule in self.model.fields(self.file, self.id).items():
+        if self.file == SERVER_FILE:
+            row = self.model.tables[self.file][self.id]
+            prices = self.model.tables[PRICE]
+            ids = [row["chassis"]] + [row[f"slot{i}"] for i in range(53)]
+            total = sum(prices.get(id_, {}).get(PRICE_KEY, 0) for id_ in ids)
+            ttk.Label(self.form.body, text=self.tr("server.parts_total", value=display(total, PRICE_KEY)),
+                      style="Muted.TLabel", wraplength=355).pack(anchor="w", pady=(0, 4))
+            ttk.Label(self.form.body, text=self.tr("server.hint"), style="Muted.TLabel", wraplength=355).pack(anchor="w", pady=(0, 6))
+        fields = self.model.fields(self.file, self.id)
+        ordered = list(fields)
+        if self.file == SERVER_FILE:
+            ordered = [k for k in ordered if not k.startswith("slot")] + ["slot"+str(i) for i in [0,1,35,*range(2,35),*range(36,53)]]
+        for key in ordered:
+            rule = fields[key]
+            if self.file == SERVER_FILE and key.startswith("slot"):
+                group, number = server_slot_group(int(key[4:]))
+                if number == 1:
+                    ttk.Separator(self.form.body).pack(fill="x", pady=(7, 3))
+                    ttk.Label(self.form.body, text=self.tr("server.group."+group), style="Title.TLabel").pack(anchor="w")
             item = ttk.Frame(self.form.body, padding=(0, 5))
             item.pack(fill="x")
             value = self.model.value(self.file, self.id, key)
@@ -445,6 +468,8 @@ class Editor:
             else:
                 var = tk.StringVar(value=display(value, key))
                 choices = rule.get("choices")
+                if self.file == SERVER_FILE and key.startswith("slot"):
+                    choices = server_slot_options(self.model.tables, int(key[4:]))
                 if "reference" in rule:
                     choices = tuple(self.model.tables[rule["reference"]])
                 widget = (ttk.Combobox(line, textvariable=var, values=choices, state="readonly")
@@ -456,7 +481,7 @@ class Editor:
                 self.field_values[key] = var.get()
                 if old is not None:
                     self.button(line, "reset", lambda field=key: self.reset_field(field)).pack(side="left", padx=(6, 0))
-            unit = "NCoin" if key == PRICE_KEY else rule.get("unit", "")
+            unit = "NCoin" if key in (PRICE_KEY, SERVER_PRICE) else rule.get("unit", "")
             details = [self.tr("stock_value", value=display(old, key))]
             if unit:
                 details.append(self.tr("unit." + unit) if "unit." + unit in self.tr.strings else unit)

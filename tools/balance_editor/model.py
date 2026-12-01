@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
 from . import catalog
 from .catalog import BalanceError, OPEN_REGISTRIES, PRICE, PRICE_KEY
-from .validation import numeric, rounded_price, validate
+from .validation import numeric, rounded_price, validate, SERVER_PRICE
 
 MISSING = object()
 
@@ -25,7 +25,7 @@ def parse_decimal(raw):
 def display(value, key=""):
     if value is None:
         return "—"
-    if key == PRICE_KEY:
+    if key in (PRICE_KEY, SERVER_PRICE):
         return format(Decimal(value).scaleb(-3), ".3f")
     if isinstance(value, Decimal):
         return format(value, "f")
@@ -40,7 +40,7 @@ def parse_field(raw, rule, key):
     if rule["type"] == "string":
         return str(raw).strip()
     value = parse_decimal(raw)
-    if key == PRICE_KEY:
+    if key in (PRICE_KEY, SERVER_PRICE):
         value = value * 1000
     if rule["type"] == "integer":
         if value != int(value):

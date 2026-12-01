@@ -62,6 +62,93 @@ def check_manifest(schema, manifest):
         raise BalanceError("manifest.json: unsupported schema or profile ID")
 
 
+SERVER_FILE = "economy/prebuilt_servers.json"
+SERVER_PRICE = "serverPriceMilliNCoin"
+
+
+def server_slot_group(slot):
+    if slot == 0:
+        return "board", 1
+    if slot in (1, 35):
+        return "cpu", 1 if slot == 1 else 2
+    for start, end, group in ((2, 10, "ram"), (10, 22, "sata"), (22, 24, "m2"),
+                              (24, 31, "pcie"), (31, 35, "psu"), (36, 38, "cpu_cooler"),
+                              (38, 45, "gpu_cooler"), (45, 53, "fan")):
+        if start <= slot < end:
+            return group, slot - start + 1
+    raise ValueError("Invalid server slot")
+
+
+def server_slot_options(tables, slot):
+    group, _ = server_slot_group(slot)
+    files = {
+        "board": ("motherboards",), "cpu": ("processors",), "ram": ("memory",),
+        "sata": ("hdd", "sata_ssd", "m2_nvme", "pcie_storage"),
+        "m2": ("hdd", "sata_ssd", "m2_nvme", "pcie_storage"),
+        "pcie": ("graphics_cards", "network_cards", "hdd", "sata_ssd", "m2_nvme", "pcie_storage"),
+        "psu": ("power_supplies",), "cpu_cooler": ("cpu_coolers",),
+        "gpu_cooler": ("gpu_blocks",), "fan": ("fans",),
+    }[group]
+    options = []
+    for name in files:
+        for id_, row in tables.get(f"hardware/{name}.json", {}).items():
+            if "storageInterface" in row:
+                bus = tables["compatibility/interfaces.json"][row["storageInterface"]]["bus"]
+                if bus != {"sata": "SATA", "m2": "M2", "pcie": "PCIE"}.get(group):
+                    continue
+            options.append(id_)
+    return ("none", *sorted(options))
+
+
+def server_errors(tables, row):
+    hardware = {id_: part for file, records in tables.items() if file.startswith("hardware/")
+                for id_, part in records.items()}
+    ids = [row[f"slot{i}"] for i in range(53)]
+    parts = [hardware.get(id_, {}) for id_ in ids]
+    chassis = tables["infrastructure/chassis.json"].get(row["chassis"], {})
+    board = parts[0]
+    for slot, id_ in enumerate(ids):
+        if id_ not in server_slot_options(tables, slot):
+            yield f"slot{slot}"
+    if not row["enabled"]:
+        return
+    if not board or not parts[1] or not any(p.get("capacityGB", 0) > 0 for p in parts[2:10]) or not any(
+            p.get("capacityGB", 0) > 0 for p in parts[10:31]) or not any(p.get("outputWatts", 0) > 0 for p in parts[31:35]):
+        yield "enabled"
+    if not chassis or not board:
+        return
+    if board.get("cpuSockets", 0) > chassis["maxCpuSockets"]:
+        yield "chassis"
+    pcie = min(chassis["pcieSlots"], board.get("pcieSlots", 0))
+    limits = {"board": 1, "cpu": board.get("cpuSockets", 0), "ram": board.get("ramSlots", 0),
+              "sata": board.get("sataSlots", 0), "m2": board.get("m2Slots", 0), "pcie": pcie,
+              "psu": chassis["psuSlots"], "cpu_cooler": min(chassis["maxCpuSockets"], board.get("cpuSockets", 0)),
+              "gpu_cooler": pcie if chassis["liquidCooling"] else 0, "fan": chassis["fanSlots"]}
+    end = 0
+    for slot, part in enumerate(parts):
+        if not part:
+            continue
+        group, n = server_slot_group(slot)
+        invalid = n > limits[group]
+        if group == "cpu":
+            invalid |= part.get("socket") != board.get("socket") or part.get("memoryType") != board.get("memoryType")
+        if group == "ram":
+            invalid |= part.get("memoryType") != board.get("memoryType")
+        if group == "pcie":
+            width = max(1, part.get("slotWidth", 1))
+            invalid |= n < end or n + width - 1 > pcie
+            end = n + width
+        if group == "cpu_cooler":
+            invalid |= not parts[1 if slot == 36 else 35].get("cores")
+        if group == "gpu_cooler":
+            invalid |= not parts[24 + slot - 38].get("chips")
+        if "cooling" in part:
+            invalid |= not chassis[{"PASSIVE": "passiveCoolers", "FLAT": "flatCoolers",
+                                    "TOWER": "towerCoolers", "LIQUID": "liquidCooling"}[part["cooling"]]]
+        if invalid:
+            yield f"slot{slot}"
+
+
 def validate(schema, tables, base=None):
     issues = []
 
@@ -176,6 +263,19 @@ def validate(schema, tables, base=None):
     for row in rows(PRICE):
         if not 1 <= rounded_price(row[PRICE_KEY], multiplier) <= 2**63-1:
             add(PRICE, row["id"], PRICE_KEY, "effective_price_range")
+    if SERVER_FILE in tables:
+        for row in rows(SERVER_FILE):
+            if not row["id"].startswith("odc:prebuilt_") or row["id"] in tables[PRICE]:
+                add(SERVER_FILE, row["id"], "id", "id_invalid")
+            if not 1 <= rounded_price(row[SERVER_PRICE], multiplier) <= 2**63-1:
+                add(SERVER_FILE, row["id"], SERVER_PRICE, "effective_price_range")
+            for slot in range(53):
+                if row[f"slot{slot}"] != "none" and not any(row[f"slot{slot}"] in records for file, records in tables.items() if file.startswith("hardware/")):
+                    add(SERVER_FILE, row["id"], f"slot{slot}", "reference_missing")
+            for field in set(server_errors(tables, row)):
+                # Invalid enabled assemblies are omitted by the game. Keep editing hardware
+                # balances possible even if an existing offer temporarily becomes incompatible.
+                add(SERVER_FILE, row["id"], field, "server_incompatible", "warning")
 
     file = "economy/exchange.json"
     exchange = one(file)

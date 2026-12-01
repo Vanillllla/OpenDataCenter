@@ -11,3 +11,5 @@ Use the table to search, filter and select records. **Apply** commits edits in t
 The header shows the current mode, profile, catalog version, opened path, current section source and save destination. **File paths…** displays and copies the schema, prices, overrides and profile/settings paths. `!/` denotes a member inside an archive; a JAR or imported ZIP is never overwritten by Save.
 
 Use the separate **ODNS Market — settings** section to edit inflation, category sales and flash sales. Equal minimum and maximum values give fixed intervals, durations or discount percentages. The same section works in each profile.
+
+**ODNS Prebuilt Servers** provides eight editable offers, physical slot dropdowns, a separate base price in NCoin and the sum of component prices. Disabled offers are spare templates. Incompatible enabled builds are excluded from the in-game market; see diagnostics.

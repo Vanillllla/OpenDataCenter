@@ -39,6 +39,7 @@ class EditorTests(unittest.TestCase):
         value = {"prices": [2**63-1, Decimal("9.99999977648258209228515625"), Decimal("0.001")]}
         self.assertEqual(catalog.loads(catalog.dump(value), "round trip"), value)
         legacy = deepcopy(self.stock)
+        legacy.pop("economy/prebuilt_servers.json")
         old_odns = legacy["economy/odns.json"]["odc:odns"]
         for key in list(old_odns):
             if key not in ("id", "worldPriceMultiplier", "inflationScoreStep", "inflationPercent"):
@@ -61,6 +62,23 @@ class EditorTests(unittest.TestCase):
         reopened = profiles.Workspace.server(self.root)
         self.assertEqual(reopened.tables[file][id_]["randomIntervalMinDays"], 5)
         self.assertEqual(reopened.tables[file][id_]["randomDiscountMaxPercent"], 40)
+
+    def test_prebuilt_servers(self):
+        from tools.balance_editor.validation import SERVER_FILE, SERVER_PRICE, server_slot_options
+        file, id_ = SERVER_FILE, "odc:prebuilt_cpu"
+        self.assertEqual(len(self.stock[file]), 8)
+        self.assertIn(CPU, server_slot_options(self.stock, 1))
+        self.assertNotIn(CPU, server_slot_options(self.stock, 2))
+        self.model.set_fields(file, id_, {SERVER_PRICE: "1999.125", "name": "Custom CPU", "slot1": CPU})
+        self.assertEqual(self.model.value(file, id_, SERVER_PRICE), 1999125)
+        self.model.save()
+        self.model.workspace.activate("draft")
+        reopened = profiles.Workspace.server(self.root)
+        self.assertEqual(reopened.tables[file][id_]["slot1"], CPU)
+        self.assertEqual(reopened.tables[file][id_][SERVER_PRICE], 1999125)
+        invalid = deepcopy(self.stock)
+        invalid[file][id_]["slot2"] = CPU
+        self.assertTrue(any(i.file == file and i.field == "slot2" for i in validate(self.schema, invalid)))
 
     def test_server_override_save_reload_and_activate(self):
         root = self.workspace.root
