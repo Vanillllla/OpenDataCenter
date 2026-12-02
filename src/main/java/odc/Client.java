@@ -32,6 +32,7 @@ public final class Client {
     }
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e) {
         RackRenderer.clearSprites();
+        ClientGraphics.get();ClientGraphics.registerAnimations(e.getMap());
         for (String name : RackRenderer.SPRITES) e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + name));
         for (ChassisSpec chassis : ChassisSpec.values()) {
             e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + chassis.frontPanel(false)));

@@ -24,7 +24,8 @@ public final class RenderDiagnostics {
     private static String overlayText="";
     static void register(){if(!registered){ClientCommandHandler.instance.registerCommand(new Command());registered=true;}}
     @SubscribeEvent public static void frame(TickEvent.RenderTickEvent e){
-        if(e.phase!=TickEvent.Phase.START||!RenderStats.active)return;
+        if(e.phase==TickEvent.Phase.END){ClientGraphics.camera(e.renderTickTime);return;}
+        if(!RenderStats.active)return;
         if(Minecraft.getMinecraft().world==null){RenderStats.stop();RenderStats.restore();return;}
         RenderStats.frame(System.nanoTime());
     }
@@ -35,7 +36,7 @@ public final class RenderDiagnostics {
         e.getLeft().add(overlayText);
     }
     @SubscribeEvent public static void unload(net.minecraftforge.event.world.WorldEvent.Unload e){
-        if(e.getWorld().isRemote){RackRenderer.clearWorld();RenderStats.stop();RenderStats.restore();RenderStats.overlay=false;}
+        if(e.getWorld().isRemote){RackRenderer.clearWorld();ClientGraphics.clearCamera();RenderStats.stop();RenderStats.restore();RenderStats.overlay=false;}
     }
     private static final class Command extends CommandBase {
         @Override public String getName(){return "odc_render_stats";}

@@ -15,21 +15,24 @@ import org.lwjgl.opengl.GL11;
 final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
     static final String[] SPRITES={"switch_panel_1","switch_panel_2","switch_panel_2port","led_on","led_off","led_activity","rack_window","rack_frame","module_side","patch_cable_mesh","patch_cable_mesh_t1","patch_cable_mesh_t3","patch_plug_mesh","pdu_rail","pdu_socket","power_plug","power_lead","psu_rear","psu_blank","server_rear","switch_rear","power_lamp_off","power_lamp_green","power_lamp_red","coolant_supply","coolant_return"};
     private BufferBuilder buffer;
+    private GraphicsOptions graphics;
+    private int lod;
+    private static final java.util.WeakHashMap<Tiles.Rack,Integer> LEVELS=new java.util.WeakHashMap<>();
     private TextureMap atlas;
     private static final java.util.Map<String,TextureAtlasSprite> SPRITE_CACHE=new java.util.HashMap<>();
     private static final java.util.WeakHashMap<Tiles.Rack,RackVisualSnapshot.Entry> SNAPSHOTS=new java.util.WeakHashMap<>();
     private static final RackMeshCache<Object> MESHES=new RackMeshCache<>(512,32L*1024*1024);
-    static void clearWorld(){SNAPSHOTS.clear();MESHES.clear();RenderStats.cacheSize(0,0);}
+    static void clearWorld(){SNAPSHOTS.clear();LEVELS.clear();MESHES.clear();RenderStats.cacheSize(0,0);}
     static void clearSprites(){SPRITE_CACHE.clear();clearWorld();}
     private static final int STATIC_MASK=(1<<RenderStats.Layer.SERVERS.ordinal())|(1<<RenderStats.Layer.SWITCHES.ordinal())|(1<<RenderStats.Layer.LAN.ordinal())|(1<<RenderStats.Layer.POWER.ordinal())|(1<<RenderStats.Layer.PDU.ordinal())|(1<<RenderStats.Layer.HOSES.ordinal())|(1<<RenderStats.Layer.MANIFOLD.ordinal());
     private static final class Key {
-        final RackVisualSnapshot.Geometry geometry;final int mask,kind,lights,errors,power,run;final boolean online;final int hash;
-        Key(RackVisualSnapshot.Geometry g,int mask,int kind,int lights,int errors,int power,int run,boolean online){
-            geometry=g;this.mask=mask;this.kind=kind;this.lights=lights;this.errors=errors;this.power=power;this.run=run;this.online=online;
-            int h=g.hashCode();h=31*h+mask;h=31*h+kind;h=31*h+lights;h=31*h+errors;h=31*h+power;h=31*h+run;hash=31*h+(online?1:0);
+        final RackVisualSnapshot.Geometry geometry;final int mask,kind,lights,errors,power,run,lod;final boolean online;final int hash;
+        Key(RackVisualSnapshot.Geometry g,int mask,int kind,int lights,int errors,int power,int run,boolean online,int lod){
+            geometry=g;this.mask=mask;this.kind=kind;this.lights=lights;this.errors=errors;this.power=power;this.run=run;this.online=online;this.lod=lod;
+            int h=g.hashCode();h=31*h+mask;h=31*h+kind;h=31*h+lights;h=31*h+errors;h=31*h+power;h=31*h+run;hash=31*(31*h+(online?1:0))+lod;
         }
         @Override public int hashCode(){return hash;}
-        @Override public boolean equals(Object o){if(!(o instanceof Key))return false;Key k=(Key)o;return hash==k.hash&&mask==k.mask&&kind==k.kind&&lights==k.lights&&errors==k.errors&&power==k.power&&run==k.run&&online==k.online&&geometry.equals(k.geometry);}
+        @Override public boolean equals(Object o){if(!(o instanceof Key))return false;Key k=(Key)o;return hash==k.hash&&mask==k.mask&&lod==k.lod&&kind==k.kind&&lights==k.lights&&errors==k.errors&&power==k.power&&run==k.run&&online==k.online&&geometry.equals(k.geometry);}
     }
     private final BufferBuilder scratch=new BufferBuilder(65536);
     private RackMeshCache.Mesh finishMesh(){
@@ -42,7 +45,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
     }
     private void startMesh(){buffer=scratch;buffer.begin(GL11.GL_QUADS,DefaultVertexFormats.POSITION_TEX_LMAP_COLOR);}
     private RackMeshCache.Mesh mesh(Object key,RackVisualSnapshot.Geometry g,Key state,int doorHeight,boolean glass){
-        RackMeshCache.Mesh result=MESHES.get(key);if(result!=null)return result;
+        RackMeshCache.Mesh result=MESHES.get(key);RenderStats.lodCache(lod,result!=null);if(result!=null)return result;
         long start=RenderStats.begin();int lo=lightLow,hi=lightHigh;
         lightLow=0;lightHigh=0x00010001;
         try{
@@ -70,7 +73,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
     }
     private void quad(String tex,int shade,double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,double dx,double dy,double dz){
         TextureAtlasSprite s=sprite(tex);
-        boolean glow=IndicatorVisual.lit(tex);
+        boolean glow=graphics.on(GraphicsOptions.Option.GLOW)&&IndicatorVisual.lit(tex);
         vertex(ax,ay,az,s.getMinU(),s.getMaxV(),shade,glow);vertex(bx,by,bz,s.getMaxU(),s.getMaxV(),shade,glow);
         vertex(cx,cy,cz,s.getMaxU(),s.getMinV(),shade,glow);vertex(dx,dy,dz,s.getMinU(),s.getMinV(),shade,glow);
     }
@@ -78,7 +81,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
     /** Raised lens and dark bezel, independent of the power/animation state. */
     private void lamp(String tex,double l,double b,double r,double t,double panel){
         double z=panel-.009;
-        body(l,b,r,t,z,panel);
+        if(lod==0&&graphics.on(GraphicsOptions.Option.VOLUME_LEDS))body(l,b,r,t,z,panel);else{z=panel-.001;RenderStats.add(RenderStats.Metric.SIMPLIFIED_QUADS,4);}
         front(tex,l,b,r,t,z-.0005);
     }
     private void frontSlice(String tex,double l,double b,double r,double t,double z,double u0,double u1){
@@ -93,6 +96,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
     private void serverPanel(String tex,double b,double t){
         double l=RackLayout.Front.LEFT,r=RackLayout.Front.RIGHT,w=RackLayout.Front.EAR_WIDTH;
         double z=RackLayout.Front.PANEL,ear=RackLayout.Front.EAR,back=RackLayout.Front.BODY;
+        if(lod>=2){front(tex,l,b,r,t,z);RenderStats.add(RenderStats.Metric.SIMPLIFIED_QUADS,14);return;}
         double u=w/(r-l);
         frontSlice(tex,l,b,l+w,t,ear,0,u);
         frontSlice(tex,l+w,b,r-w,t,z,u,1-u);
@@ -128,27 +132,94 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
         solidBox(l,b,z-th,l+edge,t,z+th);solidBox(r-edge,b,z-th,r,t,z+th);
         solidBox(l+edge,b,z-th,r-edge,b+edge,z+th);solidBox(l+edge,t-edge,z-th,r-edge,t,z+th);
         double hy=height==2?.88:.40,hx=r-.075;
+        if(lod>=3){front("rack_frame",hx,hy,hx+.027,hy+.18,z-th-.001);RenderStats.add(RenderStats.Metric.SIMPLIFIED_QUADS,17);return;}
         solidBox(hx,hy,z-.047,hx+.027,hy+.035,z-th);
         solidBox(hx,hy+.145,z-.047,hx+.027,hy+.18,z-th);
         solidBox(hx,hy,z-.060,hx+.027,hy+.18,z-.043);
     }
     private void renderDoor(Tiles.Rack rack,int height,float partial){
-        RackMeshCache.Mesh frame=mesh(Integer.valueOf(height*2),null,null,height,false);
-        RackMeshCache.Mesh glass=mesh(Integer.valueOf(height*2+1),null,null,height,true);
+        RackMeshCache.Mesh frame=mesh(Integer.valueOf(100+height*10+lod),null,null,height,false);
+        RackMeshCache.Mesh glass=mesh(Integer.valueOf(200+height*10+lod),null,null,height,true);
         double l=RackLayout.Door.LEFT,z=RackLayout.Door.Z;
         GlStateManager.pushMatrix();
         try{
-            GlStateManager.translate(l,0,z);GlStateManager.rotate((float)RackLayout.Door.angle(show(RenderStats.Layer.DOOR_ANIMATION)?rack.doorProgress(partial):rack.doorOpen?1:0),0,1,0);GlStateManager.translate(-l,0,-z);
+            GlStateManager.translate(l,0,z);GlStateManager.rotate((float)RackLayout.Door.angle(show(RenderStats.Layer.DOOR_ANIMATION)&&graphics.on(GraphicsOptions.Option.DOOR_ANIMATION)?rack.doorProgress(partial):rack.doorOpen?1:0),0,1,0);GlStateManager.translate(-l,0,-z);
             begin();append(frame);end();
             GlStateManager.enableBlend();GlStateManager.tryBlendFuncSeparate(770,771,1,0);GlStateManager.depthMask(false);GlStateManager.disableAlpha();
             try{begin();append(glass);end();}
             finally{GlStateManager.enableAlpha();GlStateManager.depthMask(true);GlStateManager.disableBlend();}
         }finally{GlStateManager.popMatrix();}
     }
+    private void savedQuads(int count){if(count>0)RenderStats.add(RenderStats.Metric.SIMPLIFIED_QUADS,count);}
+    private void powerLane(int cap,int bay,boolean plugged){
+        RackPowerMesh.Face[] faces=RackPowerMesh.lane(cap,bay,plugged);
+        int quality=graphics.quality(GraphicsOptions.Option.POWER,lod),connector=graphics.quality(GraphicsOptions.Option.CONNECTORS,lod);
+        if(quality==0&&connector==0){powerFaces(faces);return;}
+        double y=RackPowerMesh.center(cap,bay);
+        int emitted=0;
+        for(RackPowerMesh.Face face:faces){
+            if(face.material==RackPowerMesh.PLUG&&connector>0||face.material==RackPowerMesh.CABLE&&quality>0)continue;
+            double[][] q=face.vertices;quad(RackPowerMesh.TEXTURES[face.material],face.shade,q[0],q[1],q[2],q[3]);emitted++;
+        }
+        if(plugged&&quality>0&&lod<3){
+            rear("power_lead",.627,y-.008,.805,y+.008,.967);emitted++;
+            if(quality==1){quad("power_lead",195,.627,y-.008,.924,.627,y-.008,.967,.627,y+.008,.967,.627,y+.008,.924);emitted++;}
+        }
+        if(plugged&&connector>0&&lod<4){
+            rear("power_plug",.609,y-.018,.646,y+.018,.925);emitted++;
+            if(connector==1){rear("power_plug",.779,y-.017,.805,y+.017,.968);emitted++;}
+        }
+        savedQuads(faces.length-emitted);
+    }
+    private void patch(int cap,int bay,int ports,int p,boolean up,String tex,double bottom,double top){
+        int quality=graphics.quality(GraphicsOptions.Option.LAN,lod),connector=graphics.quality(GraphicsOptions.Option.CONNECTORS,lod);
+        PatchCordMesh.Face[] faces=PatchCordMesh.get(cap,bay,ports,p,up);
+        if(quality==0&&connector==0){for(PatchCordMesh.Face face:faces){double[][] q=face.vertices;quad(face.material==PatchCordMesh.CABLE?tex:"patch_plug_mesh",face.shade,q[0],q[1],q[2],q[3]);}return;}
+        double cx=PatchCordMesh.portX(p,ports),y=(bottom+top)*.5,edge=up?top:bottom;
+        int emitted=0;
+        for(PatchCordMesh.Face face:faces){
+            if(face.material==PatchCordMesh.PLUG&&connector>0||face.material==PatchCordMesh.CABLE&&quality>0)continue;
+            double[][] q=face.vertices;quad(face.material==PatchCordMesh.CABLE?tex:"patch_plug_mesh",face.shade,q[0],q[1],q[2],q[3]);emitted++;
+        }
+        if(connector>0&&lod<4){
+            front("patch_plug_mesh",cx-.022,y-.018,cx+.022,y+.018,.114);emitted++;
+            if(connector==1){quad("patch_plug_mesh",180,cx-.022,y-.018,.15,cx-.022,y-.018,.114,cx-.022,y+.018,.114,cx-.022,y+.018,.15);emitted++;}
+        }
+        if(quality>0&&lod<3){
+            front(tex,cx-.009,Math.min(y,edge),cx+.009,Math.max(y,edge),.075);emitted++;
+            if(quality==1){
+                quad(tex,190,cx-.009,edge,.075,cx+.009,edge,.075,cx+.009,edge,.225,cx-.009,edge,.225);emitted++;
+                quad(tex,190,cx-.009,y,.115,cx+.009,y,.115,cx+.009,y,.075,cx-.009,y,.075);emitted++;
+            }
+        }
+        savedQuads(faces.length-emitted);
+        if(emitted==0)RenderStats.add(RenderStats.Metric.OMITTED_DETAILS,1);
+    }
+    private void hoses(int cap,int bay,int units){
+        RackPowerMesh.Face[] faces=RackCoolingMesh.hoses(cap,bay,units);
+        int quality=graphics.quality(GraphicsOptions.Option.HOSES,lod);
+        if(quality==0){coolingFaces(faces);return;}
+        double mid=RackPowerMesh.center(cap,bay)+(units-1)*RackPowerMesh.pitch(cap)/2;
+        int emitted=0;
+        if(lod<3){
+            rear("coolant_supply",.136,mid-.033,.335,mid-.021,.9375);rear("coolant_return",.136,mid+.021,.335,mid+.033,.9715);emitted=2;
+            if(quality==1){
+                quad("coolant_supply",190,.335,mid-.033,.913,.335,mid-.033,.9375,.335,mid-.021,.9375,.335,mid-.021,.913);
+                quad("coolant_return",190,.335,mid+.021,.913,.335,mid+.021,.9715,.335,mid+.033,.9715,.335,mid+.033,.913);emitted+=2;
+            }
+        }else RenderStats.add(RenderStats.Metric.OMITTED_DETAILS,2);
+        savedQuads(faces.length-emitted);
+    }
     private void staticGeometry(RackVisualSnapshot.Geometry g){
         int capacity=g.capacity;
-        if(show(RenderStats.Layer.PDU))powerFaces(RackPowerMesh.rail(capacity));
-        if(g.manifold&&show(RenderStats.Layer.MANIFOLD))coolingFaces(RackCoolingMesh.rail(capacity));
+        if(show(RenderStats.Layer.PDU)){
+            if(graphics.quality(GraphicsOptions.Option.POWER,lod)==0)powerFaces(RackPowerMesh.rail(capacity));
+            else {rear("pdu_rail",RackPowerMesh.PDU_LEFT,.065,RackPowerMesh.PDU_RIGHT,g.height-.065,RackPowerMesh.PDU_BACK);savedQuads(RackPowerMesh.rail(capacity).length-1);}
+        }
+        if(g.manifold&&show(RenderStats.Layer.MANIFOLD)){
+            if(graphics.quality(GraphicsOptions.Option.HOSES,lod)==0)coolingFaces(RackCoolingMesh.rail(capacity));
+            else {rear("coolant_supply",.105,.065,.136,g.height-.065,.95);rear("coolant_return",.105,.065,.136,g.height-.065,.984);savedQuads(10);}
+        }
         for(int i=0;i<capacity;i++){
             RackVisualSnapshot.Module m=g.module(i);if(m==null)continue;
             double bottom=RackLayout.Front.bottom(capacity,i),top=RackLayout.Front.top(capacity,i,m.units);
@@ -156,25 +227,23 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
             if(module)body(RackLayout.Front.LEFT,bottom,RackLayout.Front.RIGHT,top,RackLayout.Front.BODY,.90);
             if(m.tier>0){
                 if(module){rear("switch_rear",.125,bottom,.875,top,RackPowerMesh.BACK);front(m.panel,.125,bottom,.875,top,.15);}
-                if(show(RenderStats.Layer.POWER))powerFaces(RackPowerMesh.lane(capacity,i,true));
+                if(show(RenderStats.Layer.POWER))powerLane(capacity,i,true);
                 if(show(RenderStats.Layer.LAN))for(int p=0;p<m.ports;p++)if(g.connected(p)){
                     int tier=g.tier(p);
                     String tex=tier==1?"patch_cable_mesh_t1":tier==3?"patch_cable_mesh_t3":"patch_cable_mesh";
-                    for(PatchCordMesh.Face face:PatchCordMesh.get(capacity,i,m.ports,p,g.bay(p)>i)){
-                        double[][] q=face.vertices;quad(face.material==PatchCordMesh.CABLE?tex:"patch_plug_mesh",face.shade,q[0],q[1],q[2],q[3]);
-                    }
+                    patch(capacity,i,m.ports,p,g.bay(p)>i,tex,bottom,top);
                 }
             }else{
                 if(module){rear("server_rear",.125,bottom,.875,top,RackPowerMesh.BACK);serverPanel(m.panel,bottom,top);}
-                if(g.manifold&&m.liquid&&show(RenderStats.Layer.HOSES))coolingFaces(RackCoolingMesh.hoses(capacity,i,m.units));
-                if(show(RenderStats.Layer.POWER))for(int slot=0;slot<m.psuSlots&&i+slot<capacity;slot++)powerFaces(RackPowerMesh.lane(capacity,i+slot,(m.psuMask&(1<<slot))!=0));
+                if(g.manifold&&m.liquid&&show(RenderStats.Layer.HOSES))hoses(capacity,i,m.units);
+                if(show(RenderStats.Layer.POWER))for(int slot=0;slot<m.psuSlots&&i+slot<capacity;slot++)powerLane(capacity,i+slot,(m.psuMask&(1<<slot))!=0);
             }
         }
     }
     private void indicatorGeometry(RackVisualSnapshot.Geometry g,Key state){
         int height=g.height,capacity=g.capacity;
         String lamp=state.lights==GridProtection.LAMP_RED?"power_lamp_red":state.lights==GridProtection.LAMP_GREEN?"power_lamp_green":"power_lamp_off";
-        body(.845,height-.123,.875,height-.093,.986,.994);rear(lamp,.845,height-.123,.875,height-.093,.9945);
+        if(lod==0&&graphics.on(GraphicsOptions.Option.VOLUME_LEDS))body(.845,height-.123,.875,height-.093,.986,.994);else savedQuads(4);rear(lamp,.845,height-.123,.875,height-.093,.9945);
         for(int i=0;i<capacity;i++){
             RackVisualSnapshot.Module m=g.module(i);if(m==null)continue;
             double bottom=RackLayout.Front.bottom(capacity,i),top=RackLayout.Front.top(capacity,i,m.units),h=top-bottom;
@@ -186,7 +255,7 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
             }else{
                 boolean on=(state.power&(1<<i))!=0,run=(state.run&(1<<i))!=0,error=(state.errors&(1<<i))!=0;
                 lamp(error?"power_lamp_red":on?"led_on":"led_off",.794,top-h*.27,.827,top-h*.10,RackLayout.Front.PANEL);
-                lamp(run?"led_activity":"led_off",.750,top-h*.27,.786,top-h*.10,RackLayout.Front.PANEL);
+                lamp(run?(lod>=3||!graphics.on(GraphicsOptions.Option.LED_ANIMATION)?"led_on":"led_activity"):"led_off",.750,top-h*.27,.786,top-h*.10,RackLayout.Front.PANEL);
             }
         }
     }
@@ -200,16 +269,22 @@ final class RackRenderer extends TileEntitySpecialRenderer<Tiles.Rack> {
         if(entry==null){entry=new RackVisualSnapshot.Entry();SNAPSHOTS.put(rack,entry);}
         RackVisualSnapshot snapshot=entry.get(rack);
         RackVisualSnapshot.Geometry g=snapshot.geometry;
+        graphics=ClientGraphics.get();
+        net.minecraft.util.math.Vec3d camera=net.minecraft.client.renderer.ActiveRenderInfo.getCameraPosition();
+        double dx=x+.5-camera.x,dy=y+g.height*.5-camera.y,dz=z+.5-camera.z;
+        Integer old=LEVELS.get(rack);lod=graphics.lod(dx*dx+dy*dy+dz*dz,old==null?-1:old);
+        if(old==null||old!=lod)LEVELS.put(rack,lod);
+        RenderStats.lod(lod,old!=null&&old!=lod);
         net.minecraft.util.EnumFacing facing=state.getValue(Blocks.FACING);
         net.minecraft.util.math.BlockPos frontPos=rack.getPos().offset(facing);
         lightLow=rack.getWorld().getCombinedLight(frontPos,0);lightHigh=g.height==2?rack.getWorld().getCombinedLight(frontPos.up(),0):lightLow;
         atlas=Minecraft.getMinecraft().getTextureMapBlocks();
         long geometryStart=RenderStats.begin();
-        Key main=new Key(g,RenderStats.layerMask()&STATIC_MASK,0,0,0,0,0,false);
+        Key main=new Key(g,RenderStats.layerMask()&STATIC_MASK,0,0,0,0,0,false,lod);
         RackMeshCache.Mesh modules=mesh(main,g,main,0,false);
         RackMeshCache.Mesh leds=null;
         if(show(RenderStats.Layer.LEDS)){
-            Key indicators=new Key(g,0,1,rack.powerLamp,snapshot.errors,rack.poweredMask,rack.runningMask,rack.switchOnline);
+            Key indicators=new Key(g,0,1,rack.powerLamp,snapshot.errors,rack.poweredMask,rack.runningMask,rack.switchOnline,lod);
             leds=mesh(indicators,g,indicators,0,false);
         }
         if(RenderStats.active&&show(RenderStats.Layer.SERVERS))for(int i=0;i<g.capacity;i++)if(g.module(i)!=null&&g.module(i).tier==0)RenderStats.add(RenderStats.Metric.SERVERS,1);

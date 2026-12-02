@@ -40,3 +40,7 @@ Cache compact visual snapshots and final rack meshes, split indicator and door g
 ## 0.8.0.2-alpha update
 
 See [RENDER_ARCHITECTURE.md](RENDER_ARCHITECTURE.md). Cached CPU meshes replace per-frame vertex generation; static modules and indicators are submitted together. JSON reports now include cache and mesh statistics. No in-game FPS result is claimed.
+
+## 0.8.0.3-alpha
+
+See [GRAPHICS_SETTINGS.md](GRAPHICS_SETTINGS.md) and [RENDER_BENCHMARK.md](RENDER_BENCHMARK.md). LOD and profile changes are client-only. Frame-rate/MSPT measurements remain pending manual testing.

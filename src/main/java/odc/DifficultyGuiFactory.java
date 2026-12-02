@@ -45,6 +45,7 @@ public final class DifficultyGuiFactory implements IModGuiFactory {
             remote=connection!=null&&!connection.getNetworkManager().isLocalChannel();
             worldSelection=!remote&&mc.world!=null&&mc.getIntegratedServer()!=null?
                 ODC.worldBalanceSelection(mc.getIntegratedServer()):null;
+            addButton(new GuiButton(2,width-92,5,86,20,I18n.format("gui.odc.graphics.title")));
             save=addButton(new GuiButton(0,width/2-104,height-28,100,20,text("save")));
             addButton(new GuiButton(1,width/2+4,height-28,100,20,I18n.format("gui.cancel")));
             profiles.clear();
@@ -85,6 +86,7 @@ public final class DifficultyGuiFactory implements IModGuiFactory {
         }
 
         @Override protected void actionPerformed(GuiButton button){
+            if(button.id==2){mc.displayGuiScreen(new GraphicsScreen(this));return;}
             if(button.id==1){mc.displayGuiScreen(parent);return;}
             if(button!=save||!save.enabled)return;
             String id=profiles.get(selected);

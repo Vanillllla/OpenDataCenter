@@ -6,13 +6,17 @@ import java.util.Locale;
 /** No Minecraft/client classes: safe to reference from shared packet and particle code.
  * All writers are on the logical client thread. Disabled path does not sample the clock. */
 final class RenderStats {
-    enum Metric { RACKS, SERVERS, VERTICES, DRAWS, RACK_NS, HARDWARE_NS, GEOMETRY_NS, DOOR_NS, TILE_PACKETS, REBUILD_REQUESTS, PARTICLES, CACHE_HITS, CACHE_MISSES, CACHE_EVICTIONS, STATIC_MESH_BUILDS, INDICATOR_MESH_BUILDS, DOOR_MESH_BUILDS, MESH_BUILD_NS, VISUAL_SNAPSHOTS, VISUAL_SLOT_REBUILDS, LIGHT_PATCHES, SKIPPED_REBUILD_REQUESTS, BATCHED_SUBMISSIONS }
+    enum Metric { RACKS, SERVERS, VERTICES, DRAWS, RACK_NS, HARDWARE_NS, GEOMETRY_NS, DOOR_NS, TILE_PACKETS, REBUILD_REQUESTS, PARTICLES, CACHE_HITS, CACHE_MISSES, CACHE_EVICTIONS, STATIC_MESH_BUILDS, INDICATOR_MESH_BUILDS, DOOR_MESH_BUILDS, MESH_BUILD_NS, VISUAL_SNAPSHOTS, VISUAL_SLOT_REBUILDS, LIGHT_PATCHES, SKIPPED_REBUILD_REQUESTS, BATCHED_SUBMISSIONS, PARTICLES_SKIPPED, LOD_SWITCHES, OMITTED_DETAILS, SIMPLIFIED_QUADS }
     enum Layer { RACK, SERVERS, SWITCHES, LAN, POWER, PDU, HOSES, MANIFOLD, LEDS, DOOR, DOOR_ANIMATION, PARTICLES }
     private static final long[] totals=new long[Metric.values().length];
     private static final int LIMIT=120000;
     private static final long[] frames=new long[LIMIT];
     private static final double NS=1e9;
     static boolean active;
+    static String graphicsProfile="HIGH";
+    private static final long[] lodRenders=new long[5],lodHits=new long[5],lodMisses=new long[5];
+    static void lod(int level,boolean switched){if(active){lodRenders[level]++;if(switched)add(Metric.LOD_SWITCHES,1);}}
+    static void lodCache(int level,boolean hit){if(active)(hit?lodHits:lodMisses)[level]++;}
     static boolean overlay;
     private static int disabled, particlePercent=100, size, next;
     private static long last, count, sum, min, max;
@@ -28,7 +32,7 @@ final class RenderStats {
     static boolean particles(java.util.Random random){return visible(Layer.PARTICLES)&&(particlePercent==100||particlePercent>0&&random.nextInt(100)<particlePercent);}
     static void start(){reset();active=true;}
     static void stop(){active=false;last=0;}
-    static void reset(){Arrays.fill(totals,0);size=next=0;last=count=sum=max=0;min=Long.MAX_VALUE;}
+    static void reset(){Arrays.fill(totals,0);Arrays.fill(lodRenders,0);Arrays.fill(lodHits,0);Arrays.fill(lodMisses,0);size=next=0;last=count=sum=max=0;min=Long.MAX_VALUE;}
     static void frame(long now){
         if(!active)return;
         if(last!=0&&now>last){
@@ -61,6 +65,8 @@ final class RenderStats {
         field(b,"cache_bytes",cacheBytes);field(b,"cache_entries",cacheEntries);
         field(b,"gpu_buffers",0);field(b,"gpu_buffers_freed",0);
         field(b,"particle_percent",particlePercent);
+        for(int i=0;i<5;i++){field(b,"lod"+i+"_renders",lodRenders[i]);field(b,"lod"+i+"_cache_hits",lodHits[i]);field(b,"lod"+i+"_cache_misses",lodMisses[i]);}
+        b.append("  \"graphics_profile\": \"").append(graphicsProfile).append("\",\n");
         b.append("  \"disabled_layers\": [");boolean first=true;
         for(Layer l:Layer.values())if(!visible(l)){if(!first)b.append(", ");b.append('"').append(l.name().toLowerCase(Locale.ROOT)).append('"');first=false;}
         return b.append("]\n}\n").toString();
