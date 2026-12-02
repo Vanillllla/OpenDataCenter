@@ -894,3 +894,6 @@ gui.odc.graphics.door_animation.tip=Мгновенно отображает це
 gui.odc.graphics.particles.tip=Доля обычных запросов декоративных частиц.
 gui.odc.graphics.particle_distance.tip=Максимальная дальность частиц в блоках.
 gui.odc.graphics.static_glow_detail.tip=Убирает мелкие дополнительные светящиеся грани, сохраняя модель.
+
+gui.odc.graphics.static_model_detail=Полная детализация блоков
+gui.odc.graphics.static_model_detail.tip=Сохраняет все декоративные рёбра, решётки и ручки. Выкл. использует упрощённые модели.

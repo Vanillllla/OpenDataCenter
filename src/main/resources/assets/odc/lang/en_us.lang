@@ -894,3 +894,6 @@ gui.odc.graphics.door_animation.tip=Display the target door angle immediately.
 gui.odc.graphics.particles.tip=Percentage of usual decorative particle requests.
 gui.odc.graphics.particle_distance.tip=Maximum decorative particle distance in blocks.
 gui.odc.graphics.static_glow_detail.tip=Skip tiny extra emissive quads on baked blocks; keep base geometry.
+
+gui.odc.graphics.static_model_detail=Full static equipment detail
+gui.odc.graphics.static_model_detail.tip=Retain all decorative fins, vent slats and cabinet handles. Off uses simplified baked meshes.

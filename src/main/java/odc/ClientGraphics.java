@@ -18,14 +18,21 @@ final class ClientGraphics {
     static GraphicsOptions get(){
         GraphicsOptions g=current;if(g==null){
             try{g=GraphicsOptions.load(file());}catch(IOException|IllegalArgumentException ex){System.err.println("[ODC] Graphics settings: "+ex);g=GraphicsOptions.preset(GraphicsOptions.Profile.HIGH);}
-            current=g;RenderStats.graphicsProfile=g.profile.name();
+            current=g;publish(g);
         }return g;
     }
     static void apply(GraphicsOptions g)throws IOException{
-        GraphicsOptions old=get();g.save(file());current=g;RenderStats.graphicsProfile=g.profile.name();
+        GraphicsOptions old=get();g.save(file());current=g;publish(g);
         RackRenderer.clearWorld();
         Minecraft mc=Minecraft.getMinecraft();
-        if(mc.world!=null&&mc.renderGlobal!=null&&(old.on(GraphicsOptions.Option.GLOW)!=g.on(GraphicsOptions.Option.GLOW)||old.on(GraphicsOptions.Option.STATIC_GLOW_DETAIL)!=g.on(GraphicsOptions.Option.STATIC_GLOW_DETAIL)))mc.renderGlobal.loadRenderers();
+        if(mc.world!=null&&mc.renderGlobal!=null&&(old.on(GraphicsOptions.Option.GLOW)!=g.on(GraphicsOptions.Option.GLOW)||old.on(GraphicsOptions.Option.STATIC_GLOW_DETAIL)!=g.on(GraphicsOptions.Option.STATIC_GLOW_DETAIL)||old.on(GraphicsOptions.Option.STATIC_MODEL_DETAIL)!=g.on(GraphicsOptions.Option.STATIC_MODEL_DETAIL)))mc.renderGlobal.loadRenderers();
+    }
+    private static void publish(GraphicsOptions g){RenderStats.graphicsProfile=g.profile.name();RenderStats.graphicsSettings=g.reportJson();}
+    static double rackRenderDistanceSquared(){
+        // The visible chunk/frustum set still limits dispatch. Avoid the inherited
+        // 64-block cut-off which would otherwise make LOD4 unreachable on High.
+        double r=16.0*(Minecraft.getMinecraft().gameSettings.renderDistanceChunks+1);
+        return Math.max(4096,2*r*r+256*256);
     }
     static void camera(float partial){Entity e=Minecraft.getMinecraft().getRenderViewEntity();camera=e==null?null:ActiveRenderInfo.projectViewFromEntity(e,partial);}
     static void clearCamera(){camera=null;}

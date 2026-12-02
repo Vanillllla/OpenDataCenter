@@ -115,3 +115,6 @@ esac
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/GraphicsOptions.java src/test/java/odc/GraphicsOptionsTest.java
 "$JAVA" -cp "$CORE_CP" odc.GraphicsOptionsTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/StaticModelDetail.java src/test/java/odc/StaticModelDetailTest.java
+"$JAVA" -cp "$CORE_CP" odc.StaticModelDetailTest

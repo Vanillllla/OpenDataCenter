@@ -13,7 +13,7 @@ final class RenderStats {
     private static final long[] frames=new long[LIMIT];
     private static final double NS=1e9;
     static boolean active;
-    static String graphicsProfile="HIGH";
+    static String graphicsProfile="HIGH",graphicsSettings="{}";
     private static final long[] lodRenders=new long[5],lodHits=new long[5],lodMisses=new long[5];
     static void lod(int level,boolean switched){if(active){lodRenders[level]++;if(switched)add(Metric.LOD_SWITCHES,1);}}
     static void lodCache(int level,boolean hit){if(active)(hit?lodHits:lodMisses)[level]++;}
@@ -67,6 +67,7 @@ final class RenderStats {
         field(b,"particle_percent",particlePercent);
         for(int i=0;i<5;i++){field(b,"lod"+i+"_renders",lodRenders[i]);field(b,"lod"+i+"_cache_hits",lodHits[i]);field(b,"lod"+i+"_cache_misses",lodMisses[i]);}
         b.append("  \"graphics_profile\": \"").append(graphicsProfile).append("\",\n");
+        b.append("  \"graphics_settings\": ").append(graphicsSettings).append(",\n");
         b.append("  \"disabled_layers\": [");boolean first=true;
         for(Layer l:Layer.values())if(!visible(l)){if(!first)b.append(", ");b.append('"').append(l.name().toLowerCase(Locale.ROOT)).append('"');first=false;}
         return b.append("]\n}\n").toString();

@@ -13,3 +13,5 @@ Profiling: static/indicator/door mesh builds identify reasons by layer, cache hi
 ## Dynamic LOD
 
 Rack-local geometry keys now include LOD. Weak per-rack levels implement camera-distance hysteresis; profile application and world/resource unload clear levels and meshes. Doors remain separate and translucent. Static chunk models retain their geometry, but baked emissive overlays can select precomputed full, reduced or base quad lists. Settings never change server packets, balance or collision. Atlas animation controls skip sprite updates, with the existing custom loader taking precedence.
+
+Reduced static geometry is a precomputed alternate baked quad list, not a TESR. The exact whitelist uses only decorative fins/slats and cabinet handles; different resources safely fall back to original faces. The inherited TESR range is extended to the visible chunk envelope so LOD4 is usable; no chunk loading is introduced.

@@ -40,13 +40,14 @@ public final class RenderDiagnostics {
     }
     private static final class Command extends CommandBase {
         @Override public String getName(){return "odc_render_stats";}
-        @Override public String getUsage(ICommandSender s){return "/odc_render_stats [start|stop|reset|report|overlay|layer <name> <on|off>|particles <0..100>|restore]";}
+        @Override public String getUsage(ICommandSender s){return "/odc_render_stats [start|stop|reset|report|overlay|layer <name> <on|off>|particles <0..100>|profile <ultra|high|medium|low>|restore]";}
         @Override public int getRequiredPermissionLevel(){return 0;}
         @Override public boolean checkPermission(MinecraftServer server,ICommandSender sender){return true;}
         @Override public List<String> getTabCompletions(MinecraftServer server,ICommandSender s,String[] args,BlockPos pos){
-            if(args.length==1)return getListOfStringsMatchingLastWord(args,"start","stop","reset","report","overlay","layer","particles","restore");
+            if(args.length==1)return getListOfStringsMatchingLastWord(args,"start","stop","reset","report","overlay","layer","particles","profile","restore");
             if(args.length==2&&"layer".equals(args[0])){List<String> names=new ArrayList<>();for(RenderStats.Layer l:RenderStats.Layer.values())names.add(l.name().toLowerCase(Locale.ROOT));return getListOfStringsMatchingLastWord(args,names);}
             if(args.length==3&&"layer".equals(args[0]))return getListOfStringsMatchingLastWord(args,"on","off");
+            if(args.length==2&&"profile".equals(args[0]))return getListOfStringsMatchingLastWord(args,"ultra","high","medium","low");
             if(args.length==2&&"particles".equals(args[0]))return getListOfStringsMatchingLastWord(args,"0","25","50","100");
             return Collections.emptyList();
         }
@@ -56,6 +57,11 @@ public final class RenderDiagnostics {
                 if(args.length!=3||!("on".equals(args[2])||"off".equals(args[2])))throw new WrongUsageException(getUsage(sender));
                 try{RenderStats.set(RenderStats.Layer.valueOf(args[1].toUpperCase(Locale.ROOT)),"on".equals(args[2]));}
                 catch(IllegalArgumentException ex){throw new CommandException("Unknown render layer: "+args[1]);}
+            }else if("profile".equals(op)){
+                if(args.length!=2)throw new WrongUsageException(getUsage(sender));
+                try{GraphicsOptions.Profile profile=GraphicsOptions.Profile.valueOf(args[1].toUpperCase(Locale.ROOT));if(profile==GraphicsOptions.Profile.CUSTOM)throw new IllegalArgumentException();ClientGraphics.apply(GraphicsOptions.preset(profile));}
+                catch(IllegalArgumentException ex){throw new CommandException("Unknown graphics preset: "+args[1]);}
+                catch(IOException ex){throw new CommandException("Cannot save graphics settings: "+ex.getMessage());}
             }else if("particles".equals(op)){
                 if(args.length!=2)throw new WrongUsageException(getUsage(sender));
                 RenderStats.particlePercent(parseInt(args[1],0,100));
