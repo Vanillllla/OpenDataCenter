@@ -24,5 +24,5 @@ public final class LaptopTile extends TileEntity {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);usb.write(n);OdnsCart.store(n,cart);return n;}
     @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=usb.publicTag(writeToNBT(new NBTTagCompound()));n.removeTag(OdnsCart.KEY);return n;}
     @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
-    @Override public void onDataPacket(NetworkManager manager,SPacketUpdateTileEntity packet){readFromNBT(packet.getNbtCompound());if(world!=null)world.markBlockRangeForRenderUpdate(pos,pos);}
+    @Override public void onDataPacket(NetworkManager manager,SPacketUpdateTileEntity packet){readFromNBT(packet.getNbtCompound());if(world!=null){if(world.isRemote)RenderStats.add(RenderStats.Metric.TILE_PACKETS,1);Tiles.renderUpdate(world,pos,pos);}}
 }

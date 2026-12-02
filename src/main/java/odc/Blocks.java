@@ -87,7 +87,8 @@ final class Blocks {
         }
         @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
         @Override public void randomDisplayTick(IBlockState s,World w,BlockPos p,java.util.Random random){
-            if(!getActualState(s,w,p).getValue(ACTIVE)||random.nextInt(3)!=0)return;
+            if(!getActualState(s,w,p).getValue(ACTIVE)||random.nextInt(3)!=0||!RenderStats.particles(random))return;
+            RenderStats.add(RenderStats.Metric.PARTICLES,1);
             w.spawnParticle(EnumParticleTypes.CLOUD,p.getX()+.5+(random.nextDouble()-.5)*.36,p.getY()+1.02,p.getZ()+.5+(random.nextDouble()-.5)*.36,0,.035+random.nextDouble()*.035,0);
         }
         @Override int gui(){return -1;}

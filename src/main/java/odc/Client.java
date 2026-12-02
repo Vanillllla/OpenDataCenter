@@ -21,7 +21,7 @@ import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid=ODC.ID,value=Side.CLIENT)
 public final class Client {
-    @SubscribeEvent public static void models(ModelRegistryEvent e){for(Block b:Hardware.BLOCKS)model(Item.getItemFromBlock(b));for(Item i:Hardware.ITEMS)model(i);ClientRegistry.bindTileEntitySpecialRenderer(Tiles.Rack.class,new RackRenderer());}
+    @SubscribeEvent public static void models(ModelRegistryEvent e){for(Block b:Hardware.BLOCKS)model(Item.getItemFromBlock(b));for(Item i:Hardware.ITEMS)model(i);ClientRegistry.bindTileEntitySpecialRenderer(Tiles.Rack.class,new RackRenderer());RenderDiagnostics.register();}
     @SubscribeEvent public static void bakeIndicators(net.minecraftforge.client.event.ModelBakeEvent e){EmissiveModels.bake(e);}
     @SubscribeEvent public static void balanceTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e){
         ResourceLocation id=e.getItemStack().getItem().getRegistryName();
@@ -31,12 +31,14 @@ public final class Client {
         lines.add(net.minecraft.client.resources.I18n.format("gui.odc.balance.sync"));
     }
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre e) {
+        RackRenderer.clearSprites();
         for (String name : RackRenderer.SPRITES) e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + name));
         for (ChassisSpec chassis : ChassisSpec.values()) {
             e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + chassis.frontPanel(false)));
             e.getMap().registerSprite(new ResourceLocation(ODC.ID, "blocks/" + chassis.frontPanel(true)));
         }
     }
+    @SubscribeEvent public static void stitched(net.minecraftforge.client.event.TextureStitchEvent.Post e){RackRenderer.clearSprites();}
     /** An open door extends outside its block, so vanilla block ray tracing alone cannot select it. */
     @SubscribeEvent public static void glassDoorClick(net.minecraftforge.client.event.MouseEvent e){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
