@@ -62,7 +62,24 @@ final class DataOSUiState {
         }
     }
     static final class TaskLayout {
-        static final int ROW_TOP=84,ROW_HEIGHT=16,FOOTER=52;
+        static final int ROW_TOP=84,ROW_HEIGHT=22,FOOTER=52;
+        static final int LEFT=7,RIGHT=456,COLUMNS=6,PADDING=3;
+        static final int ID=0,NAME=1,RULE=2,SCORE=3,PAY=4,STATE=5;
+        private static final int[] EDGES={LEFT,36,174,250,300,394,RIGHT};
+        static int left(int column){return EDGES[column];}
+        static int width(int column){return EDGES[column+1]-EDGES[column];}
+        static int textWidth(int column){return width(column)-2*PADDING;}
+        static int columnAt(int x){
+            for(int i=0;i<COLUMNS;i++)if(x>=left(i)&&x<left(i)+width(i))return i;
+            return -1;
+        }
+        static int rowAt(int height,int count,int scroll,int x,int y){
+            if(columnAt(x)<0||y<ROW_TOP||y>=ROW_TOP+rows(height)*ROW_HEIGHT)return -1;
+            int index=clampScroll(height,count,scroll)+(y-ROW_TOP)/ROW_HEIGHT;
+            return index<count?index:-1;
+        }
+        static int scrollPixels(int scroll){return scroll*ROW_HEIGHT;}
+        static int scrollRows(int pixels){return (pixels+ROW_HEIGHT/2)/ROW_HEIGHT;}
         static int bottom(int height){return height-FOOTER;}
         static int listHeight(int height){return Math.max(ROW_HEIGHT,bottom(height)-ROW_TOP);}
         static int rows(int height){return Math.max(1,listHeight(height)/ROW_HEIGHT);}

@@ -16,17 +16,26 @@ public final class DataOSUiStateTest {
             check(l.scale>=taskScale-1e-6f&&l.scale<=oldScale+1e-6f);
             check(474*l.scale<=w-12+.01&&l.height*l.scale<=h-12+.01);
             check(l.originX>=0&&l.originY>=0&&l.originX+474*l.scale<=w+.01&&l.originY+l.height*l.scale<=h+.01);
-            check(DataOSUiState.TaskLayout.rows(l.height)>=11);
+            check(DataOSUiState.TaskLayout.rows(l.height)>=8);
             int rows=DataOSUiState.TaskLayout.rows(l.height),bottom=DataOSUiState.TaskLayout.bottom(l.height);
             check(bottom==l.height-52);
-            check(DataOSUiState.TaskLayout.ROW_TOP+rows*16<=bottom);
-            check(bottom-(DataOSUiState.TaskLayout.ROW_TOP+rows*16)<16);
+            int rowHeight=DataOSUiState.TaskLayout.ROW_HEIGHT;
+            check(DataOSUiState.TaskLayout.ROW_TOP+rows*rowHeight<=bottom);
+            check(bottom-(DataOSUiState.TaskLayout.ROW_TOP+rows*rowHeight)<rowHeight);
             for(int count:new int[]{0,1,9,11,20,100}){
                 int max=Math.max(0,count-rows);
                 check(DataOSUiState.TaskLayout.clampScroll(l.height,count,-3)==0);
                 check(DataOSUiState.TaskLayout.clampScroll(l.height,count,1000)==max);
                 DataOSUiState.Scroll bar=new DataOSUiState.Scroll(DataOSUiState.TaskLayout.listHeight(l.height),DataOSUiState.TaskLayout.contentHeight(l.height,count));
-                check(bar.max==max*16&&bar.position(max*16)==bar.room&&bar.value(bar.room)==max*16);
+                check(bar.max==max*rowHeight&&bar.position(max*rowHeight)==bar.room&&bar.value(bar.room)==max*rowHeight);
+                for(int i=0;i<rows;i++){
+                    int y=DataOSUiState.TaskLayout.ROW_TOP+i*rowHeight;
+                    int expected=max+i<count?max+i:-1;
+                    check(DataOSUiState.TaskLayout.rowAt(l.height,count,max,7,y)==expected);
+                    check(DataOSUiState.TaskLayout.rowAt(l.height,count,max,455,y+rowHeight-1)==expected);
+                }
+                check(DataOSUiState.TaskLayout.rowAt(l.height,count,max,459,DataOSUiState.TaskLayout.ROW_TOP)==-1);
+                check(DataOSUiState.TaskLayout.rowAt(l.height,count,max,7,DataOSUiState.TaskLayout.ROW_TOP+rows*rowHeight)==-1);
             }
             // The window calculation has no tab argument: switching all eight
             // sections (and resizing or reopening) must use the same geometry.
@@ -35,6 +44,16 @@ public final class DataOSUiStateTest {
                 check(other.scale==l.scale&&other.height==l.height&&other.originX==l.originX&&other.originY==l.originY);
             }
         }
+        int edge=DataOSUiState.TaskLayout.LEFT;
+        for(int col=0;col<DataOSUiState.TaskLayout.COLUMNS;col++){
+            check(DataOSUiState.TaskLayout.left(col)==edge);
+            int width=DataOSUiState.TaskLayout.width(col);
+            check(width>2*DataOSUiState.TaskLayout.PADDING);
+            for(int x=edge;x<edge+width;x++)check(DataOSUiState.TaskLayout.columnAt(x)==col);
+            edge+=width;
+        }
+        check(edge==DataOSUiState.TaskLayout.RIGHT&&DataOSUiState.TaskLayout.columnAt(edge)==-1);
+        for(int i=0;i<100;i++)check(DataOSUiState.TaskLayout.scrollRows(DataOSUiState.TaskLayout.scrollPixels(i))==i);
         for(int section=0;section<6;section++)check(DataOSUiState.TaskLayout.catalogSection(section)==(section>=1&&section<=4));
         int[] tabs={0,1,2,3,5,4,6,7};
         for(int i=0;i<tabs.length;i++){

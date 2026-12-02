@@ -97,6 +97,7 @@ final class DataOSScreen extends GuiContainer {
                 drawHoveringText(tip,mx,my);
             }
         }
+        taskTableTooltip(x,y,mx,my);
         if(taskDraftOpen&&tab!=2&&DataOSUiState.tabAt(x,y)==2)drawHoveringText(Collections.singletonList(tr("Resource draft preserved; finish or cancel it before opening another task.","Черновик ресурсов сохранён; завершите или отмените его перед переходом к другой задаче.")),mx,my);
     }
     private String eventTime(long sec){return String.format(Locale.ROOT,"%d:%02d:%02d",sec/3600,(sec/60)%60,sec%60);}
@@ -620,6 +621,86 @@ final class DataOSScreen extends GuiContainer {
         else if(DataOSUiState.hit(x,y,sx,top+15,sw,17)){previewDrag=true;previewUnits=DataOSUiState.TaskPreviewLayout.unitsAt(x,Workload.MAX_PREVIEW_UNITS);}
         return true;
     }
+    private void taskCell(String value,int column,int y,int color,boolean right){
+        int w=DataOSUiState.TaskLayout.textWidth(column);
+        int x=DataOSUiState.TaskLayout.left(column)+DataOSUiState.TaskLayout.PADDING;
+        if(fontRenderer.getStringWidth(value)>w){
+            String ellipsis="...";
+            value=fontRenderer.trimStringToWidth(value,Math.max(0,w-fontRenderer.getStringWidth(ellipsis)))+ellipsis;
+        }
+        if(right)x+=Math.max(0,w-fontRenderer.getStringWidth(value));
+        text(value,x,y,w,color);
+    }
+    private void taskDividers(int y,int height){
+        for(int col=1;col<DataOSUiState.TaskLayout.COLUMNS;col++)
+            rect(DataOSUiState.TaskLayout.left(col),y,1,height,0xffd0dbe5);
+    }
+    private String taskRule(NBTTagCompound r){
+        if(r.hasKey("Rule"))return ui("rule"+r.getInteger("Rule"));
+        int type=r.getInteger("Type");
+        if(Workload.service(type))return tr("Service","Услуга");
+        if(!Workload.contract(type))return tr("Mining","Майнинг");
+        return "—";
+    }
+    private String taskPay(NBTTagCompound r){
+        return r.hasKey("Pay")?money(r.getLong("Pay"))+" NC":"—";
+    }
+    private String taskFee(NBTTagCompound r){
+        return r.getLong("Fee")>0?money(r.getLong("Fee"))+" NC":"";
+    }
+    private void drawTaskRow(NBTTagCompound r,int index,int y){
+        int height=DataOSUiState.TaskLayout.ROW_HEIGHT;
+        widgets.row(index,DataOSUiState.TaskLayout.LEFT,y,DataOSUiState.TaskLayout.RIGHT-DataOSUiState.TaskLayout.LEFT,height-1,!pending&&selected(r));
+        int mid=y+(height-fontRenderer.FONT_HEIGHT)/2;
+        String company=r.getString("Company");
+        taskCell(r.hasKey("Job")?"#"+r.getInteger("Job"):"—",DataOSUiState.TaskLayout.ID,mid,FG,false);
+        taskCell(title(r.getInteger("Type")),DataOSUiState.TaskLayout.NAME,company.isEmpty()?mid:y+2,FG,false);
+        if(!company.isEmpty())taskCell(company,DataOSUiState.TaskLayout.NAME,y+12,MUTED,false);
+        taskCell(taskRule(r),DataOSUiState.TaskLayout.RULE,mid,FG,false);
+        taskCell(r.hasKey("Goal")?num(r.getLong("Goal")):"—",DataOSUiState.TaskLayout.SCORE,mid,FG,true);
+        String pay=taskPay(r),fee=taskFee(r);
+        String both=fee.isEmpty()?pay:pay+" \\ "+fee;
+        if(fee.isEmpty()||fontRenderer.getStringWidth(both)<=DataOSUiState.TaskLayout.textWidth(DataOSUiState.TaskLayout.PAY)){
+            taskCell(both,DataOSUiState.TaskLayout.PAY,mid,FG,true);
+        }else{
+            taskCell(pay,DataOSUiState.TaskLayout.PAY,y+2,FG,true);
+            taskCell("\\ "+fee,DataOSUiState.TaskLayout.PAY,y+12,MUTED,true);
+        }
+        taskCell(taskStatusText(r),DataOSUiState.TaskLayout.STATE,mid,"warning".equals(status(r))?0xffd49a32:FG,false);
+        taskDividers(y,height-1);
+    }
+    private void taskTableTooltip(int x,int y,int mx,int my){
+        if(tab!=2||!ready()||detailsOpen||data().getBoolean("Assign")||popup>=0||poolPicker>=0||confirm>=0)return;
+        NBTTagList rows=taskRows();
+        int index=DataOSUiState.TaskLayout.rowAt(h,rows.tagCount(),taskScroll,x,y);
+        if(index<0)return;
+        NBTTagCompound r=rows.getCompoundTagAt(index);
+        List<String> tip=new ArrayList<>();
+        switch(DataOSUiState.TaskLayout.columnAt(x)){
+            case DataOSUiState.TaskLayout.ID:
+                if(r.hasKey("Job"))tip.add("#"+r.getInteger("Job"));
+                break;
+            case DataOSUiState.TaskLayout.NAME:
+                tip.add(title(r.getInteger("Type")));
+                if(r.hasKey("Company"))tip.add(r.getString("Company"));
+                break;
+            case DataOSUiState.TaskLayout.RULE:tip.add(taskRule(r));break;
+            case DataOSUiState.TaskLayout.SCORE:
+                if(r.hasKey("Goal")){
+                    tip.add(tr("Required Score: ","Требуемый Score: ")+r.getLong("Goal"));
+                    if(r.hasKey("Progress"))tip.add(tr("Progress: ","Прогресс: ")+r.getLong("Progress"));
+                }
+                break;
+            case DataOSUiState.TaskLayout.PAY:
+                if(r.hasKey("Pay"))tip.add(ui("pay")+": "+taskPay(r));
+                if(r.getLong("Fee")>0)tip.add(ui("fee")+": "+taskFee(r));
+                if(r.hasKey("Received"))tip.add(tr("Received: ","Получено: ")+money(r.getLong("Received"))+" NC");
+                break;
+            case DataOSUiState.TaskLayout.STATE:tip.add(taskStatusText(r));break;
+            default:break;
+        }
+        if(!tip.isEmpty())drawHoveringText(tip,mx,my);
+    }
     private void taskPanel(){
         syncTaskContext();boolean draft=data().getBoolean("Assign");taskDraftOpen=draft;if(draft){draftPanel();return;}int section=data().getInteger("Section");NBTTagList rows=taskRows();
         if(detailsOpen){
@@ -632,16 +713,18 @@ final class DataOSScreen extends GuiContainer {
         taskButton(ui(sections[0]),7,49,88,17,section==0,online);
         taskButton(ui(sections[5]),98,49,88,17,section==5,online);
         taskButton(catalogLabel(section)+"  v",189,49,267,17,DataOSUiState.TaskLayout.catalogSection(section),online);
-        widgets.header(7,rowTop()-16,449,15);String[] cols={"ID",tr("Task","Задача"),tr("State","Состояние")};int[] starts={7,57,330},sizes={50,273,126};for(int i=0;i<3;i++)text(cols[i],starts[i]+3,rowTop()-12,sizes[i]-6,BLUE);
+        widgets.header(DataOSUiState.TaskLayout.LEFT,rowTop()-16,DataOSUiState.TaskLayout.RIGHT-DataOSUiState.TaskLayout.LEFT,15);
+        String[] cols={"ID",tr("Task / customer","Задача / заказчик"),tr("Type","Тип"),"Score",tr("Pay / fee","Выплата / взнос"),tr("State","Состояние")};
+        for(int i=0;i<cols.length;i++)taskCell(cols[i],i,rowTop()-12,BLUE,false);
+        taskDividers(rowTop()-16,15);
         taskScroll=DataOSUiState.TaskLayout.clampScroll(h,rows.tagCount(),taskScroll);
         for(int n=taskScroll;n<Math.min(rows.tagCount(),taskScroll+visibleRows());n++){
-            NBTTagCompound r=rows.getCompoundTagAt(n);int y=rowTop()+(n-taskScroll)*16;
-            String name=draft?(r.getBoolean("Chosen")?"[+] ":"[ ] ")+rowKey(r).toString().substring(0,8)+"   CPU "+r.getInteger("CPU")+"   GPU "+r.getInteger("GPU")+"   RAM "+r.getInteger("RAM")+" GB   Disk "+r.getInteger("Disk")+" GB":title(r.getInteger("Type"));
-            if(r.hasKey("Company"))name+="   "+r.getString("Company")+"   "+ui("rule"+r.getInteger("Rule"))+"   "+r.getLong("Pay")/1000.0+" NCoin";
-            widgets.row(n,7,y,449,15,!pending&&selected(r));text(r.hasKey("Job")?"#"+r.getInteger("Job"):"—",10,y+3,44,FG);text(name,60,y+3,267,FG);text(taskStatusText(r),333,y+3,119,"warning".equals(status(r))?0xffd49a32:FG);
+            NBTTagCompound r=rows.getCompoundTagAt(n);
+            int y=rowTop()+(n-taskScroll)*DataOSUiState.TaskLayout.ROW_HEIGHT;
+            drawTaskRow(r,n,y);
         }
         if(rows.tagCount()==0)text(tr("No tasks in this section.","В этом разделе пока нет задач."),12,rowTop()+9,438,MUTED);
-        widgets.scroll(459,rowTop(),7,taskListScroll(),taskScroll*16);
+        widgets.scroll(459,rowTop(),7,taskListScroll(),DataOSUiState.TaskLayout.scrollPixels(taskScroll));
         NBTTagCompound r=detail();
         taskButton(ui("details"),361,h-48,100,16,false,!pending&&data().getBoolean("Online")&&!r.getKeySet().isEmpty());
         // Keep only a compact status line beside Details. Full requirements and
@@ -667,10 +750,10 @@ final class DataOSScreen extends GuiContainer {
         if(DataOSUiState.hit(x,y,98,49,88,17)){taskSection(5);return;}
         if(DataOSUiState.hit(x,y,189,49,267,17)){openTaskCatalog();return;}
         focus=0;
-        if(x>=459&&x<467&&y>=rowTop()&&y< DataOSUiState.TaskLayout.bottom(h)){DataOSUiState.Scroll bar=taskListScroll();if(bar.max>0){listDrag=true;listDragOffset=y-rowTop()-bar.position(taskScroll*16);if(listDragOffset<0||listDragOffset>=bar.thumb){listDragOffset=bar.thumb/2;dragTaskList(y);}}return;}
-        if(taskScroll==drawnTaskScroll&&x>=7&&x<456&&y>=rowTop()&&y<rowTop()+visibleRows()*16){
-            int index=taskScroll+(y-rowTop())/16;NBTTagList rows=taskRows();clearTaskContext();
-            if(index>=rows.tagCount()){cmd(0,data().getInteger("Section"),TaskConsole.NONE,null);return;}
+        if(x>=459&&x<467&&y>=rowTop()&&y< DataOSUiState.TaskLayout.bottom(h)){DataOSUiState.Scroll bar=taskListScroll();if(bar.max>0){listDrag=true;listDragOffset=y-rowTop()-bar.position(DataOSUiState.TaskLayout.scrollPixels(taskScroll));if(listDragOffset<0||listDragOffset>=bar.thumb){listDragOffset=bar.thumb/2;dragTaskList(y);}}return;}
+        if(taskScroll==drawnTaskScroll&&DataOSUiState.TaskLayout.columnAt(x)>=0&&y>=rowTop()&&y<rowTop()+visibleRows()*DataOSUiState.TaskLayout.ROW_HEIGHT){
+            NBTTagList rows=taskRows();int index=DataOSUiState.TaskLayout.rowAt(h,rows.tagCount(),taskScroll,x,y);clearTaskContext();
+            if(index<0){cmd(0,data().getInteger("Section"),TaskConsole.NONE,null);return;}
             NBTTagCompound r=rows.getCompoundTagAt(index);
             if(draft){host=rowKey(r);if(data().getBoolean("DraftAvailable"))cmd(4,r.getBoolean("Chosen")?0:1,host,null);}
             else cmd(1,r.getInteger("Type"),rowKey(r),null);return;
@@ -705,7 +788,7 @@ final class DataOSScreen extends GuiContainer {
     private int detailVisible(){return DataOSUiState.TaskPreviewLayout.detailRows(h,previewAvailable());}
     private DataOSUiState.Scroll taskListScroll(){return new DataOSUiState.Scroll(DataOSUiState.TaskLayout.listHeight(h),DataOSUiState.TaskLayout.contentHeight(h,taskRows().tagCount()));}
     private DataOSUiState.Scroll detailListScroll(){return new DataOSUiState.Scroll(detailVisible()*13,detailLines().size()*13);}
-    private void dragTaskList(int y){if(detailsOpen)detailScroll=detailListScroll().value(y-53-listDragOffset)/13;else{DataOSUiState.Scroll bar=taskListScroll();taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),(bar.value(y-rowTop()-listDragOffset)+8)/16);}}
+    private void dragTaskList(int y){if(detailsOpen)detailScroll=detailListScroll().value(y-53-listDragOffset)/13;else{DataOSUiState.Scroll bar=taskListScroll();taskScroll=DataOSUiState.TaskLayout.clampScroll(h,taskRows().tagCount(),DataOSUiState.TaskLayout.scrollRows(bar.value(y-rowTop()-listDragOffset)));}}
     private int popupTop(){return TOP+22;}
     private int popupVisible(){return Math.min(popupItems.size(),Math.max(1,(viewHeight-48)/17));}
     private void drawPopup(){int x=194,y=popupTop(),w=260,hh=24+popupVisible()*17;widgets.modal(x,y,w,hh,popup==0?tr("Power state","Состояние питания"):popup==4?tr("Task catalog","Каталог задач"):tr("Select filter","Выберите фильтр"));button("X",x+w-24,y+3,20,14,false,false);popupScroll=DataOSUiState.clamp(popupScroll,0,Math.max(0,popupItems.size()-popupVisible()));for(int i=popupScroll;i<Math.min(popupItems.size(),popupScroll+popupVisible());i++)button(popupItems.get(i),x+5,y+20+(i-popupScroll)*17,w-18,16,(popup==0&&powerFilter==i||popup==4&&data().getInteger("Section")==i+1),true);widgets.scroll(x+w-10,y+20,7,new DataOSUiState.Scroll(popupVisible()*17,popupItems.size()*17),popupScroll*17);}
