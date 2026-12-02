@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.*;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** One server-to-client catalog and a checksum acknowledgement per connection. */
+/** Remote connections transfer and acknowledge the catalog; local connections share the validated server snapshot. */
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class BalancePackets {
     private static SimpleNetworkWrapper channel;
@@ -51,6 +51,15 @@ public final class BalancePackets {
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){
         if(payload==null||!(event.player instanceof EntityPlayerMP))return;
         EntityPlayerMP player=(EntityPlayerMP)event.player;
+        // A local channel is in the same JVM and BalanceCatalog.current()
+        // already resolves the validated server snapshot on both sides.
+        // Do not use isDedicatedServer(): remote guests of a LAN world still
+        // need the full transfer and checksum acknowledgement.
+        NetworkManager manager=player.connection.netManager;
+        if(!BalanceSyncPolicy.requiresTransfer(manager.isLocalChannel())){
+            ready.add(manager);
+            return;
+        }
         pending.put(player,System.nanoTime());
         int count=BalanceWire.count(payload);
         for(int i=0;i<count;i++)channel.sendTo(new Segment(checksum,count,i,BalanceWire.chunk(payload,i)),player);
@@ -68,7 +77,7 @@ public final class BalancePackets {
         Iterator<Map.Entry<EntityPlayerMP,Long>> iterator=pending.entrySet().iterator();
         while(iterator.hasNext()){
             Map.Entry<EntityPlayerMP,Long> waiting=iterator.next();
-            if(now-waiting.getValue()<30_000_000_000L)continue;
+            if(!BalanceSyncPolicy.expired(now,waiting.getValue(),ODC.balanceSyncTimeoutSeconds))continue;
             EntityPlayerMP player=waiting.getKey();iterator.remove();
             player.connection.disconnect(new TextComponentString("OpenDataCenter balance synchronization timed out"));
         }
@@ -126,12 +135,12 @@ public final class BalancePackets {
     public static final class ClientSession {
         private static NetworkManager connection;
         private static BalanceWire.Assembly assembly;
-        private static boolean local;
         private static volatile boolean waiting;
 
         @SubscribeEvent public static synchronized void connect(FMLNetworkEvent.ClientConnectedToServerEvent event){
-            connection=event.getManager();local=event.isLocal();
-            assembly=null;waiting=true;BalanceCatalog.activateRemote(null);
+            connection=event.getManager();
+            assembly=null;BalanceCatalog.activateRemote(null);
+            waiting=BalanceSyncPolicy.requiresTransfer(event.isLocal());
         }
         @SubscribeEvent public static synchronized void disconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event){
             if(connection!=event.getManager())return;
@@ -149,10 +158,7 @@ public final class BalancePackets {
                 byte[] complete=assembly.receive(message.checksum,message.count,message.index,message.bytes);
                 if(complete==null)return;
                 BalanceCatalog catalog=BalanceWire.decode(complete,message.checksum);
-                if(local){
-                    if(!BalanceCatalog.runningServer()||!BalanceCatalog.current().data.checksum.equals(catalog.data.checksum))
-                        throw new IOException("integrated server catalog differs");
-                }else BalanceCatalog.activateRemote(catalog);
+                BalanceCatalog.activateRemote(catalog);
                 assembly=null;waiting=false;
                 channel.sendToServer(new Acknowledgement(message.checksum));
             }catch(IOException|IllegalArgumentException ex){

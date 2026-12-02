@@ -106,3 +106,6 @@ esac
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/CryptoInteractionRules.java src/test/java/odc/CryptoInteractionRulesTest.java
 "$JAVA" -cp "$CORE_CP" odc.CryptoInteractionRulesTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/BalanceSyncPolicy.java src/test/java/odc/BalanceSyncPolicyTest.java
+"$JAVA" -cp "$CORE_CP" odc.BalanceSyncPolicyTest
