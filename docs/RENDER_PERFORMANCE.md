@@ -36,3 +36,7 @@ Scenes: empty platform; 10 empty ordinary racks; 10 empty glass racks; 10 filled
 ## Next stage
 
 Cache compact visual snapshots and final rack meshes, split indicator and door geometry, investigate explicit chunk render invalidations, and evaluate batch submission and culling. Preserve server-side topology and simulation. The current update does not modify balance, network, power, thermal or financial logic.
+
+## 0.8.0.2-alpha update
+
+See [RENDER_ARCHITECTURE.md](RENDER_ARCHITECTURE.md). Cached CPU meshes replace per-frame vertex generation; static modules and indicators are submitted together. JSON reports now include cache and mesh statistics. No in-game FPS result is claimed.

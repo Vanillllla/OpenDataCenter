@@ -35,7 +35,33 @@ public final class Tiles {
         void changed(){markDirty();if(world!=null&&!world.isRemote){PhysicalNetwork.changed(world,pos);net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,3);}}
         @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);return n;}
         @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
-        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){readFromNBT(pkt.getNbtCompound());if(world!=null&&world.isRemote)RenderStats.add(RenderStats.Metric.TILE_PACKETS,1);if(world!=null)Tiles.renderUpdate(world,pos,this instanceof Computer?pos.up():this instanceof Station&&((Station)this).equipment()==NetworkEquipment.TOWER?pos.up(2):pos);}
+        private long bakedState(){
+            if(this instanceof Rack){Rack r=(Rack)this;return (r.role+1)*2L+(r.manifold?1:0);}
+            if(this instanceof Computer){Computer c=(Computer)this;return (c.online?1:0)|(c.usb.present()?2:0);}
+            if(this instanceof Transformer){Transformer t=(Transformer)this;return GridProtection.transformerModel(t.enabled,t.powerLamp);}
+            if(this instanceof Battery)return ((Battery)this).breakerState==GridProtection.ON?1:0;
+            if(this instanceof Powered)return ((Powered)this).online?1:0;
+            if(this instanceof Workbench)return ((Workbench)this).chassis();
+            return Long.MIN_VALUE;
+        }
+        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){
+            long before=bakedState();readFromNBT(pkt.getNbtCompound());
+            if(world==null)return;
+            if(world.isRemote)RenderStats.add(RenderStats.Metric.TILE_PACKETS,1);
+            if(before!=Long.MIN_VALUE&&before==bakedState()){
+                if(world.isRemote)RenderStats.add(RenderStats.Metric.SKIPPED_REBUILD_REQUESTS,1);
+                return;
+            }
+            if(this instanceof Chiller){((Chiller)this).renderChiller();return;}
+            if(this instanceof NetworkTerminal){((NetworkTerminal)this).renderCabinet();return;}
+            if(this instanceof Station){((Station)this).renderStation();return;}
+            if(this instanceof Transformer&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer){
+                BlockPos other=Blocks.Transformer.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),3);
+                Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),other.getX()),pos.getY(),Math.min(pos.getZ(),other.getZ())),new BlockPos(Math.max(pos.getX(),other.getX()),other.getY(),Math.max(pos.getZ(),other.getZ())));
+                return;
+            }
+            Tiles.renderUpdate(world,pos,this instanceof Computer||this instanceof Rack?pos.up():pos);
+        }
     }
     public static abstract class InventoryTile extends Owned implements ISidedInventory {
         final NonNullList<ItemStack> slots;
@@ -68,6 +94,8 @@ public final class Tiles {
         final UUID[] cableIds=new UUID[8]; // 0 empty, otherwise bay+1
         final java.util.Map<Integer,java.util.List<Integer>> activeJobs=new java.util.HashMap<>();
         final int[] status=new int[9], work=new int[9], remainder=new int[9], fault=new int[9], cpuUsed=new int[9], diskUsed=new int[9], gpuUsed=new int[9], ramUsed=new int[9], netUsed=new int[9], powerUsed=new int[9];
+        long visualRevision; // transient; no renderer classes on the server
+        @Override void changed(){visualRevision++;super.changed();}
         int role=0, enabledMask, miningMask, poweredMask, runningMask, lastPower, revision;
         boolean switchOnline;
         boolean doorOpen;
@@ -129,8 +157,13 @@ public final class Tiles {
         }
         boolean upgrade(int port,int tier,EntityPlayer p){if(!allows(p)||!LanPorts.canUpgrade(ports,cableTiers,Hardware.ports(switchTier()),port,tier)||!LanCables.take(p,tier))return false;int old=cableTier(port);cableTiers[port]=tier;LanCables.refund(world,pos,p,old);OfflineState.invalidateAt(world,pos);EventSystem.rack(this,ports[port]-1,Level.INFO,Category.NETWORK,"port_upgraded","Patch cable replaced: LAN T"+old+" -> T"+tier);changed();return true;}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){if(world!=null&&!world.isRemote)for(int i=0;i<capacity();i++)if(isServer(i))ThermalRuntime.checkpoint(this,i);super.writeToNBT(n);n.setInteger("Role",role);n.setBoolean("Manifold",manifold);n.setUniqueId("RackId",id);n.setInteger("Enabled",enabledMask);n.setInteger("Mining",miningMask);n.setInteger("Powered",poweredMask);n.setInteger("Running",runningMask);n.setBoolean("SwitchOnline",switchOnline);n.setBoolean("DoorOpen",doorOpen);n.setDouble("DoorFrom",doorFrom);n.setLong("DoorStart",doorStart);n.setIntArray("Fault",fault);n.setIntArray("Ports",ports);n.setIntArray("CableTiers",cableTiers);for(int i=0;i<8;i++)if(cableIds[i]!=null)n.setUniqueId("CableId"+i,cableIds[i]);n.setIntArray("Remainder",remainder);return n;}
-        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);role=n.getInteger("Role");manifold=role!=-1&&n.getBoolean("Manifold");if(n.hasUniqueId("RackId"))id=n.getUniqueId("RackId");enabledMask=n.getInteger("Enabled");miningMask=n.getInteger("Mining");poweredMask=n.getInteger("Powered");runningMask=n.getInteger("Running");switchOnline=n.getBoolean("SwitchOnline");doorOpen=n.getBoolean("DoorOpen");doorFrom=n.hasKey("DoorFrom")?RackLayout.Door.clamp(n.getDouble("DoorFrom")):doorOpen?1:0;doorStart=n.getLong("DoorStart");Arrays.fill(ports,0);Arrays.fill(remainder,0);int[] f=n.getIntArray("Fault");Arrays.fill(fault,0);System.arraycopy(f,0,fault,0,Math.min(9,f.length));int[] a=n.getIntArray("Ports"),b=n.getIntArray("Remainder");System.arraycopy(a,0,ports,0,Math.min(8,a.length));int[] tiers=n.getIntArray("CableTiers");for(int i=0;i<8;i++){cableTiers[i]=ports[i]==0?0:i<tiers.length&&LogicalLinks.speed(tiers[i])>0?tiers[i]:1;cableIds[i]=ports[i]==0?null:n.hasUniqueId("CableId"+i)?n.getUniqueId("CableId"+i):null;}System.arraycopy(b,0,remainder,0,Math.min(9,b.length));}
-        @Override public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox(){return glassRack()&&role!=-1?new net.minecraft.util.math.AxisAlignedBB(pos.add(-1,0,-1),pos.add(2,role==1?2:1,2)):new net.minecraft.util.math.AxisAlignedBB(pos,pos.add(1,role==1?2:1,1));}
+        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);visualRevision++;role=n.getInteger("Role");manifold=role!=-1&&n.getBoolean("Manifold");if(n.hasUniqueId("RackId"))id=n.getUniqueId("RackId");enabledMask=n.getInteger("Enabled");miningMask=n.getInteger("Mining");poweredMask=n.getInteger("Powered");runningMask=n.getInteger("Running");switchOnline=n.getBoolean("SwitchOnline");doorOpen=n.getBoolean("DoorOpen");doorFrom=n.hasKey("DoorFrom")?RackLayout.Door.clamp(n.getDouble("DoorFrom")):doorOpen?1:0;doorStart=n.getLong("DoorStart");Arrays.fill(ports,0);Arrays.fill(remainder,0);int[] f=n.getIntArray("Fault");Arrays.fill(fault,0);System.arraycopy(f,0,fault,0,Math.min(9,f.length));int[] a=n.getIntArray("Ports"),b=n.getIntArray("Remainder");System.arraycopy(a,0,ports,0,Math.min(8,a.length));int[] tiers=n.getIntArray("CableTiers");for(int i=0;i<8;i++){cableTiers[i]=ports[i]==0?0:i<tiers.length&&LogicalLinks.speed(tiers[i])>0?tiers[i]:1;cableIds[i]=ports[i]==0?null:n.hasUniqueId("CableId"+i)?n.getUniqueId("CableId"+i):null;}System.arraycopy(b,0,remainder,0,Math.min(9,b.length));}
+        @Override public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox(){
+            net.minecraft.util.math.AxisAlignedBB box=new net.minecraft.util.math.AxisAlignedBB(pos,pos.add(1,role==1?2:1,1));
+            if(!glassRack()||role==-1)return box;
+            // Keep the entire swept volume during opening/closing, including the handle.
+            return doorOpen||doorProgress(0)>0?box.grow(1,0,1):box.grow(.1,0,.1);
+        }
     }
     /** The only persistent inventory is the chassis. Parts are read/written inside its NBT. */
     public static final class Workbench extends InventoryTile {
@@ -188,7 +221,6 @@ public final class Tiles {
             reserved=null;confirmedCooling=capacity;confirmedCoolingTick=now;return capacity;
         }
         void renderChiller(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Chiller))return;BlockPos q=Blocks.Chiller.tail(pos,world.getBlockState(pos).getValue(Blocks.FACING));Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),pos.getY(),Math.max(pos.getZ(),q.getZ())));}
-        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderChiller();}
         @Override void pauseForFunding(){setPowered(false);}
         @Override void setPowered(boolean value){
             // Clear the provisional reservation without using the LAN event path.
@@ -230,14 +262,12 @@ public final class Tiles {
     }
     public static final class NetworkTerminal extends NetworkDevice {
         void renderCabinet(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.NetworkTerminal))return;BlockPos q=Blocks.NetworkTerminal.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),3);Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),q.getY(),Math.max(pos.getZ(),q.getZ())));}
-        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderCabinet();}
         @Override void setPowered(boolean value){boolean before=online;super.setPowered(value);if(before!=online)renderCabinet();}
         @Override void pauseForSnapshot(){boolean before=online;super.pauseForSnapshot();if(before!=online)renderCabinet();}
         @Override void refreshPower(){if(!Blocks.NetworkTerminal.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
         NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&e.terminal()?e:NetworkEquipment.TERMINAL_1;} int bandwidth(){return equipment().mbps();} @Override int idlePower(){return equipment().watts();}}
     public static final class Station extends NetworkDevice {
         void renderStation(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Station))return;BlockPos q=Blocks.Station.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),StationLayout.height(equipment())-1,equipment()==NetworkEquipment.TOWER?3:0);Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),q.getY(),Math.max(pos.getZ(),q.getZ())));}
-        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){super.onDataPacket(net,pkt);renderStation();}
         @Override void refreshPower(){if(!Blocks.Station.complete(world,pos)){setPowered(false);return;}super.refreshPower();}
         @Override boolean operational(){return world!=null&&Blocks.Station.complete(world,pos)&&super.operational();}
         NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps();} @Override int idlePower(){return equipment().watts();}}
@@ -255,13 +285,6 @@ public final class Tiles {
         @net.minecraftforge.fml.common.Optional.Method(modid="hbm")
         public boolean canConnect(com.hbm.lib.ForgeDirection side){return world!=null&&world.isBlockLoaded(pos)&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer&&side==com.hbm.lib.ForgeDirection.getOrientation(inputSide());}
         private boolean accepting(){return world!=null&&!world.isRemote&&isLoaded()&&Blocks.Transformer.complete(world,pos)&&enabled&&ODC.requireEnergy&&window!=null&&PowerGrid.active(world,pos,window);}
-        @Override public void onDataPacket(NetworkManager net,SPacketUpdateTileEntity pkt){
-            super.onDataPacket(net,pkt);
-            if(world!=null&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer){
-                BlockPos other=Blocks.Transformer.cell(pos,world.getBlockState(pos).getValue(Blocks.FACING),3);
-                Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),other.getX()),pos.getY(),Math.min(pos.getZ(),other.getZ())),new BlockPos(Math.max(pos.getX(),other.getX()),other.getY(),Math.max(pos.getZ(),other.getZ())));
-            }
-        }
         private long receive(long units,TransformerCore.Input input,boolean simulate){
             return accepting()?window.offer(this,units,ODC.conversionRate(input),input,simulate):0;
         }

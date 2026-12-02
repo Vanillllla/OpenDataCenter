@@ -6,7 +6,7 @@ import java.util.Locale;
 /** No Minecraft/client classes: safe to reference from shared packet and particle code.
  * All writers are on the logical client thread. Disabled path does not sample the clock. */
 final class RenderStats {
-    enum Metric { RACKS, SERVERS, VERTICES, DRAWS, RACK_NS, HARDWARE_NS, GEOMETRY_NS, DOOR_NS, TILE_PACKETS, REBUILD_REQUESTS, PARTICLES }
+    enum Metric { RACKS, SERVERS, VERTICES, DRAWS, RACK_NS, HARDWARE_NS, GEOMETRY_NS, DOOR_NS, TILE_PACKETS, REBUILD_REQUESTS, PARTICLES, CACHE_HITS, CACHE_MISSES, CACHE_EVICTIONS, STATIC_MESH_BUILDS, INDICATOR_MESH_BUILDS, DOOR_MESH_BUILDS, MESH_BUILD_NS, VISUAL_SNAPSHOTS, VISUAL_SLOT_REBUILDS, LIGHT_PATCHES, SKIPPED_REBUILD_REQUESTS, BATCHED_SUBMISSIONS }
     enum Layer { RACK, SERVERS, SWITCHES, LAN, POWER, PDU, HOSES, MANIFOLD, LEDS, DOOR, DOOR_ANIMATION, PARTICLES }
     private static final long[] totals=new long[Metric.values().length];
     private static final int LIMIT=120000;
@@ -17,6 +17,9 @@ final class RenderStats {
     private static int disabled, particlePercent=100, size, next;
     private static long last, count, sum, min, max;
     private RenderStats(){}
+    static int layerMask(){return disabled;}
+    private static long cacheBytes;private static int cacheEntries;
+    static void cacheSize(int entries,long bytes){cacheEntries=entries;cacheBytes=bytes;}
     static boolean visible(Layer layer){return (disabled&(1<<layer.ordinal()))==0;}
     static void set(Layer layer,boolean on){if(on)disabled&=~(1<<layer.ordinal());else disabled|=1<<layer.ordinal();}
     static void restore(){disabled=0;particlePercent=100;}
@@ -53,6 +56,10 @@ final class RenderStats {
         field(b,"min_fps",max==0?0:NS/max);field(b,"max_fps",count==0?0:NS/min);
         for(Metric m:Metric.values())field(b,m.name().toLowerCase(Locale.ROOT),total(m));
         field(b,"quads",total(Metric.VERTICES)/4);
+        long hits=total(Metric.CACHE_HITS),misses=total(Metric.CACHE_MISSES);
+        field(b,"cache_hit_rate",hits+misses==0?0:(double)hits/(hits+misses));
+        field(b,"cache_bytes",cacheBytes);field(b,"cache_entries",cacheEntries);
+        field(b,"gpu_buffers",0);field(b,"gpu_buffers_freed",0);
         field(b,"particle_percent",particlePercent);
         b.append("  \"disabled_layers\": [");boolean first=true;
         for(Layer l:Layer.values())if(!visible(l)){if(!first)b.append(", ");b.append('"').append(l.name().toLowerCase(Locale.ROOT)).append('"');first=false;}

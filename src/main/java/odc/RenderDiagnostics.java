@@ -35,7 +35,7 @@ public final class RenderDiagnostics {
         e.getLeft().add(overlayText);
     }
     @SubscribeEvent public static void unload(net.minecraftforge.event.world.WorldEvent.Unload e){
-        if(e.getWorld().isRemote){RenderStats.stop();RenderStats.restore();RenderStats.overlay=false;}
+        if(e.getWorld().isRemote){RackRenderer.clearWorld();RenderStats.stop();RenderStats.restore();RenderStats.overlay=false;}
     }
     private static final class Command extends CommandBase {
         @Override public String getName(){return "odc_render_stats";}

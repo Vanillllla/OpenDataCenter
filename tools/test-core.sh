@@ -109,3 +109,6 @@ esac
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/RenderStats.java src/test/java/odc/RenderStatsTest.java
 "$JAVA" -cp "$CORE_CP" odc.RenderStatsTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$CORE_CP" -d "$TMP" src/main/java/odc/RackMeshCache.java src/test/java/odc/RackMeshCacheTest.java
+"$JAVA" -cp "$CORE_CP" odc.RackMeshCacheTest
