@@ -12,8 +12,21 @@ if [[ -z "$GSON" ]]; then
 fi
 if [[ -z "$GSON" ]]; then
     GSON="$TMP/gson-2.8.0.jar"
-    curl -fsSL --retry 2 https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.0/gson-2.8.0.jar -o "$GSON"
-    echo "c6221763bd79c4f1c3dc7f750b5f29a0bb38b367b81314c4f71896e340c40825  $GSON" | sha256sum -c --status
+    GSON_PATH=com/google/code/gson/gson/2.8.0/gson-2.8.0.jar
+    GSON_SHA=c6221763bd79c4f1c3dc7f750b5f29a0bb38b367b81314c4f71896e340c40825
+    downloaded=false
+    for mirror in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+        if curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 "$mirror/$GSON_PATH" -o "$GSON" &&
+           echo "$GSON_SHA  $GSON" | sha256sum -c --status; then
+            downloaded=true
+            break
+        fi
+        rm -f "$GSON"
+    done
+    if [[ "$downloaded" != true ]]; then
+        echo "Unable to download checksum-verified Gson 2.8.0 from Maven Central mirrors." >&2
+        exit 1
+    fi
 fi
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) CORE_CP="$(cygpath -aw "$TMP");$(cygpath -aw "$GSON");$(cygpath -aw src/main/resources)" ;;
