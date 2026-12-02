@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.7.6.28-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.0.4-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -196,3 +196,5 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 [Open by Biit — Exchange Engine](docs/EXCHANGE_ENGINE.md)
 
 [Open by Biit application / приложение биржи](docs/OPEN_BY_BIIT.md)
+
+Graphics settings / Настройки графики: [Graphics profiles and LOD](docs/GRAPHICS_SETTINGS.md).

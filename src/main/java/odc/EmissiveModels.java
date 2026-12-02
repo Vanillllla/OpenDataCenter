@@ -32,38 +32,40 @@ final class EmissiveModels {
                 name.equals("computer")||name.equals("laptop")||name.equals("power_relay")))continue;
             IBakedModel model=e.getModelRegistry().getObject(key);
             if(model==null)continue;
-            EnumFacing front=null;
+            EnumFacing front=null;int part=-1;
             for(String property:key.getVariant().split(",")){
                 if(property.startsWith("facing="))front=EnumFacing.byName(property.substring(7));
+                if(property.startsWith("part="))try{part=Integer.parseInt(property.substring(5));}catch(NumberFormatException ignored){}
             }
-            LampModel wrapped=new LampModel(model,front);
+            LampModel wrapped=new LampModel(model,front,name,part);
             if(wrapped.changed)e.getModelRegistry().putObject(key,wrapped);
         }
     }
     /** Static ODC models have fixed quads for each already-resolved variant. */
     private static final class LampModel extends BakedModelWrapper<IBakedModel> {
-        final List<BakedQuad>[] faces;
+        final List<BakedQuad>[] faces,baseFaces,reducedFaces,simpleFaces,simpleBaseFaces,simpleReducedFaces;
         boolean changed;
         @SuppressWarnings("unchecked")
-        LampModel(IBakedModel original,EnumFacing front){
+        LampModel(IBakedModel original,EnumFacing front,String block,int part){
             super(original);
-            faces=(List<BakedQuad>[])new List<?>[7];
+            faces=(List<BakedQuad>[])new List<?>[7];baseFaces=(List<BakedQuad>[])new List<?>[7];reducedFaces=(List<BakedQuad>[])new List<?>[7];simpleFaces=(List<BakedQuad>[])new List<?>[7];simpleBaseFaces=(List<BakedQuad>[])new List<?>[7];simpleReducedFaces=(List<BakedQuad>[])new List<?>[7];
             for(int i=0;i<7;i++){
                 EnumFacing side=i==6?null:EnumFacing.VALUES[i];
                 List<BakedQuad> source=original.getQuads(null,side,0);
-                List<BakedQuad> out=new ArrayList<>(source.size());
+                baseFaces[i]=Collections.unmodifiableList(new ArrayList<>(source));
+                List<BakedQuad> out=new ArrayList<>(source.size()),reduced=new ArrayList<>(source.size());
                 for(BakedQuad q:source){
                     String texture=q.getSprite().getIconName();
                     // Laptop art is shared with the item model; only the placed
                     // screen's viewing face uses the existing emissive pipeline.
                     String name=texture.equals(ODC.ID+":items/laptop_screen")?"laptop_screen":
                         texture.startsWith(PREFIX)?texture.substring(PREFIX.length()):null;
-                    if(name==null){out.add(q);continue;}
+                    if(name==null){out.add(q);reduced.add(q);continue;}
                     if(IndicatorVisual.litFace(name,front!=null&&q.getFace()==front)){
                         BakedQuad glow=bright(q,null);
-                        out.add(glow==null?q:glow);changed|=glow!=null;
+                        out.add(glow==null?q:glow);reduced.add(glow==null?q:glow);changed|=glow!=null;
                     }else{
-                        out.add(q);
+                        out.add(q);reduced.add(q);
                         int[] pixels=IndicatorVisual.pixels(name);
                         for(int k=0;k<pixels.length;k+=2){
                             BakedQuad glow=bright(q,new int[]{pixels[k],pixels[k+1]});
@@ -71,11 +73,30 @@ final class EmissiveModels {
                         }
                     }
                 }
-                faces[i]=Collections.unmodifiableList(out);
+                faces[i]=Collections.unmodifiableList(out);reducedFaces[i]=Collections.unmodifiableList(reduced);
+                simpleFaces[i]=simplify(out,block,part,front);simpleBaseFaces[i]=simplify(baseFaces[i],block,part,front);simpleReducedFaces[i]=simplify(reduced,block,part,front);
+                changed|=simpleBaseFaces[i].size()!=baseFaces[i].size();
             }
         }
+        private static List<BakedQuad> simplify(List<BakedQuad> source,String block,int part,EnumFacing front){
+            if(front==null||!(block.startsWith("transformer_t")||block.startsWith("liquid_chiller_t")||block.startsWith("network_terminal")))return Collections.unmodifiableList(source);
+            int rotation=front==EnumFacing.NORTH?0:front==EnumFacing.EAST?90:front==EnumFacing.SOUTH?180:front==EnumFacing.WEST?270:-1;
+            List<BakedQuad> out=new ArrayList<>(source.size());
+            for(BakedQuad q:source){
+                if(!"odc:blocks/transformer_case_metal".equals(q.getSprite().getIconName())){out.add(q);continue;}
+                int stride=q.getFormat().getIntegerSize();int[] data=q.getVertexData();
+                if(stride<3||data.length!=4*stride){out.add(q);continue;}
+                double[] min={Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY};
+                double[] max={Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY};
+                for(int v=0;v<4;v++)for(int k=0;k<3;k++){double n=16.0*Float.intBitsToFloat(data[v*stride+k]);min[k]=Math.min(min[k],n);max[k]=Math.max(max[k],n);}
+                if(!StaticModelDetail.omit(block,q.getSprite().getIconName(),part,rotation,min,max))out.add(q);
+            }
+            return Collections.unmodifiableList(out);
+        }
         @Override public List<BakedQuad> getQuads(IBlockState state,EnumFacing side,long rand){
-            return faces[side==null?6:side.ordinal()];
+            GraphicsOptions g=ClientGraphics.get();int i=side==null?6:side.ordinal();
+            boolean full=g.on(GraphicsOptions.Option.STATIC_MODEL_DETAIL);
+            return !g.on(GraphicsOptions.Option.GLOW)?(full?baseFaces[i]:simpleBaseFaces[i]):g.on(GraphicsOptions.Option.STATIC_GLOW_DETAIL)?(full?faces[i]:simpleFaces[i]):(full?reducedFaces[i]:simpleReducedFaces[i]);
         }
     }
     /** Preserve source winding/UV rotations. The 16x16 mask uses UV-space

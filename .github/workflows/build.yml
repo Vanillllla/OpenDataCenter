@@ -16,6 +16,13 @@ jobs:
         run: bash tools/test-core.sh
       - name: Validate resource files
         run: python3 tools/validate_assets.py
+      - name: Analyze render models
+        run: python3 tools/analyze_render_models.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDataCenter-render-model-report
+          path: build/render-model-report.json
+          if-no-files-found: error
       - name: Compile and reobfuscate Forge mod
         run: bash build.sh
       - uses: actions/upload-artifact@v4
