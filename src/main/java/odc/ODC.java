@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.0.3-alpha";
+    public static final String ID="odc", VERSION="0.8.0.4-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static Path balanceRoot(){return BalanceProfiles.root(config);}
@@ -33,6 +33,7 @@ public final class ODC {
     }
     static int persistentSourceChunks=64;
     static int journalLimit=256;
+    static int balanceSyncTimeoutSeconds=BalanceSyncPolicy.DEFAULT_SECONDS;
     static boolean requireEnergy=true;
     static Market.Entry[] market;
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent e) {
@@ -43,6 +44,8 @@ public final class ODC {
         requireEnergy=c.getBoolean("requireEnergy","energy",true,"Require electricity for computers, racks and network devices.");
         persistentSourceChunks=c.getInt("persistentSourceChunks","energy",64,0,1024,"Maximum source/connection chunks forced per dimension; 0 disables ODC chunk loading.");
         journalLimit=c.getInt("journalLimit","dataos",256,16,4096,"Maximum retained events per data center.");
+        balanceSyncTimeoutSeconds=c.getInt("balanceSyncTimeoutSeconds","network",BalanceSyncPolicy.DEFAULT_SECONDS,
+            BalanceSyncPolicy.MIN_SECONDS,BalanceSyncPolicy.MAX_SECONDS,"Real seconds to wait for a remote client's balance catalog acknowledgement. Local integrated-server connections do not need a transfer. Restart Minecraft/server after changing.");
         c.save();
         market=Market.load(e.getModConfigurationDirectory());
         GameRegistry.registerTileEntity(Tiles.Rack.class,new ResourceLocation(ID,"rack"));

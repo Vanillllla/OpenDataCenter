@@ -118,3 +118,6 @@ esac
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/StaticModelDetail.java src/test/java/odc/StaticModelDetailTest.java
 "$JAVA" -cp "$CORE_CP" odc.StaticModelDetailTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/BalanceSyncPolicy.java src/test/java/odc/BalanceSyncPolicyTest.java
+"$JAVA" -cp "$CORE_CP" odc.BalanceSyncPolicyTest
