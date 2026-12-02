@@ -20,6 +20,54 @@ def resource(name):
     return name if ":" in name else "minecraft:" + name
 
 
+def rgba_opaque(data, width, height):
+    """Prove alpha=255 for supported 8-bit non-interlaced RGBA PNGs."""
+    try:
+        if data[24:29] != bytes((8, 6, 0, 0, 0)) or width * height > 1048576:
+            return False
+        chunks = []
+        offset = 8
+        while offset + 12 <= len(data):
+            length = struct.unpack_from(">I", data, offset)[0]
+            if data[offset+4:offset+8] == b"IDAT":
+                chunks.append(data[offset+8:offset+8+length])
+            offset += length + 12
+        raw = zlib.decompress(b"".join(chunks))
+        stride = width * 4
+        if len(raw) != height * (stride+1):
+            return False
+        previous = bytearray(stride)
+        for y in range(height):
+            start = y*(stride+1)
+            mode = raw[start]
+            row = bytearray(raw[start+1:start+1+stride])
+            if mode > 4:
+                return False
+            for i in range(stride):
+                a = row[i-4] if i >= 4 else 0
+                b = previous[i]
+                c = previous[i-4] if i >= 4 else 0
+                if mode == 1:
+                    predictor = a
+                elif mode == 2:
+                    predictor = b
+                elif mode == 3:
+                    predictor = (a+b)//2
+                elif mode == 4:
+                    p = a+b-c
+                    pa,pb,pc = abs(p-a),abs(p-b),abs(p-c)
+                    predictor = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                else:
+                    predictor = 0
+                row[i] = (row[i]+predictor)&255
+            if any(alpha != 255 for alpha in row[3::4]):
+                return False
+            previous = row
+        return True
+    except (ValueError, IndexError, struct.error, zlib.error):
+        return False
+
+
 def audit(root):
     models = { "odc:" + p.relative_to(root / "models").with_suffix("").as_posix(): load(p)
                for p in (root / "models").rglob("*.json")}
@@ -28,7 +76,11 @@ def audit(root):
     def refs(obj):
         if isinstance(obj, dict):
             if isinstance(obj.get("model"), str):
-                world_refs.add(resource(obj["model"]))
+                name = resource(obj["model"])
+                namespace, path = name.split(":", 1)
+                if name not in models and namespace == "odc":
+                    name = namespace + ":block/" + path
+                world_refs.add(name)
             for value in obj.values():
                 refs(value)
         elif isinstance(obj, list):
@@ -85,7 +137,9 @@ def audit(root):
                         kind = data[offset+4:offset+8]
                         trns |= kind == b"tRNS"
                         offset += length + 12
-                    result = "opaque" if color in (0, 2, 3) and not trns else "alpha_or_unknown"
+                    width,height = struct.unpack_from(">II",data,16)
+                    opaque = color in (0, 2, 3) and not trns or color == 6 and rgba_opaque(data,width,height)
+                    result = "opaque" if opaque else "alpha_or_unknown"
             opacity[name] = result
         return opacity[name]
 
@@ -141,7 +195,7 @@ def audit(root):
     return dict(block_model_count=len(rows), world_reference_count=len(world_refs),
                 caveats=["Counts are source quads, not runtime GPU work.",
                          "External parents/textures and rotated overlaps are not resolved.",
-                         "Alpha-bearing PNGs are conservative unknown; no automatic deletion.",
+                         "Unsupported alpha-bearing PNGs are conservative unknown; no automatic deletion.",
                          "Coplanar candidates include intentional contacts. Multipart counts are per model, not sums of active variants."],
                 models=sorted(rows,key=lambda r:(-r["faces"],r["model"])))
 

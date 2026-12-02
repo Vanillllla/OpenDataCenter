@@ -25,7 +25,7 @@ FPS is count / elapsed time between render tick starts; includes frame pacing, V
 
 ## Model audit
 
-Run `python3 tools/analyze_render_models.py`. JSON report: build/render-model-report.json. CI uploads it separately. The tool resolves local parent inheritance and blockstate references including multipart, counts quads and identifies conservative axis-aligned overlap candidates. Alpha-bearing textures and external resources are unknown. It never removes faces automatically: many contacts are intentional, including tube ends, door interiors and translucent elements. No mass asset rewrite in this release. See RENDER_MODEL_BASELINE.md for inspected counts.
+Run `python3 tools/analyze_render_models.py`. JSON report: build/render-model-report.json. CI uploads it separately. The tool resolves local parent inheritance and blockstate references including multipart, counts quads and identifies conservative axis-aligned overlap candidates. Unsupported alpha-bearing textures and external resources are unknown. Supported RGBA PNGs are decoded to verify opacity. The analyzer never removes faces automatically. A narrowly scoped transformer cleanup removes only metal faces strictly inside closed, fully opaque dark boxes. Custom resource packs making these occluders transparent may reveal the missing interior faces. See RENDER_MODEL_BASELINE.md for inspected counts.
 
 ## Repeatable benchmark
 
