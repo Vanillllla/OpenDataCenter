@@ -15,6 +15,15 @@ public final class BalanceEconomyTest {
         BalanceEconomy balance=BalanceEconomy.current();
         check(balance.prices.size()==142,"all ODNS products");
         check(balance.prices.get("odc:pool_configurator")==400000L,"pool tool price");
+        check(balance.prices.get("odc:liquid_chiller_t1")==38400000L,"infrastructure price: odc:liquid_chiller_t1");
+        check(balance.prices.get("odc:liquid_chiller_t2")==168000000L,"infrastructure price: odc:liquid_chiller_t2");
+        check(balance.prices.get("odc:liquid_chiller_t3")==580000000L,"infrastructure price: odc:liquid_chiller_t3");
+        check(balance.prices.get("odc:network_terminal")==4400000L,"infrastructure price: odc:network_terminal");
+        check(balance.prices.get("odc:network_terminal_t2")==92000000L,"infrastructure price: odc:network_terminal_t2");
+        check(balance.prices.get("odc:network_terminal_t3")==460000000L,"infrastructure price: odc:network_terminal_t3");
+        check(balance.prices.get("odc:transformer_t1")==9600000L,"infrastructure price: odc:transformer_t1");
+        check(balance.prices.get("odc:transformer_t2")==92000000L,"infrastructure price: odc:transformer_t2");
+        check(balance.prices.get("odc:transformer_t3")==388000000L,"infrastructure price: odc:transformer_t3");
         check(balance.serverOffers.size()==23,"prebuilt catalog and spare slots");
         check(balance.serverOffers.values().stream().filter(x->x.enabled).count()==18,"18 default offers");
         for(BalanceEconomy.ServerOffer offer:balance.serverOffers.values())if(offer.enabled){

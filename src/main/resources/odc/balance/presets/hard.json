@@ -2,8 +2,8 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "hard",
-    "catalogVersion": "0.7.6.26-alpha",
-    "modVersion": "0.7.6.26-alpha",
+    "catalogVersion": "0.8.0.5-alpha",
+    "modVersion": "0.8.0.5-alpha",
     "description": "Slower survival economy with exchange commission"
   },
   "overrides": {
@@ -19,7 +19,7 @@
       {
         "id": "odc:income",
         "ncoinPerScoreMilli": 2150,
-        "miningFactor": 3.8e-05,
+        "miningFactor": 0.000038,
         "serviceFactor": 0.24,
         "servicePenaltyPeriods": 4
       }

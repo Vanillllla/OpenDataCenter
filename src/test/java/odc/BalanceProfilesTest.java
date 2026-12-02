@@ -98,6 +98,17 @@ public final class BalanceProfilesTest {
         BalanceData normal=BalanceProfiles.load(root).data;
         check(normal.profileId.equals("normal")&&normal.checksum.equals(stock.checksum),"Default is a legacy alias for Normal");
         BalanceCatalog easy=BalanceProfiles.resolve(root,"easy");
+        BalanceEconomy normalEconomy=BalanceProfiles.resolve(root,"normal").economy;
+        BalanceEconomy hardEconomy=BalanceProfiles.resolve(root,"hard").economy;
+        String[] infrastructure={"odc:transformer_t1","odc:transformer_t2","odc:transformer_t3","odc:network_terminal","odc:network_terminal_t2","odc:network_terminal_t3","odc:liquid_chiller_t1","odc:liquid_chiller_t2","odc:liquid_chiller_t3"};
+        long[] expected={9600000L,92000000L,388000000L,4400000L,92000000L,460000000L,38400000L,168000000L,580000000L};
+        for(int i=0;i<infrastructure.length;i++){
+            String id=infrastructure[i];long price=expected[i];
+            check(normalEconomy.prices.get(id)==price&&easy.economy.prices.get(id)==price&&hardEconomy.prices.get(id)==price,"inherited infrastructure base price: "+id);
+            check(OdnsRules.price(price,normalEconomy.multiplier)==price,"Normal infrastructure quote: "+id);
+            check(OdnsRules.price(price,easy.economy.multiplier)==price*30/100,"Easy infrastructure quote: "+id);
+            check(OdnsRules.price(price,hardEconomy.multiplier)==price*138/100,"Hard infrastructure quote: "+id);
+        }
         check(!easy.data.checksum.equals(hard.checksum)&&easy.economy.exchange.feePercent==0&&
             BalanceProfiles.resolve(root,"hard").economy.exchange.feePercent==5,"economic presets and fees differ");
         check(BalanceWire.decode(BalanceWire.encode(easy),easy.data.checksum).data.profileId.equals("easy"),"wire keeps built-in identity");

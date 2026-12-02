@@ -2,8 +2,8 @@
   "manifest": {
     "schemaVersion": 1,
     "profileId": "easy",
-    "catalogVersion": "0.7.6.26-alpha",
-    "modVersion": "0.7.6.26-alpha",
+    "catalogVersion": "0.8.0.5-alpha",
+    "modVersion": "0.8.0.5-alpha",
     "description": "Accelerated survival economy"
   },
   "overrides": {
@@ -19,7 +19,7 @@
       {
         "id": "odc:income",
         "ncoinPerScoreMilli": 8500,
-        "miningFactor": 8.5e-05,
+        "miningFactor": 0.000085,
         "serviceFactor": 0.9,
         "servicePenaltyPeriods": 2
       }

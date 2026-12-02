@@ -281,15 +281,15 @@
   },
   {
     "id": "odc:liquid_chiller_t1",
-    "basePriceMilliNCoin": 9600000
+    "basePriceMilliNCoin": 38400000
   },
   {
     "id": "odc:liquid_chiller_t2",
-    "basePriceMilliNCoin": 42000000
+    "basePriceMilliNCoin": 168000000
   },
   {
     "id": "odc:liquid_chiller_t3",
-    "basePriceMilliNCoin": 145000000
+    "basePriceMilliNCoin": 580000000
   },
   {
     "id": "odc:liquid_manifold",
@@ -301,15 +301,15 @@
   },
   {
     "id": "odc:network_terminal",
-    "basePriceMilliNCoin": 1100000
+    "basePriceMilliNCoin": 4400000
   },
   {
     "id": "odc:network_terminal_t2",
-    "basePriceMilliNCoin": 23000000
+    "basePriceMilliNCoin": 92000000
   },
   {
     "id": "odc:network_terminal_t3",
-    "basePriceMilliNCoin": 115000000
+    "basePriceMilliNCoin": 460000000
   },
   {
     "id": "odc:nic_faketek_g1000",
@@ -545,15 +545,15 @@
   },
   {
     "id": "odc:transformer_t1",
-    "basePriceMilliNCoin": 2400000
+    "basePriceMilliNCoin": 9600000
   },
   {
     "id": "odc:transformer_t2",
-    "basePriceMilliNCoin": 23000000
+    "basePriceMilliNCoin": 92000000
   },
   {
     "id": "odc:transformer_t3",
-    "basePriceMilliNCoin": 97000000
+    "basePriceMilliNCoin": 388000000
   },
   {
     "id": "odc:wall_panel",
