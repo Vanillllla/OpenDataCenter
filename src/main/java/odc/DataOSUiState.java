@@ -53,8 +53,9 @@ final class DataOSUiState {
     }
     /** Fixed planning panel below the independently scrollable task details. */
     static final class TaskPreviewLayout {
-        static final int LEFT=8, WIDTH=449, SLIDER_X=125, SLIDER_WIDTH=282, HEIGHT=128;
-        static int top(int windowHeight){return windowHeight-162;}
+        static final int LEFT=8, WIDTH=449, SLIDER_X=125, SLIDER_WIDTH=282, HEIGHT=120;
+        static int top(int windowHeight){return windowHeight-154;}
+        static boolean available(int section,boolean hasType,boolean hasJob,boolean archived){return (section==1||section==2||section==4)&&hasType&&!hasJob&&!archived;}
         static int detailRows(int windowHeight,boolean preview){return Math.max(1,preview?(top(windowHeight)-53-4)/13:(windowHeight-91)/13);}
         static int unitsAt(int x,int maxUnits){
             int travel=SLIDER_WIDTH-8;

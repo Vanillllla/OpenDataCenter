@@ -92,6 +92,12 @@ public final class DataOSUiStateTest {
         check(DataOSUiState.CryptoLayout.FILTER_TOP==369&&DataOSUiState.CryptoLayout.HISTORY_TOP==405);
         check(DataOSUiState.CryptoLayout.PANEL_TOP+terminal.height<DataOSUiState.CryptoLayout.FILTER_TOP);
         check(DataOSUiState.hit(5,54,5,terminal.transferY,130,16)&&!DataOSUiState.hit(5,98,5,terminal.transferY,130,16));
+        for(int section=0;section<=5;section++){
+            check(DataOSUiState.TaskPreviewLayout.available(section,true,false,false)==(section==1||section==2||section==4));
+            check(!DataOSUiState.TaskPreviewLayout.available(section,true,true,false));
+            check(!DataOSUiState.TaskPreviewLayout.available(section,true,false,true));
+            check(!DataOSUiState.TaskPreviewLayout.available(section,false,false,false));
+        }
         for(int h=312;h<=540;h++){
             int top=DataOSUiState.TaskPreviewLayout.top(h),rows=DataOSUiState.TaskPreviewLayout.detailRows(h,true);
             check(rows>=1&&53+rows*13<=top);

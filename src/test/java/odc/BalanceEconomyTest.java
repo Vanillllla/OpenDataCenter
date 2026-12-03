@@ -57,8 +57,10 @@ public final class BalanceEconomyTest {
         for(int i=0;i<Workload.count();i++)check(ids.add(Workload.at(i).id),"unique workload ID");
         check(ids.size()==38&&Workload.at(0).netTenths()==8&&Workload.at(15).netTenths()==1600,"network units");
         check(Workload.at(15).preview(5).cpu==20&&Workload.at(15).preview(5).netTenths==8000,"task preview");
-        long sample=BalanceEconomy.previewCompute("1.25");
-        check(sample==125000&&BalanceEconomy.previewCompute("0")==0&&BalanceEconomy.previewCompute("100001")==0&&BalanceEconomy.previewCompute(".")==0&&BalanceEconomy.previewCompute("0.000001")==0,"preview score input");
+        long sample=125000;
+        for(int i=0;i<Workload.count();i++){Workload w=Workload.at(i);long reference=w.referenceRate();check(reference>=Math.round(TaskEngine.SCALE*w.x),"reference includes task multiplier "+i);check(reference==w.referenceRate(),"stable reference "+i);}
+        Workload cpuMining=Workload.at(0);double cpuMin=Double.POSITIVE_INFINITY,ramMin=Double.POSITIVE_INFINITY;for(Part p:Part.models()){if(p.kind==Part.Kind.CPU)cpuMin=Math.min(cpuMin,p.mhz*cpuMining.weight(0));if(p.kind==Part.Kind.RAM)ramMin=Math.min(ramMin,p.mhz*cpuMining.weight(3));}
+        check(cpuMining.referenceRate()==Math.round((TaskEngine.SCALE+cpuMin+ramMin)*cpuMining.x),"CPU mining reference uses catalog and multiplier");
         for(int type:new int[]{0,21}){long duration=balance.interval(type);long expected=balance.ratePerSecond(type,sample)*duration/(1000L*TaskEngine.SCALE);check(balance.previewReward(type,sample,duration)==expected,"preview uses settlement rate");}
         check(balance.previewReward(21,2*TaskEngine.SCALE,balance.interval(21))==2*balance.previewReward(21,TaskEngine.SCALE,balance.interval(21)),"service forecast scales with units");
         check(balance.previewPenalty(21,sample)==balance.servicePenaltyPeriods*balance.previewReward(21,sample,balance.interval(21))&&balance.previewPenalty(0,sample)==0&&balance.previewReward(9,sample,1000)==0,"penalty and contract forecast");

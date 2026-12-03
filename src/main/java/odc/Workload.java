@@ -63,6 +63,25 @@ final class Workload {
     double weight(int index){return weights[index];}
     int netTenths(){return netTenths;}
 
+    /** Conservative reference for the displayed per-unit requirements, not an actual server allocation. */
+    long referenceRate(){
+        double cpuBonus=Double.POSITIVE_INFINITY,ramBonus=Double.POSITIVE_INFINITY,gpuBonus=Double.POSITIVE_INFINITY,diskBonus=Double.POSITIVE_INFINITY;
+        for(Part p:Part.models()){
+            switch(p.kind){
+                case CPU:cpuBonus=Math.min(cpuBonus,p.mhz*weight(0));break;
+                case RAM:ramBonus=Math.min(ramBonus,p.mhz*weight(3));break;
+                case GPU:if(p.gb>=vram)gpuBonus=Math.min(gpuBonus,1000.0*p.gb*weight(2)+20.0*p.mhz*weight(1));break;
+                case HDD:case SSD:case NVME:case PCIE:diskBonus=Math.min(diskBonus,10.0*p.speed*weight(4));break;
+                default:break;
+            }
+        }
+        // Frequencies and drive speeds are not specified by the task; use the lowest catalog contribution.
+        // Storage I/O may be spread over several drives, so no single-drive I/O threshold is assumed.
+        double boost=TaskEngine.SCALE+(cpu>0?finiteBonus(cpuBonus):0)+(ram>0?finiteBonus(ramBonus):0)
+            +(gpu>0?(Double.isInfinite(gpuBonus)?1000.0*vram*weight(2):gpuBonus):0)+(disk>0?finiteBonus(diskBonus):0);
+        return Math.max(0,Math.round(boost*x));
+    }
+    private static double finiteBonus(double value){return Double.isInfinite(value)?0:value;}
     Requirements preview(int units){return new Requirements(this,Math.max(1,Math.min(MAX_PREVIEW_UNITS,units)));}
     static final class Requirements {
         final int units,cpu,gpu,vramPerGpu,ram,io,netTenths,netReserved;

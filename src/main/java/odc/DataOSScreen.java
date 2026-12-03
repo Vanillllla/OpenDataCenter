@@ -399,7 +399,7 @@ final class DataOSScreen extends GuiContainer {
     private UUID host=TaskConsole.NONE;
     private String ui(String key){return net.minecraft.client.resources.I18n.format("tasks.odc."+key);}
     private final String[] sections={"active","permanent","offers","contracts","services","history"};
-    private void clearTaskContext(){expectedTask=null;confirm=-1;input=0;entry="";host=TaskConsole.NONE;detailsOpen=false;detailScroll=0;previewUnits=1;previewScore="1";previewDrag=false;editScroll=0;editDrag=null;numberKey=null;editorScrollbarDrag=false;}
+    private void clearTaskContext(){expectedTask=null;confirm=-1;input=0;entry="";host=TaskConsole.NONE;detailsOpen=false;detailScroll=0;previewUnits=1;previewDrag=false;editScroll=0;editDrag=null;numberKey=null;editorScrollbarDrag=false;}
     private void syncTaskContext(){
         int rev=data().getInteger("Revision"),actions=data().getInteger("Actions");
         if(pending&&rev!=sentRevision)pending=false;
@@ -455,10 +455,8 @@ final class DataOSScreen extends GuiContainer {
     private String title(int type){return net.minecraft.client.resources.I18n.format("task.odc."+type);}
     private boolean detailsOpen;
     private int detailScroll,previewUnits=1;
-    private String previewScore="1";
     private boolean previewDrag;
-    private long previewCompute(){return BalanceEconomy.previewCompute(previewScore);}
-    private boolean availableTask(NBTTagCompound r){return r.hasKey("Type")&&!r.hasKey("Job")&&!r.hasKey("Status")&&!r.hasKey("End");}
+    private boolean availableTask(NBTTagCompound r){return DataOSUiState.TaskPreviewLayout.available(data().getInteger("Section"),r.hasKey("Type"),r.hasKey("Job"),r.hasKey("Status")||r.hasKey("End"));}
     private String decimal(double v){return String.format(Locale.ROOT,"%.3f",v);}
     private final List<UUID> detailLinks=new ArrayList<>();
     private List<String> detailLines(){detailLinks.clear();
@@ -472,13 +470,15 @@ final class DataOSScreen extends GuiContainer {
         lines.add("Disk "+w.disk+" GB   I/O "+w.io+" MB/s   NET "+(w.netTenths()/10.0)+" Mb/s");
         if(!draft&&availableTask(r)){
             BalanceEconomy economy=BalanceEconomy.current();
+            long compute=w.referenceRate();
+            lines.add(tr("Reference Score/s per unit: ","Расчётный Score/с на единицу: ")+decimal(compute/(double)TaskEngine.SCALE));
             if(!Workload.contract(t)){
                 int coin=Workload.service(t)?0:1;String currency=coin==0?" NC":" KC";
-                long compute=previewCompute(),period=economy.interval(t);
+                long period=economy.interval(t);
                 if(compute>0){
                     lines.add(tr("Per unit: ","На единицу: ")+money(economy.previewReward(t,compute,period),coin)+currency+" / "+period/1000+" s");
                     if(coin==0)lines.add(tr("Estimated penalty per unit: ","Расчётный штраф на единицу: ")+money(economy.previewPenalty(t,compute))+" NC");
-                }else lines.add(tr("Enter Score/s per unit below.","Введите Score/с на единицу ниже."));
+                }
                 return lines;
             }
             if(r.hasKey("Goal")){
@@ -621,7 +621,7 @@ final class DataOSScreen extends GuiContainer {
     private boolean previewAvailable(){
         if(tab!=2||!ready()||!detailsOpen||pending||expectedTask!=null||data().getBoolean("Assign"))return false;
         NBTTagCompound row=detail();
-        return row.hasKey("Type")&&row.getInteger("Type")>=0&&row.getInteger("Type")<Workload.count();
+        return availableTask(row)&&row.getInteger("Type")>=0&&row.getInteger("Type")<Workload.count();
     }
     private void previewPanel(){
         int y=DataOSUiState.TaskPreviewLayout.top(h),x=DataOSUiState.TaskPreviewLayout.LEFT,w=DataOSUiState.TaskPreviewLayout.WIDTH;
@@ -637,30 +637,26 @@ final class DataOSScreen extends GuiContainer {
         text("VRAM "+req.vramPerGpu+" GB / GPU    "+tr("Disk: ","Диск: ")+req.disk+" GB    I/O "+req.io+" MB/s",x+5,y+45,w-10,FG);
         text("NET "+(req.netTenths/10.0)+" Mb/s   ("+tr("reserve at least ","резерв от ")+req.netReserved+" Mb/s)",x+5,y+56,w-10,FG);
         int type=row.getInteger("Type");BalanceEconomy economy=BalanceEconomy.current();
-        text(tr("Score/s per unit (estimate):","Score/с на единицу (оценка):"),x+5,y+71,200,FG);
-        widgets.field(previewScore,"1",x+210,y+67,88,16,focus==5);
-        long compute=previewCompute();
+        long compute=Workload.at(type).referenceRate();
         if(compute>0){
             long total=compute*req.units;
-            text(tr("Total: ","Всего: ")+decimal(total/(double)TaskEngine.SCALE)+" Score/s",x+305,y+71,w-310,BLUE);
+            text(tr("Total estimate: ","Суммарный расчёт: ")+decimal(total/(double)TaskEngine.SCALE)+" Score/s",x+5,y+69,w-10,BLUE);
             if(Workload.contract(type)){
                 double speed=economy.ratePerSecond(type,total)/(double)TaskEngine.SCALE;
                 if(row.hasKey("Goal")&&speed>0){long remaining=Math.max(0,row.getLong("Goal")-row.getLong("Progress"));
-                    text(tr("Contract payout: ","Выплата за контракт: ")+money(row.getLong("Pay"))+" NC   ETA "+Math.ceil(remaining/speed)+" s",x+5,y+87,w-10,BLUE);}
+                    text(tr("Contract payout: ","Выплата за контракт: ")+money(row.getLong("Pay"))+" NC   ETA "+Math.ceil(remaining/speed)+" s",x+5,y+81,w-10,BLUE);}
             }else{
                 int coin=Workload.service(type)?0:1;String currency=coin==0?" NC":" KC";long period=economy.interval(type);
-                text(tr("Estimated payout: ","Прогноз выплаты: ")+money(economy.previewReward(type,total,period),coin)+currency+" / "+period/1000+" s   "+money(economy.previewReward(type,total,3600000),coin)+currency+"/h",x+5,y+87,w-10,BLUE);
-                if(coin==0)text(tr("Estimated total penalty: ","Расчётный общий штраф: ")+money(economy.previewPenalty(type,total))+" NC",x+5,y+99,w-10,FG);
+                text(tr("Estimated payout: ","Прогноз выплаты: ")+money(economy.previewReward(type,total,period),coin)+currency+" / "+period/1000+" s   "+money(economy.previewReward(type,total,3600000),coin)+currency+"/h",x+5,y+81,w-10,BLUE);
+                if(coin==0)text(tr("Estimated total penalty: ","Расчётный общий штраф: ")+money(economy.previewPenalty(type,total))+" NC",x+5,y+92,w-10,FG);
             }
-        }else text(tr("Enter a Score/s from 0.00001 to 100000.","Введите Score/с от 0.00001 до 100000."),x+5,y+87,w-10,MUTED);
-        text(row.getBoolean("Single")?tr("Contract: all units on one server.","Контракт: все единицы на одном сервере."):tr("Each unit must fit one server; NET rounds up per server.","Единица целиком на одном сервере; сеть округляется по серверам."),x+5,y+113,w-10,MUTED);
+        }
+        text(row.getBoolean("Single")?tr("Contract: all units on one server.","Контракт: все единицы на одном сервере."):tr("Each unit must fit one server; NET rounds up per server.","Единица целиком на одном сервере; сеть округляется по серверам."),x+5,y+105,w-10,MUTED);
     }
     private boolean previewClick(int x,int y){
-        if(focus==5)focus=0;
         if(!previewAvailable())return false;
         int top=DataOSUiState.TaskPreviewLayout.top(h),sx=DataOSUiState.TaskPreviewLayout.SLIDER_X,sw=DataOSUiState.TaskPreviewLayout.SLIDER_WIDTH;
         if(!DataOSUiState.hit(x,y,DataOSUiState.TaskPreviewLayout.LEFT,top,DataOSUiState.TaskPreviewLayout.WIDTH,DataOSUiState.TaskPreviewLayout.HEIGHT))return false;
-        if(DataOSUiState.hit(x,y,DataOSUiState.TaskPreviewLayout.LEFT+210,top+67,88,16)){focus=5;return true;}
         if(DataOSUiState.hit(x,y,sx-20,top+16,16,15))previewUnits=Math.max(1,previewUnits-1);
         else if(DataOSUiState.hit(x,y,sx+sw+4,top+16,16,15))previewUnits=Math.min(Workload.MAX_PREVIEW_UNITS,previewUnits+1);
         else if(DataOSUiState.hit(x,y,sx,top+15,sw,17)){previewDrag=true;previewUnits=DataOSUiState.TaskPreviewLayout.unitsAt(x,Workload.MAX_PREVIEW_UNITS);}
@@ -790,7 +786,7 @@ final class DataOSScreen extends GuiContainer {
         if(pending||!data().getBoolean("Online"))return;
         boolean draft=data().getBoolean("Assign");
         if(draft){draftClick(x,y);return;}
-        if(x>=361&&x<461&&y>=h-48&&y<h-32){if(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()){detailsOpen=true;detailScroll=0;previewUnits=1;previewScore="1";previewDrag=false;}return;}
+        if(x>=361&&x<461&&y>=h-48&&y<h-32){if(draft?data().getBoolean("DraftAvailable"):!detail().getKeySet().isEmpty()){detailsOpen=true;detailScroll=0;previewUnits=1;previewDrag=false;}return;}
         if(DataOSUiState.hit(x,y,7,49,88,17)){taskSection(0);return;}
         if(DataOSUiState.hit(x,y,98,49,88,17)){taskSection(5);return;}
         if(DataOSUiState.hit(x,y,189,49,267,17)){openTaskCatalog();return;}
@@ -868,7 +864,6 @@ final class DataOSScreen extends GuiContainer {
         if(tab==1&&editing!=null){if(k==Keyboard.KEY_ESCAPE){editing=null;return;}if(k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){commitServerEdit();return;}groupText=DataOSUiState.edit(groupText,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,32);return;}
         if(tab==1&&serverDetail!=null){if(k==Keyboard.KEY_ESCAPE)closeServer();return;}
         if(tab==6&&crypto.key(c,k))return;
-        if(focus==5){if(!previewAvailable()||k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}if(k==Keyboard.KEY_BACK||k==Keyboard.KEY_DELETE||c>='0'&&c<='9'||(c=='.'||c==',')&&!previewScore.contains("."))previewScore=DataOSUiState.edit(previewScore,c==','?'.':c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,12);return;}
         if(focus==4){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}walletConfirm=-1;if(k==Keyboard.KEY_BACK||k==Keyboard.KEY_DELETE||c>='0'&&c<='9'||c=='.')walletAmount=DataOSUiState.edit(walletAmount,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,22);return;}
         if(focus!=0){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}if(focus==1){String n=DataOSUiState.edit(serverSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(serverSearch)){serverSearch=n;queryChanged();}}else if(focus==3){String n=DataOSUiState.edit(eventSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(eventSearch)){eventSearch=n;queryChanged();}}return;}
         if(tab==2&&data().getBoolean("Assign")&&numberKey!=null){editorNumberKey(c,k);return;}if(tab==2&&data().getBoolean("Assign")&&k==Keyboard.KEY_ESCAPE){cmd(0,data().getInteger("Section"),TaskConsole.NONE,null);return;}if(tab==2&&input!=0){taskKey(c,k);return;}if(k==Keyboard.KEY_ESCAPE&&navigation.available()){goBack();return;}super.keyTyped(c,k);}
