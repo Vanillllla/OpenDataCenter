@@ -42,6 +42,24 @@ public final class DataCenterIdentityTest {
                 check(DataCenterIdentity.canReattach(store,owner,oldController,same,currentServers,requiredServers),
                     "additional terminal does not break existing job identity");
 
+                // The exact recovered center must accept bank transfers in both directions.
+                UUID bank=store.bank("Owner",owner).id;
+                check(store.postSystem(EconomyStore.Operation.credit("test:bank-funded",EconomyStore.Kind.CORRECTION_CREDIT,
+                    EconomyStore.Currency.NCOIN,10000,bank,"test",1,null)).ok(),"fund personal bank");
+                UUID deposit=id(),withdraw=id();
+                check(store.depositFromBank(restored,"Owner",owner,deposit,4000,2).ok(),"deposit after terminal replacement");
+                check(store.depositFromBank(same,"Owner",owner,deposit,4000,3).ok(),"same deposit nonce cannot duplicate payment");
+                check(store.account(original).nc==4000&&store.account(bank).nc==6000,"deposit targets original center");
+                check(store.withdraw(same,"Owner",owner,withdraw,1000,4).ok(),"withdraw through second controller");
+                check(store.withdraw(restored,"Owner",owner,withdraw,1000,5).ok(),"same withdrawal nonce cannot duplicate payment");
+                check(store.account(original).nc==3000&&store.account(bank).nc==7000,"withdraw targets personal bank");
+                check(store.withdraw(restored,"Visitor",otherOwner,id(),1,6).status==EconomyStore.Status.DENIED,
+                    "another owner cannot withdraw through recovered terminal");
+                check(store.depositFromBank(restored,"Visitor",otherOwner,id(),1,6).status==EconomyStore.Status.DENIED,
+                    "another owner cannot deposit through recovered terminal");
+                check(store.withdraw(restored,"Owner",owner,id(),store.account(original).withdrawable(EconomyStore.Currency.NCOIN),7).ok(),
+                    "withdraw all after reattachment");
+                check(store.account(original).nc==0&&store.account(bank).nc==10000,"round trip conserves money");
                 int accounts=store.accountCount();UUID isolatedController=id();
                 String isolatedMember=member("controller",isolatedController);
                 check(DataCenterIdentity.resolveCenter(store,owner,Collections.singletonList(isolatedMember),true)==null,
@@ -89,6 +107,7 @@ public final class DataCenterIdentityTest {
             }
             try(EconomyStore reopened=EconomyStore.open(storePath)){
                 check(original.equals(reopened.binding(movedMember)),"provisional-account recovery survives WAL replay");
+                check(reopened.account(original).nc==0&&reopened.bank("Owner",owner).nc==10000,"wallet round trip survives WAL replay");
             }
         }finally{
             EconomyStoreTest.cleanup(root);

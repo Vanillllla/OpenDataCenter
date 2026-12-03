@@ -171,13 +171,23 @@ final class DataOSScreen extends GuiContainer {
             default:return status;
         }
     }
-    private boolean walletEnabled(NBTTagCompound d){
-        return (d.getBoolean("CanWithdraw")||d.getBoolean("CanDepositNC"))&&d.hasUniqueId("FinanceNonce")
-            &&!d.getUniqueId("FinanceNonce").equals(walletSentNonce);
+    private DataOSUiState.WalletControls walletControls(NBTTagCompound d){
+        return new DataOSUiState.WalletControls(d.getBoolean("FinanceAvailable"),d.getBoolean("FinanceOwner"),
+            d.getBoolean("CanWithdraw"),d.getBoolean("CanDepositNC"),d.getLong("AvailableNC"),d.getLong("PersonalNC"),
+            d.hasUniqueId("FinanceNonce")?d.getUniqueId("FinanceNonce"):null,walletSentNonce);
     }
-    private boolean walletAmountValid(NBTTagCompound d,int mode){
-        try{long n=EconomyStore.amount(walletAmount);long max=mode==2?d.getLong("PersonalNC"):d.getLong("AvailableNC");return n>0&&n<=max;}
-        catch(IllegalArgumentException|ArithmeticException ex){return false;}
+    private String walletHint(NBTTagCompound d,DataOSUiState.WalletControls controls){
+        String result=d.getString("FinanceResult"),reason=controls.blockReason();
+        if("ERROR".equals(result)&&!controls.available)return financeStatus(result);
+        if("UNAVAILABLE".equals(reason))return tr("Center not verified: check LAN and loaded chunks","ДЦ не подтверждён: проверьте LAN и загрузку чанков");
+        if("DENIED".equals(reason))return financeStatus(reason);
+        if("WAIT_AUTH".equals(reason))return tr("Waiting for server authorization","Ожидание подтверждения сервера");
+        if(!result.isEmpty())return financeStatus(result);
+        if("NO_FUNDS".equals(reason))return tr("No NCoin available for transfers","Нет доступных NCoin для переводов");
+        if(walletAmount.isEmpty())return tr("Enter NCoin amount or choose Withdraw all","Введите сумму NCoin или выберите «Вывести всё»");
+        if(!controls.enabled(0,walletAmount)&&!controls.enabled(2,walletAmount))
+            return tr("Check amount and available NCoin","Проверьте сумму и доступные NCoin");
+        return tr("Choose an operation and confirm with a second click","Выберите операцию и подтвердите повторным нажатием");
     }
     private void walletCard(int x,int y,String title){
         rect(x,y,DataOSUiState.WalletLayout.CARD_WIDTH,DataOSUiState.WalletLayout.CARD_HEIGHT,EDGE);
@@ -186,10 +196,11 @@ final class DataOSScreen extends GuiContainer {
         text(title,x+6,y+5,DataOSUiState.WalletLayout.CARD_WIDTH-12,BLUE);
     }
     private void walletPanel(int y){
-        NBTTagCompound d=data();boolean available=d.getBoolean("FinanceAvailable"),enabled=walletEnabled(d);
-        boolean withdraw=enabled&&d.getBoolean("CanWithdraw"),deposit=enabled&&d.getBoolean("CanDepositNC");
-        if(!enabled||walletConfirmNonce!=null&&!walletConfirmNonce.equals(d.getUniqueId("FinanceNonce")))walletConfirm=-1;
-        if(!enabled&&focus==4)focus=0;
+        NBTTagCompound d=data();DataOSUiState.WalletControls controls=walletControls(d);
+        boolean available=controls.available;
+        if(!controls.canEdit()||walletConfirmNonce!=null&&!walletConfirmNonce.equals(controls.nonce)
+                ||walletConfirm>=0&&!controls.enabled(walletConfirm,walletAmount))walletConfirm=-1;
+        if(!controls.canEdit()&&focus==4)focus=0;
         section(tr("Accounts","Счета"),y+DataOSUiState.WalletLayout.ACCOUNTS_TITLE);
         walletCard(DataOSUiState.WalletLayout.LEFT_CARD,y+DataOSUiState.WalletLayout.CARD_TOP,tr("Data center","Дата-центр"));
         walletCard(DataOSUiState.WalletLayout.RIGHT_CARD,y+DataOSUiState.WalletLayout.CARD_TOP,tr("Personal account","Личный счёт"));
@@ -201,7 +212,7 @@ final class DataOSScreen extends GuiContainer {
             text(money(d.getLong("Debt"))+" NC",lx+70,cy+49,140,d.getLong("Debt")>0?0xffa13b35:FG);
             text(tr("Balance","Баланс"),rx+6,cy+23,74,FG);text(money(d.getLong("PersonalNC")),rx+82,cy+23,128,FG);
             text(tr("Withdrawable from DC","К выводу из ДЦ"),rx+6,cy+36,96,FG);text(money(d.getLong("AvailableNC")),rx+104,cy+36,106,FG);
-            text(withdraw||deposit?tr("Owner access","Доступ владельца"):tr("Read only","Только просмотр"),rx+6,cy+49,200,withdraw||deposit?0xff397846:MUTED);
+            text(controls.owner?tr("Owner access","Доступ владельца"):tr("Read only","Только просмотр"),rx+6,cy+49,200,controls.owner?0xff397846:MUTED);
         }else{
             text(tr("Financial identity unresolved","Финансовая принадлежность не определена"),DataOSUiState.WalletLayout.LEFT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+27,204,MUTED);
             text(tr("Personal NCoin","Личный NCoin"),DataOSUiState.WalletLayout.RIGHT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+23,74,FG);
@@ -213,13 +224,12 @@ final class DataOSScreen extends GuiContainer {
         int rowY=y+DataOSUiState.WalletLayout.TRANSFER_ROW;
         widgets.field(walletAmount,tr("Amount NCoin","Сумма NCoin"),DataOSUiState.WalletLayout.AMOUNT_X,rowY,DataOSUiState.WalletLayout.AMOUNT_W,17,focus==4);
         widgets.button(walletConfirm==0?tr("Confirm","Подтвердить"):tr("Withdraw","Вывести"),
-            DataOSUiState.WalletLayout.WITHDRAW_X,rowY,DataOSUiState.WalletLayout.WITHDRAW_W,17,false,withdraw&&walletAmountValid(d,0));
+            DataOSUiState.WalletLayout.WITHDRAW_X,rowY,DataOSUiState.WalletLayout.WITHDRAW_W,17,false,controls.enabled(0,walletAmount));
         widgets.button(walletConfirm==1?tr("Confirm all","Подтвердить всё"):tr("Withdraw all","Вывести всё"),
-            DataOSUiState.WalletLayout.ALL_X,rowY,DataOSUiState.WalletLayout.ALL_W,17,false,withdraw);
+            DataOSUiState.WalletLayout.ALL_X,rowY,DataOSUiState.WalletLayout.ALL_W,17,false,controls.enabled(1,walletAmount));
         widgets.button(walletConfirm==2?tr("Confirm","Подтвердить"):tr("Deposit to DC","Пополнить ДЦ"),
-            DataOSUiState.WalletLayout.DEPOSIT_X,rowY,DataOSUiState.WalletLayout.DEPOSIT_W,17,false,deposit&&walletAmountValid(d,2));
-        text(d.getString("FinanceResult").isEmpty()?tr("Choose an operation and confirm it with a second click","Выберите операцию и подтвердите повторным нажатием"):financeStatus(d.getString("FinanceResult")),
-            12,y+DataOSUiState.WalletLayout.STATUS,438,MUTED);
+            DataOSUiState.WalletLayout.DEPOSIT_X,rowY,DataOSUiState.WalletLayout.DEPOSIT_W,17,false,controls.enabled(2,walletAmount));
+        text(walletHint(d,controls),12,y+DataOSUiState.WalletLayout.STATUS,438,MUTED);
         section(tr("Turnover and penalties","Оборот и штрафы"),y+DataOSUiState.WalletLayout.ACTIVITY_TITLE);
         text("NCoin  "+tr("In: ","Приход: ")+money(d.getLong("Income0"),0)+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense0"),0),
             16,y+DataOSUiState.WalletLayout.NC_ACTIVITY,430,FG);
@@ -247,7 +257,7 @@ final class DataOSScreen extends GuiContainer {
     }
     private void walletClick(int x,int y){
         if(!DataOSUiState.hit(x,y,11,TOP,440,viewHeight))return;
-        int yy=y-TOP+scroll;NBTTagCompound d=data();
+        int yy=y-TOP+scroll;NBTTagCompound d=data();DataOSUiState.WalletControls controls=walletControls(d);
         if(yy>=DataOSUiState.CryptoLayout.PANEL_TOP&&yy<DataOSUiState.CryptoLayout.PANEL_TOP+DataOSUiState.CryptoLayout.TERMINAL.height
                 &&crypto.click(x-16,yy-DataOSUiState.CryptoLayout.PANEL_TOP)){focus=0;walletConfirm=-1;return;}
         crypto.blur();
@@ -255,7 +265,7 @@ final class DataOSScreen extends GuiContainer {
             int mode=-1;
             if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.AMOUNT_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
                     DataOSUiState.WalletLayout.AMOUNT_W,17)){
-                if(walletEnabled(d))focus=4;walletConfirm=-1;return;
+                if(controls.canEdit())focus=4;walletConfirm=-1;return;
             }
             if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.WITHDRAW_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
                     DataOSUiState.WalletLayout.WITHDRAW_W,17))mode=0;
@@ -263,11 +273,8 @@ final class DataOSScreen extends GuiContainer {
                     DataOSUiState.WalletLayout.ALL_W,17))mode=1;
             else if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.DEPOSIT_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
                     DataOSUiState.WalletLayout.DEPOSIT_W,17))mode=2;
-            if(mode<0)return;
-            if(mode==0&&(!walletEnabled(d)||!d.getBoolean("CanWithdraw")||!walletAmountValid(d,0)))return;
-            if(mode==1&&(!walletEnabled(d)||!d.getBoolean("CanWithdraw")))return;
-            if(mode==2&&(!walletEnabled(d)||!d.getBoolean("CanDepositNC")||!walletAmountValid(d,2)))return;
-            UUID nonce=d.getUniqueId("FinanceNonce");focus=0;
+            if(!controls.enabled(mode,walletAmount))return;
+            UUID nonce=controls.nonce;focus=0;
             if(walletConfirm!=mode||!nonce.equals(walletConfirmNonce)){walletConfirm=mode;walletConfirmNonce=nonce;return;}
             RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,6,0,mode==2?23:20,mode==1?1:0,nonce,walletAmount));
             walletSentNonce=nonce;walletConfirm=-1;return;
@@ -925,7 +932,7 @@ final class DataOSScreen extends GuiContainer {
         if(tab==1&&editing!=null){if(k==Keyboard.KEY_ESCAPE){editing=null;return;}if(k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){commitServerEdit();return;}groupText=DataOSUiState.edit(groupText,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,32);return;}
         if(tab==1&&serverDetail!=null){if(k==Keyboard.KEY_ESCAPE)closeServer();return;}
         if(tab==6&&crypto.key(c,k))return;
-        if(focus==4){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}walletConfirm=-1;if(k==Keyboard.KEY_BACK||k==Keyboard.KEY_DELETE||c>='0'&&c<='9'||c=='.')walletAmount=DataOSUiState.edit(walletAmount,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,22);return;}
+        if(focus==4){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}walletConfirm=-1;walletAmount=DataOSUiState.WalletControls.editAmount(walletAmount,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE);return;}
         if(focus!=0){if(k==Keyboard.KEY_ESCAPE||k==Keyboard.KEY_RETURN||k==Keyboard.KEY_NUMPADENTER){focus=0;return;}if(focus==1){String n=DataOSUiState.edit(serverSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(serverSearch)){serverSearch=n;queryChanged();}}else if(focus==3){String n=DataOSUiState.edit(eventSearch,c,k==Keyboard.KEY_BACK,k==Keyboard.KEY_DELETE,64);if(!n.equals(eventSearch)){eventSearch=n;queryChanged();}}return;}
         if(tab==2&&data().getBoolean("Assign")&&numberKey!=null){editorNumberKey(c,k);return;}if(tab==2&&data().getBoolean("Assign")&&k==Keyboard.KEY_ESCAPE){cmd(0,data().getInteger("Section"),TaskConsole.NONE,null);return;}if(tab==2&&input!=0){taskKey(c,k);return;}if(k==Keyboard.KEY_ESCAPE&&navigation.available()){goBack();return;}super.keyTyped(c,k);}
     void cryptoUpdate(NBTTagCompound tag){if(tab==6&&menu.terminalPowered())crypto.update(tag);}

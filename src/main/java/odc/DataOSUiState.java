@@ -35,6 +35,49 @@ final class DataOSUiState {
             originY=(int)((screenHeight-height*scale)/2);
         }
     }
+    /** One admission policy for drawing and clicking the NCoin transfer controls.
+     * Server flags and one-use authorization are still required; client input grants no rights. */
+    static final class WalletControls {
+        static final int WITHDRAW=0,WITHDRAW_ALL=1,DEPOSIT=2;
+        final boolean available,owner,withdraw,deposit;
+        final long dc,personal;
+        final UUID nonce;
+        final boolean awaiting;
+        WalletControls(boolean available,boolean owner,boolean withdraw,boolean deposit,
+                       long dc,long personal,UUID nonce,UUID sent){
+            this.available=available;this.owner=owner;this.withdraw=withdraw;this.deposit=deposit;
+            this.dc=dc;this.personal=personal;this.nonce=nonce;
+            awaiting=nonce!=null&&nonce.equals(sent);
+        }
+        boolean authorized(){return available&&owner&&nonce!=null&&!awaiting;}
+        boolean canWithdraw(){return authorized()&&withdraw&&dc>0;}
+        boolean canDeposit(){return authorized()&&deposit&&personal>0;}
+        boolean canEdit(){return canWithdraw()||canDeposit();}
+        static long amount(String text){
+            return EconomyStore.amount(text==null?null:text.replace(',','.'));
+        }
+        static String editAmount(String value,char c,boolean back,boolean clear){
+            if(back||clear)return edit(value,c,back,clear,22);
+            if(c==',')c='.';
+            if(c=='.'&&value.indexOf('.')>=0)return value;
+            if(c!='.'&&(c<'0'||c>'9'))return value;
+            return edit(value,c,false,false,22);
+        }
+        boolean enabled(int mode,String text){
+            if(mode==WITHDRAW_ALL)return canWithdraw();
+            if(mode!=WITHDRAW&&mode!=DEPOSIT)return false;
+            if(mode==DEPOSIT?!canDeposit():!canWithdraw())return false;
+            try{long n=amount(text);return n>0&&n<=(mode==DEPOSIT?personal:dc);}
+            catch(IllegalArgumentException|ArithmeticException invalid){return false;}
+        }
+        String blockReason(){
+            if(!available)return "UNAVAILABLE";
+            if(!owner)return "DENIED";
+            if(!withdraw&&!deposit||dc<=0&&personal<=0)return "NO_FUNDS";
+            if(nonce==null||awaiting)return "WAIT_AUTH";
+            return "";
+        }
+    }
     /** Wallet account/transfer layout; two balanced columns keep the native Minecraft font readable. */
     static final class WalletLayout {
         static final int ACCOUNTS_TITLE=5,CARD_TOP=25,CARD_HEIGHT=74,CARD_WIDTH=216;

@@ -83,6 +83,32 @@ public final class DataOSUiStateTest {
         check(DataOSUiState.edit("abc",'\n',false,false,9).equals("abc"));
         check(DataOSUiState.hit(10,10,10,10,5,5));check(!DataOSUiState.hit(15,14,10,10,5,5));
         for(int view=1;view<=360;view+=7)for(int content=0;content<=9000;content+=113){DataOSUiState.Scroll s=new DataOSUiState.Scroll(view,content);check(s.thumb<=s.view&&s.thumb>=1);check(s.position(0)==0&&s.value(0)==0);check(s.position(s.max)==s.room);if(s.room>0)check(s.value(s.room)==s.max);check(s.value(-10)==0);check(s.value(s.room+20)<=s.max);int last=0;for(int i=0;i<=s.room;i++){int n=s.value(i);check(n>=last&&n<=s.max);last=n;}}
+        // Both button rendering and hit handling use this same authorization policy.
+        UUID quote=UUID.randomUUID(),sent=UUID.randomUUID();
+        DataOSUiState.WalletControls both=new DataOSUiState.WalletControls(true,true,true,true,2500,10000,quote,null);
+        check(both.canEdit()&&both.enabled(0,"2,5")&&both.enabled(1,"")&&both.enabled(2,"10"));
+        check(!both.enabled(0,"2.501")&&both.enabled(2,"2.501"));
+        check(!both.enabled(0,"")&&!both.enabled(2,"0")&&!both.enabled(2,"-1")&&!both.enabled(2,"1.0001"));
+        check(!both.enabled(0,"1,2.3")&&!both.enabled(2,"999999999999999999999")&&!both.enabled(-1,"1"));
+        DataOSUiState.WalletControls depositOnly=new DataOSUiState.WalletControls(true,true,false,true,0,5000,quote,null);
+        check(depositOnly.canEdit()&&depositOnly.enabled(2,"5")&&!depositOnly.enabled(0,"1")&&!depositOnly.enabled(1,""));
+        DataOSUiState.WalletControls withdrawOnly=new DataOSUiState.WalletControls(true,true,true,false,5000,0,quote,null);
+        check(withdrawOnly.canEdit()&&withdrawOnly.enabled(0,"5")&&withdrawOnly.enabled(1,"")&&!withdrawOnly.enabled(2,"1"));
+        DataOSUiState.WalletControls empty=new DataOSUiState.WalletControls(true,true,false,false,0,0,null,null);
+        check(empty.owner&&!empty.canEdit()&&empty.blockReason().equals("NO_FUNDS"));
+        for(DataOSUiState.WalletControls locked:Arrays.asList(
+            new DataOSUiState.WalletControls(false,true,true,true,5000,5000,quote,null),
+            new DataOSUiState.WalletControls(true,false,true,true,5000,5000,quote,null),
+            new DataOSUiState.WalletControls(true,true,true,true,5000,5000,null,null),
+            new DataOSUiState.WalletControls(true,true,true,true,5000,5000,quote,quote))){
+            check(!locked.canEdit()&&!locked.enabled(0,"1")&&!locked.enabled(1,"")&&!locked.enabled(2,"1"));
+        }
+        check(new DataOSUiState.WalletControls(true,true,true,true,5000,5000,quote,sent).enabled(2,"1"));
+        check(DataOSUiState.WalletControls.editAmount("1",',',false,false).equals("1."));
+        check(DataOSUiState.WalletControls.editAmount("1.",'.',false,false).equals("1."));
+        check(DataOSUiState.WalletControls.editAmount("1.",'5',false,false).equals("1.5"));
+        check(DataOSUiState.WalletControls.editAmount("1.5",'x',false,false).equals("1.5"));
+        check(DataOSUiState.WalletControls.editAmount("1.5",'x',true,false).equals("1."));
         DataOSUiState.CryptoLayout terminal=DataOSUiState.CryptoLayout.TERMINAL,laptop=DataOSUiState.CryptoLayout.LAPTOP;
         check(terminal.height==137&&laptop.height==181);
         check(terminal.transferY==54&&terminal.pagerY==82&&terminal.rowsY==97);
