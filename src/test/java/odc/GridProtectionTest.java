@@ -66,8 +66,13 @@ public final class GridProtectionTest {
         check(!reconnect.clearDetachedTrips(whole,true,true,false),"actual connected breaker not reset");
         check(reconnect.clearDetachedTrips(load,false,true,false),"detached fragment releases trip");
         check(reconnect.state(source)==GridProtection.TRIPPED&&reconnect.state(whole)==GridProtection.TRIPPED,"actual source still tripped after split and merge");
-        reconnect.set(source,GridProtection.ON);reconnect.set(load,GridProtection.OFF);
-        check(!reconnect.clearDetachedTrips(load,false,true,false)&&reconnect.state(whole)==GridProtection.OFF,"manual off survives cleanup");
+        // Removing the connecting cable clears its own saved cell latch,
+        // as PowerState.changed(..., true) does for a replaced block.
+        check(reconnect.forget(12L),"removed cable loses its old trip mark");
+        reconnect.set(source,GridProtection.ON);
+        check(reconnect.state(whole)==GridProtection.ON,"explicit source reset and cable removal clear the genuine trip");
+        reconnect.set(load,GridProtection.OFF);
+        check(!reconnect.clearDetachedTrips(load,false,true,false)&&reconnect.state(load)==GridProtection.OFF&&reconnect.state(whole)==GridProtection.OFF,"manual off survives cleanup");
         check(GridProtection.lamp(GridProtection.ON,true)==GridProtection.LAMP_GREEN,"confirmed power green");
         check(GridProtection.lamp(GridProtection.ON,false)==GridProtection.LAMP_OFF,"unconfirmed input dark");
         check(GridProtection.lamp(GridProtection.OFF,true)==GridProtection.LAMP_OFF,"manual off dark");
