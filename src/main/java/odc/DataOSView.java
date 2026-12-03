@@ -62,7 +62,7 @@ final class DataOSView {
     }
     static boolean action(PanelMenu m,UUID id,int action,int value,String text){
         if(m.type!=0||!m.canOperate(m.player))return false;TaskData d=TaskData.get(m.player.world);
-        if(m.tab==6&&action>=20&&action<=22)return FinanceView.action(m,d,id,action,value,text);
+        if(m.tab==6&&action>=20&&action<=23)return FinanceView.action(m,d,id,action,value,text);
         if(action==12&&m.tab==5)return PowerMonitor.select(m,id,value);
         if(action==11&&(m.tab==0||m.tab==4||m.tab==6||m.tab==7)){for(EventJournal.Entry e:d.recentEvents(m.tile,d.journal.limit()))if(e.id.equals(id)){m.setTab(7);m.detailEvent=id;return true;}return false;}
         if(action==10&&m.tab==7){if(TaskConsole.NONE.equals(id)){m.detailEvent=id;return true;}for(EventJournal.Entry e:d.recentEvents(m.tile,d.journal.limit()))if(e.id.equals(id)){m.detailEvent=id;return true;}return false;}

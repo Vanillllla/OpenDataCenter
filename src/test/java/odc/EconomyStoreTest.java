@@ -19,7 +19,7 @@ public final class EconomyStoreTest {
     }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-economy-test-");
-        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));walletWithdrawals(root.resolve("withdrawals"));adminCredits(root.resolve("admin"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
+        try{functional(root.resolve("functional"));corruption(root.resolve("corrupt"));missingAndSnapshot(root.resolve("missing"),root.resolve("snapshot"));concurrent(root.resolve("concurrent"));walletWithdrawals(root.resolve("withdrawals"));bankDeposits(root.resolve("bank-deposits"));adminCredits(root.resolve("admin"));taskBatches(root);benchmark(root);System.out.println("EconomyStore: "+checks+" checks");}
         finally{cleanup(root);}
     }
     static void functional(Path p)throws Exception{
@@ -144,6 +144,35 @@ public final class EconomyStoreTest {
         try(EconomyStore s=open(p)){
             eq(s.account(center).nc,1);eq(s.account(center).debt,0);eq(s.account(bank).nc,Long.MAX_VALUE);
             check(s.withdraw(center,"Owner",owner,nonce,3000,8).ok());eq(s.account(center).nc,1);
+        }
+    }
+    static void bankDeposits(Path p)throws Exception{
+        UUID owner=id(),other=id(),center,bank,nonce=id(),partial=id(),retry=id();
+        try(EconomyStore s=open(p)){
+            center=s.resolveCenter(owner,Arrays.asList(member("controller",id()),member("controller",id())),true);
+            bank=s.bank("Owner",owner).id;
+            UUID visitor=s.bank("Visitor",other).id;
+            check(s.postSystem(credit("personal-fund",Currency.NCOIN,20000,bank)).ok());
+            check(s.importLegacy(Collections.singletonList(Operation.credit("legacy:v1:bank-deposit:debt",Kind.IMPORT_DEBT,
+                Currency.NCOIN,7000,center,"migration:v1",0,null))).get(0).ok());
+            check(s.depositFromBank(center,"Visitor",other,id(),1000,1).status==Status.DENIED);
+            check(s.depositFromBank(center,"Owner",owner,id(),20001,1).status==Status.INSUFFICIENT);
+            check(s.depositFromBank(center,"Owner",owner,nonce,5000,2).ok());
+            check(s.depositFromBank(center,"OWNER",owner,nonce,5000,3).ok()); // same nonce is idempotent
+            check(s.depositFromBank(center,"Owner",owner,nonce,5001,3).status==Status.CONFLICT);
+            eq(s.account(bank).nc,15000);eq(s.account(center).nc,0);eq(s.account(center).debt,2000);
+            eq(s.account(center).ncIn,5000);eq(s.account(bank).ncOut,5000);
+            check(s.depositFromBank(center,"Owner",owner,partial,4000,4).ok());
+            eq(s.account(bank).nc,11000);eq(s.account(center).nc,2000);eq(s.account(center).debt,0);
+            eq(s.account(center).withdrawable(Currency.NCOIN),2000);
+            check(s.history(center,0,10).stream().anyMatch(h->h.operation.kind==Kind.BANK_DEPOSIT&&h.operation.amount==4000));
+            check(s.depositFromBank(center,"Owner",owner,retry,1,5).ok());
+            eq(s.account(center).nc,2001);eq(s.account(center).debt,0);
+            check(s.account(visitor).nc==0);
+        }
+        try(EconomyStore s=open(p)){
+            eq(s.account(bank).nc,10999);eq(s.account(center).nc,2001);eq(s.account(center).debt,0);
+            check(s.depositFromBank(center,"Owner",owner,nonce,5000,8).ok());eq(s.account(bank).nc,10999);
         }
     }
     static void corruption(Path p)throws Exception{

@@ -23,7 +23,7 @@ final class EconomyStore implements Closeable {
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
     enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
         DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
-        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL }
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL, BANK_DEPOSIT }
     enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
 
     interface Identity { String key(String username, UUID profile); }
@@ -75,6 +75,13 @@ final class EconomyStore implements Closeable {
             if(c==Currency.NCOIN){n=Math.addExact(n,delta);if(count){if(delta>0)ni=Math.addExact(ni,delta);else no=Math.addExact(no,-delta);}}
             else {k=Math.addExact(k,delta);if(count){if(delta>0)ki=Math.addExact(ki,delta);else ko=Math.addExact(ko,-delta);}}
             return new Account(id,type,owner,name,profile,n,k,Math.addExact(debt,debtDelta),ni,ki,no,ko);
+        }
+        /** Apply a bank deposit to outstanding DC debt first; only the excess becomes spendable balance. */
+        Account depositAgainstDebt(long amount) {
+            if(type!=Type.DATA_CENTER||amount<0)throw new IllegalArgumentException("Invalid debt deposit");
+            long paid=Math.min(amount,debt),remainder=Math.subtractExact(amount,paid);
+            return new Account(id,type,owner,name,profile,Math.addExact(nc,remainder),kc,
+                Math.subtractExact(debt,paid),Math.addExact(ncIn,amount),kcIn,ncOut,kcOut);
         }
     }
     static final class Operation {
@@ -342,6 +349,19 @@ final class EconomyStore implements Closeable {
         Operation op=new Operation("withdraw:"+bank.id+":"+nonce,Kind.TRANSFER,Currency.NCOIN,value,center,bank.id,USERNAME.key(username,player),tick,null);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
+    /** Owner-authorized transfer from the player's bank account to the DC account.
+     * Outstanding penalties are repaid before any remainder becomes spendable DC balance. */
+    synchronized Receipt depositFromBank(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{
+        usable();Objects.requireNonNull(nonce);Objects.requireNonNull(player);
+        Account dc=accounts.get(center);
+        if(dc==null||dc.type!=Type.DATA_CENTER||!player.equals(dc.owner))
+            return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
+        Account bank=bank(username,player);
+        if(!player.equals(bank.profile))return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
+        Operation op=new Operation("bank-deposit:"+center+":"+bank.id+":"+nonce,Kind.BANK_DEPOSIT,
+            Currency.NCOIN,value,bank.id,center,USERNAME.key(username,player),tick,null);
+        return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
+    }
     /** Explicit cutover-only API: no import runs while legacy sources remain live. */
     synchronized List<Receipt> importLegacy(List<Operation> ops)throws IOException{
         usable();for(Operation op:ops)if(!op.key.startsWith("legacy:v1:")||(op.kind!=Kind.IMPORT_CREDIT&&op.kind!=Kind.IMPORT_DEBT))throw new IllegalArgumentException("Invalid migration operation");
@@ -432,6 +452,11 @@ final class EconomyStore implements Closeable {
                     if(a.balance(o.currency)<v)return Status.INSUFFICIENT;
                     if(a.type==Type.DATA_CENTER&&b.type==Type.BANK_ACCOUNT&&v>a.withdrawable(o.currency))return Status.INSUFFICIENT;
                     nextA=a.change(o.currency,-v,0,true);nextB=b.change(o.currency,v,0,true);break;
+                case BANK_DEPOSIT:
+                    if(a==null||b==null||a.type!=Type.BANK_ACCOUNT||b.type!=Type.DATA_CENTER
+                            ||o.currency!=Currency.NCOIN||!Objects.equals(a.profile,b.owner))return Status.DENIED;
+                    if(a.nc<v)return Status.INSUFFICIENT;
+                    nextA=a.change(Currency.NCOIN,-v,0,true);nextB=b.depositAgainstDebt(v);break;
                 case PENALTY:
                     if(a==null||b!=null||a.type!=Type.DATA_CENTER||o.currency!=Currency.NCOIN)return Status.INVALID;
                     long paid=Math.min(v,a.nc);nextA=a.change(o.currency,-paid,v-paid,true);break;

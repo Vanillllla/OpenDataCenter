@@ -35,9 +35,20 @@ final class DataOSUiState {
             originY=(int)((screenHeight-height*scale)/2);
         }
     }
+    /** Wallet account/transfer layout; two balanced columns keep the native Minecraft font readable. */
+    static final class WalletLayout {
+        static final int ACCOUNTS_TITLE=5,CARD_TOP=25,CARD_HEIGHT=74,CARD_WIDTH=216;
+        static final int LEFT_CARD=11,RIGHT_CARD=235,FORECAST=102;
+        static final int TRANSFER_TITLE=118,TRANSFER_ROW=138,STATUS=158;
+        static final int ACTIVITY_TITLE=175,NC_ACTIVITY=195,KC_ACTIVITY=208,PENALTIES=221;
+        static final int CRYPTO_TOP=242;
+        static final int AMOUNT_X=12,AMOUNT_W=105,WITHDRAW_X=121,WITHDRAW_W=90;
+        static final int ALL_X=215,ALL_W=100,DEPOSIT_X=319,DEPOSIT_W=132;
+        static final int CURRENCY_FILTER_X=12,CURRENCY_FILTER_W=150,TYPE_FILTER_X=166,TYPE_FILTER_W=150;
+    }
     /** Wallet panel geometry shared by drawing, hit testing and scrolling. */
     static final class CryptoLayout {
-        static final int PANEL_TOP=222, HINT_SPACE=44, ORIGINAL_HEIGHT=181;
+        static final int PANEL_TOP=WalletLayout.CRYPTO_TOP, HINT_SPACE=44, ORIGINAL_HEIGHT=181;
         final boolean terminal;
         final int height,transferY,resultY,historyY,pagerY,rowsY;
         CryptoLayout(boolean terminal){

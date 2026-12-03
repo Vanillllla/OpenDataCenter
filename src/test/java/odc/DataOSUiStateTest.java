@@ -89,7 +89,14 @@ public final class DataOSUiStateTest {
         check(laptop.transferY==98&&laptop.pagerY==126&&laptop.rowsY==141);
         check(terminal.transferY+16<=terminal.resultY&&terminal.resultY+9<=terminal.pagerY);
         check(terminal.pagerY+14<=terminal.rowsY&&terminal.rowsY+4*9<=terminal.height);
-        check(DataOSUiState.CryptoLayout.FILTER_TOP==369&&DataOSUiState.CryptoLayout.HISTORY_TOP==405);
+        check(DataOSUiState.WalletLayout.LEFT_CARD+DataOSUiState.WalletLayout.CARD_WIDTH<DataOSUiState.WalletLayout.RIGHT_CARD);
+        check(DataOSUiState.WalletLayout.RIGHT_CARD+DataOSUiState.WalletLayout.CARD_WIDTH==451);
+        check(DataOSUiState.WalletLayout.AMOUNT_X+DataOSUiState.WalletLayout.AMOUNT_W<DataOSUiState.WalletLayout.WITHDRAW_X);
+        check(DataOSUiState.WalletLayout.WITHDRAW_X+DataOSUiState.WalletLayout.WITHDRAW_W<DataOSUiState.WalletLayout.ALL_X);
+        check(DataOSUiState.WalletLayout.ALL_X+DataOSUiState.WalletLayout.ALL_W<DataOSUiState.WalletLayout.DEPOSIT_X);
+        check(DataOSUiState.WalletLayout.DEPOSIT_X+DataOSUiState.WalletLayout.DEPOSIT_W==451);
+        check(DataOSUiState.WalletLayout.CRYPTO_TOP>DataOSUiState.WalletLayout.PENALTIES+10);
+        check(DataOSUiState.CryptoLayout.FILTER_TOP==389&&DataOSUiState.CryptoLayout.HISTORY_TOP==425);
         check(DataOSUiState.CryptoLayout.PANEL_TOP+terminal.height<DataOSUiState.CryptoLayout.FILTER_TOP);
         check(DataOSUiState.hit(5,54,5,terminal.transferY,130,16)&&!DataOSUiState.hit(5,98,5,terminal.transferY,130,16));
         for(int section=0;section<=5;section++){

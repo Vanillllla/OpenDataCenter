@@ -912,3 +912,8 @@ gui.odc.laptop.welcome_wait=Ожидание ответа сервера...
 gui.odc.laptop.welcome_space=Освободите место в инвентаре и повторите попытку.
 gui.odc.laptop.welcome_recovery=Требуется восстановление предыдущего заказа.
 gui.odc.laptop.welcome_error=Нет подтверждения сервера. Повторите попытку.
+
+gui.odc.dataos.wallet.deposit=Пополнить ДЦ
+gui.odc.dataos.wallet.withdraw=Вывести
+gui.odc.dataos.wallet.withdraw_all=Вывести всё
+gui.odc.dataos.wallet.confirm=Подтвердить

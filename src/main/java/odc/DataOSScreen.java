@@ -152,6 +152,7 @@ final class DataOSScreen extends GuiContainer {
             case "TRANSFER":return tr("Transfer","Перевод");
             case "PENALTY":return tr("Penalty","Штраф");
             case "DEBT_PAYMENT":return tr("Debt payment","Погашение долга");
+            case "BANK_DEPOSIT":return tr("Bank deposit","Пополнение счёта ДЦ");
             case "CORRECTION_CREDIT":case "CORRECTION_DEBIT":return tr("Correction","Коррекция");
             case "IMPORT_CREDIT":case "IMPORT_DEBT":return tr("Legacy import","Миграция");
             default:return kind;
@@ -170,28 +171,68 @@ final class DataOSScreen extends GuiContainer {
             default:return status;
         }
     }
-    private boolean walletEnabled(NBTTagCompound d){return d.getBoolean("CanWithdraw")&&d.hasUniqueId("FinanceNonce")&&!d.getUniqueId("FinanceNonce").equals(walletSentNonce);}
-    private boolean walletAmountValid(NBTTagCompound d){try{long n=EconomyStore.amount(walletAmount);return n>0&&n<=d.getLong("AvailableNC");}catch(IllegalArgumentException|ArithmeticException ex){return false;}}
+    private boolean walletEnabled(NBTTagCompound d){
+        return (d.getBoolean("CanWithdraw")||d.getBoolean("CanDepositNC"))&&d.hasUniqueId("FinanceNonce")
+            &&!d.getUniqueId("FinanceNonce").equals(walletSentNonce);
+    }
+    private boolean walletAmountValid(NBTTagCompound d,int mode){
+        try{long n=EconomyStore.amount(walletAmount);long max=mode==2?d.getLong("PersonalNC"):d.getLong("AvailableNC");return n>0&&n<=max;}
+        catch(IllegalArgumentException|ArithmeticException ex){return false;}
+    }
+    private void walletCard(int x,int y,String title){
+        rect(x,y,DataOSUiState.WalletLayout.CARD_WIDTH,DataOSUiState.WalletLayout.CARD_HEIGHT,EDGE);
+        rect(x+1,y+1,DataOSUiState.WalletLayout.CARD_WIDTH-2,DataOSUiState.WalletLayout.CARD_HEIGHT-2,WHITE);
+        rect(x+1,y+1,DataOSUiState.WalletLayout.CARD_WIDTH-2,16,0xffdce7f1);
+        text(title,x+6,y+5,DataOSUiState.WalletLayout.CARD_WIDTH-12,BLUE);
+    }
     private void walletPanel(int y){
-        NBTTagCompound d=data();boolean available=d.getBoolean("FinanceAvailable"),withdraw=walletEnabled(d);
-        if(!withdraw||walletConfirmNonce!=null&&!walletConfirmNonce.equals(d.getUniqueId("FinanceNonce")))walletConfirm=-1;
-        if(!withdraw&&focus==4)focus=0;
-        section(tr("Data center accounts","Счета дата-центра"),y+5);
-        if(available)financeSummary(d,y+25);else text(tr("Financial identity unresolved; funds are frozen.","Финансовая принадлежность не определена; операции заблокированы."),16,y+30,430,MUTED);
-        text(tr("Debt: ","Долг: ")+money(d.getLong("Debt"))+" NCoin",16,y+80,430,MUTED);
-        for(int i=0;i<2;i++)text(TaskData.COINS[i]+"  "+tr("In: ","Приход: ")+money(d.getLong("Income"+i),i)+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense"+i),i),16,y+95+i*14,430,FG);
-        text(tr("Penalties (retained): ","Штрафы (в истории): ")+money(d.getLong("RecentPenalties"))+" NCoin",16,y+125,430,MUTED);
-        section(tr("Personal bank account — NCoin","Личный банковский счёт — NCoin"),y+145);
-        text(tr("Personal NCoin: ","Личный NCoin: ")+money(d.getLong("PersonalNC")),16,y+163,214,FG);
-        text(tr("Available to withdraw: ","Доступно к выводу: ")+money(d.getLong("AvailableNC")),235,y+163,210,FG);
-        widgets.field(walletAmount,tr("Amount NCoin","Сумма NCoin"),12,y+183,158,17,focus==4);
-        widgets.button(walletConfirm==0?tr("Confirm","Подтвердить"):tr("Withdraw","Вывести"),174,y+183,130,17,false,withdraw&&walletAmountValid(d));
-        widgets.button(walletConfirm==1?tr("Confirm all","Подтвердить всё"):tr("Withdraw all","Вывести всё"),308,y+183,142,17,false,withdraw);
-        text(d.getString("FinanceResult").isEmpty()?tr("NCoin transfer to personal account","Перевод NCoin на личный счёт"):financeStatus(d.getString("FinanceResult")),16,y+205,430,MUTED);
+        NBTTagCompound d=data();boolean available=d.getBoolean("FinanceAvailable"),enabled=walletEnabled(d);
+        boolean withdraw=enabled&&d.getBoolean("CanWithdraw"),deposit=enabled&&d.getBoolean("CanDepositNC");
+        if(!enabled||walletConfirmNonce!=null&&!walletConfirmNonce.equals(d.getUniqueId("FinanceNonce")))walletConfirm=-1;
+        if(!enabled&&focus==4)focus=0;
+        section(tr("Accounts","Счета"),y+DataOSUiState.WalletLayout.ACCOUNTS_TITLE);
+        walletCard(DataOSUiState.WalletLayout.LEFT_CARD,y+DataOSUiState.WalletLayout.CARD_TOP,tr("Data center","Дата-центр"));
+        walletCard(DataOSUiState.WalletLayout.RIGHT_CARD,y+DataOSUiState.WalletLayout.CARD_TOP,tr("Personal account","Личный счёт"));
+        if(available){
+            int lx=DataOSUiState.WalletLayout.LEFT_CARD,rx=DataOSUiState.WalletLayout.RIGHT_CARD,cy=y+DataOSUiState.WalletLayout.CARD_TOP;
+            text("NCoin",lx+6,cy+23,58,FG);text(money(d.getLong("Balance0"),0),lx+70,cy+23,140,FG);
+            text("KriptoCoin",lx+6,cy+36,72,FG);text(money(d.getLong("Balance1"),1),lx+80,cy+36,130,FG);
+            text(tr("Debt","Долг"),lx+6,cy+49,58,d.getLong("Debt")>0?0xffa13b35:FG);
+            text(money(d.getLong("Debt"))+" NC",lx+70,cy+49,140,d.getLong("Debt")>0?0xffa13b35:FG);
+            text(tr("Balance","Баланс"),rx+6,cy+23,74,FG);text(money(d.getLong("PersonalNC")),rx+82,cy+23,128,FG);
+            text(tr("Withdrawable from DC","К выводу из ДЦ"),rx+6,cy+36,96,FG);text(money(d.getLong("AvailableNC")),rx+104,cy+36,106,FG);
+            text(withdraw||deposit?tr("Owner access","Доступ владельца"):tr("Read only","Только просмотр"),rx+6,cy+49,200,withdraw||deposit?0xff397846:MUTED);
+        }else{
+            text(tr("Financial identity unresolved","Финансовая принадлежность не определена"),DataOSUiState.WalletLayout.LEFT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+27,204,MUTED);
+            text(tr("Personal NCoin","Личный NCoin"),DataOSUiState.WalletLayout.RIGHT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+23,74,FG);
+            text(money(d.getLong("PersonalNC")),DataOSUiState.WalletLayout.RIGHT_CARD+82,y+DataOSUiState.WalletLayout.CARD_TOP+23,128,FG);
+        }
+        text(tr("Forecast / h: ","Прогноз / ч: ")+money(d.getLong("Hourly0"),0)+" NC  |  "+money(d.getLong("Hourly1"),1)+" KC",
+            12,y+DataOSUiState.WalletLayout.FORECAST,438,BLUE);
+        section(tr("Transfers","Переводы"),y+DataOSUiState.WalletLayout.TRANSFER_TITLE);
+        int rowY=y+DataOSUiState.WalletLayout.TRANSFER_ROW;
+        widgets.field(walletAmount,tr("Amount NCoin","Сумма NCoin"),DataOSUiState.WalletLayout.AMOUNT_X,rowY,DataOSUiState.WalletLayout.AMOUNT_W,17,focus==4);
+        widgets.button(walletConfirm==0?tr("Confirm","Подтвердить"):tr("Withdraw","Вывести"),
+            DataOSUiState.WalletLayout.WITHDRAW_X,rowY,DataOSUiState.WalletLayout.WITHDRAW_W,17,false,withdraw&&walletAmountValid(d,0));
+        widgets.button(walletConfirm==1?tr("Confirm all","Подтвердить всё"):tr("Withdraw all","Вывести всё"),
+            DataOSUiState.WalletLayout.ALL_X,rowY,DataOSUiState.WalletLayout.ALL_W,17,false,withdraw);
+        widgets.button(walletConfirm==2?tr("Confirm","Подтвердить"):tr("Deposit to DC","Пополнить ДЦ"),
+            DataOSUiState.WalletLayout.DEPOSIT_X,rowY,DataOSUiState.WalletLayout.DEPOSIT_W,17,false,deposit&&walletAmountValid(d,2));
+        text(d.getString("FinanceResult").isEmpty()?tr("Choose an operation and confirm it with a second click","Выберите операцию и подтвердите повторным нажатием"):financeStatus(d.getString("FinanceResult")),
+            12,y+DataOSUiState.WalletLayout.STATUS,438,MUTED);
+        section(tr("Turnover and penalties","Оборот и штрафы"),y+DataOSUiState.WalletLayout.ACTIVITY_TITLE);
+        text("NCoin  "+tr("In: ","Приход: ")+money(d.getLong("Income0"),0)+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense0"),0),
+            16,y+DataOSUiState.WalletLayout.NC_ACTIVITY,430,FG);
+        text("KriptoCoin  "+tr("In: ","Приход: ")+money(d.getLong("Income1"),1)+"  "+tr("Out: ","Расход: ")+money(d.getLong("Expense1"),1),
+            16,y+DataOSUiState.WalletLayout.KC_ACTIVITY,430,FG);
+        text(tr("Penalties in history: ","Штрафы в истории: ")+money(d.getLong("RecentPenalties"))+" NCoin",
+            16,y+DataOSUiState.WalletLayout.PENALTIES,430,MUTED);
         crypto.draw(16,y+DataOSUiState.CryptoLayout.PANEL_TOP);
         int coin=d.getInteger("FinanceCoin"),kind=d.getInteger("FinanceKind");
-        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],12,y+DataOSUiState.CryptoLayout.FILTER_TOP,150,17,false,true);
-        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),166,y+DataOSUiState.CryptoLayout.FILTER_TOP,150,17,false,true);
+        widgets.button(coin<0?tr("All currencies","Все валюты"):TaskData.COINS[coin],DataOSUiState.WalletLayout.CURRENCY_FILTER_X,
+            y+DataOSUiState.CryptoLayout.FILTER_TOP,DataOSUiState.WalletLayout.CURRENCY_FILTER_W,17,false,true);
+        widgets.button(kind<0?tr("All types","Все типы"):financeKind(EconomyStore.Kind.values()[kind].name()),DataOSUiState.WalletLayout.TYPE_FILTER_X,
+            y+DataOSUiState.CryptoLayout.FILTER_TOP,DataOSUiState.WalletLayout.TYPE_FILTER_W,17,false,true);
         section(tr("Transaction history","История транзакций"),y+DataOSUiState.CryptoLayout.HISTORY_TITLE);
         int base=y+WALLET_FIXED;
         for(int i=Math.max(0,(TOP-base)/ROW);i<count()&&base+i*ROW<TOP+viewHeight;i++){
@@ -199,29 +240,49 @@ final class DataOSScreen extends GuiContainer {
             long amount=e.getLong("Amount");int currency=e.getInteger("Currency");
             text(eventTime(e.getLong("Last")),16,yy+6,58,MUTED);
             text(financeKind(e.getString("Kind"))+" / "+financeStatus(e.getString("Status")),80,yy+6,218,FG);
-            text((amount>0?"+":"")+money(amount,currency)+" "+TaskData.COINS[currency],302,yy+6,144,"OK".equals(e.getString("Status"))?(amount<0?0xffa13b35:0xff397846):MUTED);
+            text((amount>0?"+":"")+money(amount,currency)+" "+TaskData.COINS[currency],302,yy+6,144,
+                "OK".equals(e.getString("Status"))?(amount<0?0xffa13b35:0xff397846):MUTED);
         }
         if(count()==0)text(tr("No matching transactions","Нет подходящих транзакций"),16,base+5,430,MUTED);
     }
     private void walletClick(int x,int y){
         if(!DataOSUiState.hit(x,y,11,TOP,440,viewHeight))return;
         int yy=y-TOP+scroll;NBTTagCompound d=data();
-        if(yy>=DataOSUiState.CryptoLayout.PANEL_TOP&&yy<DataOSUiState.CryptoLayout.PANEL_TOP+DataOSUiState.CryptoLayout.TERMINAL.height&&crypto.click(x-16,yy-DataOSUiState.CryptoLayout.PANEL_TOP)){focus=0;walletConfirm=-1;return;}
+        if(yy>=DataOSUiState.CryptoLayout.PANEL_TOP&&yy<DataOSUiState.CryptoLayout.PANEL_TOP+DataOSUiState.CryptoLayout.TERMINAL.height
+                &&crypto.click(x-16,yy-DataOSUiState.CryptoLayout.PANEL_TOP)){focus=0;walletConfirm=-1;return;}
         crypto.blur();
-        if(yy>=183&&yy<200){
-            if(x>=12&&x<170){if(walletEnabled(d))focus=4;walletConfirm=-1;return;}
-            if(!walletEnabled(d))return;
-            int mode=x>=174&&x<304?0:x>=308&&x<450?1:-1;
-            if(mode<0||mode==0&&!walletAmountValid(d))return;UUID nonce=d.getUniqueId("FinanceNonce");focus=0;
+        if(yy>=DataOSUiState.WalletLayout.TRANSFER_ROW&&yy<DataOSUiState.WalletLayout.TRANSFER_ROW+17){
+            int mode=-1;
+            if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.AMOUNT_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
+                    DataOSUiState.WalletLayout.AMOUNT_W,17)){
+                if(walletEnabled(d))focus=4;walletConfirm=-1;return;
+            }
+            if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.WITHDRAW_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
+                    DataOSUiState.WalletLayout.WITHDRAW_W,17))mode=0;
+            else if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.ALL_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
+                    DataOSUiState.WalletLayout.ALL_W,17))mode=1;
+            else if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.DEPOSIT_X,DataOSUiState.WalletLayout.TRANSFER_ROW,
+                    DataOSUiState.WalletLayout.DEPOSIT_W,17))mode=2;
+            if(mode<0)return;
+            if(mode==0&&(!walletEnabled(d)||!d.getBoolean("CanWithdraw")||!walletAmountValid(d,0)))return;
+            if(mode==1&&(!walletEnabled(d)||!d.getBoolean("CanWithdraw")))return;
+            if(mode==2&&(!walletEnabled(d)||!d.getBoolean("CanDepositNC")||!walletAmountValid(d,2)))return;
+            UUID nonce=d.getUniqueId("FinanceNonce");focus=0;
             if(walletConfirm!=mode||!nonce.equals(walletConfirmNonce)){walletConfirm=mode;walletConfirmNonce=nonce;return;}
-            RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,6,0,20,mode,nonce,walletAmount));
+            RackInteraction.channel.sendToServer(new DataOSPackets.Request(menu.windowId,6,0,mode==2?23:20,mode==1?1:0,nonce,walletAmount));
             walletSentNonce=nonce;walletConfirm=-1;return;
         }
         walletConfirm=-1;focus=0;
         if(yy>=DataOSUiState.CryptoLayout.FILTER_TOP&&yy<DataOSUiState.CryptoLayout.FILTER_TOP+17){
-            if(x<164){int next=d.getInteger("FinanceCoin")+1;if(next>=2)next=-1;send(21,next,TaskConsole.NONE);}
-            else if(x<317){int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.values().length)next=-1;send(22,next,TaskConsole.NONE);}
-            scroll=0;tabScroll[6]=0;requestNow();
+            if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.CURRENCY_FILTER_X,DataOSUiState.CryptoLayout.FILTER_TOP,
+                    DataOSUiState.WalletLayout.CURRENCY_FILTER_W,17)){
+                int next=d.getInteger("FinanceCoin")+1;if(next>=2)next=-1;send(21,next,TaskConsole.NONE);
+                scroll=0;tabScroll[6]=0;requestNow();
+            }else if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.TYPE_FILTER_X,DataOSUiState.CryptoLayout.FILTER_TOP,
+                    DataOSUiState.WalletLayout.TYPE_FILTER_W,17)){
+                int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.values().length)next=-1;send(22,next,TaskConsole.NONE);
+                scroll=0;tabScroll[6]=0;requestNow();
+            }
         }
     }
     private String watts(long n){

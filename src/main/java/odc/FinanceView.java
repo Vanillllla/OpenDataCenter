@@ -19,7 +19,8 @@ final class FinanceView {
     static List<NBTTagCompound> snapshot(PanelMenu m,TaskData data,NBTTagCompound out){
         List<NBTTagCompound> rows=new ArrayList<>();
         out.setBoolean("FinanceAvailable",false);out.setLong("Balance0",0);out.setLong("Balance1",0);
-        out.setBoolean("CanWithdraw",false);out.setLong("AvailableNC",0);out.removeTag("FinanceNonceMost");out.removeTag("FinanceNonceLeast");
+        out.setBoolean("CanWithdraw",false);out.setBoolean("CanDepositNC",false);out.setLong("AvailableNC",0);
+        out.setLong("PersonalNC",0);out.removeTag("FinanceNonceMost");out.removeTag("FinanceNonceLeast");
         out.setString("FinanceResult",m.financeResult);
         out.setInteger("FinanceCoin",m.financeCoin);out.setInteger("FinanceKind",m.financeKind);
         if(!(m.player instanceof EntityPlayerMP)||!m.canUseWallet(m.player)){m.invalidateFinance();return rows;}
@@ -40,7 +41,8 @@ final class FinanceView {
             long available=account.withdrawable(Currency.NCOIN);
             out.setLong("AvailableNC",available);
             out.setBoolean("CanWithdraw",owner&&available>0);
-            if(owner&&available>0){
+            out.setBoolean("CanDepositNC",owner&&bank.nc>0);
+            if(owner&&(available>0||bank.nc>0)){
                 if(!Objects.equals(center,m.financeQuotedCenter)){m.financeQuotedCenter=center;m.financeNonce=UUID.randomUUID();}
                 out.setUniqueId("FinanceNonce",m.financeNonce);
             }else m.invalidateFinance();
@@ -78,7 +80,7 @@ final class FinanceView {
         if(!m.canUseWallet(m.player)||!(m.player instanceof EntityPlayerMP)){m.invalidateFinance();return false;}
         if(action==21){if(value< -1||value>=Currency.values().length)return false;m.financeCoin=value;m.scrollRow=0;return true;}
         if(action==22){if(value< -1||value>=Kind.values().length)return false;m.financeKind=value;m.scrollRow=0;return true;}
-        if(action!=20||value<0||value>1)return false;
+        if(action!=20&&action!=23||action==20&&(value<0||value>1)||action==23&&value!=0)return false;
         EntityPlayerMP player=(EntityPlayerMP)m.player;
         if(m.financeQuotedCenter==null||!m.financeNonce.equals(nonce)){m.financeResult="STALE";return false;}
         // Consume the request token before attempting anything; another request needs a fresh snapshot.
@@ -89,6 +91,19 @@ final class FinanceView {
             EconomyStore store=data.finance().store;
             Account account=store.account(center);
             if(account==null||!player.getUniqueID().equals(account.owner)){m.financeResult="DENIED";return false;}
+            if(action==23){
+                long amount;
+                try{amount=EconomyStore.amount(text);}
+                catch(IllegalArgumentException|ArithmeticException invalid){m.financeResult="INVALID";return false;}
+                if(amount<=0){m.financeResult="INVALID";return false;}
+                Account bank=EconomyAccess.bank(player);
+                if(amount>bank.nc){m.financeResult="INSUFFICIENT";return false;}
+                Receipt result=store.depositFromBank(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
+                m.financeResult=result.status.name();
+                if(result.ok())try{data.record(account.owner,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_deposit","NCoin transferred from personal account to data center",0,amount);}
+                catch(RuntimeException eventFailure){System.err.println("[ODC] Bank deposit committed but notification failed: "+eventFailure.getClass().getSimpleName());}
+                return result.ok();
+            }
             long amount;
             try{amount=value==1?account.withdrawable(Currency.NCOIN):EconomyStore.amount(text);}
             catch(IllegalArgumentException|ArithmeticException invalid){m.financeResult="INVALID";return false;}

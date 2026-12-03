@@ -912,3 +912,8 @@ gui.odc.laptop.welcome_wait=Checking with server...
 gui.odc.laptop.welcome_space=Free up space in your main inventory and try again.
 gui.odc.laptop.welcome_recovery=An earlier order needs recovery. Check again.
 gui.odc.laptop.welcome_error=Server confirmation unavailable. Try again.
+
+gui.odc.dataos.wallet.deposit=Deposit to DC
+gui.odc.dataos.wallet.withdraw=Withdraw
+gui.odc.dataos.wallet.withdraw_all=Withdraw all
+gui.odc.dataos.wallet.confirm=Confirm
