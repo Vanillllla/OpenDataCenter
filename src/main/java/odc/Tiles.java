@@ -243,8 +243,10 @@ public final class Tiles {
             if(player!=null && world!=null && !world.isRemote){
                 TaskData d=TaskData.get(world);
                 NBTTagCompound book=d.market.owner(player);
-                String location="Terminal"+pos.toLong();
-                if(book.hasUniqueId(location))id=book.getUniqueId(location);else book.setUniqueId(location,id);
+                // Keep a migration owner record, but never derive ControllerId from coordinates.
+                // A moved/replaced terminal is enrolled through the stable rack/server UUIDs it joins.
+                String identity="TerminalController"+id.toString().replace("-","");
+                if(!book.hasUniqueId(identity))book.setUniqueId(identity,id);
                 d.markDirty();markDirty();
             }
         }

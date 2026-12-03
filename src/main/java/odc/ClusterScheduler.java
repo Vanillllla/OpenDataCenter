@@ -51,10 +51,16 @@ public final class ClusterScheduler {
         for(Tiles.Owned t:devices){if(t instanceof Tiles.NetworkTerminal){Tiles.NetworkTerminal s=(Tiles.NetworkTerminal)t;if(s.operational())power=add(power,s.idlePower());}else if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;cs.add(c);if(c.operational()){online=true;power=add(power,c.idlePower());}}else if(t instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);servers+=r.serverCount();if(r.switchOnline)lan=add(lan,Hardware.switchMbps(r.switchTier()));}}
         UUID anchor=key(cs);List<TaskData.Job> jobs=new ArrayList<>();if(anchor!=null){
             d.market.supply(owner,d.now(),()->d.finance().store.totalScore());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
+            List<String> serverMembers=new ArrayList<>();
+            for(Tiles.Rack rack:racks)for(int b=0;b<rack.capacity();b++)if(rack.isServer(b))
+                serverMembers.add(EconomyStore.member("server",serverId(rack.slots.get(b))));
             UUID financial=d.financialCenter(cs.get(0));
-            for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&ids.contains(j.anchor)){
-                if(d.financialJob(j,financial)){j.anchor=anchor;jobs.add(j);}
-                else d.resourceState(j,true);
+            for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&
+                    (ids.contains(j.anchor)||d.canReattach(j,financial,serverMembers))){
+                if(d.financialJob(j,financial)){
+                    if(!anchor.equals(j.anchor)){j.anchor=anchor;d.markDirty();}
+                    jobs.add(j);
+                }else d.resourceState(j,true);
             }
         }
         BalanceReservations.revalidate(d,jobs,racks);

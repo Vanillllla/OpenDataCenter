@@ -81,7 +81,9 @@ final class EconomyAccess {
         }
         // A repeated identity inside a live domain is ambiguous (copied tile/NBT).
         if(new HashSet<>(members).size()!=members.size())return null;
-        return store.resolveCenter(terminal.owner,members,true);
+        // Do not create a financial center for a newly placed, still-isolated controller.
+        // Its first rack/server (or an already-bound network member) establishes identity.
+        return DataCenterIdentity.resolveCenter(store,terminal.owner,members,true);
     }
     static synchronized void closeAll(){
         for(EconomyStore store:STORES.values()){

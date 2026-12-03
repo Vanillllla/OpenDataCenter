@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.0.14-alpha'
+version = '0.8.0.15-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -313,6 +313,12 @@ task verifyEconomyStore(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.EconomyStoreTest'
 }
 check.dependsOn verifyEconomyStore
+
+task verifyDataCenterIdentity(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.DataCenterIdentityTest'
+}
+check.dependsOn verifyDataCenterIdentity
 
 // Headless Forge/NBT integration regression for the actual task settlement adapter.
 task verifyEconomyIntegration(type: JavaExec, dependsOn: testClasses) {

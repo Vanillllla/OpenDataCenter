@@ -5,7 +5,7 @@ import java.util.*;
 import net.minecraft.nbt.*;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
-/** Server-authoritative persistent jobs and wallets. Scope: task anchor controller + owner. */
+/** Server-authoritative persistent jobs and wallets. Controller anchors are replaceable scheduling handles; financial identity is the persistent rack/server membership. */
 public final class TaskData extends WorldSavedData {
     static final String KEY="odc_compute_v053"; static final String[] COINS={"NCoin","KriptoCoin"};static final String[] TYPES={"KriptoCoin / CoreHash","KriptoCoin / ParallelHash","KriptoCoin / MemoryHash","Bank service","AI training","AI inference"};
     static final class Job extends TaskEngine.Task { UUID anchor,owner; long financeRevision; boolean financeAllowed; int work,usedCPU,usedGPU,usedRAM,usedDisk,usedNet;long remainder,earned,elapsed,notice,pending;
@@ -51,6 +51,12 @@ public final class TaskData extends WorldSavedData {
     private long[] legacyWallet(UUID a){return wallets.computeIfAbsent(a,k->new long[2]);}
     UUID financialCenter(Tiles.Computer c){return liveFinance()?finance().resolve(c):null;}
     boolean financialJob(Job j,UUID center){return !liveFinance()||finance().bind(j,center);}
+    boolean canReattach(Job job,UUID center,Collection<String> currentServerMembers){
+        if(!liveFinance()||job==null)return false;
+        Set<UUID> required=new HashSet<>(FixedResources.hosts(job.bindings));
+        required.addAll(job.machines);
+        return finance().canReattach(job.anchor,job.owner,center,currentServerMembers,required);
+    }
     void checkpoint(Job j){if(liveFinance())finance().checkpoint(j);}
     boolean acceptFee(Job j,long fee){if(!liveFinance()){if(legacyWallet(j.anchor)[0]<fee)return false;legacyWallet(j.anchor)[0]-=fee;return true;}return finance().accept(j,fee);}
     boolean accepted(UUID key){return liveFinance()&&finance().store.taskMark(key)!=null;}

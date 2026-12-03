@@ -68,6 +68,29 @@ public final class PhysicalTopologyTest {
         put(t,p(2,0,1),Kind.FIBER);check(t.view(ga,x->true).devices.containsKey(ant.id),"fiber restored same UUID");
         put(t,r,Kind.RACK,sw);check(!t.view(ga,x->true).devices.containsKey(srv.id),"unpatched server invisible");
         put(t,r,Kind.RACK,sw,srv);PhysicalTopology.Pos duplicate=p(0,0,-3);PhysicalTopology.Device copy=d(5,Type.SERVER,duplicate,2500,sw.id);put(t,duplicate,Kind.RACK,copy);v=t.view(ga,x->true);check(v.ambiguousIds.contains(srv.id)&&!v.devices.containsKey(srv.id),"duplicate UUID cannot become two devices");t.put(duplicate,null);
+        // Replacing a controller at another position must rediscover the same physical server UUID.
+        PhysicalTopology moved=new PhysicalTopology();
+        PhysicalTopology.Pos oldController=p(0,0,0),rackPos=p(2,0,0),newController=p(0,0,2);
+        PhysicalTopology.Device movedSwitch=d(500,Type.SWITCH,rackPos,2000,null);
+        PhysicalTopology.Device movedServer=d(501,Type.SERVER,rackPos,2500,movedSwitch.id);
+        put(moved,oldController,Kind.CONTROLLER);put(moved,p(1,0,0),Kind.DATA);put(moved,rackPos,Kind.RACK,movedSwitch,movedServer);
+        check(moved.view(oldController,x->true).devices.containsKey(movedServer.id),"original controller discovers server");
+        moved.put(oldController,null);
+        put(moved,newController,Kind.CONTROLLER);put(moved,p(1,0,2),Kind.DATA);put(moved,p(2,0,2),Kind.DATA);
+        put(moved,p(2,0,1),Kind.DATA);
+        check(moved.view(newController,x->true).devices.containsKey(movedServer.id),"moved controller rediscovers the same server UUID");
+        PhysicalTopology.Pos secondController=p(0,0,3);
+        put(moved,secondController,Kind.CONTROLLER);put(moved,p(1,0,3),Kind.DATA);put(moved,p(2,0,3),Kind.DATA);
+        check(moved.view(secondController,x->true).devices.containsKey(movedServer.id),"two controllers share one LAN without duplicating servers");
+        PhysicalTopology.Pos independentController=p(10,0,0),independentRack=p(12,0,0);
+        PhysicalTopology.Device independentSwitch=d(502,Type.SWITCH,independentRack,2000,null);
+        PhysicalTopology.Device independentServer=d(503,Type.SERVER,independentRack,2500,independentSwitch.id);
+        put(moved,independentController,Kind.CONTROLLER);put(moved,p(11,0,0),Kind.DATA);
+        put(moved,independentRack,Kind.RACK,independentSwitch,independentServer);
+        PhysicalTopology.View independentView=moved.view(independentController,x->true);
+        check(independentView.devices.containsKey(independentServer.id)&&!independentView.devices.containsKey(movedServer.id),
+            "independent controller sees only its own LAN servers");
+
         // Fiber endpoints cannot be used as bridges between fiber runs.
         PhysicalTopology u=new PhysicalTopology();PhysicalTopology.Pos g=p(0,0,0),gNext=p(2,0,0),antenna=p(4,0,0);put(u,g,Kind.TERMINAL,d(10,Type.TERMINAL,g,1000,null));put(u,p(1,0,0),Kind.FIBER);put(u,gNext,Kind.TERMINAL,d(11,Type.TERMINAL,gNext,1000,null));put(u,p(3,0,0),Kind.FIBER);put(u,antenna,Kind.ANTENNA,d(12,Type.TOWER,antenna,10000,null));
         check(u.view(g,x->true).devices.size()==1,"gateway not fiber transit");check(u.view(gNext,x->true).devices.size()==2,"tower supported by schema");

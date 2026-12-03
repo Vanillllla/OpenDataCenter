@@ -102,8 +102,9 @@ esac
 
 "$JAVA" -cp "$CORE_CP" odc.CoolingRegressionTest
 
-"$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$CORE_CP" -d "$TMP" src/main/java/odc/CryptoCredential.java src/main/java/odc/ExchangeMarket.java src/main/java/odc/ExchangeSession.java src/test/java/odc/ExchangeEngineTest.java src/main/java/odc/EconomyStore.java src/test/java/odc/EconomyStoreTest.java src/test/java/odc/CryptoCredentialTest.java
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$CORE_CP" -d "$TMP" src/main/java/odc/CryptoCredential.java src/main/java/odc/ExchangeMarket.java src/main/java/odc/ExchangeSession.java src/test/java/odc/ExchangeEngineTest.java src/main/java/odc/EconomyStore.java src/main/java/odc/DataCenterIdentity.java src/test/java/odc/EconomyStoreTest.java src/test/java/odc/DataCenterIdentityTest.java src/test/java/odc/CryptoCredentialTest.java
 "$JAVA" -cp "$CORE_CP" odc.EconomyStoreTest
+"$JAVA" -cp "$CORE_CP" odc.DataCenterIdentityTest
 "$JAVA" -cp "$CORE_CP" odc.CryptoCredentialTest
 "$JAVA" -cp "$CORE_CP" odc.ExchangeEngineTest
 

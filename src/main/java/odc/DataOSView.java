@@ -18,9 +18,20 @@ final class DataOSView {
     }
     static int id(Tiles.Rack rack,int bay){List<Menus.Target> all=servers(rack);for(int i=0;i<all.size();i++)if(all.get(i).rack==rack&&all.get(i).bay==bay)return i;return -1;}
     static List<TaskData.Job> jobs(Tiles.Owned tile,TaskData d){
-        Set<UUID> anchors=new HashSet<>();Network.Domain domain=Network.scan(tile.getWorld(),tile.getPos());
-        if(domain!=null)for(Tiles.Owned t:domain.devices)if(t instanceof Tiles.Computer&&Objects.equals(t.owner,tile.owner))anchors.add(((Tiles.Computer)t).id);
-        List<TaskData.Job> result=new ArrayList<>();for(TaskData.Job j:d.jobs)if(Objects.equals(j.owner,tile.owner)&&anchors.contains(j.anchor))result.add(j);
+        Set<UUID> anchors=new HashSet<>();List<String> serverMembers=new ArrayList<>();
+        Network.Domain domain=Network.scan(tile.getWorld(),tile.getPos());
+        if(domain!=null)for(Tiles.Owned t:domain.devices){
+            if(t instanceof Tiles.Computer&&Objects.equals(t.owner,tile.owner))anchors.add(((Tiles.Computer)t).id);
+            else if(t instanceof Tiles.Rack&&Objects.equals(t.owner,tile.owner)){
+                Tiles.Rack rack=(Tiles.Rack)t;
+                for(int bay=0;bay<rack.capacity();bay++)if(rack.isServer(bay))
+                    serverMembers.add(EconomyStore.member("server",ClusterScheduler.serverId(rack.slots.get(bay))));
+            }
+        }
+        UUID center=tile instanceof Tiles.Computer?d.financialCenter((Tiles.Computer)tile):null;
+        List<TaskData.Job> result=new ArrayList<>();
+        for(TaskData.Job j:d.jobs)if(Objects.equals(j.owner,tile.owner)&&
+                (anchors.contains(j.anchor)||d.canReattach(j,center,serverMembers)))result.add(j);
         result.sort(Comparator.comparingInt(j->j.id));return result;
     }
     static SortedMap<String,UUID> pools(Tiles.Owned tile,TaskData d){

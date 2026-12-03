@@ -206,6 +206,10 @@ final class FinanceRuntime {
             j.financeAllowed=true;return true;
         }catch(IOException ex){throw failure(ex);}
     }
+    boolean canReattach(UUID previousController,UUID owner,UUID center,Collection<String> currentServerMembers,Collection<UUID> requiredServers){
+        if(blockedOwners.contains(owner)||orphanAnchors.contains(previousController))return false;
+        return DataCenterIdentity.canReattach(store,owner,previousController,center,currentServerMembers,requiredServers);
+    }
     boolean bindOffline(TaskData.Job j,OfflineState.Snapshot s){
         if(blockedOwners.contains(j.owner)||orphanAnchors.contains(s.anchor))return false;
         UUID center=store.binding(member("task",j.terms.getUniqueId("Key")));
