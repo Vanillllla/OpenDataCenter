@@ -27,7 +27,7 @@ final class PowerGrid {
         int state;
         boolean complete;
         long creativeWatts,paidWatts;
-        boolean external,confirmed,lostSupply;
+        boolean external,confirmed;
         int externalShortfalls;
         private boolean noiseSeedReady;
         private long noiseSeed;
@@ -47,6 +47,10 @@ final class PowerGrid {
         void reset(){
             PowerState saved=PowerState.get(world);
             footprint=virtualGroup!=null?positions:saved.footprint(world,positions);complete=virtualGroup==null&&footprint.equals(positions);
+            // A disconnected consumer has no breaker of its own. Old versions
+            // persisted TRIPPED on previously supplied isolated loads; do not
+            // let those marks poison a healthy grid when the cable is restored.
+            saved.clearDetachedTrips(footprint,!sources.isEmpty(),complete,virtualGroup!=null);
             state=saved.state(footprint);
             // Migrate local switches from 0.6.2.2 once; subsequently the saved grid is authoritative.
             for(Source source:sources)if(source instanceof Tiles.Transformer&&((Tiles.Transformer)source).legacyOff())state=Math.max(state,GridProtection.OFF);
@@ -132,9 +136,10 @@ final class PowerGrid {
         }
         void shutdown(int reason){
             if(state!=GridProtection.ON)return;
-            // An isolated, never-supplied load is simply offline. Do not poison a
-            // future energized grid with a synthetic overload latch.
-            if(reason==GridProtection.TRIPPED&&!GridProtection.tripForCapacity(!sources.isEmpty(),lostSupply,virtualGroup!=null))return;
+            // A source-free live branch is offline, whether new or previously
+            // supplied. Its devices still fail their power checks; there is no
+            // breaker to trip and no transferable overload latch to persist.
+            if(reason==GridProtection.TRIPPED&&!GridProtection.tripForCapacity(!sources.isEmpty(),virtualGroup!=null))return;
             PowerState.get(world).set(footprint,reason);
             // Include any loaded fragments of this previously verified physical grid.
             for(Domain d:topology(world).domains)if(!Collections.disjoint(footprint,d.footprint))d.applyOff(reason);
@@ -227,12 +232,6 @@ final class PowerGrid {
         if(previous==null)previous=Collections.emptyMap();
         for(ExternalWindow window:previous.values())window.close();
         Network.Cache cache=Network.cache(w);
-        // Remember actual live consumer identities before replacing/resetting the
-        // graph. A real disconnection of a supplied branch must still trip.
-        Set<TileEntity> previouslySupplied=Collections.newSetFromMap(new IdentityHashMap<TileEntity,Boolean>());
-        if(cache.power!=null&&ODC.requireEnergy)for(Domain d:cache.power.domains)
-            if(d.state==GridProtection.ON&&!d.sources.isEmpty()&&d.fundedWatts()>0)
-                previouslySupplied.addAll(d.consumers);
         if(cache.power!=null){OfflineState offline=OfflineState.get(w);Set<OfflineState.Snapshot> active=Collections.newSetFromMap(new IdentityHashMap<OfflineState.Snapshot,Boolean>());if(ODC.requireEnergy)for(OfflineState.Snapshot s:offline.snapshots.values())if(offline.validVirtual(w,s))active.add(s);if(!active.equals(cache.power.virtualOwners))cache.power=null;}
         // Commit graph changes only here, before budgets are reserved. A LAN edit
         // between ticks must not replace a live electrical ledger or reset budgets.
@@ -240,8 +239,6 @@ final class PowerGrid {
         Topology t=topology(w);t.settling=false;for(Domain d:t.domains)d.reset();
         Map<Object,ExternalWindow> bySource=ExternalWindow.bySource(previous.values());
         for(Domain d:t.domains){
-            // A known incomplete footprint indicates chunk absence, not a cut cable.
-            d.lostSupply=d.complete&&d.sources.isEmpty()&&!Collections.disjoint(d.consumers,previouslySupplied);
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
             // Preserve the shortage streak only for identical sources and footprint.

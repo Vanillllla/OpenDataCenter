@@ -32,3 +32,11 @@ New manual tests (not yet run):
 - [ ] Repeat with FE, mixed supply, source split/merge, temporary one/two-window HBM input deficit and recovery. No duplicate energy, unpaid work or cooling.
 - [ ] Sustained external deficit trips after configured consecutive windows; exceeding nameplate or removing the only supply still protects. Manually switched off and persisted real faults remain latched.
 - [ ] Check old worlds: a previous false latch may require a one-time manual reset; no saved fault is silently erased.
+
+## 0.8.0.10-alpha — Reconnection without synthetic breaker trips
+
+Root cause: the previous-supply check made a disconnected live consumer fragment persist TRIPPED even though it contained no breaker/source. A subsequent cable placement merged its saved cell latches into an energized grid using the strongest-state rule. This explains why cold equipment could connect once but reconnecting after a scheduler cycle failed even at very low demand.
+
+A live fragment without a source cannot create a capacity-trip latch. It has zero funded power; terminal/antenna/chiller power checks fail normally, and racks still stop unpowered servers through their normal protection. At domain reset, a complete verified source-free live footprint drops obsolete TRIPPED marks (including inherited marks after splitting a genuinely tripped grid); actual source latches are never cleared by this cleanup. OFF marks, incomplete footprints and virtual protection are retained. The source-bearing side of an actual trip still requires manual reset. If an old false trip has already propagated to a source, its stored state cannot safely be distinguished from a genuine trip: reset that breaker once manually after confirming adequate supply. Existing energy buffer and receipt accounting are unchanged.
+
+Regression: connect a low-power device to a charged transformer; wait several cycles; remove cable, wait at least four seconds, reconnect, repeat five times. Repeat with DataOS, network terminal, antenna and chiller with an active coolant circuit; verify genuine overload and manual OFF still remain latched, no power or income during disconnection, and no reset of an actual tripped source. Repeat with an old saved detached branch, and near chunk boundaries. Pure protection/budget tests cover the policy; live Forge/HBM verification remains to be done.

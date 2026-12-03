@@ -21,6 +21,9 @@ public final class PowerState extends WorldSavedData {
     static Set<Long> keys(Collection<BlockPos> cells){Set<Long> out=new HashSet<>();for(BlockPos p:cells)out.add(p.toLong());return out;}
     int state(Collection<BlockPos> cells){return protection.state(keys(cells));}
     void set(Collection<BlockPos> cells,int value){if(protection.set(keys(cells),value))markDirty();}
+    void clearDetachedTrips(Collection<BlockPos> cells,boolean hasSource,boolean complete,boolean virtual){
+        if(!hasSource&&complete&&!virtual&&protection.clearDetachedTrips(keys(cells),hasSource,complete,virtual))markDirty();
+    }
     Set<BlockPos> footprint(World w,Set<BlockPos> current){
         Set<BlockPos> out=new HashSet<>(current);
         boolean repeat;do{repeat=false;for(Set<BlockPos> previous:known){
