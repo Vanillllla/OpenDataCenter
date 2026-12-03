@@ -79,6 +79,12 @@ final class FixedResources {
         for(PoolResources.Binding b:job.bindings)switch(b.kind){case CPU:r.cpu+=b.amount;break;case GPU:r.gpus+=b.amount;break;case RAM:r.ram+=b.amount;break;case NETWORK:r.net+=b.amount*10;break;default:r.disk+=b.amount;break;}
         r.work=TaskEngine.display(r.rate);r.full=r.units>0&&e.error.isEmpty();if(r.units<=0&&e.error.isEmpty())e.error="local requirements";return e;
     }
+    /** An already accepted service must not lose units, hosts or throughput
+     * merely because another job was added to the reservation ledger. */
+    static boolean preserves(TaskEngine.Result before,TaskEngine.Result after){
+        return before==null||!before.full||before.units<=0||
+            after!=null&&after.full&&after.units>=before.units&&after.rate>=before.rate&&after.machines.containsAll(before.machines);
+    }
     /** Reservations apply globally, even across a split network; only local jobs may execute. */
     static TaskEngine.Plan plan(List<TaskEngine.Node> nodes,List<? extends TaskEngine.Task> jobs,Set<Integer> local,int[] caps,int wan,Set<Integer> excluded){
         return plan(nodes,jobs,local,caps,wan,excluded,null);

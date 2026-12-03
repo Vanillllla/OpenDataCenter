@@ -142,9 +142,42 @@ public final class EconomyIntegrationTest {
             check(store.account(center).nc==10000&&store.account(center).debt==0&&recovered.jobs.isEmpty(),"stale tasks cannot replay a penalty or its repayment");
         }
     }
+    static void concurrentServices(Path path)throws Exception{
+        UUID owner=id(),anchor=id();
+        TaskEngine.Node a=FixedResourcesTest.node(601,0,FixedResourcesTest.POOL),b=FixedResourcesTest.node(602,1,FixedResourcesTest.OTHER);
+        List<TaskEngine.Node> nodes=Arrays.asList(a,b);
+        TaskData data=new TaskData();data.wallet(anchor)[0]=1000000;
+        TaskData.Job one=new TaskData.Job(601,24,anchor,owner),two=new TaskData.Job(602,24,anchor,owner);
+        one.pool=a.pool;two.pool=b.pool;one.enabled=true;two.enabled=true;
+        one.bindings.addAll(FixedResourcesTest.mail(one.id,a).bindings);
+        two.bindings.addAll(FixedResourcesTest.mail(two.id,b).bindings);
+        List<TaskEngine.Task> planned=new ArrayList<>();planned.add(one);
+        FixedResourcesTest.commit(one,nodes,planned);
+        data.jobs.add(one);
+        try(EconomyStore store=open(path)){
+            data.attachFinanceForTest(store,"dimension:0");
+            UUID center=store.binding(member("controller",anchor));
+            check(center!=null,"service center");
+            data.clock();check(data.financialJob(one,center),"first service bound");
+            TaskEngine.Plan p=FixedResourcesTest.run(nodes,planned,one.id);
+            data.account(one,p.tasks.get(one.id));data.finishCycle();
+            check(one.enabled&&one.promised==1,"first service running");
+            planned.add(two);FixedResourcesTest.commit(two,nodes,planned);data.jobs.add(two);
+            data.clock();check(data.financialJob(one,center)&&data.financialJob(two,center),"independent task bindings");
+            p=FixedResourcesTest.run(nodes,planned,one.id,two.id);
+            data.account(one,p.tasks.get(one.id));data.account(two,p.tasks.get(two.id));data.finishCycle();
+            check(one.enabled&&two.enabled&&!one.terms.getBoolean("Fault")&&!two.terms.getBoolean("Fault"),"parallel services do not trigger SLA");
+            check(one.elapsed==2000&&two.elapsed==1000&&store.account(center).nc==1000000&&store.account(center).debt==0,"separate accrual and no penalty");
+            check(store.taskMark(one.terms.getUniqueId("Key"))!=null&&store.taskMark(two.terms.getUniqueId("Key"))!=null,"separate durable records");
+            data.clock();check(data.financialJob(one,center)&&data.financialJob(two,center),"next cycle");
+            p=FixedResources.plan(nodes,planned,new HashSet<>(Arrays.asList(one.id,two.id)),FixedResourcesTest.CAPS,1000,Collections.singleton(0));
+            data.account(one,p.tasks.get(one.id));data.account(two,p.tasks.get(two.id));data.finishCycle();
+            check(!one.enabled&&one.terms.getBoolean("Fault")&&two.enabled&&!two.terms.getBoolean("Fault"),"only genuine lost service interrupts");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));concurrentServices(root.resolve("parallel-services"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

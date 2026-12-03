@@ -13,6 +13,18 @@ final class NetworkAdmission {
   Quote(BandwidthEngine engine,List<BandwidthEngine.Request> existing,BandwidthEngine.Result baseline){this.engine=engine;this.existing=existing;this.baseline=baseline;for(BandwidthEngine.Request r:existing)held.merge(r.server,(int)r.requested,(a,b)->(int)Math.min(Integer.MAX_VALUE,(long)a+b));}
   BandwidthEngine.Result project(Map<UUID,Integer> draft){if(draft.isEmpty())return baseline;if(!draft.equals(previous)){List<BandwidthEngine.Request> all=new ArrayList<>(existing);for(Map.Entry<UUID,Integer> e:draft.entrySet())if(e.getValue()>0)all.add(new BandwidthEngine.Request("draft:"+e.getKey(),e.getKey(),null,e.getValue(),0));projected=engine.solve(all);previous=new TreeMap<>(draft);free.clear();}return projected;}
   int additional(UUID server,Map<UUID,Integer> draft){boolean changed=!draft.equals(previous);BandwidthEngine.Result r=project(draft);if(draft.isEmpty()&&changed){previous=new TreeMap<>();projected=baseline;free.clear();}return free.computeIfAbsent(server,id->floor(engine.additional(r,Collections.singleton(id))));}
+  /** Recheck the exact committed reservation priority, not the best-effort draft.
+   * Existing fully served requests must still be fully served. */
+  BandwidthEngine.Result committed(UUID job,Collection<PoolResources.Binding> bindings){
+   List<BandwidthEngine.Request> all=new ArrayList<>(existing);all.addAll(requests(job,bindings,true));return engine.solve(all);
+  }
+  boolean preserves(BandwidthEngine.Result next){
+   for(BandwidthEngine.Request r:existing){
+    BandwidthEngine.Allocation before=baseline.requests.get(r.id),after=next.requests.get(r.id);
+    if(before!=null&&before.served+EPS>=r.requested&&(after==null||after.served+EPS<r.requested))return false;
+   }
+   return true;
+  }
   String failure(Map<UUID,Integer> draft){BandwidthEngine.Result r=project(draft);for(Map.Entry<UUID,Integer> e:draft.entrySet()){if(e.getValue()<=0)continue;BandwidthEngine.Allocation a=r.requests.get("draft:"+e.getKey());if(a==null||a.served+EPS<e.getValue()){String limit=a==null||a.bottlenecks.isEmpty()?"NO_ROUTE":engine.constraint(a.bottlenecks.get(0));return e.getKey().toString().substring(0,8)+": "+floor(a==null?0:a.served)+" / "+e.getValue()+" Mb/s | "+limit;}}return "";}
  }
  static int floor(double x){return (int)Math.max(0,Math.min(Integer.MAX_VALUE,Math.floor(x+EPS)));}

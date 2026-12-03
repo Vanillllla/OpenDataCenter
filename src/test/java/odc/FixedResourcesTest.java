@@ -14,7 +14,35 @@ public final class FixedResourcesTest {
     static FixedResources.Ledger ledger(List<TaskEngine.Node> ns,List<TaskEngine.Task> jobs,TaskEngine.Task ignore){return new FixedResources.Ledger(ns,CAPS,1000,NONE,jobs,ignore);}
     static TaskEngine.Plan run(List<TaskEngine.Node> ns,List<TaskEngine.Task> jobs,Integer... ids){return FixedResources.plan(ns,jobs,new HashSet<>(Arrays.asList(ids)),CAPS,1000,NONE);}
     static void commit(TaskEngine.Task j,List<TaskEngine.Node> ns,List<TaskEngine.Task> jobs){FixedResources.Evaluation e=FixedResources.evaluate(j,ledger(ns,jobs,j),true);check(e.error.isEmpty(),"preview valid: "+e.error+" "+e.detail);j.bindings.clear();j.bindings.addAll(e.committed);}
+    static TaskEngine.Task mail(int id,TaskEngine.Node host){
+        TaskEngine.Task j=new TaskEngine.Task(id,24);j.pool=host.pool;j.enabled=true;
+        add(j,host,PoolResources.Kind.CPU,0,1);add(j,host,PoolResources.Kind.RAM,0,2);
+        add(j,host,PoolResources.Kind.HDD,0,8);add(j,host,PoolResources.Kind.NETWORK,0,12);
+        return j;
+    }
+    static void concurrentServices(){
+        TaskEngine.Node a=node(501,0,POOL),b=node(502,1,OTHER);
+        List<TaskEngine.Node> nodes=Arrays.asList(a,b);
+        TaskEngine.Task one=mail(501,a),two=mail(502,b);
+        commit(one,nodes,Collections.singletonList(one));
+        TaskEngine.Result original=run(nodes,Collections.singletonList(one),one.id).tasks.get(one.id);
+        check(original.full&&original.units==1,"first mail service fully active");
+        List<TaskEngine.Task> both=Arrays.asList(one,two);commit(two,nodes,both);
+        TaskEngine.Plan plan=run(nodes,both,one.id,two.id);
+        check(FixedResources.preserves(original,plan.tasks.get(one.id)),"second mail service preserves first");
+        TaskEngine.Result second=plan.tasks.get(two.id);
+        check(second.full&&second.units==1&&second.machines.equals(Collections.singleton(b.id)),"second mail service uses its own pool");
+        check(plan.tasks.get(one.id).machines.equals(Collections.singleton(a.id)),"first service keeps its host");
+        one.enabled=false;
+        check(FixedResources.preserves(second,run(nodes,both,one.id,two.id).tasks.get(two.id)),"first paused without disturbing second");
+        one.enabled=true;
+        check(FixedResources.preserves(second,run(nodes,both,one.id,two.id).tasks.get(two.id)),"first restarted without evicting second");
+        TaskEngine.Plan lost=FixedResources.plan(nodes,both,new HashSet<>(Arrays.asList(one.id,two.id)),CAPS,1000,Collections.singleton(0));
+        check(!FixedResources.preserves(original,lost.tasks.get(one.id)),"real first host loss detected");
+        check(FixedResources.preserves(second,lost.tasks.get(two.id)),"unrelated healthy pool remains available");
+    }
     public static void main(String[] args){
+        concurrentServices();
         TaskEngine.Node a=node(1,0,POOL),b=node(2,1,POOL),c=node(3,1,OTHER);List<TaskEngine.Node> ns=Arrays.asList(a,b,c);
         TaskEngine.Task one=mining(1,a,0,0),two=mining(2,a,1,1);List<TaskEngine.Task> jobs=new ArrayList<>(Arrays.asList(one,two));commit(one,ns,Collections.singletonList(one));commit(two,ns,jobs);
         TaskEngine.Plan p=run(ns,jobs,1,2);check(p.tasks.get(1).units==1&&p.tasks.get(2).units==1,"two chips of same card independent");check(p.gpu[0]==3&&p.cpu[0]==2,"exact mask");check(p.tasks.get(1).rate==Math.round(1.5*(TaskEngine.SCALE+2500+1333+8000+20*1033)),"preserved score formula");

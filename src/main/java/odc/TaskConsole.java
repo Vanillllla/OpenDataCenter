@@ -100,6 +100,61 @@ final class TaskConsole {
         return e.error;
     }
     String networkFailure(Domain domain,TaskData.Job j){if(domain==null)return "";return PhysicalNetwork.quote(domain.world,j).failure(NetworkAdmission.amounts(locked(j)?j.bindings:draft));}
+    /** Non-mutating admission of the exact committed plan. Pools isolate host
+     * resources but are not independent electrical or WAN capacity domains. */
+    private String admission(PanelMenu menu,TaskData data,Domain domain,List<TaskData.Job> localJobs,TaskData.Job current,TaskEngine.Task proposed,UUID key,FixedResources.Evaluation accepted){
+        if(!accepted.error.isEmpty())return accepted.error;
+        proposed.bindings.clear();proposed.bindings.addAll(accepted.committed);
+        NetworkAdmission.Quote quote=PhysicalNetwork.quote(domain.world,current);
+        BandwidthEngine.Result nextNetwork=quote.committed(key,proposed.bindings);
+        if(!quote.preserves(nextNetwork)||!NetworkAdmission.served(nextNetwork,key,proposed.bindings))return "bandwidth";
+        List<TaskEngine.Task> before=new ArrayList<>(data.reservingJobs()),after=new ArrayList<>(before);
+        after.remove(current);after.add(proposed);
+        Set<Integer> local=new HashSet<>(),oldBlocked=new HashSet<>(),newBlocked=new HashSet<>();
+        for(TaskData.Job j:localJobs){
+            if(j==current||j.terms.hasKey("End")||j.terms.getBoolean("Finished"))continue;
+            local.add(j.id);
+            UUID id=j.terms.getUniqueId("Key");
+            if(j.failoverPending()||!NetworkAdmission.served(quote.baseline,id,j.bindings))oldBlocked.add(j.id);
+            if(j.failoverPending()||!NetworkAdmission.served(nextNetwork,id,j.bindings))newBlocked.add(j.id);
+        }
+        // Exclude the edited job from the baseline comparison; its existing
+        // physical reservations still occupy capacity for every other task.
+        TaskEngine.Plan oldPlan=FixedResources.plan(domain.nodes,before,local,domain.caps,domain.wan,domain.excluded,oldBlocked);
+        local.add(proposed.id);
+        TaskEngine.Plan newPlan=FixedResources.plan(domain.nodes,after,local,domain.caps,domain.wan,domain.excluded,newBlocked);
+        TaskEngine.Result candidate=newPlan.tasks.get(proposed.id);
+        if(candidate==null||!candidate.full||candidate.units<accepted.result.units)return "unavailable";
+        for(TaskData.Job j:localJobs)if(j!=current&&j.enabled){
+            TaskEngine.Result result=newPlan.tasks.get(j.id);
+            if(!FixedResources.preserves(oldPlan.tasks.get(j.id),result))return "existing_service";
+            if(j.periodic()&&j.promised>0&&!j.failoverPending()&&
+                (result==null||!result.full||result.units<j.promised||!result.machines.containsAll(j.machines)))return "existing_service";
+        }
+        for(int i:newPlan.overload)if(!oldPlan.overload.contains(i)||candidate.machines.contains(domain.nodes.get(i).id))return "power_capacity";
+        if(!ODC.requireEnergy)return "";
+        Map<UUID,Menus.Target> targets=new HashMap<>();
+        for(Menus.Target t:DataOSView.servers(menu.tile))targets.put(ClusterScheduler.serverId(t.item),t);
+        Map<PowerGrid.Domain,Long> changes=new IdentityHashMap<>();
+        for(int i=0;i<domain.nodes.size();i++){
+            if(domain.excluded.contains(i))continue;
+            Menus.Target target=targets.get(domain.nodes.get(i).id);
+            if(target==null){if(candidate.machines.contains(domain.nodes.get(i).id))return "unavailable";continue;}
+            PowerGrid.Domain grid=target.rack.energy.domain();
+            if(grid==null||grid.state!=GridProtection.ON){if(candidate.machines.contains(domain.nodes.get(i).id))return "power_capacity";continue;}
+            // The current budget already includes idle devices and other LANs.
+            // Replace this LAN's measured server loads with the prospective plan.
+            long delta=(long)newPlan.power[i]-target.rack.powerUsed[target.bay];
+            changes.merge(grid,delta,Long::sum);
+        }
+        for(Map.Entry<PowerGrid.Domain,Long> e:changes.entrySet())if(e.getValue()>0){
+            PowerEngine.Budget budget=e.getKey().budget;
+            long total=budget.nominalWatts()+e.getValue();
+            int peak=PowerEngine.ONE+100*Infrastructure.current().power.fluctuationPercent;
+            if(PowerEngine.scale(total,peak)>budget.capacityWatts)return "power_capacity";
+        }
+        return "";
+    }
     void command(PanelMenu m,TaskData d,TaskCommand cmd){
         UUID wallet=ClusterScheduler.key((Tiles.Computer)m.tile),owner=m.tile.owner;
         if(owner==null||!m.tile.allows(m.player))return;
@@ -155,8 +210,12 @@ final class TaskConsole {
             if(current!=null){d.settle(current,now);if(current.terms.hasKey("End"))return;}
             PhysicalNetwork.refreshRouting(m.player.world);String error=validate(d,domain,jobs,current,now);if(!error.isEmpty()){commitError=error;if(current!=null)d.jobEvent(current,Level.WARNING,error.equals("bandwidth")?Category.NETWORK:Category.RESOURCE,"allocation_rejected","Resource allocation rejected: "+error);else if(error.equals("bandwidth"))d.record(owner,wallet,wallet,Level.WARNING,Category.NETWORK,Target.NONE,"allocation_rejected","Network bandwidth insufficient",-1,0);return;}
             if(!physicalCurrent(m,d,domain)){commitError="unavailable";return;}
-            FixedResources.Evaluation accepted=FixedResources.evaluate(candidate(d,current),ledger(d,domain,current),!locked(current));
-            if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="unavailable";return;}d.jobs.add(current);}
+            TaskEngine.Task proposed=candidate(d,current);
+            FixedResources.Evaluation accepted=FixedResources.evaluate(proposed,ledger(d,domain,current),!locked(current));
+            UUID taskKey=current==null?UUID.randomUUID():current.terms.getUniqueId("Key");
+            String admissionError=admission(m,d,domain,jobs,current,proposed,taskKey,accepted);
+            if(!admissionError.isEmpty()){commitError=admissionError;return;}
+            if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.terms.setUniqueId("Key",taskKey);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="unavailable";return;}d.jobs.add(current);}
             else if(!d.financialJob(current,center)){commitError="unavailable";return;}
             current.bindings.clear();current.bindings.addAll(accepted.committed);current.auto=false;current.strict=false;current.manual.clear();current.retained.clear();current.unitLimit=Integer.MAX_VALUE;current.terms.removeTag("AllocationReset");TaskData.clearFailover(current);current.allocationVersion=ODC.VERSION;current.balanceChecksum=BalanceCatalog.current().data.checksum;
             d.jobEvent(current,Level.SUCCESS,Category.RESOURCE,"resources_assigned","Physical reservations committed");d.jobEvent(current,Level.SUCCESS,Category.TASK,current.enabled?"task_reconfigured":"task_started",current.enabled?"Task resources updated":"Task started");if(current.notice>0)d.jobEvent(current,Level.INFO,Category.TASK,"maintenance_finished","Maintenance ended");current.enabled=true;current.notice=0;current.cachedRate=0;current.lastAccounting=now;current.promised=0;current.machines=Collections.emptySet();current.terms.setBoolean("Fault",false);

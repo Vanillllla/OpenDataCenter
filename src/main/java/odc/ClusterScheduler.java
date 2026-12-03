@@ -110,8 +110,9 @@ public final class ClusterScheduler {
             BandwidthEngine.Result current=PhysicalNetwork.bandwidth(w);
             for(TaskData.Job j:jobs){
                 TaskEngine.Result result=finalPlan.tasks.get(j.id);if(result==null||j.failoverPending())continue;
-                boolean funded=controller&&initialPaid&&j.enabled&&NetworkAdmission.served(current,j.terms.getUniqueId("Key"),j.bindings);
-                for(TaskEngine.Slice slice:result.slices)if(excluded.contains(slice.node)||!refs.get(slice.node).rack.switchOnline)funded=false;
+                // A failed reservation on an unrelated host must not invalidate this job.
+                boolean funded=controller&&j.enabled&&NetworkAdmission.served(current,j.terms.getUniqueId("Key"),j.bindings);
+                for(TaskEngine.Slice slice:result.slices){Ref host=refs.get(slice.node);if(excluded.contains(slice.node)||!host.rack.switchOnline||(host.rack.poweredMask&(1<<host.bay))==0||ODC.requireEnergy&&!host.rack.energy.funded())funded=false;}
                 if(j.enabled)d.resourceState(j,!funded||result.work<=0||!result.full);
                 if(!funded)continue;
                 j.work=result.work;j.usedCPU=result.cpu;j.usedGPU=result.gpus;j.usedRAM=result.ram;j.usedDisk=result.disk;j.usedNet=result.net;j.full=result.full;

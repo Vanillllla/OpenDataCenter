@@ -1,0 +1,7 @@
+# Concurrent services in separate pools
+
+Pools separate physical compute reservations; the same WAN and electrical circuits can still be shared. A new task is evaluated with its exact committed bindings and UUID before its record or financial checkpoint is created. The admission trial checks the complete local compute plan, the final reserved-bandwidth phase (not just best-effort draft traffic), and increased aggregate electrical demand including existing fixed loads and the configured fluctuation margin. Existing admitted service units/hosts/rates must remain available. No live reservations or balances are changed on rejection. A real failure still invokes the existing service SLA.
+
+Settlement now checks the actual powered slices of each job and its funded grid. A failure on another independent server is not itself a reason to interrupt a healthy service. There is no blanket penalty suppression and no automatic refund of historical penalties.
+
+Regression: start a mail service in pool A, then another in B, pause/restart A, ensure B remains funded and its UUID/host/earned fraction stay independent. The tests cover the pure physical planner, exact WAN admission and headless financial settlement. A Minecraft reproduction with the original equipment and load remains necessary. The existing allocation version migration policy still applies after updating: reassign resources to previously paused jobs before testing.
