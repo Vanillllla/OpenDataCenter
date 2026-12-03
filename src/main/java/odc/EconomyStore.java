@@ -17,7 +17,7 @@ import java.util.zip.CRC32;
  */
 final class EconomyStore implements Closeable {
     static final int SCALE=1000, HISTORY_LIMIT=512;
-    private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431, SCORE_EXTENSION=0x53434f31;
+    private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431, SCORE_EXTENSION=0x53434f31, REBIND_EXTENSION=0x52424e31;
     private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
     enum Currency { NCOIN, KRIPTOCOIN }
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
@@ -139,7 +139,7 @@ final class EconomyStore implements Closeable {
         Long score; // absolute cumulative confirmed score, in SCORE_SCALE subunits
         final Map<UUID,Account> accounts=new LinkedHashMap<>();
         final Map<UUID,byte[]> crypto=new LinkedHashMap<>();
-        final Map<String,UUID> bindings=new LinkedHashMap<>();
+        final Map<String,UUID> bindings=new LinkedHashMap<>(), rebindings=new LinkedHashMap<>();
         final Map<String,Receipt> receipts=new LinkedHashMap<>();
         final List<History> history=new ArrayList<>();
         final Map<UUID,TaskMark> marks=new LinkedHashMap<>();
@@ -315,6 +315,38 @@ final class EconomyStore implements Closeable {
         if(!f.accounts.isEmpty()||!f.bindings.isEmpty())commit(f);
         return chosen;
     }
+    /**
+     * Recover only a demonstrably empty provisional center created for an isolated controller.
+     * Every source member must be present in this verified domain and be controller/network-only;
+     * source accounts with infrastructure, tasks, balance, debt or history are never merged.
+     */
+    synchronized boolean rebindEmptyControllerCenters(Collection<UUID> sources,UUID target,UUID owner,
+                                                        Collection<String> currentMembers)throws IOException{
+        usable();
+        if(sources==null||sources.isEmpty()||target==null||owner==null||currentMembers==null||currentMembers.isEmpty())return false;
+        Account destination=accounts.get(target);
+        if(destination==null||destination.type!=Type.DATA_CENTER||!owner.equals(destination.owner))return false;
+        Set<String> current=new HashSet<>();
+        for(String member:currentMembers){memberCheck(member);current.add(member);}
+        boolean currentInfrastructure=false;
+        for(String member:current)if((member.startsWith("rack:")||member.startsWith("server:"))&&target.equals(bindings.get(member)))currentInfrastructure=true;
+        if(!currentInfrastructure)return false;
+        Frame frame=new Frame();
+        for(UUID source:new HashSet<>(sources)){
+            if(source==null||source.equals(target))return false;
+            boolean found=false;
+            for(Map.Entry<String,UUID> binding:bindings.entrySet())if(source.equals(binding.getValue())){
+                if(!current.contains(binding.getKey()))return false;
+                frame.rebindings.put(binding.getKey(),target);found=true;
+            }
+            if(!found)return false;
+        }
+        try{validateRebindings(frame.rebindings);}catch(IllegalArgumentException|IllegalStateException ex){return false;}
+        if(frame.rebindings.isEmpty())return false;
+        commit(frame);
+        return true;
+    }
+
     synchronized boolean bindTask(UUID center,UUID owner,UUID task)throws IOException{
         usable();Account a=accounts.get(center);if(a==null||a.type!=Type.DATA_CENTER||!a.owner.equals(owner))return false;
         String m=member("task",task);UUID previous=bindings.get(m);
@@ -486,6 +518,40 @@ final class EconomyStore implements Closeable {
         catch(IOException ex){failed=true;throw ex;}
         try{apply(f,false);sequence=next;}catch(RuntimeException ex){failed=true;throw ex;}
     }
+    private boolean emptyCenter(Account account){
+        if(account==null||account.nc!=0||account.kc!=0||account.debt!=0||account.ncIn!=0||account.kcIn!=0||account.ncOut!=0||account.kcOut!=0)return false;
+        ArrayDeque<History> entries=history.get(account.id);
+        return entries==null||entries.isEmpty();
+    }
+    private void validateRebindings(Map<String,UUID> rebindings){
+        if(rebindings.isEmpty())return;
+        Map<UUID,UUID> targets=new HashMap<>();
+        Map<UUID,Set<String>> moved=new HashMap<>();
+        for(Map.Entry<String,UUID> entry:rebindings.entrySet()){
+            String member=entry.getKey();memberCheck(member);
+            UUID source=bindings.get(member),target=entry.getValue();
+            if(source==null||source.equals(target)||!member.startsWith("controller:")&&!member.startsWith("network:"))
+                throw new IllegalStateException("Invalid provisional-center rebind member");
+            Account from=accounts.get(source),to=accounts.get(target);
+            if(from==null||to==null||from.type!=Type.DATA_CENTER||to.type!=Type.DATA_CENTER||
+                    !Objects.equals(from.owner,to.owner)||!emptyCenter(from))
+                throw new IllegalStateException("Provisional center is not empty or owner-compatible");
+            UUID previous=targets.put(source,target);
+            if(previous!=null&&!previous.equals(target))throw new IllegalStateException("Provisional center has multiple destinations");
+            moved.computeIfAbsent(source,k->new HashSet<>()).add(member);
+        }
+        for(Map.Entry<UUID,Set<String>> group:moved.entrySet()){
+            UUID source=group.getKey(),target=targets.get(source);
+            for(Map.Entry<String,UUID> binding:bindings.entrySet())
+                if(source.equals(binding.getValue())&&!group.getValue().contains(binding.getKey()))
+                    throw new IllegalStateException("Provisional center has members outside the verified domain");
+            boolean targetInfrastructure=false;
+            for(Map.Entry<String,UUID> binding:bindings.entrySet())
+                if(target.equals(binding.getValue())&&(binding.getKey().startsWith("rack:")||binding.getKey().startsWith("server:")))
+                    targetInfrastructure=true;
+            if(!targetInfrastructure)throw new IllegalStateException("Rebind target has no persistent infrastructure");
+        }
+    }
     private void apply(Frame f,boolean snapshot){
         if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();market=null;score=0;}
         if(f.score!=null){if(f.score<score)throw new IllegalStateException("Score rolled back");score=f.score;}
@@ -506,6 +572,14 @@ final class EconomyStore implements Closeable {
             memberCheck(e.getKey());Account a=accounts.get(e.getValue());
             if(a==null||a.type!=Type.DATA_CENTER)throw new IllegalStateException("Invalid binding");
             UUID previous=bindings.put(e.getKey(),e.getValue());if(previous!=null&&!previous.equals(e.getValue()))throw new IllegalStateException("Binding changed");
+        }
+        if(!f.rebindings.isEmpty()&&(snapshot||!f.accounts.isEmpty()||!f.bindings.isEmpty()||!f.receipts.isEmpty()||
+                !f.history.isEmpty()||!f.marks.isEmpty()||!f.crypto.isEmpty()||f.market!=null||f.score!=null))
+            throw new IllegalStateException("Provisional-center rebind must be an isolated frame");
+        validateRebindings(f.rebindings);
+        for(Map.Entry<String,UUID> e:f.rebindings.entrySet()){
+            UUID previous=bindings.put(e.getKey(),e.getValue());
+            if(previous==null||previous.equals(e.getValue()))throw new IllegalStateException("Invalid center rebind");
         }
         for(Map.Entry<String,Receipt> e:f.receipts.entrySet())if(receipts.put(e.getKey(),e.getValue())!=null)throw new IllegalStateException("Duplicate receipt");
         for(History h:f.history){
@@ -606,6 +680,10 @@ final class EconomyStore implements Closeable {
             }
             if(f.market!=null){out.writeInt(MARKET_EXTENSION);ExchangeMarket.write(out,f.market);}
             if(f.score!=null){out.writeInt(SCORE_EXTENSION);out.writeLong(f.score);}
+            if(!f.rebindings.isEmpty()){
+                out.writeInt(REBIND_EXTENSION);out.writeInt(f.rebindings.size());
+                for(Map.Entry<String,UUID> e:f.rebindings.entrySet()){out.writeUTF(e.getKey());uuid(out,e.getValue());}
+            }
         }
         if(bytes.size()>MAX_FRAME)throw new IOException("Economy frame too large; split batches or archive store");
         return bytes.toByteArray();
@@ -626,6 +704,11 @@ final class EconomyStore implements Closeable {
             int extension=in.readInt();
             if(extension==MARKET_EXTENSION&&f.market==null){f.market=ExchangeMarket.read(in);continue;}
             if(extension==SCORE_EXTENSION&&f.score==null){long n=in.readLong();if(n<0)throw new IOException("Invalid cumulative score");f.score=n;continue;}
+            if(extension==REBIND_EXTENSION&&f.rebindings.isEmpty()){
+                int n=count(in);if(n==0)throw new IOException("Empty rebind extension");
+                while(n-->0){String member=in.readUTF();UUID target=uuid(in);if(f.rebindings.put(member,target)!=null)throw new IOException("Duplicate rebind member");}
+                continue;
+            }
             if(extension!=CRYPTO_EXTENSION||!f.crypto.isEmpty())throw new IOException("Unknown or repeated economy frame extension");
             int n=count(in);if(n==0)throw new IOException("Empty crypto extension");
             while(n-->0){UUID id=uuid(in);byte[] hash=new byte[32];in.readFully(hash);

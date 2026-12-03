@@ -54,7 +54,7 @@ public final class TaskData extends WorldSavedData {
     boolean canReattach(Job job,UUID center,Collection<String> currentServerMembers){
         if(!liveFinance()||job==null)return false;
         Set<UUID> required=new HashSet<>(FixedResources.hosts(job.bindings));
-        required.addAll(job.machines);
+        if(required.isEmpty())required.addAll(job.machines);
         return finance().canReattach(job.anchor,job.owner,center,currentServerMembers,required);
     }
     void checkpoint(Job j){if(liveFinance())finance().checkpoint(j);}

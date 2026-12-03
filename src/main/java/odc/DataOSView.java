@@ -20,15 +20,17 @@ final class DataOSView {
     static List<TaskData.Job> jobs(Tiles.Owned tile,TaskData d){
         Set<UUID> anchors=new HashSet<>();List<String> serverMembers=new ArrayList<>();
         Network.Domain domain=Network.scan(tile.getWorld(),tile.getPos());
+        UUID center=tile instanceof Tiles.Computer?d.financialCenter((Tiles.Computer)tile):null;
         if(domain!=null)for(Tiles.Owned t:domain.devices){
             if(t instanceof Tiles.Computer&&Objects.equals(t.owner,tile.owner))anchors.add(((Tiles.Computer)t).id);
             else if(t instanceof Tiles.Rack&&Objects.equals(t.owner,tile.owner)){
                 Tiles.Rack rack=(Tiles.Rack)t;
-                for(int bay=0;bay<rack.capacity();bay++)if(rack.isServer(bay))
-                    serverMembers.add(EconomyStore.member("server",ClusterScheduler.serverId(rack.slots.get(bay))));
+                for(int bay=0;bay<rack.capacity();bay++)if(rack.isServer(bay)){
+                    ItemStack stack=rack.slots.get(bay);boolean had=stack.hasTagCompound()&&stack.getTagCompound().hasUniqueId("ServerId");
+                    serverMembers.add(EconomyStore.member("server",ClusterScheduler.serverId(stack)));if(!had)rack.markDirty();
+                }
             }
         }
-        UUID center=tile instanceof Tiles.Computer?d.financialCenter((Tiles.Computer)tile):null;
         List<TaskData.Job> result=new ArrayList<>();
         for(TaskData.Job j:d.jobs)if(Objects.equals(j.owner,tile.owner)&&
                 (anchors.contains(j.anchor)||d.canReattach(j,center,serverMembers)))result.add(j);

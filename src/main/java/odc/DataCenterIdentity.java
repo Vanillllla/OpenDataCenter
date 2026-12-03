@@ -14,6 +14,27 @@ final class DataCenterIdentity {
      */
     static UUID resolveCenter(EconomyStore store,UUID owner,Collection<String> members,boolean verified)throws IOException{
         if(store==null||owner==null||members==null||members.isEmpty()||!verified||!canResolve(store,members))return null;
+        UUID resolved=store.resolveCenter(owner,members,true);
+        if(resolved!=null)return resolved;
+
+        // Older builds could bind a freshly placed, isolated controller to an empty account
+        // before its cable was connected. Repair that save only if rack/server members identify
+        // exactly one destination and every conflicting account is provably empty.
+        Set<UUID> infrastructureCenters=new HashSet<>(),provisionalCenters=new HashSet<>();
+        for(String member:members){
+            UUID bound=store.binding(member);if(bound==null)continue;
+            if(member.startsWith("rack:")||member.startsWith("server:"))infrastructureCenters.add(bound);
+        }
+        if(infrastructureCenters.size()!=1)return null;
+        UUID target=infrastructureCenters.iterator().next();
+        for(String member:members){
+            UUID bound=store.binding(member);
+            if(bound==null||bound.equals(target))continue;
+            if(!member.startsWith("controller:")&&!member.startsWith("network:"))return null;
+            provisionalCenters.add(bound);
+        }
+        if(provisionalCenters.isEmpty()||!store.rebindEmptyControllerCenters(provisionalCenters,target,owner,members))return null;
+        System.err.println("[ODC] Reattached empty provisional controller account(s) to the verified data center "+target);
         return store.resolveCenter(owner,members,true);
     }
 
