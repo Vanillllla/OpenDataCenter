@@ -15,6 +15,32 @@ final class LaptopShell {
         final int color;
         App(String id,String title,boolean available,int color){this.id=id;this.title=title;this.available=available;this.color=color;}
     }
+    /** Client gate is fail-closed until a server reply confirms delivery. */
+    static final class StarterWelcome {
+        private boolean ready,pending;
+        private UUID nonce;
+        private int remaining;
+        private String status="";
+        boolean ready(){return ready;}
+        boolean pending(){return pending;}
+        boolean canClaim(){return !ready&&!pending&&nonce!=null;}
+        boolean canRetry(){return !ready&&!pending&&nonce==null;}
+        String status(){return status;}
+        UUID begin(boolean claim){
+            if(ready||pending||claim&&nonce==null)return null;
+            UUID token=claim?nonce:new UUID(0,0);
+            nonce=null;pending=true;remaining=200;status="";
+            return token;
+        }
+        void tick(){
+            if(pending&&--remaining<=0){pending=false;nonce=null;status="TIMEOUT";}
+        }
+        void reply(boolean claimed,UUID token,String result){
+            if(ready)return;
+            pending=false;ready=claimed;nonce=claimed?null:token;status=result;
+        }
+    }
+    static final Rect STARTER_BUTTON=new Rect(93,169,254,32);
     private App current;
     App current(){return current;}
     boolean open(App app){return open(app,false);}

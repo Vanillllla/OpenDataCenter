@@ -24,7 +24,9 @@ final class LaptopMenu extends Container {
     final net.minecraft.tileentity.TileEntity placedTile;
     int lastExchangeSerial;
     long lastExchangeRead=Long.MIN_VALUE;
-    UUID marketNonce;
+    UUID marketNonce,starterNonce;
+    boolean starterReady;
+    long lastStarterRequest=Long.MIN_VALUE;
     long lastMarketRequest=Long.MIN_VALUE;
     private LaptopMenu(EntityPlayer player,World world,EnumHand hand){
         this.player=player;this.world=world;this.hand=hand;slot=player.inventory.currentItem;heldLaptop=player.getHeldItem(hand);placed=null;placedTile=null;

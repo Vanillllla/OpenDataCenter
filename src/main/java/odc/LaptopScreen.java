@@ -9,6 +9,8 @@ import java.io.IOException;
 final class LaptopScreen extends GuiContainer {
     private final LaptopMenu menu;
     private final LaptopShell shell=new LaptopShell();
+    private final LaptopShell.StarterWelcome welcome=new LaptopShell.StarterWelcome();
+    private boolean welcomeRequested;
     private final OdnsView odns;
     private final ExchangeView exchange;
     private long clockTick=Long.MIN_VALUE;
@@ -22,6 +24,43 @@ final class LaptopScreen extends GuiContainer {
     }
     private void label(String s,int x,int y,int w,int c){fontRenderer.drawString(fontRenderer.trimStringToWidth(s,w),x,y,c);}
     private void center(String s,int x,int y,int w,int c){String t=fontRenderer.trimStringToWidth(s,w);fontRenderer.drawString(t,x+(w-fontRenderer.getStringWidth(t))/2,y,c);}
+    private void requestWelcome(boolean claim){
+        java.util.UUID token=welcome.begin(claim);
+        if(token!=null)OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,
+            claim?OdnsPackets.STARTER_CLAIM:OdnsPackets.STARTER_STATUS,token,"",0,0));
+    }
+    @Override public void updateScreen(){
+        super.updateScreen();
+        if(!welcomeRequested){welcomeRequested=true;requestWelcome(false);}
+        welcome.tick();
+    }
+    private void welcomeScreen(double mx,double my){
+        drawGradientRect(0,0,440,250,0xff213850,0xff101d30);
+        round(22,27,396,207,0xff263a51);
+        rect(25,27,390,2,ORANGE);
+        // Gift crate pictogram, matching the desktop's pixel style.
+        round(192,42,56,46,0xff364e65);
+        rect(204,56,32,23,0xffdca25c);
+        rect(202,51,36,8,0xfff0be78);
+        rect(218,51,5,28,ORANGE);
+        rect(210,47,10,5,ORANGE);rect(221,47,10,5,ORANGE);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(220,100,0);GlStateManager.scale(1.4,1.4,1);
+        center(tr("welcome_title"),-135,0,270,WHITE);
+        GlStateManager.popMatrix();
+        center(tr("welcome_line1"),35,122,370,0xffd5e0eb);
+        center(tr("welcome_line2"),35,135,370,0xffd5e0eb);
+        center(tr("welcome_once"),35,149,370,0xffaebfd1);
+        LaptopShell.Rect b=LaptopShell.STARTER_BUTTON;
+        boolean enabled=welcome.canClaim()||welcome.canRetry();
+        round(b.x,b.y,b.w,b.h,enabled?(b.hit(mx,my)?0xffffb34a:ORANGE):0xff536172);
+        center(tr(welcome.pending()||!welcomeRequested?"welcome_wait":welcome.canClaim()?"welcome_claim":"welcome_retry"),
+            b.x+4,b.y+12,b.w-8,enabled?INK:WHITE);
+        String status=welcome.status();
+        if("STARTER_SPACE".equals(status))center(tr("welcome_space"),30,213,380,0xffffbd48);
+        else if("RECOVERY".equals(status))center(tr("welcome_recovery"),30,213,380,0xffffbd48);
+        else if("ERROR".equals(status)||"TIMEOUT".equals(status)||"STALE".equals(status))center(tr("welcome_error"),30,213,380,0xffffbd48);
+    }
     @Override public void drawScreen(int mouseX,int mouseY,float partialTicks){
         drawDefaultBackground();
         LaptopShell.View view=new LaptopShell.View(width,height);
@@ -31,10 +70,13 @@ final class LaptopScreen extends GuiContainer {
         GlStateManager.scale(view.scale,view.scale,1);
         try{
             rect(0,0,440,250,0xff172333);
-            exchange.tick(shell.current()==null);
-            if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();
-            if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else desktop(mx,my);
-            taskbar(mx,my);
+            if(!welcome.ready())welcomeScreen(mx,my);
+            else{
+                exchange.tick(shell.current()==null);
+                if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();
+                if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else desktop(mx,my);
+                taskbar(mx,my);
+            }
             LaptopShell.Rect close=LaptopShell.CLOSE;
             round(close.x,close.y,close.w,close.h,close.hit(mx,my)?0xffb94747:0xff334458);
             center("x",close.x,close.y+6,close.w,WHITE);
@@ -104,6 +146,10 @@ final class LaptopScreen extends GuiContainer {
         if(button!=0)return;
         LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
         if(LaptopShell.CLOSE.hit(x,y)){if(mc.player!=null)mc.player.closeScreen();return;}
+        if(!welcome.ready()){
+            if(LaptopShell.STARTER_BUTTON.hit(x,y)&&!welcome.pending())requestWelcome(welcome.canClaim());
+            return;
+        }
         if(LaptopShell.HOME.hit(x,y)){home();return;}
         if(y<0||y>=LaptopShell.APP_BOTTOM||x<0||x>=LaptopShell.WIDTH)return;
         if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();}}
@@ -119,7 +165,13 @@ final class LaptopScreen extends GuiContainer {
     private void home(){if(shell.current()==LaptopShell.App.MARKET)odns.close();exchange.close();shell.home();}
     void exchangeUpdate(ExchangePackets.View view){exchange.update(view);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
     void cryptoUpdate(net.minecraft.nbt.NBTTagCompound tag){exchange.usbChanged(tag);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
-    void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){odns.update(tag);}
+    void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){
+        if(tag.getBoolean("StarterWelcome")){
+            welcome.reply(tag.getBoolean("StarterClaimed"),tag.hasUniqueId("Nonce")?tag.getUniqueId("Nonce"):null,tag.getString("Result"));
+            return;
+        }
+        if(welcome.ready())odns.update(tag);
+    }
     @Override protected void keyTyped(char ch,int key)throws IOException{
         if(shell.current()==LaptopShell.App.MARKET&&odns.key(ch,key))return;
         if(shell.current()==LaptopShell.App.EXCHANGE&&exchange.key(ch,key))return;

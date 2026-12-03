@@ -901,3 +901,14 @@ gui.odc.graphics.static_model_detail.tip=Сохраняет все декора�
 gui.odc.transformer.buffer=Буфер
 gui.odc.transformer.buffer_energy=Заряд: %d / %d Дж
 gui.odc.transformer.buffer_duration=Полный заряд: %d с при номинале
+
+gui.odc.laptop.welcome_title=Добро пожаловать в OpenDataCenter!
+gui.odc.laptop.welcome_line1=Ваш первый дата-центр начинается здесь.
+gui.odc.laptop.welcome_line2=Получите бесплатное оборудование и комплектующие.
+gui.odc.laptop.welcome_once=Один стартовый комплект на игрока.
+gui.odc.laptop.welcome_claim=Получить стартовый комплект
+gui.odc.laptop.welcome_retry=Проверить снова
+gui.odc.laptop.welcome_wait=Ожидание ответа сервера...
+gui.odc.laptop.welcome_space=Освободите место в инвентаре и повторите попытку.
+gui.odc.laptop.welcome_recovery=Требуется восстановление предыдущего заказа.
+gui.odc.laptop.welcome_error=Нет подтверждения сервера. Повторите попытку.

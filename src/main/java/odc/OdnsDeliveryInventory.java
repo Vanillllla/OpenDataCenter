@@ -23,6 +23,12 @@ final class OdnsDeliveryInventory {
             }
         }
     }
+    /** Commit a fully staged delivery while preserving unchanged stack identities.
+     * Held laptop containers validate the original server-side stack object. */
+    static void applyStaged(List<ItemStack> slots,List<ItemStack> staged){
+        if(slots.size()!=staged.size())throw new IllegalArgumentException("Inventory size changed");
+        for(int i=0;i<slots.size();i++)if(!ItemStack.areItemStacksEqual(slots.get(i),staged.get(i)))slots.set(i,staged.get(i));
+    }
     static void sync(List<ItemStack> slots,Consumer<SPacketSetSlot> send){
         // Vanilla window -2 updates InventoryPlayer directly, even with a slotless laptop open.
         // Window 0 updates are ignored for non-hotbar slots while another container is open.

@@ -4,7 +4,38 @@ import java.util.*;
 public final class LaptopShellTest {
     private static int checks;
     private static void check(boolean yes){checks++;if(!yes)throw new AssertionError("Laptop shell check "+checks);}
+    private static void welcome(){
+        LaptopShell.StarterWelcome w=new LaptopShell.StarterWelcome();
+        UUID first=UUID.randomUUID(),retry=UUID.randomUUID();
+        check(!w.ready()&&w.canRetry()&&!w.canClaim());
+        check(w.begin(true)==null);
+        check(w.begin(false).equals(new UUID(0,0))&&w.pending());
+        check(w.begin(false)==null&&w.begin(true)==null);
+        w.reply(false,first,"READY");
+        check(w.canClaim()&&!w.ready()&&!w.pending());
+        check(w.begin(true).equals(first)&&w.pending()&&w.begin(true)==null);
+        w.reply(false,retry,"STARTER_SPACE");
+        check(!w.ready()&&w.canClaim()&&w.status().equals("STARTER_SPACE"));
+        check(w.begin(true).equals(retry));
+        for(int i=0;i<200;i++)w.tick();
+        check(w.canRetry()&&!w.ready()&&w.status().equals("TIMEOUT"));
+        check(w.begin(false)!=null);
+        w.reply(true,null,"STARTER_CLAIMED");
+        check(w.ready()&&!w.canClaim()&&!w.canRetry()&&w.begin(true)==null);
+        w.reply(false,first,"STALE");
+        check(w.ready()); // A stale reply cannot lock an unlocked desktop.
+        LaptopShell.StarterWelcome returning=new LaptopShell.StarterWelcome();
+        returning.begin(false);returning.reply(true,null,"STARTER_CLAIMED");
+        check(returning.ready());
+        LaptopShell.StarterWelcome error=new LaptopShell.StarterWelcome();
+        error.begin(false);error.reply(false,null,"ERROR");
+        check(error.canRetry()&&!error.ready());
+        LaptopShell.Rect b=LaptopShell.STARTER_BUTTON;
+        check(b.x>=0&&b.y>=0&&b.x+b.w<=LaptopShell.WIDTH&&b.y+b.h<=LaptopShell.APP_BOTTOM);
+        check(!LaptopShell.CLOSE.hit(b.x,b.y)&&!LaptopShell.HOME.hit(b.x,b.y));
+    }
     public static void main(String[] args){
+        welcome();
         LaptopShell shell=new LaptopShell();
         check(shell.current()==null);
         Set<String> ids=new HashSet<>();

@@ -901,3 +901,14 @@ gui.odc.graphics.static_model_detail.tip=Retain all decorative fins, vent slats 
 gui.odc.transformer.buffer=Buffer
 gui.odc.transformer.buffer_energy=Stored: %d / %d J
 gui.odc.transformer.buffer_duration=Full charge: %d s at rated output
+
+gui.odc.laptop.welcome_title=Welcome to OpenDataCenter!
+gui.odc.laptop.welcome_line1=Your first data center starts here.
+gui.odc.laptop.welcome_line2=Collect free equipment and components to get started.
+gui.odc.laptop.welcome_once=One starter kit per player.
+gui.odc.laptop.welcome_claim=Claim starter kit
+gui.odc.laptop.welcome_retry=Check again
+gui.odc.laptop.welcome_wait=Checking with server...
+gui.odc.laptop.welcome_space=Free up space in your main inventory and try again.
+gui.odc.laptop.welcome_recovery=An earlier order needs recovery. Check again.
+gui.odc.laptop.welcome_error=Server confirmation unavailable. Try again.

@@ -39,7 +39,7 @@ public final class ExchangePackets {
     }
     private static void process(EntityPlayerMP p,Request r){
         LaptopMenu m=LaptopMenu.active(p,r.window);
-        if(m==null||r.action<0||r.action>TRADES||r.serial<=m.lastExchangeSerial||r.offset<0||r.offset>ExchangeMarket.MAX_POINTS)return;
+        if(m==null||!m.starterReady||r.action<0||r.action>TRADES||r.serial<=m.lastExchangeSerial||r.offset<0||r.offset>ExchangeMarket.MAX_POINTS)return;
         m.lastExchangeSerial=r.serial;
         long tick=p.world.getTotalWorldTime();
         // Bound read traffic per session; a client retries read-only requests after timeout.

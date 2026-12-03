@@ -91,3 +91,5 @@ Replaces session-only cart storage. Each placed laptop stores ODNSCart in its ti
 ## 0.7.6.23 — Pool configurator
 
 `odc:pool_configurator` is a reusable red USB-shaped item under Other / Misc. Default price 25000 milli-NCoin (25 NCoin), editable as the other equipment price. Main-hand right-click on air or a passive block opens a single name field and Save; Enter also saves, Escape cancels. The name is stored in item NBT (32 characters, blank means Default). Right-click on a rack server's front applies the saved name via TaskData.setPool instead of opening the server menu. Rack ownership, reach, glass door and existing active-task/retained-data restrictions remain. The tool is not consumed and does not create an alternate crafting recipe.
+
+> Update 0.8.0.11-alpha: the starter kit is now presented as a mandatory first-use laptop welcome, with server-confirmed completion before opening applications. Existing starter archive and atomic inventory delivery remain authoritative; see [laptop welcome](LAPTOP_SHELL_0721.md).

@@ -46,7 +46,7 @@ public final class CryptoPackets {
             tile=terminal.tile;port=((Tiles.Computer)tile).usb;session=terminal.crypto;
         }else if(c instanceof LaptopMenu){
             LaptopMenu laptop=LaptopMenu.active(p,r.window);
-            if(laptop==null||laptop.usbTile()==null)return;
+            if(laptop==null||!laptop.starterReady||laptop.usbTile()==null)return;
             tile=laptop.usbTile();port=((LaptopTile)tile).usb;session=laptop.crypto;
         }else return;
         long tick=p.world.getTotalWorldTime();

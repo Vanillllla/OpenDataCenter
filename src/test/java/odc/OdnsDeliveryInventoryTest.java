@@ -46,6 +46,15 @@ public final class OdnsDeliveryInventoryTest {
             check(packet.getWindowId()==-2&&packet.getSlot()==i,"direct inventory index "+i);
             check(ItemStack.areItemStacksEqual(packet.getStack(),slots.get(i)),"authoritative stack "+i);
         }
+        // The staged starter delivery must keep the actual held stack object
+        // or the active laptop session becomes invalid before its welcome reply.
+        List<ItemStack> live=NonNullList.withSize(36,ItemStack.EMPTY);
+        ItemStack held=new ItemStack(Items.BOOK,1);live.set(0,held);
+        List<ItemStack> staged=new ArrayList<>();for(ItemStack stack:live)staged.add(stack.copy());
+        OdnsDeliveryInventory.insert(staged,64,new ItemStack(Items.IRON_INGOT,32));
+        check(live.get(1).isEmpty(),"staging does not change inventory");
+        OdnsDeliveryInventory.applyStaged(live,staged);
+        check(live.get(0)==held&&live.get(1).getCount()==32,"delivery preserves held laptop identity");
         Map<String,Integer> kit=new HashMap<>();
         for(OdnsJournal.Line line:StarterKit.contents()){
             if(line.loose)kit.putAll(OdnsRules.Configuration.looseItems(line.item,line.components(),1));

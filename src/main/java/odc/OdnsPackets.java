@@ -9,6 +9,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.*;
 import net.minecraftforge.fml.relauncher.Side;
 
 public final class OdnsPackets {
+    static final int STARTER_STATUS=7, STARTER_CLAIM=8;
     static SimpleNetworkWrapper channel;
     static void register(){
         channel=NetworkRegistry.INSTANCE.newSimpleChannel("odc_odns");
@@ -42,7 +43,7 @@ public final class OdnsPackets {
         public void fromBytes(ByteBuf b){
             if(b.readableBytes()>28000)throw new IllegalArgumentException("ODNS request too large");
             window=b.readInt();action=b.readUnsignedByte();nonce=new UUID(b.readLong(),b.readLong());quantity=b.readInt();quote=b.readLong();item=ByteBufUtils.readUTF8String(b);
-            if(item.length()>128||action!=0&&action!=2&&action!=4&&action!=5&&action!=6)throw new IllegalArgumentException("Invalid ODNS request");
+            if(item.length()>128||action!=0&&action!=2&&action!=4&&action!=5&&action!=6&&action!=STARTER_STATUS&&action!=STARTER_CLAIM)throw new IllegalArgumentException("Invalid ODNS request");
             if(action==4||action==5){
                 revision=new UUID(b.readLong(),b.readLong());
                 int n=b.readUnsignedByte();if((action==4&&n<1)||n>OdnsRules.CART_LINES)throw new IllegalArgumentException("Invalid cart size");
@@ -70,6 +71,8 @@ public final class OdnsPackets {
     }
     private static void process(EntityPlayerMP p,Request m){
         LaptopMenu menu=LaptopMenu.active(p,m.window);if(menu==null)return;
+        if(m.action==STARTER_STATUS||m.action==STARTER_CLAIM){starter(p,menu,m);return;}
+        if(!menu.starterReady)return;
         if(m.action==2){menu.marketNonce=null;return;}
         if(m.action==5){saveCart(p,menu,m);return;}
         if(m.action==0)menu.exchange.close();
@@ -114,6 +117,41 @@ public final class OdnsPackets {
             if(!"RECOVERY".equals(status)){menu.marketNonce=UUID.randomUUID();tag.setUniqueId("Nonce",menu.marketNonce);}
         }catch(Exception e){tag.setString("Result","ERROR");System.err.println("[ODC] ODNS operation failed for "+p.getName()+": "+e);}
         tag.setTag("CartState",menu.marketCart().view());
+        channel.sendTo(new View(m.window,tag),p);
+    }
+    /** Dedicated lightweight welcome handshake, using the existing durable
+     * per-bank starter journal. No catalogue or purchase is required. */
+    private static void starter(EntityPlayerMP p,LaptopMenu menu,Request m){
+        long tick=p.getServerWorld().getTotalWorldTime();
+        if(menu.lastStarterRequest==tick)return;
+        menu.lastStarterRequest=tick;
+        boolean authorized=menu.starterNonce!=null&&menu.starterNonce.equals(m.nonce);
+        menu.starterNonce=null;
+        NBTTagCompound tag=new NBTTagCompound();
+        tag.setBoolean("StarterWelcome",true);
+        String status="ERROR";
+        try{
+            EconomyStore store=EconomyAccess.get(p.world);
+            EconomyStore.Account bank=EconomyAccess.bank(p);
+            if(OdnsMarket.starterClaimed(p,bank.id))status="STARTER_CLAIMED";
+            else if(m.action==STARTER_CLAIM&&!authorized)status="STALE";
+            else{
+                // Recover a previously requested delivery, never create a new
+                // starter order merely because the laptop was opened.
+                status=OdnsMarket.recover(p,store,bank);
+                if(m.action==STARTER_CLAIM&&"READY".equals(status)&&!OdnsMarket.starterClaimed(p,bank.id))
+                    status=OdnsMarket.claimStarter(p,bank.id);
+            }
+            menu.starterReady=OdnsMarket.starterClaimed(p,bank.id);
+            tag.setBoolean("StarterClaimed",menu.starterReady);
+            if(!menu.starterReady&&("READY".equals(status)||"STARTER_SPACE".equals(status)||"STALE".equals(status)||"OK".equals(status))){
+                menu.starterNonce=UUID.randomUUID();tag.setUniqueId("Nonce",menu.starterNonce);
+            }
+        }catch(Exception e){
+            System.err.println("[ODC] Starter welcome failed for "+p.getName()+": "+e);
+            status="ERROR";
+        }
+        tag.setString("Result",status);
         channel.sendTo(new View(m.window,tag),p);
     }
     private static OdnsCart reconcile(LaptopMenu menu,EconomyStore store){

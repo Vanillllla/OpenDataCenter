@@ -199,7 +199,7 @@ final class OdnsMarket {
                 if(!remaining.isEmpty())return "STARTER_SPACE";
             }
             if(order.stage==OdnsJournal.Stage.PREPARED)journal.transition(order,OdnsJournal.Stage.DELIVERING);
-            for(int i=0;i<staged.size();i++)p.inventory.mainInventory.set(i,staged.get(i));
+            OdnsDeliveryInventory.applyStaged(p.inventory.mainInventory,staged);
             try{StarterKit.saveDelivery(p);}
             catch(IOException|RuntimeException ex){
                 for(int i=0;i<original.size();i++)p.inventory.mainInventory.set(i,original.get(i));
