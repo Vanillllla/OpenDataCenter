@@ -203,6 +203,19 @@ final class BalanceEconomy {
     static BalanceEconomy current(){return BalanceCatalog.current().economy;}
     long interval(int type){return Workload.contract(type)?1000:Workload.service(type)?serviceInterval:miningInterval;}
     double factor(int type){return Workload.contract(type)?scoreFactor:Workload.service(type)?serviceFactor:miningFactor;}
+    /** Planning input only; never used as an actual allocation or credited income. */
+    static long previewCompute(String value){
+        try{BigDecimal score=new BigDecimal(value);if(score.signum()<=0||score.compareTo(BigDecimal.valueOf(100000))>0)return 0;return score.multiply(BigDecimal.valueOf(TaskEngine.SCALE)).longValueExact();}catch(IllegalArgumentException|ArithmeticException invalid){return 0;}
+    }
+    long previewReward(int type,long compute,long millis){
+        if(Workload.contract(type)||compute<=0||millis<=0)return 0;
+        return java.math.BigInteger.valueOf(ratePerSecond(type,compute)).multiply(java.math.BigInteger.valueOf(millis)).divide(java.math.BigInteger.valueOf(1000L*TaskEngine.SCALE)).min(java.math.BigInteger.valueOf(Long.MAX_VALUE)).longValue();
+    }
+    long previewPenalty(int type,long compute){
+        if(!Workload.service(type))return 0;
+        long payment=previewReward(type,compute,interval(type));
+        long total=0;for(int i=0;i<servicePenaltyPeriods;i++)total=EventJournal.saturate(total,payment);return total;
+    }
     long ratePerSecond(int type,long compute){
         return Math.round(compute*factor(type)*(Workload.contract(type)?1:1000));
     }
