@@ -95,12 +95,12 @@ The standalone [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tre
 | 0.7.6.1–0.7.6.11 | JSON balance, difficulty profiles, pool task failover, ODNS promotions, prebuilt servers, custom configurator and shopping cart | Implemented in source |
 | **0.7.6.x** | Survival progression, balance tuning, previous-stage fixes and agreed improvements | **In progress** |
 | 0.8.1 | Energy integrations (HBM, Forge Energy and other energy mods) | Planned |
-| 0.8.2 | Public API & Config | Planned |
+| 0.8.2 | Built-in in-game mod guide | Planned |
 | 0.8.3 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio is planned for 0.8.3, after energy integrations and Public API & Config. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The laptop is the mod's only crafting-table recipe (three glass panes, two iron blocks, one diamond and three stone buttons); other equipment is sold through ODNS Market. The craftable, placeable laptop (right-click to use; Shift+right-click in air for portable use) provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
+The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio is planned for 0.8.3, after energy integrations and the in-game guide. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). The laptop is the mod's only crafting-table recipe (three glass panes, two iron blocks, one diamond and three stone buttons); other equipment is sold through ODNS Market. The craftable, placeable laptop (right-click to use; Shift+right-click in air for portable use) provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS, NetOS and Exchange icons are inactive. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -180,12 +180,12 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | 0.7.6.1–0.7.6.11 | JSON-баланс, профили сложности, восстановление задач, акции, готовые серверы, конфигуратор и корзина ODNS | Реализовано в исходниках |
 | **0.7.6.x** | Прогрессия выживания, балансировка, исправления прежних этапов и согласованные доработки | **В работе** |
 | 0.8.1 | Энергетические интеграции (HBM, Forge Energy и другие энергетические моды) | Запланировано |
-| 0.8.2 | Public API & Config — публичный API и конфигурация | Запланировано |
+| 0.8.2 | Встроенный игровой гайд по моду | Запланировано |
 | 0.8.3 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 
-Игровые проверки завершённых этапов подтверждены владельцем проекта. Экономическое ядро реализовано в исходниках; игровые начисления пока используют прежние балансы до этапа интеграции. Звуковое оформление — в 0.8.3, после энергетических интеграций и Public API & Config. [Техническая документация ядра](docs/ECONOMY_CORE_0711.md).
+Игровые проверки завершённых этапов подтверждены владельцем проекта. Экономическое ядро реализовано в исходниках; игровые начисления пока используют прежние балансы до этапа интеграции. Звуковое оформление — в 0.8.3, после энергетических интеграций и встроенного гайда. [Техническая документация ядра](docs/ECONOMY_CORE_0711.md).
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)
 
