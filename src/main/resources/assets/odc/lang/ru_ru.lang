@@ -833,10 +833,8 @@ gui.odc.pool_tool.saved=Пул сохранён: %s
 gui.odc.pool_tool.applied=Назначен пул: %s
 gui.odc.pool_tool.blocked=Нельзя сменить пул: сервер занят задачами или хранит данные.
 
-gui.odc.odns.starter=Стартовый комплект дата-центра · 0 NC
 gui.odc.odns.STARTER_SPACE=Освободите место в основном инвентаре
 gui.odc.odns.STARTER_OK=Стартовый комплект доставлен
-gui.odc.odns.STARTER_CLAIMED=Стартовый комплект получен
 gui.odc.exchange.fee=Комиссия
 gui.odc.exchange.gross=Стоимость сделки
 tasks.odc.size6=Многочасовой

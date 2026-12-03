@@ -43,7 +43,7 @@ public final class OdnsPackets {
         public void fromBytes(ByteBuf b){
             if(b.readableBytes()>28000)throw new IllegalArgumentException("ODNS request too large");
             window=b.readInt();action=b.readUnsignedByte();nonce=new UUID(b.readLong(),b.readLong());quantity=b.readInt();quote=b.readLong();item=ByteBufUtils.readUTF8String(b);
-            if(item.length()>128||action!=0&&action!=2&&action!=4&&action!=5&&action!=6&&action!=STARTER_STATUS&&action!=STARTER_CLAIM)throw new IllegalArgumentException("Invalid ODNS request");
+            if(item.length()>128||action!=0&&action!=2&&action!=4&&action!=5&&action!=STARTER_STATUS&&action!=STARTER_CLAIM)throw new IllegalArgumentException("Invalid ODNS request");
             if(action==4||action==5){
                 revision=new UUID(b.readLong(),b.readLong());
                 int n=b.readUnsignedByte();if((action==4&&n<1)||n>OdnsRules.CART_LINES)throw new IllegalArgumentException("Invalid cart size");
@@ -89,7 +89,6 @@ public final class OdnsPackets {
             String status;
             if(m.action==0)status=OdnsMarket.recover(p,store,bank);
             else if(!authorized)status="STALE";
-            else if(m.action==6)status=OdnsMarket.claimStarter(p,bank.id);
             else if(!cart.revision.equals(m.revision)||!OdnsRules.sameCart(cart.lines,m.cart))status="CART_CHANGED";
             else{
                 // Save the operation identity before charging; a later refresh can settle a lost reply.
@@ -104,7 +103,6 @@ public final class OdnsPackets {
                 if(m.action==0&&receipt!=null&&receipt.ok()&&"READY".equals(status))status="OK";
             }
             tag.setLong("AssemblyFee",BalanceEconomy.current().assemblyFee);
-            tag.setBoolean("StarterClaimed",OdnsMarket.starterClaimed(p,bank.id));
             tag.setLong("Balance",store.account(bank.id).nc);tag.setString("Result",status);tag.setString("PriceMultiplier",OdnsMarket.worldMultiplier(store).stripTrailingZeros().toPlainString());
             OdnsRules.Promotions promo=OdnsMarket.promotions(p.world);
             long clock=OdnsPromotions.overworld(p.world).getTotalWorldTime();

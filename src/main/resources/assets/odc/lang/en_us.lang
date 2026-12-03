@@ -833,10 +833,8 @@ gui.odc.pool_tool.saved=Pool saved: %s
 gui.odc.pool_tool.applied=Pool assigned: %s
 gui.odc.pool_tool.blocked=Cannot change pool: server has active work or retained data.
 
-gui.odc.odns.starter=Starter Data Center Kit · 0 NC
 gui.odc.odns.STARTER_SPACE=Clear space in your main inventory
 gui.odc.odns.STARTER_OK=Starter kit delivered
-gui.odc.odns.STARTER_CLAIMED=Starter kit claimed
 gui.odc.exchange.fee=Fee
 gui.odc.exchange.gross=Trade value
 tasks.odc.size6=Multi-hour

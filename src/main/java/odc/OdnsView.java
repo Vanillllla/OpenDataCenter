@@ -42,7 +42,6 @@ final class OdnsView {
     private static final int CATALOG_ROWS=6,CATALOG_PAGE=2*CATALOG_ROWS,CART_ROWS=6,CONFIG_SLOTS=LaptopShell.ConfigLayout.SLOTS,CONFIG_CANDIDATES=LaptopShell.ConfigLayout.CANDIDATES,DETAIL_ROWS=6;
     private int sort=PRICE_ASC,scroll,filterScroll,detailScroll,catalogScroll;
     private boolean pending;
-    private boolean starterClaimed;
     private long pendingUntil;
     private final List<CartLine> cart=new ArrayList<>();
     private int cartScroll;
@@ -96,12 +95,6 @@ final class OdnsView {
         long[] quotes=new long[cart.size()];for(int i=0;i<cart.size();i++)quotes[i]=linePrice(cart.get(i));
         checkoutToken=nonce;nonce=null;pending=true;pendingUntil=clock()+200;focus="";
         OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,checkoutToken,cartRevision,cart,quotes,total));
-    }
-    private void claimStarter(){
-        if(pending||starterClaimed||nonce==null)return;
-        pending=true;pendingUntil=clock()+200;
-        OdnsPackets.channel.sendToServer(new OdnsPackets.Request(menu.windowId,6,nonce,"",0,0));
-        nonce=null;
     }
     private void cartIcon(){
         LaptopShell.Rect r=LaptopShell.MARKET_CART;int x=r.x,y=r.y;
@@ -357,7 +350,6 @@ final class OdnsView {
             return;
         }
         if(tag.hasKey("Balance"))balance=tag.getLong("Balance");if(tag.hasKey("PriceMultiplier"))priceMultiplier=tag.getString("PriceMultiplier");result=tag.getString("Result");
-        if(tag.hasKey("StarterClaimed"))starterClaimed=tag.getBoolean("StarterClaimed");
         if(tag.hasKey("AssemblyFee"))assemblyFee=tag.getLong("AssemblyFee");
         if(tag.hasKey("PromoRefresh")){
             long until=tag.getLong("PromoRefresh");nextRefresh=clock()+Math.min(600L,Math.max(1L,until));
@@ -517,11 +509,7 @@ final class OdnsView {
     }
     private void drawList(){
         label(tr("catalog")+" > "+(category.isEmpty()?tr("all"):tr("cat."+category)),10,36,420,MUTED);
-        if(PREBUILT_GROUP.equals(category)){
-            String caption=result.startsWith("STARTER_")?tr(result):tr(starterClaimed?"STARTER_CLAIMED":"starter");
-            button(caption,10,44,246,16,starterClaimed?WHITE:0xffffe6cb,INK,
-                !pending&&!starterClaimed&&nonce!=null?this::claimStarter:null);
-        }else label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
+        label((category.isEmpty()?tr("all"):tr("cat."+category))+"  ("+results.size()+")",10,48,236,INK);
         button(tr("sort."+sort),265,44,164,16,WHITE,BLUE,()->{sort=sort==PRICE_ASC?PRICE_DESC:PRICE_ASC;scroll=0;refresh();});
         round(9,LIST_TOP,130,LaptopShell.APP_BOTTOM-LIST_TOP-5,WHITE);
         button(tr("reset"),14,69,120,15,BG,BLUE,()->{filter.clear();focus="";scroll=0;refresh();});
