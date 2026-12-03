@@ -17,7 +17,7 @@ public final class ClusterScheduler {
     static final class Ref {final Tiles.Rack rack;final int bay;Ref(Tiles.Rack r,int b){rack=r;bay=b;}}
     static int add(int a,int b){return (int)Math.min(Integer.MAX_VALUE,(long)a+b);}
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent e){World w=e.world;if(e.phase!=TickEvent.Phase.END||w.isRemote||w.getTotalWorldTime()%20!=0)return;
-        TaskData d=TaskData.get(w);OfflineState offline=OfflineState.get(w);PowerTickets.sync(w,offline,d);PowerGrid.begin(w);d.clock();for(TaskData.Job j:d.jobs){j.work=j.usedCPU=j.usedGPU=j.usedRAM=j.usedDisk=j.usedNet=0;j.full=false;}
+        TaskData d=TaskData.get(w);OfflineState offline=OfflineState.get(w);PowerTickets.sync(w,offline,d);offline.beginTransitions(w,d);PowerGrid.begin(w);d.clock();offline.protectTransitionTasks(w,d);for(TaskData.Job j:d.jobs){j.work=j.usedCPU=j.usedGPU=j.usedRAM=j.usedDisk=j.usedNet=0;j.full=false;}
         Set<net.minecraft.util.math.BlockPos> paused=offline.paused(w,d);
         List<TileEntity> powerOrder=new ArrayList<>(w.loadedTileEntityList);powerOrder.sort(Network.ORDER);
         for(TileEntity t:powerOrder)if(t instanceof Tiles.Rack&&Network.live(w,t))PersistentThermal.reconcile(offline,(Tiles.Rack)t);

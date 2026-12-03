@@ -71,6 +71,10 @@ public final class TaskData extends WorldSavedData {
     final ContractMarket market=new ContractMarket();
     private final Map<UUID,AllocationCache> cache=new HashMap<>();
     private final Set<UUID> usedCaches=new HashSet<>();
+    private final Set<Job> transitionPaused=Collections.newSetFromMap(new IdentityHashMap<Job,Boolean>());
+    void transitionPause(UUID anchor,UUID owner){
+        for(Job j:jobs)if(j.enabled&&anchor.equals(j.anchor)&&owner.equals(j.owner)&&!j.terms.hasKey("End"))transitionPaused.add(j);
+    }
     private long worldMillis=System.currentTimeMillis();private boolean timeLoaded;
     long now(){return worldMillis;}
     void restoreClock(long time,long tick){if(!timeLoaded){worldMillis=time;timeLoaded=true;}else worldMillis=Math.max(worldMillis,time);ticks=Math.max(ticks,tick);}
@@ -85,6 +89,7 @@ public final class TaskData extends WorldSavedData {
         List<Job> reservations=reservingJobs();return anchor==null?FixedResources.plan(nodes,reservations,local,caps,wan,excluded,networkBlocked):cache.computeIfAbsent(anchor,id->new AllocationCache()).get(nodes,reservations,local,caps,wan,excluded,networkBlocked);
     }
     void clock(){
+        transitionPaused.clear();
         if(liveFinance())finance().startCycle();
         ticks++;
         // Exactly one simulated second per 20 game ticks, never wall-clock catch-up.
@@ -246,11 +251,15 @@ public final class TaskData extends WorldSavedData {
         return penalty;
     }
     void finishCycle() {
-        for(Job j:jobs)if(j.enabled&&!j.served&&!j.failoverPending()&&!j.bindings.isEmpty())resourceState(j,true);
-        for(Job j:jobs) if(!j.served && !j.failoverPending() && !j.machines.isEmpty()) {
+        for(Job j:jobs)if(j.enabled&&!j.served&&!transitionPaused.contains(j)&&!j.failoverPending()&&!j.bindings.isEmpty())resourceState(j,true);
+        for(Job j:jobs) if(!j.served && !transitionPaused.contains(j) && !j.failoverPending() && !j.machines.isEmpty()) {
             if(j.periodic()&&(!liveFinance()||j.financeAllowed)) interrupt(j,false);
             else {j.machines=Collections.emptySet();j.cachedRate=0;}
         }
+        // A short handoff preserves assignments and accrued fractions but
+        // never marks work served or advances a payment clock.
+        for(Job j:transitionPaused)if(!j.served)j.lastAccounting=now();
+        transitionPaused.clear();
         if(liveFinance()){market.tick(this,now());finance().endCycle();}
         Set<UUID> liveJobs=new HashSet<>();for(Job j:jobs)if(j.enabled&&!j.terms.hasKey("End")){liveJobs.add(j.terms.getUniqueId("Key"));}resourceFaults.keySet().retainAll(liveJobs);routeFaults.keySet().retainAll(liveJobs);
         domains.keySet().retainAll(usedCaches);cache.keySet().retainAll(usedCaches);

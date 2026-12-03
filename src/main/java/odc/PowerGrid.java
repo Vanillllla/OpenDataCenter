@@ -240,7 +240,8 @@ final class PowerGrid {
         Topology t=topology(w);t.settling=false;for(Domain d:t.domains)d.reset();
         Map<Object,ExternalWindow> bySource=ExternalWindow.bySource(previous.values());
         for(Domain d:t.domains){
-            d.lostSupply=d.sources.isEmpty()&&!Collections.disjoint(d.consumers,previouslySupplied);
+            // A known incomplete footprint indicates chunk absence, not a cut cable.
+            d.lostSupply=d.complete&&d.sources.isEmpty()&&!Collections.disjoint(d.consumers,previouslySupplied);
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
             // Preserve the shortage streak only for identical sources and footprint.

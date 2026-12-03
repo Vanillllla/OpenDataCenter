@@ -59,7 +59,8 @@ public final class Network {
     }
     static void revokeDisconnected(World w){
         if(!ODC.requireEnergy||w.isRemote)return;
-        for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if(isPowerDevice(t)&&live(w,t)){
+        Set<BlockPos> paused=OfflineState.get(w).paused(w,TaskData.get(w));
+        for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if(isPowerDevice(t)&&live(w,t)&&!paused.contains(t.getPos())){
             if(t instanceof Tiles.Rack){
                 Tiles.Rack r=(Tiles.Rack)t;
                 if(r.role!=-1&&!r.energy.fed()&&r.enabledMask!=0)r.energy.tripGrid();

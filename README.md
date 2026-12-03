@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.0.7-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.0.8-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -200,3 +200,5 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 Graphics settings / Настройки графики: [Graphics profiles and LOD](docs/GRAPHICS_SETTINGS.md).
 
 Transformer energy buffer / Энергетический буфер трансформаторов: [15-second reserve](docs/TRANSFORMER_BUFFER.md).
+
+Persistent simulation transitions / Стабилизация фоновой симуляции: [technical notes](docs/PERSISTENT_TRANSITIONS.md).

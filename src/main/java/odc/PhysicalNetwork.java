@@ -98,7 +98,9 @@ public final class PhysicalNetwork extends WorldSavedData {
     private static PhysicalTopology.Device device(World w,BlockPos p,UUID id,PhysicalTopology.Type type,String name,String model,int capacity,int used,boolean powered,UUID parent,int slot,int port){return new PhysicalTopology.Device(id,type,name,model,pos(p),w.provider.getDimension(),capacity,used,powered,parent,slot,port);}
     private void refresh(World w,BlockPos p){
         if(!w.isBlockLoaded(p)){verify(pos(p),false);return;} // never erase an unloaded block
-        PhysicalTopology.Pos key=pos(p);PhysicalTopology.Kind k=kind(w.getBlockState(p).getBlock());
+        PhysicalTopology.Pos key=pos(p);
+        if(OfflineState.get(w).preserveRouting(w,p)){verify(key,false);return;}
+        PhysicalTopology.Kind k=kind(w.getBlockState(p).getBlock());
         if(k==null||Blocks.Station.part(w.getBlockState(p))){verify(key,false);if(topology.put(key,null))markDirty();if(controllers.remove(key)!=null)markDirty();return;}
         List<PhysicalTopology.Device> devices=new ArrayList<>();TileEntity tile=w.getTileEntity(p);int opticalMask=63;
         if(k==PhysicalTopology.Kind.RACK){

@@ -36,16 +36,38 @@ public final class OfflineState extends WorldSavedData {
         List<Group> groups=new ArrayList<>();
         Set<PhysicalTopology.Pos> routing=new HashSet<>();
         PersistentThermal thermal=new PersistentThermal();
+        final PersistentPower.Transition transition=new PersistentPower.Transition();
+        int missingGridCycles;
+        long missingGridTick=Long.MIN_VALUE;
     }
     final Map<UUID,Snapshot> snapshots=new HashMap<>();final Map<UUID,Integer> faults=new HashMap<>();
     final Map<UUID,PersistentThermal.Server> pendingThermal=new HashMap<>();
     public OfflineState(){super(KEY);}public OfflineState(String n){super(n);}
     static OfflineState get(World w){net.minecraft.world.storage.MapStorage s=w.getPerWorldStorage();OfflineState d=(OfflineState)s.getOrLoadData(OfflineState.class,KEY);if(d==null){d=new OfflineState();s.setData(KEY,d);}return d;}
-    static PersistentPower.Mode mode(World w,Snapshot s){
-        int loaded=0;for(BlockPos p:s.consumers)if(w.isBlockLoaded(p))loaded++;
+    static PersistentPower.Mode rawMode(World w,Snapshot s){
+        int loaded=0;boolean ready=true;
+        for(BlockPos p:s.consumers)if(w.isBlockLoaded(p)){
+            loaded++;TileEntity tile=w.getTileEntity(p);
+            if(!Network.live(w,tile)||!Network.isPowerDevice(tile))ready=false;
+        }
         if(s.consumers.isEmpty())return PersistentPower.Mode.PARTIAL;
-        PersistentPower.Mode mode=PersistentPower.mode(loaded,s.consumers.size());
-        return mode==PersistentPower.Mode.LIVE&&!allLoaded(w,s)?PersistentPower.Mode.PARTIAL:mode;
+        PersistentPower.Mode raw=PersistentPower.mode(loaded,s.consumers.size());
+        return raw==PersistentPower.Mode.LIVE&&(!ready||!allLoaded(w,s))?PersistentPower.Mode.PARTIAL:raw;
+    }
+    static PersistentPower.Mode mode(World w,Snapshot s){return s.transition.effective(rawMode(w,s));}
+    void beginTransitions(World w,TaskData d){
+        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&active(d,s))
+            s.transition.observe(rawMode(w,s),w.getTotalWorldTime());
+    }
+    void protectTransitionTasks(World w,TaskData d){
+        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&active(d,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL&&s.transition.grace())
+            d.transitionPause(s.anchor,s.owner);
+    }
+    /** Keep the last certified powered device record while the physical
+     * consumer is paused. Real block/inventory edits still invalidate snapshots. */
+    boolean preserveRouting(World w,BlockPos p){
+        for(Snapshot s:snapshots.values())if(s.consumers.contains(p)&&balanceMatches(s)&&active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE)return true;
+        return false;
     }
     boolean active(TaskData d,Snapshot s){for(TaskData.Job j:d.jobs)if(j.enabled&&s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&!j.terms.hasKey("End"))return true;return false;}
     static boolean balanceMatches(Snapshot s){return ODC.VERSION.equals(s.allocationVersion)&&s.powerRequired==ODC.requireEnergy&&s.balanceChecksum.equals(BalanceCatalog.current().data.checksum);}
@@ -91,7 +113,7 @@ public final class OfflineState extends WorldSavedData {
         return out;
     }
     void capture(World w,UUID anchor,UUID owner,Set<BlockPos> positions,List<Tiles.Owned> devices,List<Tiles.Rack> racks,List<TaskEngine.Node> nodes,List<ClusterScheduler.Ref> refs,Set<Integer> excluded,int[] caps,int wan){if(anchor==null)return;
-        Snapshot previous=snapshots.get(anchor);if(previous!=null&&!allLoaded(w,previous))return; // never overwrite a known larger domain with a fragment
+        Snapshot previous=snapshots.get(anchor);if(previous!=null&&(!allLoaded(w,previous)||balanceMatches(previous)&&active(TaskData.get(w),previous)&&mode(w,previous)!=PersistentPower.Mode.LIVE))return; // never overwrite a known larger domain with a fragment
         Snapshot s=new Snapshot();s.anchor=anchor;s.owner=owner;s.positions.addAll(positions);s.caps=caps.clone();s.budget=new int[racks.size()];s.gridByRack=new int[racks.size()];Arrays.fill(s.gridByRack,-1);
         Set<TileEntity> own=Collections.newSetFromMap(new IdentityHashMap<TileEntity,Boolean>());own.addAll(devices);
         Tiles.Computer root=null;for(Tiles.Owned t:devices)if(t instanceof Tiles.Computer){root=(Tiles.Computer)t;break;}
@@ -110,7 +132,9 @@ public final class OfflineState extends WorldSavedData {
             for(PowerGrid.Domain grid:grids){
                 // Never certify a shared grid with another live owner/LAN or an unknown fragment.
                 for(TileEntity consumer:grid.consumers)if(!own.contains(consumer)){snapshots.remove(anchor);markDirty();return;}
-                if(!grid.complete||!grid.funded()){snapshots.remove(anchor);markDirty();return;}
+                // A temporarily unfunded grid is not proof of a structural edit.
+                // Keep the last certified snapshot; actual grid faults invalidate it.
+                if(!grid.complete||!grid.funded())return;
                 Group g=new Group();g.cells.addAll(grid.positions);
                 for(PowerGrid.Source source:grid.sources){
                     if(!(source instanceof Tiles.Battery)&&!(source instanceof Tiles.Transformer)&&!(source instanceof PowerGrid.TestSupply)){snapshots.remove(anchor);markDirty();return;}
@@ -144,7 +168,7 @@ public final class OfflineState extends WorldSavedData {
             if(!allLoaded(w,old))return;
             snapshots.remove(old.anchor);
         }
-        snapshots.put(anchor,s);markDirty();
+        s.transition.certifiedLive(w.getTotalWorldTime());snapshots.put(anchor,s);markDirty();
     }
     // Partial domains still pause; predicted input windows no longer create
     // false power trips because every completed cycle already debits storage.
@@ -173,11 +197,23 @@ public final class OfflineState extends WorldSavedData {
             int[] caps=s.caps.clone();
             for(int i=0;i<s.nodes.size();i++)if(faults.containsKey(s.nodes.get(i).id))excluded.add(i);
             PowerGrid.Domain[] domains=new PowerGrid.Domain[s.groups.size()];
+            boolean missingGrid=false;
             if(ODC.requireEnergy)for(int g=0;g<domains.length;g++){
                 domains[g]=PowerGrid.virtualDomain(w,s.groups.get(g));
-                if(domains[g]==null||domains[g].state!=GridProtection.ON)
-                    trip(w,d,s,g,"Virtual electrical grid unavailable");
+                // A persisted breaker latch is authoritative. A temporarily
+                // absent physical source/domain is not an overload.
+                if(PowerState.get(w).state(s.groups.get(g).cells)!=GridProtection.ON)
+                    trip(w,d,s,g,"Virtual electrical grid switched off or tripped");
+                else if(domains[g]==null)missingGrid=true;
             }
+            if(missingGrid){
+                long tick=w.getTotalWorldTime();
+                if(s.missingGridTick!=tick){s.missingGridTick=tick;if(s.missingGridCycles<Integer.MAX_VALUE)s.missingGridCycles++;}
+                if(s.missingGridCycles<=PersistentPower.Transition.GRACE_CYCLES)d.transitionPause(s.anchor,s.owner);
+                // No speculative power/work or cooling on a partially attached grid.
+                continue;
+            }
+            s.missingGridCycles=0;
             boolean controllerReady=!ODC.requireEnergy;
             if(ODC.requireEnergy)for(int g=0;g<domains.length;g++)
                 if(domains[g]!=null&&domains[g].state==GridProtection.ON&&s.groups.get(g).controller)controllerReady=true;
@@ -255,7 +291,7 @@ public final class OfflineState extends WorldSavedData {
     }
     void passiveThermal(World w,TaskData d){
         for(Snapshot s:snapshots.values())if(balanceMatches(s)&&mode(w,s)!=PersistentPower.Mode.LIVE)
-            s.thermal.step(w,d,this,s,null,Collections.emptySet(),new PowerGrid.Domain[s.groups.size()],true,true);
+            s.thermal.step(w,d,this,s,null,new HashSet<>(),new PowerGrid.Domain[s.groups.size()],true,true);
     }
     @Override public NBTTagCompound writeToNBT(NBTTagCompound n){
         NBTTagList ss=new NBTTagList();

@@ -195,7 +195,7 @@ public final class Tiles {
         void refreshPower(){planPower(energy.useWatts(idlePower()));}
         void pauseForSnapshot(){plannedPower=false;if(online){online=false;changed();if(this instanceof Computer)Tiles.renderUpdate(world,pos,pos.up());else if(this instanceof Station)((Station)this).renderStation();}}
         void pauseForFunding(){if(online)fundingPaused=true;pauseForSnapshot();}
-        void setPowered(boolean now){plannedPower=false;boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;OfflineState.invalidateAt(world,pos);if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)Tiles.renderUpdate(world,pos,pos.up());else if(this instanceof Station)((Station)this).renderStation();}}
+        void setPowered(boolean now){plannedPower=false;boolean resumed=fundingPaused;fundingPaused=false;if(resumed&&!now&&this instanceof Computer)EventSystem.terminalPower((Computer)this,false);if(online!=now){online=now;if(this instanceof Computer&&!resumed)EventSystem.terminalPower((Computer)this,now);changed();if(this instanceof Computer)Tiles.renderUpdate(world,pos,pos.up());else if(this instanceof Station)((Station)this).renderStation();}}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("Online",online);return n;}
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);online=n.getBoolean("Online");}
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){online=false;markDirty();}}

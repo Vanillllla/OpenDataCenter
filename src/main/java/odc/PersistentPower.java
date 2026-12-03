@@ -8,6 +8,31 @@ final class PersistentPower {
         if(total<=0||loaded<0||loaded>total)throw new IllegalArgumentException("consumer count");
         return loaded==0?Mode.VIRTUAL:loaded==total?Mode.LIVE:Mode.PARTIAL;
     }
+    /** Exclusive authority, advanced only at a scheduler boundary. A change
+     * is fail-closed immediately; two matching complete observations are
+     * required to resume. Never keep running the previous mode through a gap. */
+    static final class Transition {
+        static final int STABLE_CYCLES=2, GRACE_CYCLES=5;
+        private Mode candidate=Mode.PARTIAL, committed=Mode.PARTIAL;
+        private int observations,pausedCycles;
+        private long lastCycle=Long.MIN_VALUE;
+        void certifiedLive(long cycle){
+            candidate=committed=Mode.LIVE;observations=STABLE_CYCLES;pausedCycles=0;lastCycle=cycle;
+        }
+        void observe(Mode raw,long cycle){
+            if(lastCycle==cycle)return;
+            lastCycle=cycle;
+            if(raw==Mode.PARTIAL){candidate=committed=Mode.PARTIAL;observations=0;}
+            else {
+                if(raw!=candidate){candidate=raw;observations=1;}else if(observations<STABLE_CYCLES)observations++;
+                committed=observations>=STABLE_CYCLES?raw:Mode.PARTIAL;
+            }
+            if(committed==Mode.PARTIAL){if(pausedCycles<Integer.MAX_VALUE)pausedCycles++;}
+            else pausedCycles=0;
+        }
+        Mode effective(Mode raw){return raw==committed?committed:Mode.PARTIAL;}
+        boolean grace(){return committed==Mode.PARTIAL&&pausedCycles>0&&pausedCycles<=GRACE_CYCLES;}
+    }
     static long demand(long fixed,long servers){return PowerEngine.sum(fixed,servers);}
     static boolean funded(long demand,long creative,long paid,boolean require){
         return !require||demand>=0&&creative>=0&&paid>=0&&(demand<=creative||demand-creative<=paid);
