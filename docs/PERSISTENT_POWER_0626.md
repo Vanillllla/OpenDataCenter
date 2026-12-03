@@ -28,3 +28,5 @@ API reference: https://nekoyue.github.io/ForgeJavaDocs-NG/javadoc/1.12.2/net/min
 The pure tests and NBT round-trip do not replace these world/ticket/API checks.
 
 0.7.5.2: exact consecutive external receipt deficits now use the same bounded breaker threshold in live and fully virtual matching electrical domains. Invalid or interrupted partial snapshots keep the existing conservative failure policy. Unpaid virtual simulation cannot settle work during recovery.
+
+> Update 0.8.0.7-alpha: the old no-storage/direct-demand design is superseded by [persistent transformer buffers](TRANSFORMER_BUFFER.md). Other historical details remain for reference.

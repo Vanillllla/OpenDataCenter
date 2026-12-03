@@ -897,3 +897,7 @@ gui.odc.graphics.static_glow_detail.tip=Skip tiny extra emissive quads on baked 
 
 gui.odc.graphics.static_model_detail=Full static equipment detail
 gui.odc.graphics.static_model_detail.tip=Retain all decorative fins, vent slats and cabinet handles. Off uses simplified baked meshes.
+
+gui.odc.transformer.buffer=Buffer
+gui.odc.transformer.buffer_energy=Stored: %d / %d J
+gui.odc.transformer.buffer_duration=Full charge: %d s at rated output

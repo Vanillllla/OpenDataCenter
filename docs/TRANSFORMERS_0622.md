@@ -13,3 +13,5 @@ Config (energy): transformerT1Watts, transformerT2Watts, transformerT3Watts (1â€
 Transformer blocks participate in physical grid discovery even with switch open. Their rated capacity sums for display only; funded capacity remains zero. Creative sources continue to work unchanged. The local breaker is saved in NBT and is editable only from the owner's/creative player's validated container within eight blocks. It does not disconnect other sources or switch the entire grid yet. A lit amber switch indicator means armed, not externally powered. No buffering, reverse conversion or generator.
 
 Manual verification: creative inventory all tiers, place/rotate, power-cable connection, no power from transformer alone, battery + transformer still battery-only capacity, multiple nominal ratings sum, independent grids, switch ON/OFF, close/reopen, save/reload, permissions, dedicated server. Recipes and actual HE/FE input are out of scope.
+
+> Update 0.8.0.7-alpha: the old no-storage/direct-demand design is superseded by [persistent transformer buffers](TRANSFORMER_BUFFER.md). Other historical details remain for reference.

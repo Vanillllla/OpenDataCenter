@@ -2,7 +2,7 @@ package odc;
 
 /** Pure conversion contract. Rates are millijoules per external energy unit,
  * not watts per unit: at 20 TPS one watt-tick is exactly 50 mJ.
- * No storage or implicit source exists. An adapter must supply actual paid units. */
+ * No implicit source exists. TransformerBuffer handles persistent storage separately. */
 final class TransformerCore {
     static final int MILLIS_PER_WATT_TICK=50;
     static final int MAX_WATTS=100000000;

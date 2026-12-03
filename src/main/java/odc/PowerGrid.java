@@ -64,22 +64,14 @@ final class PowerGrid {
         long fundedWatts(){return state==GridProtection.ON?PowerEngine.sum(creativeWatts,paidWatts):0;}
         boolean funded(){return state==GridProtection.ON&&confirmed;}
         void prepare(ExternalWindow exact,Map<Object,ExternalWindow> previous){
-            long paidMilliJoules=0;
             for(Source source:sources)if(source instanceof Tiles.Transformer){
                 Tiles.Transformer transformer=(Tiles.Transformer)source;
                 ExternalWindow old=previous.get(source);
-                ExternalWindow.Receipt receipt=old==null?null:old.claim(source);
-                transformer.closeWindow(receipt==null?null:old);
-                if(receipt!=null)paidMilliJoules=PowerEngine.sum(paidMilliJoules,receipt.mj);
+                transformer.closeWindow(old==null?null:old.claim(source));
             }
-            // A changed footprint is not evidence of supply failure. Receipts
-            // follow surviving sources, not cable positions, and cannot be spent twice.
-            paidWatts=paidMilliJoules/1000;
-            // Only a complete matching request is evidence of this grid's deficit.
-            // A rebuild/merge receives a fresh request, never a reused energy budget.
-            externalShortfalls=exact==null?0:exact.consecutiveShortfalls();
-            if(state==GridProtection.ON&&ODC.requireEnergy&&externalShortfalls>=Infrastructure.current().power.externalShortfallWindows)
-                shutdown(GridProtection.TRIPPED);
+            // Input receipts are statistics, not spendable energy: the tile
+            // already owns their charge. Only actual discharge funds a cycle.
+            externalShortfalls=exact==null?0:exact.previousShortfalls();
         }
         ExternalWindow finish(){
             if(state!=GridProtection.ON)return null;
@@ -88,20 +80,31 @@ final class PowerGrid {
                 return null;
             }
             long demand=budget.usedUnits()/PowerEngine.TICKS_PER_SECOND;
-            // Request next cycle's factor for the current nominal load. A steady load
-            // must not lose funding just because the next random multiplier is larger.
-            long nextDemand=Math.min(budget.capacityWatts,PowerEngine.scale(budget.nominalWatts(),factor(world.getTotalWorldTime()/20+1)));
-            long needed=Math.max(0,nextDemand-creativeWatts);
+            // Pay the actual current plan, not a prediction of next second.
+            long needed=PersistentPower.externalDemand(demand,creativeWatts);
+            paidWatts=0;
+            List<Tiles.Transformer> transformers=new ArrayList<>();
+            for(Source source:sources)if(source instanceof Tiles.Transformer)transformers.add((Tiles.Transformer)source);
+            transformers.sort(Comparator.comparingLong(t->t.getPos().toLong()));
+            for(Tiles.Transformer t:transformers){
+                long supplied=t.discharge(needed);
+                paidWatts=PowerEngine.sum(paidWatts,supplied);needed-=supplied;
+            }
             confirmed=PersistentPower.funded(demand,creativeWatts,paidWatts,true);
-            // No previous receipt can be reused; the next window is a fresh demand.
-            ExternalWindow next=new ExternalWindow(needed,externalShortfalls);
-            for(Source source:sources)if(source instanceof Tiles.Transformer){Tiles.Transformer t=(Tiles.Transformer)source;next.add(t,t.ratedWatts());t.openWindow(next);}
+            externalShortfalls=TransformerBuffer.nextShortfalls(externalShortfalls,confirmed);
+            if(externalShortfalls>=Infrastructure.current().power.externalShortfallWindows){
+                shutdown(GridProtection.TRIPPED);
+                return null;
+            }
+            // Each source can recharge at nominal input power, even at idle.
+            ExternalWindow next=ExternalWindow.charging(externalShortfalls);
+            for(Tiles.Transformer t:transformers){next.add(t,t.ratedWatts());t.openWindow(next);}
             if(confirmed){
                 for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).confirmPowerPlan();
             }else{
                 // A change in total demand is not a loss of every fixed load.
                 // Pay existing terminals/network equipment first, strictly from
-                // this cycle's receipts. Unfunded racks and cooling remain paused.
+                // this cycle's actual discharge. Unfunded racks and cooling remain paused.
                 List<Tiles.Powered> fixed=new ArrayList<>();
                 for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered&&!(tile instanceof Tiles.Chiller)){
                     Tiles.Powered device=(Tiles.Powered)tile;
@@ -170,7 +173,7 @@ final class PowerGrid {
             for(Source source:sources)if(source instanceof Tiles.Transformer){
                 Tiles.Transformer t=(Tiles.Transformer)source;
                 // A closed switch/nameplate alone does not prove external supply.
-                t.setPowerLamp(GridProtection.lamp(state,t.lastHE>0||t.lastFE>0));
+                t.setPowerLamp(GridProtection.lamp(state,t.lastOutput>0||t.lastHE>0||t.lastFE>0));
             }
         }
         boolean toggle(){
@@ -223,7 +226,6 @@ final class PowerGrid {
         Map<Set<BlockPos>,ExternalWindow> previous=windows.remove(w);
         if(previous==null)previous=Collections.emptyMap();
         for(ExternalWindow window:previous.values())window.close();
-        OfflineState.get(w).checkInterruptedWindows(w,previous);
         Network.Cache cache=Network.cache(w);
         // Remember actual live consumer identities before replacing/resetting the
         // graph. A real disconnection of a supplied branch must still trip.
@@ -241,7 +243,7 @@ final class PowerGrid {
             d.lostSupply=d.sources.isEmpty()&&!Collections.disjoint(d.consumers,previouslySupplied);
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
-            // Only the same live sources and exact topology may spend this receipt.
+            // Preserve the shortage streak only for identical sources and footprint.
             if(old!=null){int count=0;boolean same=true;for(Source source:d.sources)if(source instanceof Tiles.Transformer){count++;if(!old.receipts.containsKey(source))same=false;}if(!same||count!=old.receipts.size())old=null;}
             d.prepare(old,bySource);
         }
@@ -379,7 +381,7 @@ final class PowerGrid {
                     }
                     TileEntity tile=endpoint(w,spec.pos);
                     if(spec.testRack){if(!testRack(tile)){valid=false;break;}d.sources.add(new TestSupply(spec.pos));}
-                    else{if(spec.external?!(tile instanceof Tiles.Transformer):!(tile instanceof Tiles.Battery)){valid=false;break;}d.sources.add((Source)tile);}
+                    else{if(spec.external?!(tile instanceof Tiles.Transformer)||!Blocks.Transformer.complete(w,spec.pos):!(tile instanceof Tiles.Battery)){valid=false;break;}d.sources.add((Source)tile);}
                 }
                 for(Domain existing:overlaps)for(Source source:existing.sources)
                     if(!(source instanceof TileEntity)||!sourcePositions.contains(((TileEntity)source).getPos()))valid=false;

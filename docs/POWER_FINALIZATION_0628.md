@@ -21,3 +21,5 @@ The existing CI runs tools/test-core.sh (compute, server specification, patch co
 - [x] Dedicated Forge server with/without HBM; actual startup and runtime classloading, world migration, multiplayer permissions and load.
 
 No gameplay validation was claimed in the original release report; subsequent owner confirmation is recorded above. Source-level completion does not certify real integration. Cooling and thermal mechanics are outside 0.6.2.
+
+> Update 0.8.0.7-alpha: the old no-storage/direct-demand design is superseded by [persistent transformer buffers](TRANSFORMER_BUFFER.md). Other historical details remain for reference.

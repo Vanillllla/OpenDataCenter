@@ -146,16 +146,8 @@ public final class OfflineState extends WorldSavedData {
         }
         snapshots.put(anchor,s);markDirty();
     }
-    void checkInterruptedWindows(World w,Map<Set<BlockPos>,ExternalWindow> previous){
-        if(!ODC.requireEnergy)return;
-        TaskData data=TaskData.get(w);
-        for(Snapshot s:snapshots.values())if(balanceMatches(s)&&active(data,s)&&mode(w,s)==PersistentPower.Mode.PARTIAL){
-            for(int g=0;g<s.groups.size();g++){
-                ExternalWindow window=previous.get(s.groups.get(g).cells);
-                if(window!=null&&!window.sufficient())trip(w,data,s,g,"External input insufficient during chunk transition");
-            }
-        }
-    }
+    // Partial domains still pause; predicted input windows no longer create
+    // false power trips because every completed cycle already debits storage.
     void trip(World w,TaskData d,Snapshot s,int group,String reason){
         Group g=s.groups.get(group);int before=PowerState.get(w).state(g.cells);
         if(before==GridProtection.ON)PowerState.get(w).set(g.cells,GridProtection.TRIPPED);

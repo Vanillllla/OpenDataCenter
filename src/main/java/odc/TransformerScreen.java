@@ -80,6 +80,24 @@ final class TransformerScreen extends GuiContainer {
         rect(x+36,y+12,4,7,0xffad8251);
         w.center(tier>=1?"T"+tier:"--",x+1,y+35,36,DataOSWidgets.MUTED);
     }
+    private void battery(DataOSWidgets w,int x,int y,int[] d){
+        panel(x+298,y+27,76,137);
+        w.center(tr("buffer"),x+300,y+35,72,DataOSWidgets.FG);
+        int bx=x+319,by=y+57,bw=34,bh=84;
+        rect(bx+11,by-5,12,5,DARK);
+        rect(bx,by,bw,bh,DARK);
+        rect(bx+2,by+2,bw-4,bh-4,STEEL);
+        rect(bx+4,by+4,bw-8,bh-8,0xff293a46);
+        int percent=TransformerUiState.fill(d[12],d[13],100);
+        int fill=TransformerUiState.fill(d[12],d[13],bh-8);
+        int color=percent<=20?RED:percent<=50?AMBER:GREEN;
+        if(fill>0){
+            rect(bx+4,by+bh-4-fill,bw-8,fill,color);
+            rect(bx+4,by+bh-4-fill,3,fill,0xffa4b7a9);
+        }
+        for(int i=1;i<5;i++)rect(bx+4,by+4+(bh-8)*i/5,bw-8,1,0xff53636f);
+        w.center(d[13]>0?percent+"%":"--",x+300,y+150,72,DataOSWidgets.FG);
+    }
     @Override protected void drawGuiContainerBackgroundLayer(float partial,int mx,int my){
         int x=guiLeft,y=guiTop;int[] d=menu.data;
         DataOSWidgets w=new DataOSWidgets(fontRenderer,mx,my);
@@ -88,6 +106,7 @@ final class TransformerScreen extends GuiContainer {
         rect(x+3,y+3,xSize-6,18,DataOSWidgets.BLUE);
         w.text(tr("title",d[0]),x+8,y+8,xSize-16,0xffffffff);
         breaker(w,x,y,d);
+        battery(w,x,y,d);
         valueCard(w,x+90,y+27,tr("rating_label"),d[1]);
         valueCard(w,x+90,y+60,tr("grid_rating_label"),d[6]);
         panel(x+90,y+95,202,69);
@@ -105,7 +124,11 @@ final class TransformerScreen extends GuiContainer {
         if(d[0]>=1&&d[4]!=GridProtection.ON&&d[9]!=1)
             w.text(tr("incomplete"),x+9,y+181,xSize-18,DataOSWidgets.MUTED);
     }
-    @Override public void drawScreen(int mx,int my,float partial){drawDefaultBackground();super.drawScreen(mx,my,partial);}
+    @Override public void drawScreen(int mx,int my,float partial){
+        drawDefaultBackground();super.drawScreen(mx,my,partial);
+        if(mx>=guiLeft+298&&mx<guiLeft+374&&my>=guiTop+27&&my<guiTop+164&&menu.data[13]>0)
+            drawHoveringText(java.util.Arrays.asList(tr("buffer_energy",menu.data[12],menu.data[13]),tr("buffer_duration",TransformerBuffer.SECONDS)),mx,my);
+    }
     @Override protected void mouseClicked(int mx,int my,int button)throws IOException{
         if(button==0&&TransformerUiState.canToggle(menu.data[0],menu.data[4],menu.data[9]==1)
             &&TransformerUiState.hitSwitch(mx-guiLeft,my-guiTop)){

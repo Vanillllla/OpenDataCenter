@@ -897,3 +897,7 @@ gui.odc.graphics.static_glow_detail.tip=Убирает мелкие дополн
 
 gui.odc.graphics.static_model_detail=Полная детализация блоков
 gui.odc.graphics.static_model_detail.tip=Сохраняет все декоративные рёбра, решётки и ручки. Выкл. использует упрощённые модели.
+
+gui.odc.transformer.buffer=Буфер
+gui.odc.transformer.buffer_energy=Заряд: %d / %d Дж
+gui.odc.transformer.buffer_duration=Полный заряд: %d с при номинале
