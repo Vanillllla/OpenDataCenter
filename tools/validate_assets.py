@@ -409,7 +409,7 @@ print('PASS: USB model variants, equal geometry and emissive lens')
 # Offline manual: validate content independently from the renderer.
 manual=read(root/'guide/index.json')['articles']
 ids=[a['id'] for a in manual]
-check(len(ids)==len(set(ids)) and len(ids)>=4,'manual unique article IDs')
+check(len(ids)==len(set(ids)) and len(ids)>=35,'manual unique article IDs')
 types=set()
 def manual_key(key):
     check(all('gui.odc.manual.'+key in lang for lang in langs),'manual localized key '+key)
@@ -431,5 +431,30 @@ for article in manual:
             check(all(len(row)==2 for row in block['rows']),'manual table columns')
             for row in block['rows']:
                 for key in row:manual_key(key)
-check(types=={'text','heading','note','link','recipe','table','diagram'},'all manual preview block types')
+check(types=={'text','heading','note','link','recipe','table','diagram'},'all manual block types')
 print('PASS: offline manual articles, links, item IDs, recipe and translations')
+
+# Every chapter must be represented, all pages must have body content and no
+# article may be unreachable through the manual's cross-links.
+required_chapters={'category.start','category.hardware','category.network','category.power','category.cooling','category.dataos','category.tasks','category.economy','category.offline','category.help'}
+check({a['category'] for a in manual}==required_chapters,'manual chapter coverage')
+by_id={a['id']:a for a in manual}
+check({'welcome','first_center','assembly','uplinks','transformers','liquid','allocation','contracts','mining','services','wallet','crypto','exchange','market','configurator','offline','troubleshooting'}<=set(by_id),'manual essential pages')
+for article in manual:
+    check(any(b['type']=='text' for b in article['blocks']),'manual article body '+article['id'])
+    check(any(b['type']=='link' for b in article['blocks']),'manual article cross-links '+article['id'])
+    for block in article['blocks']:
+        keys=([block['text']] if 'text' in block else [])+[key for row in block.get('rows',[]) for key in row]
+        for key in keys:
+            check(all(lang['gui.odc.manual.'+key].strip() for lang in langs),'nonempty manual translation '+key)
+# The contents sidebar provides direct access to every page; cross-links must
+# also connect all pages to the introductory reading path.
+visited=set()
+pending=['welcome']
+while pending:
+    page=pending.pop()
+    if page in visited:continue
+    visited.add(page)
+    pending.extend(b['target'] for b in by_id[page]['blocks'] if b['type']=='link')
+check(visited==set(by_id),'all manual pages reachable from introduction')
+print('PASS: full manual chapter coverage and navigation')

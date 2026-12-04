@@ -7,34 +7,50 @@
       "blocks": [
         {
           "type": "text",
-          "text": "welcome.intro"
-        },
-        {
-          "type": "note",
-          "text": "welcome.demo"
-        },
-        {
-          "type": "heading",
-          "text": "welcome.types"
+          "text": "welcome.b0"
         },
         {
           "type": "text",
-          "text": "welcome.types_text"
+          "text": "welcome.b1"
+        },
+        {
+          "type": "note",
+          "text": "welcome.b2"
         },
         {
           "type": "link",
-          "text": "welcome.to_recipe",
+          "text": "laptop.title",
           "target": "laptop"
         },
         {
           "type": "link",
-          "text": "welcome.to_rack",
-          "target": "rack"
+          "text": "starter.title",
+          "target": "starter"
         },
         {
           "type": "link",
-          "text": "welcome.to_network",
-          "target": "network"
+          "text": "first_center.title",
+          "target": "first_center"
+        },
+        {
+          "type": "link",
+          "text": "troubleshooting.title",
+          "target": "troubleshooting"
+        },
+        {
+          "type": "link",
+          "text": "cooling.title",
+          "target": "cooling"
+        },
+        {
+          "type": "link",
+          "text": "dataos.title",
+          "target": "dataos"
+        },
+        {
+          "type": "link",
+          "text": "tasks.title",
+          "target": "tasks"
         }
       ]
     },
@@ -45,7 +61,7 @@
       "blocks": [
         {
           "type": "text",
-          "text": "laptop.intro"
+          "text": "laptop.b0"
         },
         {
           "type": "recipe",
@@ -63,53 +79,125 @@
           "result": "odc:laptop"
         },
         {
-          "type": "heading",
-          "text": "laptop.materials"
-        },
-        {
           "type": "table",
           "rows": [
             [
-              "table.material",
-              "table.quantity"
+              "laptop.b2.0.0",
+              "laptop.b2.0.1"
             ],
             [
-              "laptop.glass",
-              "amount.three"
+              "laptop.b2.1.0",
+              "laptop.b2.1.1"
             ],
             [
-              "laptop.iron",
-              "amount.two"
+              "laptop.b2.2.0",
+              "laptop.b2.2.1"
             ],
             [
-              "laptop.diamond",
-              "amount.one"
+              "laptop.b2.3.0",
+              "laptop.b2.3.1"
             ],
             [
-              "laptop.buttons",
-              "amount.three"
+              "laptop.b2.4.0",
+              "laptop.b2.4.1"
             ]
           ]
         },
         {
           "type": "text",
-          "text": "laptop.open"
+          "text": "laptop.b3"
+        },
+        {
+          "type": "note",
+          "text": "laptop.b4"
         },
         {
           "type": "link",
-          "text": "laptop.to_home",
-          "target": "welcome"
+          "text": "starter.title",
+          "target": "starter"
+        },
+        {
+          "type": "link",
+          "text": "market.title",
+          "target": "market"
+        },
+        {
+          "type": "link",
+          "text": "crypto.title",
+          "target": "crypto"
         }
       ]
     },
     {
-      "id": "rack",
-      "category": "category.hardware",
-      "title": "rack.title",
+      "id": "starter",
+      "category": "category.start",
+      "title": "starter.title",
       "blocks": [
         {
           "type": "text",
-          "text": "rack.intro"
+          "text": "starter.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "starter.b1.0.0",
+              "starter.b1.0.1"
+            ],
+            [
+              "starter.b1.1.0",
+              "starter.b1.1.1"
+            ],
+            [
+              "starter.b1.2.0",
+              "starter.b1.2.1"
+            ],
+            [
+              "starter.b1.3.0",
+              "starter.b1.3.1"
+            ],
+            [
+              "starter.b1.4.0",
+              "starter.b1.4.1"
+            ],
+            [
+              "starter.b1.5.0",
+              "starter.b1.5.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "starter.b2"
+        },
+        {
+          "type": "note",
+          "text": "starter.b3"
+        },
+        {
+          "type": "link",
+          "text": "first_center.title",
+          "target": "first_center"
+        },
+        {
+          "type": "link",
+          "text": "power_sources.title",
+          "target": "power_sources"
+        }
+      ]
+    },
+    {
+      "id": "first_center",
+      "category": "category.start",
+      "title": "first_center.title",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "first_center.b0"
+        },
+        {
+          "type": "text",
+          "text": "first_center.b1"
         },
         {
           "type": "diagram",
@@ -121,95 +209,1979 @@
         },
         {
           "type": "heading",
-          "text": "rack.table"
+          "text": "first_center.b3"
+        },
+        {
+          "type": "text",
+          "text": "first_center.b4"
+        },
+        {
+          "type": "heading",
+          "text": "first_center.b5"
+        },
+        {
+          "type": "text",
+          "text": "first_center.b6"
+        },
+        {
+          "type": "heading",
+          "text": "first_center.b7"
+        },
+        {
+          "type": "text",
+          "text": "first_center.b8"
+        },
+        {
+          "type": "note",
+          "text": "first_center.b9"
+        },
+        {
+          "type": "link",
+          "text": "assembly.title",
+          "target": "assembly"
+        },
+        {
+          "type": "link",
+          "text": "network.title",
+          "target": "network"
+        },
+        {
+          "type": "link",
+          "text": "power_sources.title",
+          "target": "power_sources"
+        },
+        {
+          "type": "link",
+          "text": "contracts.title",
+          "target": "contracts"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        }
+      ]
+    },
+    {
+      "id": "assembly",
+      "category": "category.hardware",
+      "title": "assembly.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "assembly.b0"
         },
         {
           "type": "table",
           "rows": [
             [
-              "rack.model",
-              "rack.units"
+              "assembly.b1.0.0",
+              "assembly.b1.0.1"
             ],
             [
-              "rack.case1",
-              "rack.u1"
+              "assembly.b1.1.0",
+              "assembly.b1.1.1"
             ],
             [
-              "rack.case2",
-              "rack.u2"
+              "assembly.b1.2.0",
+              "assembly.b1.2.1"
             ],
             [
-              "rack.case4",
-              "rack.u4"
+              "assembly.b1.3.0",
+              "assembly.b1.3.1"
+            ],
+            [
+              "assembly.b1.4.0",
+              "assembly.b1.4.1"
             ]
           ]
         },
         {
+          "type": "text",
+          "text": "assembly.b2"
+        },
+        {
           "type": "note",
-          "text": "rack.note"
+          "text": "assembly.b3"
         },
         {
           "type": "link",
-          "text": "welcome.to_network",
-          "target": "network"
+          "text": "components.title",
+          "target": "components"
+        },
+        {
+          "type": "link",
+          "text": "chassis.title",
+          "target": "chassis"
+        },
+        {
+          "type": "link",
+          "text": "rack.title",
+          "target": "rack"
+        }
+      ]
+    },
+    {
+      "id": "chassis",
+      "category": "category.hardware",
+      "title": "chassis.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "chassis.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "chassis.b1.0.0",
+              "chassis.b1.0.1"
+            ],
+            [
+              "chassis.b1.1.0",
+              "chassis.b1.1.1"
+            ],
+            [
+              "chassis.b1.2.0",
+              "chassis.b1.2.1"
+            ],
+            [
+              "chassis.b1.3.0",
+              "chassis.b1.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:chassis_1u",
+            "odc:chassis_2u",
+            "odc:chassis_4u"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "chassis.b3"
+        },
+        {
+          "type": "link",
+          "text": "components.title",
+          "target": "components"
+        },
+        {
+          "type": "link",
+          "text": "rack.title",
+          "target": "rack"
+        },
+        {
+          "type": "link",
+          "text": "air_cooling.title",
+          "target": "air_cooling"
+        }
+      ]
+    },
+    {
+      "id": "components",
+      "category": "category.hardware",
+      "title": "components.title",
+      "blocks": [
+        {
+          "type": "table",
+          "rows": [
+            [
+              "components.b0.0.0",
+              "components.b0.0.1"
+            ],
+            [
+              "components.b0.1.0",
+              "components.b0.1.1"
+            ],
+            [
+              "components.b0.2.0",
+              "components.b0.2.1"
+            ],
+            [
+              "components.b0.3.0",
+              "components.b0.3.1"
+            ],
+            [
+              "components.b0.4.0",
+              "components.b0.4.1"
+            ],
+            [
+              "components.b0.5.0",
+              "components.b0.5.1"
+            ],
+            [
+              "components.b0.6.0",
+              "components.b0.6.1"
+            ],
+            [
+              "components.b0.7.0",
+              "components.b0.7.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "components.b1"
+        },
+        {
+          "type": "text",
+          "text": "components.b2"
+        },
+        {
+          "type": "link",
+          "text": "assembly.title",
+          "target": "assembly"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "psu.title",
+          "target": "psu"
+        }
+      ]
+    },
+    {
+      "id": "rack",
+      "category": "category.hardware",
+      "title": "rack.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "rack.b0"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:rack",
+            "odc:rack_glass"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "rack.b2"
+        },
+        {
+          "type": "note",
+          "text": "rack.b3"
+        },
+        {
+          "type": "link",
+          "text": "patches.title",
+          "target": "patches"
+        },
+        {
+          "type": "link",
+          "text": "liquid.title",
+          "target": "liquid"
+        },
+        {
+          "type": "link",
+          "text": "servers.title",
+          "target": "servers"
         }
       ]
     },
     {
       "id": "network",
-      "category": "category.infrastructure",
+      "category": "category.network",
       "title": "network.title",
       "blocks": [
         {
           "type": "text",
-          "text": "network.intro"
+          "text": "network.b0"
         },
         {
           "type": "diagram",
           "items": [
             "odc:radio_station",
-            "odc:network_terminal",
-            "odc:rack"
+            "odc:fiber_cable",
+            "odc:network_terminal"
           ]
         },
         {
-          "type": "heading",
-          "text": "network.cables"
+          "type": "diagram",
+          "items": [
+            "odc:network_terminal",
+            "odc:data_cable",
+            "odc:rack",
+            "odc:computer"
+          ]
         },
         {
           "type": "table",
           "rows": [
             [
-              "network.kind",
-              "network.role"
+              "network.b3.0.0",
+              "network.b3.0.1"
             ],
             [
-              "network.fiber",
-              "network.fiber_role"
+              "network.b3.1.0",
+              "network.b3.1.1"
             ],
             [
-              "network.data",
-              "network.data_role"
+              "network.b3.2.0",
+              "network.b3.2.1"
             ],
             [
-              "network.power",
-              "network.power_role"
+              "network.b3.3.0",
+              "network.b3.3.1"
+            ],
+            [
+              "network.b3.4.0",
+              "network.b3.4.1"
             ]
           ]
         },
         {
           "type": "note",
-          "text": "network.note"
+          "text": "network.b4"
         },
         {
           "type": "link",
-          "text": "welcome.to_rack",
-          "target": "rack"
+          "text": "patches.title",
+          "target": "patches"
         },
         {
           "type": "link",
-          "text": "laptop.to_home",
-          "target": "welcome"
+          "text": "uplinks.title",
+          "target": "uplinks"
+        },
+        {
+          "type": "link",
+          "text": "wan.title",
+          "target": "wan"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        }
+      ]
+    },
+    {
+      "id": "patches",
+      "category": "category.network",
+      "title": "patches.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "patches.b0"
+        },
+        {
+          "type": "text",
+          "text": "patches.b1"
+        },
+        {
+          "type": "note",
+          "text": "patches.b2"
+        },
+        {
+          "type": "link",
+          "text": "uplinks.title",
+          "target": "uplinks"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        }
+      ]
+    },
+    {
+      "id": "uplinks",
+      "category": "category.network",
+      "title": "uplinks.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "uplinks.b0"
+        },
+        {
+          "type": "text",
+          "text": "uplinks.b1"
+        },
+        {
+          "type": "note",
+          "text": "uplinks.b2"
+        },
+        {
+          "type": "link",
+          "text": "wan.title",
+          "target": "wan"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        },
+        {
+          "type": "link",
+          "text": "network_fault.title",
+          "target": "network_fault"
+        }
+      ]
+    },
+    {
+      "id": "wan",
+      "category": "category.network",
+      "title": "wan.title",
+      "blocks": [
+        {
+          "type": "diagram",
+          "items": [
+            "odc:radio_station",
+            "odc:satellite_station",
+            "odc:telecom_tower"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "wan.b1"
+        },
+        {
+          "type": "text",
+          "text": "wan.b2"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:network_terminal",
+            "odc:network_terminal_t2",
+            "odc:network_terminal_t3"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "wan.b4"
+        },
+        {
+          "type": "link",
+          "text": "uplinks.title",
+          "target": "uplinks"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        }
+      ]
+    },
+    {
+      "id": "bandwidth",
+      "category": "category.network",
+      "title": "bandwidth.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "bandwidth.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "bandwidth.b1.0.0",
+              "bandwidth.b1.0.1"
+            ],
+            [
+              "bandwidth.b1.1.0",
+              "bandwidth.b1.1.1"
+            ],
+            [
+              "bandwidth.b1.2.0",
+              "bandwidth.b1.2.1"
+            ],
+            [
+              "bandwidth.b1.3.0",
+              "bandwidth.b1.3.1"
+            ],
+            [
+              "bandwidth.b1.4.0",
+              "bandwidth.b1.4.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "bandwidth.b2"
+        },
+        {
+          "type": "note",
+          "text": "bandwidth.b3"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "network_fault.title",
+          "target": "network_fault"
+        }
+      ]
+    },
+    {
+      "id": "power_sources",
+      "category": "category.power",
+      "title": "power_sources.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "power_sources.b0"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:transformer_t1",
+            "odc:power_cable",
+            "odc:rack",
+            "odc:computer"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "power_sources.b2"
+        },
+        {
+          "type": "note",
+          "text": "power_sources.b3"
+        },
+        {
+          "type": "link",
+          "text": "transformers.title",
+          "target": "transformers"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        },
+        {
+          "type": "link",
+          "text": "power_fault.title",
+          "target": "power_fault"
+        }
+      ]
+    },
+    {
+      "id": "transformers",
+      "category": "category.power",
+      "title": "transformers.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "transformers.b0"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:transformer_t1",
+            "odc:transformer_t2",
+            "odc:transformer_t3"
+          ]
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "transformers.b2.0.0",
+              "transformers.b2.0.1"
+            ],
+            [
+              "transformers.b2.1.0",
+              "transformers.b2.1.1"
+            ],
+            [
+              "transformers.b2.2.0",
+              "transformers.b2.2.1"
+            ],
+            [
+              "transformers.b2.3.0",
+              "transformers.b2.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "transformers.b3"
+        },
+        {
+          "type": "text",
+          "text": "transformers.b4"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        },
+        {
+          "type": "link",
+          "text": "power_fault.title",
+          "target": "power_fault"
+        }
+      ]
+    },
+    {
+      "id": "power_budget",
+      "category": "category.power",
+      "title": "power_budget.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "power_budget.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "power_budget.b1.0.0",
+              "power_budget.b1.0.1"
+            ],
+            [
+              "power_budget.b1.1.0",
+              "power_budget.b1.1.1"
+            ],
+            [
+              "power_budget.b1.2.0",
+              "power_budget.b1.2.1"
+            ],
+            [
+              "power_budget.b1.3.0",
+              "power_budget.b1.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "power_budget.b2"
+        },
+        {
+          "type": "text",
+          "text": "power_budget.b3"
+        },
+        {
+          "type": "link",
+          "text": "psu.title",
+          "target": "psu"
+        },
+        {
+          "type": "link",
+          "text": "transformers.title",
+          "target": "transformers"
+        },
+        {
+          "type": "link",
+          "text": "power_fault.title",
+          "target": "power_fault"
+        },
+        {
+          "type": "link",
+          "text": "breakers.title",
+          "target": "breakers"
+        }
+      ]
+    },
+    {
+      "id": "psu",
+      "category": "category.power",
+      "title": "psu.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "psu.b0"
+        },
+        {
+          "type": "text",
+          "text": "psu.b1"
+        },
+        {
+          "type": "note",
+          "text": "psu.b2"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        },
+        {
+          "type": "link",
+          "text": "air_cooling.title",
+          "target": "air_cooling"
+        }
+      ]
+    },
+    {
+      "id": "breakers",
+      "category": "category.power",
+      "title": "breakers.title",
+      "blocks": [
+        {
+          "type": "diagram",
+          "items": [
+            "odc:transformer_t1",
+            "odc:power_relay",
+            "odc:power_cable"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "breakers.b1"
+        },
+        {
+          "type": "text",
+          "text": "breakers.b2"
+        },
+        {
+          "type": "link",
+          "text": "power_fault.title",
+          "target": "power_fault"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        }
+      ]
+    },
+    {
+      "id": "cooling",
+      "category": "category.cooling",
+      "title": "cooling.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "cooling.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "cooling.b1.0.0",
+              "cooling.b1.0.1"
+            ],
+            [
+              "cooling.b1.1.0",
+              "cooling.b1.1.1"
+            ],
+            [
+              "cooling.b1.2.0",
+              "cooling.b1.2.1"
+            ],
+            [
+              "cooling.b1.3.0",
+              "cooling.b1.3.1"
+            ],
+            [
+              "cooling.b1.4.0",
+              "cooling.b1.4.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "cooling.b2"
+        },
+        {
+          "type": "link",
+          "text": "air_cooling.title",
+          "target": "air_cooling"
+        },
+        {
+          "type": "link",
+          "text": "liquid.title",
+          "target": "liquid"
+        },
+        {
+          "type": "link",
+          "text": "thermal_fault.title",
+          "target": "thermal_fault"
+        }
+      ]
+    },
+    {
+      "id": "air_cooling",
+      "category": "category.cooling",
+      "title": "air_cooling.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "air_cooling.b0"
+        },
+        {
+          "type": "text",
+          "text": "air_cooling.b1"
+        },
+        {
+          "type": "text",
+          "text": "air_cooling.b2"
+        },
+        {
+          "type": "link",
+          "text": "liquid.title",
+          "target": "liquid"
+        },
+        {
+          "type": "link",
+          "text": "thermal_fault.title",
+          "target": "thermal_fault"
+        }
+      ]
+    },
+    {
+      "id": "liquid",
+      "category": "category.cooling",
+      "title": "liquid.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "liquid.b0"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:liquid_chiller_t1",
+            "odc:liquid_pipe",
+            "odc:liquid_manifold",
+            "odc:rack"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "liquid.b2"
+        },
+        {
+          "type": "text",
+          "text": "liquid.b3"
+        },
+        {
+          "type": "note",
+          "text": "liquid.b4"
+        },
+        {
+          "type": "link",
+          "text": "cooling_monitor.title",
+          "target": "cooling_monitor"
+        },
+        {
+          "type": "link",
+          "text": "thermal_fault.title",
+          "target": "thermal_fault"
+        }
+      ]
+    },
+    {
+      "id": "cooling_monitor",
+      "category": "category.cooling",
+      "title": "cooling_monitor.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "cooling_monitor.b0"
+        },
+        {
+          "type": "text",
+          "text": "cooling_monitor.b1"
+        },
+        {
+          "type": "note",
+          "text": "cooling_monitor.b2"
+        },
+        {
+          "type": "link",
+          "text": "thermal_fault.title",
+          "target": "thermal_fault"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        }
+      ]
+    },
+    {
+      "id": "dataos",
+      "category": "category.dataos",
+      "title": "dataos.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "dataos.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "dataos.b1.0.0",
+              "dataos.b1.0.1"
+            ],
+            [
+              "dataos.b1.1.0",
+              "dataos.b1.1.1"
+            ],
+            [
+              "dataos.b1.2.0",
+              "dataos.b1.2.1"
+            ],
+            [
+              "dataos.b1.3.0",
+              "dataos.b1.3.1"
+            ],
+            [
+              "dataos.b1.4.0",
+              "dataos.b1.4.1"
+            ],
+            [
+              "dataos.b1.5.0",
+              "dataos.b1.5.1"
+            ],
+            [
+              "dataos.b1.6.0",
+              "dataos.b1.6.1"
+            ],
+            [
+              "dataos.b1.7.0",
+              "dataos.b1.7.1"
+            ],
+            [
+              "dataos.b1.8.0",
+              "dataos.b1.8.1"
+            ]
+          ]
+        },
+        {
+          "type": "link",
+          "text": "servers.title",
+          "target": "servers"
+        },
+        {
+          "type": "link",
+          "text": "pools.title",
+          "target": "pools"
+        },
+        {
+          "type": "link",
+          "text": "resources.title",
+          "target": "resources"
+        },
+        {
+          "type": "link",
+          "text": "journal.title",
+          "target": "journal"
+        }
+      ]
+    },
+    {
+      "id": "servers",
+      "category": "category.dataos",
+      "title": "servers.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "servers.b0"
+        },
+        {
+          "type": "text",
+          "text": "servers.b1"
+        },
+        {
+          "type": "note",
+          "text": "servers.b2"
+        },
+        {
+          "type": "link",
+          "text": "pools.title",
+          "target": "pools"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "journal.title",
+          "target": "journal"
+        }
+      ]
+    },
+    {
+      "id": "pools",
+      "category": "category.dataos",
+      "title": "pools.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "pools.b0"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:pool_configurator",
+            "odc:rack"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "pools.b2"
+        },
+        {
+          "type": "note",
+          "text": "pools.b3"
+        },
+        {
+          "type": "heading",
+          "text": "pools.failover_title"
+        },
+        {
+          "type": "text",
+          "text": "pools.failover"
+        },
+        {
+          "type": "note",
+          "text": "pools.failover_note"
+        },
+        {
+          "type": "link",
+          "text": "resources.title",
+          "target": "resources"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "category": "category.dataos",
+      "title": "resources.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "resources.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "resources.b1.0.0",
+              "resources.b1.0.1"
+            ],
+            [
+              "resources.b1.1.0",
+              "resources.b1.1.1"
+            ],
+            [
+              "resources.b1.2.0",
+              "resources.b1.2.1"
+            ],
+            [
+              "resources.b1.3.0",
+              "resources.b1.3.1"
+            ],
+            [
+              "resources.b1.4.0",
+              "resources.b1.4.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "resources.b2"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        },
+        {
+          "type": "link",
+          "text": "task_fault.title",
+          "target": "task_fault"
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "category": "category.dataos",
+      "title": "journal.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "journal.b0"
+        },
+        {
+          "type": "text",
+          "text": "journal.b1"
+        },
+        {
+          "type": "link",
+          "text": "troubleshooting.title",
+          "target": "troubleshooting"
+        },
+        {
+          "type": "link",
+          "text": "task_fault.title",
+          "target": "task_fault"
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "category": "category.tasks",
+      "title": "tasks.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "tasks.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "tasks.b1.0.0",
+              "tasks.b1.0.1"
+            ],
+            [
+              "tasks.b1.1.0",
+              "tasks.b1.1.1"
+            ],
+            [
+              "tasks.b1.2.0",
+              "tasks.b1.2.1"
+            ],
+            [
+              "tasks.b1.3.0",
+              "tasks.b1.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "tasks.b2"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "contracts.title",
+          "target": "contracts"
+        },
+        {
+          "type": "link",
+          "text": "mining.title",
+          "target": "mining"
+        },
+        {
+          "type": "link",
+          "text": "services.title",
+          "target": "services"
+        }
+      ]
+    },
+    {
+      "id": "allocation",
+      "category": "category.tasks",
+      "title": "allocation.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "allocation.b0"
+        },
+        {
+          "type": "text",
+          "text": "allocation.b1"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "allocation.b2.0.0",
+              "allocation.b2.0.1"
+            ],
+            [
+              "allocation.b2.1.0",
+              "allocation.b2.1.1"
+            ],
+            [
+              "allocation.b2.2.0",
+              "allocation.b2.2.1"
+            ],
+            [
+              "allocation.b2.3.0",
+              "allocation.b2.3.1"
+            ],
+            [
+              "allocation.b2.4.0",
+              "allocation.b2.4.1"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "allocation.b3"
+        },
+        {
+          "type": "text",
+          "text": "allocation.b4"
+        },
+        {
+          "type": "note",
+          "text": "allocation.retention"
+        },
+        {
+          "type": "link",
+          "text": "resources.title",
+          "target": "resources"
+        },
+        {
+          "type": "link",
+          "text": "task_fault.title",
+          "target": "task_fault"
+        },
+        {
+          "type": "link",
+          "text": "contracts.title",
+          "target": "contracts"
+        }
+      ]
+    },
+    {
+      "id": "contracts",
+      "category": "category.tasks",
+      "title": "contracts.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "contracts.b0"
+        },
+        {
+          "type": "text",
+          "text": "contracts.b1"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "contracts.b2.0.0",
+              "contracts.b2.0.1"
+            ],
+            [
+              "contracts.b2.1.0",
+              "contracts.b2.1.1"
+            ],
+            [
+              "contracts.b2.2.0",
+              "contracts.b2.2.1"
+            ],
+            [
+              "contracts.b2.3.0",
+              "contracts.b2.3.1"
+            ],
+            [
+              "contracts.b2.4.0",
+              "contracts.b2.4.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "contracts.b3"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        },
+        {
+          "type": "link",
+          "text": "task_fault.title",
+          "target": "task_fault"
+        }
+      ]
+    },
+    {
+      "id": "mining",
+      "category": "category.tasks",
+      "title": "mining.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "mining.b0"
+        },
+        {
+          "type": "text",
+          "text": "mining.b1"
+        },
+        {
+          "type": "note",
+          "text": "mining.b2"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "crypto.title",
+          "target": "crypto"
+        },
+        {
+          "type": "link",
+          "text": "exchange.title",
+          "target": "exchange"
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "category": "category.tasks",
+      "title": "services.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "services.b0"
+        },
+        {
+          "type": "text",
+          "text": "services.b1"
+        },
+        {
+          "type": "note",
+          "text": "services.b2"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "debt.title",
+          "target": "debt"
+        },
+        {
+          "type": "link",
+          "text": "offline.title",
+          "target": "offline"
+        }
+      ]
+    },
+    {
+      "id": "wallet",
+      "category": "category.economy",
+      "title": "wallet.title",
+      "blocks": [
+        {
+          "type": "table",
+          "rows": [
+            [
+              "wallet.b0.0.0",
+              "wallet.b0.0.1"
+            ],
+            [
+              "wallet.b0.1.0",
+              "wallet.b0.1.1"
+            ],
+            [
+              "wallet.b0.2.0",
+              "wallet.b0.2.1"
+            ],
+            [
+              "wallet.b0.3.0",
+              "wallet.b0.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "wallet.b1"
+        },
+        {
+          "type": "note",
+          "text": "wallet.b2"
+        },
+        {
+          "type": "link",
+          "text": "crypto.title",
+          "target": "crypto"
+        },
+        {
+          "type": "link",
+          "text": "debt.title",
+          "target": "debt"
+        },
+        {
+          "type": "link",
+          "text": "market.title",
+          "target": "market"
+        }
+      ]
+    },
+    {
+      "id": "crypto",
+      "category": "category.economy",
+      "title": "crypto.title",
+      "blocks": [
+        {
+          "type": "diagram",
+          "items": [
+            "odc:crypto_key",
+            "odc:computer",
+            "odc:laptop"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "crypto.b1"
+        },
+        {
+          "type": "text",
+          "text": "crypto.b2"
+        },
+        {
+          "type": "text",
+          "text": "crypto.b3"
+        },
+        {
+          "type": "note",
+          "text": "crypto.b4"
+        },
+        {
+          "type": "link",
+          "text": "exchange.title",
+          "target": "exchange"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        }
+      ]
+    },
+    {
+      "id": "exchange",
+      "category": "category.economy",
+      "title": "exchange.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "exchange.b0"
+        },
+        {
+          "type": "text",
+          "text": "exchange.b1"
+        },
+        {
+          "type": "text",
+          "text": "exchange.b2"
+        },
+        {
+          "type": "note",
+          "text": "exchange.b3"
+        },
+        {
+          "type": "link",
+          "text": "mining.title",
+          "target": "mining"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "category": "category.economy",
+      "title": "market.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "market.b0"
+        },
+        {
+          "type": "text",
+          "text": "market.b1"
+        },
+        {
+          "type": "text",
+          "text": "market.b2"
+        },
+        {
+          "type": "link",
+          "text": "configurator.title",
+          "target": "configurator"
+        },
+        {
+          "type": "link",
+          "text": "inflation.title",
+          "target": "inflation"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        }
+      ]
+    },
+    {
+      "id": "configurator",
+      "category": "category.economy",
+      "title": "configurator.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "configurator.b0"
+        },
+        {
+          "type": "text",
+          "text": "configurator.b1"
+        },
+        {
+          "type": "text",
+          "text": "configurator.b2"
+        },
+        {
+          "type": "note",
+          "text": "configurator.b3"
+        },
+        {
+          "type": "link",
+          "text": "assembly.title",
+          "target": "assembly"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        },
+        {
+          "type": "link",
+          "text": "market.title",
+          "target": "market"
+        }
+      ]
+    },
+    {
+      "id": "debt",
+      "category": "category.economy",
+      "title": "debt.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "debt.b0"
+        },
+        {
+          "type": "text",
+          "text": "debt.b1"
+        },
+        {
+          "type": "note",
+          "text": "debt.b2"
+        },
+        {
+          "type": "link",
+          "text": "services.title",
+          "target": "services"
+        },
+        {
+          "type": "link",
+          "text": "contracts.title",
+          "target": "contracts"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        }
+      ]
+    },
+    {
+      "id": "inflation",
+      "category": "category.economy",
+      "title": "inflation.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "inflation.b0"
+        },
+        {
+          "type": "text",
+          "text": "inflation.b1"
+        },
+        {
+          "type": "text",
+          "text": "inflation.b2"
+        },
+        {
+          "type": "link",
+          "text": "profiles.title",
+          "target": "profiles"
+        },
+        {
+          "type": "link",
+          "text": "market.title",
+          "target": "market"
+        },
+        {
+          "type": "link",
+          "text": "debt.title",
+          "target": "debt"
+        }
+      ]
+    },
+    {
+      "id": "profiles",
+      "category": "category.economy",
+      "title": "profiles.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "profiles.b0"
+        },
+        {
+          "type": "text",
+          "text": "profiles.b1"
+        },
+        {
+          "type": "note",
+          "text": "profiles.b2"
+        },
+        {
+          "type": "link",
+          "text": "inflation.title",
+          "target": "inflation"
+        },
+        {
+          "type": "link",
+          "text": "offline.title",
+          "target": "offline"
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "category": "category.offline",
+      "title": "offline.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "offline.b0"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "offline.b1.0.0",
+              "offline.b1.0.1"
+            ],
+            [
+              "offline.b1.1.0",
+              "offline.b1.1.1"
+            ],
+            [
+              "offline.b1.2.0",
+              "offline.b1.2.1"
+            ],
+            [
+              "offline.b1.3.0",
+              "offline.b1.3.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "offline.b2"
+        },
+        {
+          "type": "note",
+          "text": "offline.b3"
+        },
+        {
+          "type": "link",
+          "text": "offline_fault.title",
+          "target": "offline_fault"
+        },
+        {
+          "type": "link",
+          "text": "power_sources.title",
+          "target": "power_sources"
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "category": "category.help",
+      "title": "troubleshooting.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "troubleshooting.b0"
+        },
+        {
+          "type": "link",
+          "text": "network_fault.title",
+          "target": "network_fault"
+        },
+        {
+          "type": "link",
+          "text": "power_fault.title",
+          "target": "power_fault"
+        },
+        {
+          "type": "link",
+          "text": "thermal_fault.title",
+          "target": "thermal_fault"
+        },
+        {
+          "type": "link",
+          "text": "task_fault.title",
+          "target": "task_fault"
+        },
+        {
+          "type": "link",
+          "text": "finance_fault.title",
+          "target": "finance_fault"
+        },
+        {
+          "type": "link",
+          "text": "offline_fault.title",
+          "target": "offline_fault"
+        },
+        {
+          "type": "note",
+          "text": "troubleshooting.b7"
+        }
+      ]
+    },
+    {
+      "id": "network_fault",
+      "category": "category.help",
+      "title": "network_fault.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "network_fault.b0"
+        },
+        {
+          "type": "text",
+          "text": "network_fault.b1"
+        },
+        {
+          "type": "link",
+          "text": "uplinks.title",
+          "target": "uplinks"
+        },
+        {
+          "type": "link",
+          "text": "bandwidth.title",
+          "target": "bandwidth"
+        }
+      ]
+    },
+    {
+      "id": "power_fault",
+      "category": "category.help",
+      "title": "power_fault.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "power_fault.b0"
+        },
+        {
+          "type": "text",
+          "text": "power_fault.b1"
+        },
+        {
+          "type": "link",
+          "text": "transformers.title",
+          "target": "transformers"
+        },
+        {
+          "type": "link",
+          "text": "power_budget.title",
+          "target": "power_budget"
+        },
+        {
+          "type": "link",
+          "text": "psu.title",
+          "target": "psu"
+        }
+      ]
+    },
+    {
+      "id": "thermal_fault",
+      "category": "category.help",
+      "title": "thermal_fault.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "thermal_fault.b0"
+        },
+        {
+          "type": "text",
+          "text": "thermal_fault.b1"
+        },
+        {
+          "type": "link",
+          "text": "air_cooling.title",
+          "target": "air_cooling"
+        },
+        {
+          "type": "link",
+          "text": "liquid.title",
+          "target": "liquid"
+        },
+        {
+          "type": "link",
+          "text": "cooling_monitor.title",
+          "target": "cooling_monitor"
+        }
+      ]
+    },
+    {
+      "id": "task_fault",
+      "category": "category.help",
+      "title": "task_fault.title",
+      "blocks": [
+        {
+          "type": "table",
+          "rows": [
+            [
+              "task_fault.b0.0.0",
+              "task_fault.b0.0.1"
+            ],
+            [
+              "task_fault.b0.1.0",
+              "task_fault.b0.1.1"
+            ],
+            [
+              "task_fault.b0.2.0",
+              "task_fault.b0.2.1"
+            ],
+            [
+              "task_fault.b0.3.0",
+              "task_fault.b0.3.1"
+            ],
+            [
+              "task_fault.b0.4.0",
+              "task_fault.b0.4.1"
+            ],
+            [
+              "task_fault.b0.5.0",
+              "task_fault.b0.5.1"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "task_fault.b1"
+        },
+        {
+          "type": "text",
+          "text": "task_fault.b2"
+        },
+        {
+          "type": "link",
+          "text": "allocation.title",
+          "target": "allocation"
+        },
+        {
+          "type": "link",
+          "text": "finance_fault.title",
+          "target": "finance_fault"
+        },
+        {
+          "type": "link",
+          "text": "journal.title",
+          "target": "journal"
+        }
+      ]
+    },
+    {
+      "id": "finance_fault",
+      "category": "category.help",
+      "title": "finance_fault.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "finance_fault.b0"
+        },
+        {
+          "type": "text",
+          "text": "finance_fault.b1"
+        },
+        {
+          "type": "text",
+          "text": "finance_fault.b2"
+        },
+        {
+          "type": "link",
+          "text": "wallet.title",
+          "target": "wallet"
+        },
+        {
+          "type": "link",
+          "text": "crypto.title",
+          "target": "crypto"
+        }
+      ]
+    },
+    {
+      "id": "offline_fault",
+      "category": "category.help",
+      "title": "offline_fault.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "offline_fault.b0"
+        },
+        {
+          "type": "text",
+          "text": "offline_fault.b1"
+        },
+        {
+          "type": "text",
+          "text": "offline_fault.b2"
+        },
+        {
+          "type": "link",
+          "text": "offline.title",
+          "target": "offline"
+        },
+        {
+          "type": "link",
+          "text": "debt.title",
+          "target": "debt"
+        },
+        {
+          "type": "link",
+          "text": "journal.title",
+          "target": "journal"
         }
       ]
     }

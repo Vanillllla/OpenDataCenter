@@ -1,3 +1,10 @@
+## 0.8.2.5-alpha — Complete In-Game Manual
+
+- ODC Manual expanded from four demo pages to 48 bilingual player articles across ten chapters: getting started, hardware, networking, power, cooling, DataOS, workloads, economy, offline simulation and troubleshooting.
+- Practical instructions, real-item diagrams, recipe, reference tables, numerical examples and cross-links; custom balance differences and existing limitations documented. No new gameplay or laptop applications.
+- Sidebar wraps long localized titles without reducing font size; search and article rendering retain the established style. Added article coverage, reachability and translation checks.
+- Full manual content implemented; visual verification in Minecraft and external Wiki remain separate. Existing version-triggered resource allocation reset policy remains unchanged.
+
 ## 0.8.2.4-alpha — Task Admission and Contract Recovery
 
 - DataOS opens the resource draft directly from the accepted contract returned by the market, preserving its UUID and pool; acceptance failures now display a specific status rather than silently closing the picker.

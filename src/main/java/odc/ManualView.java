@@ -171,14 +171,20 @@ final class ManualView extends Gui {
             if(!matches(a,query))continue;
             found=true;
             if(!group.equals(a.category)){
-                group=a.category;label(tr(group),10,y+3,122,0xffa7bed3);y+=17;
+                group=a.category;
+                List<String> categoryLines=mc.fontRenderer.listFormattedStringToWidth(tr(group),122);
+                for(String line:categoryLines){mc.fontRenderer.drawString(line,10,y+3,0xffa7bed3);y+=12;}
+                y+=5;
             }
             boolean active=a.id.equals(history.current());
-            LaptopShell.Rect r=new LaptopShell.Rect(5,y,128,22);
+            List<String> titleLines=mc.fontRenderer.listFormattedStringToWidth(tr(a.title),116);
+            int rowHeight=Math.max(22,titleLines.size()*12+10);
+            LaptopShell.Rect r=new LaptopShell.Rect(5,y,128,rowHeight);
             if(active||r.hit(mx,my))box(r.x,r.y,r.w,r.h,active?0xff416686:0xff304b65);
-            if(active)box(5,y,2,22,0xff9bc5e9);
-            label(tr(a.title),12,y+7,116,WHITE);
-            sidebarHits.add(new Hit(5,y,128,22,a.id));y+=23;
+            if(active)box(5,y,2,rowHeight,0xff9bc5e9);
+            int ty=y+(rowHeight-titleLines.size()*12)/2+1;
+            for(String line:titleLines){mc.fontRenderer.drawString(line,12,ty,WHITE);ty+=12;}
+            sidebarHits.add(new Hit(5,y,128,rowHeight,a.id));y+=rowHeight+1;
         }
         if(!found){label(tr("no_results"),10,y+3,122,WHITE);y+=18;}
         navHeight=y+navScroll-53;
