@@ -41,16 +41,27 @@ public final class LaptopShellTest {
         Set<String> ids=new HashSet<>();
         for(LaptopShell.App app:LaptopShell.App.values()){
             check(ids.add(app.id));
-            check(app.available==(app==LaptopShell.App.MARKET));
+            check(app.available==(app==LaptopShell.App.MARKET||app==LaptopShell.App.MANUAL));
             check(shell.open(app)==app.available);
             check(shell.current()==(app.available?app:null));
             shell.home();
         }
-        check(ids.size()==4);
+        check(ids.size()==5);
+        for(LaptopShell.App a:LaptopShell.App.values())for(LaptopShell.App b:LaptopShell.App.values())if(a!=b){LaptopShell.Rect r=LaptopShell.app(a),s=LaptopShell.app(b);check(r.x+r.w<=s.x||s.x+s.w<=r.x);}
+        check(LaptopShell.available(LaptopShell.App.MANUAL,false));check(shell.open(LaptopShell.App.MANUAL));shell.home();
+        LaptopShell.ManualHistory history=new LaptopShell.ManualHistory();
+        check(history.current()==null&&!history.backAvailable()&&!history.forwardAvailable());
+        history.visit("intro");history.visit("intro");check(!history.backAvailable());
+        history.visit("recipe");check(history.back()&&history.current().equals("intro")&&history.forwardAvailable());
+        check(history.forward()&&history.current().equals("recipe"));history.back();history.visit("network");
+        check(!history.forwardAvailable()&&history.current().equals("network"));
+        check(LaptopShell.manualScroll(0,-20,500,180)==0&&LaptopShell.manualScroll(310,20,500,180)==320);
+        check(LaptopShell.manualScroll(100,20,80,180)==0);
         for(boolean usb:new boolean[]{false,true})for(boolean key:new boolean[]{false,true}){
             check(LaptopShell.disabledHint(LaptopShell.App.DATA,key,usb).equals("inactive"));
             check(LaptopShell.disabledHint(LaptopShell.App.NET,key,usb).equals("inactive"));
             check(LaptopShell.disabledHint(LaptopShell.App.MARKET,key,usb).isEmpty());
+            check(LaptopShell.disabledHint(LaptopShell.App.MANUAL,key,usb).isEmpty());
             check(LaptopShell.disabledHint(LaptopShell.App.EXCHANGE,key,usb).equals(!usb?"place_laptop":key?"":"insert_key"));
         }
         check(LaptopShell.App.EXCHANGE.title.equals("Open by Biit"));

@@ -13,6 +13,7 @@ final class LaptopScreen extends GuiContainer {
     private boolean welcomeRequested;
     private final OdnsView odns;
     private final ExchangeView exchange;
+    private final ManualView manual=new ManualView();
     private long clockTick=Long.MIN_VALUE;
     private String clock="06:00";
     private static final int INK=0xff263343, WHITE=0xffffffff, ORANGE=0xffff8b10;
@@ -74,7 +75,7 @@ final class LaptopScreen extends GuiContainer {
             else{
                 exchange.tick(shell.current()==null);
                 if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();
-                if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else desktop(mx,my);
+                if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MANUAL)manual.draw((int)mx,(int)my,view,width,height);else desktop(mx,my);
                 taskbar(mx,my);
             }
             LaptopShell.Rect close=LaptopShell.CLOSE;
@@ -123,6 +124,9 @@ final class LaptopScreen extends GuiContainer {
             case MARKET:
                 rect(x+9,y+14,20,17,pale);rect(x+14,y+8,2,8,pale);rect(x+22,y+8,2,8,pale);rect(x+14,y+8,10,2,pale);
                 rect(x+14,y+20,10,2,ORANGE);rect(x+17,y+23,4,2,ORANGE);break;
+            case MANUAL:
+                rect(x+7,y+9,11,21,pale);rect(x+20,y+9,11,21,pale);rect(x+18,y+11,2,20,0xff324d69);
+                for(int i=0;i<3;i++){rect(x+9,y+13+i*5,7,1,0xff557da8);rect(x+22,y+13+i*5,7,1,0xff557da8);}break;
             case EXCHANGE:
                 rect(x+7,y+13,5,16,pale);rect(x+14,y+7,5,22,pale);rect(x+21,y+16,5,13,0xff263343);rect(x+28,y+10,5,19,0xff263343);break;
         }
@@ -152,9 +156,10 @@ final class LaptopScreen extends GuiContainer {
         }
         if(LaptopShell.HOME.hit(x,y)){home();return;}
         if(y<0||y>=LaptopShell.APP_BOTTOM||x<0||x>=LaptopShell.WIDTH)return;
-        if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();}}
+        if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();else if(app==LaptopShell.App.MANUAL){exchange.close();manual.open();}}}
         else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.click((int)x,(int)y);
+        else if(shell.current()==LaptopShell.App.MANUAL)manual.click((int)x,(int)y);
     }
     @Override protected void mouseClickMove(int x,int y,int button,long time){
         if(button==0&&shell.current()==LaptopShell.App.MARKET){LaptopShell.View v=new LaptopShell.View(width,height);odns.drag((int)v.x(x));}
@@ -162,7 +167,7 @@ final class LaptopScreen extends GuiContainer {
     @Override protected void mouseReleased(int x,int y,int state){
         if(state==0&&shell.current()==LaptopShell.App.MARKET){odns.release();return;}super.mouseReleased(x,y,state);
     }
-    private void home(){if(shell.current()==LaptopShell.App.MARKET)odns.close();exchange.close();shell.home();}
+    private void home(){if(shell.current()==LaptopShell.App.MARKET)odns.close();if(shell.current()==LaptopShell.App.MANUAL)manual.close();exchange.close();shell.home();}
     void exchangeUpdate(ExchangePackets.View view){exchange.update(view);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
     void cryptoUpdate(net.minecraft.nbt.NBTTagCompound tag){exchange.usbChanged(tag);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
     void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){
@@ -175,6 +180,7 @@ final class LaptopScreen extends GuiContainer {
     @Override protected void keyTyped(char ch,int key)throws IOException{
         if(shell.current()==LaptopShell.App.MARKET&&odns.key(ch,key))return;
         if(shell.current()==LaptopShell.App.EXCHANGE&&exchange.key(ch,key))return;
+        if(shell.current()==LaptopShell.App.MANUAL&&manual.key(ch,key))return;
         if(shell.current()!=null&&key==org.lwjgl.input.Keyboard.KEY_ESCAPE){home();return;}
         super.keyTyped(ch,key);
     }
@@ -185,6 +191,12 @@ final class LaptopScreen extends GuiContainer {
             double y=v.y(height-org.lwjgl.input.Mouse.getEventY()*height/mc.displayHeight-1);
             if(y>=0&&y<LaptopShell.APP_BOTTOM)exchange.wheel(Integer.signum(wheel));
         }
+        if(wheel!=0&&shell.current()==LaptopShell.App.MANUAL){
+            LaptopShell.View v=new LaptopShell.View(width,height);
+            int x=(int)v.x(org.lwjgl.input.Mouse.getEventX()*width/mc.displayWidth);
+            int y=(int)v.y(height-org.lwjgl.input.Mouse.getEventY()*height/mc.displayHeight-1);
+            manual.wheel(x,y,Integer.signum(wheel));
+        }
         if(wheel!=0&&shell.current()==LaptopShell.App.MARKET){
             LaptopShell.View v=new LaptopShell.View(width,height);
             int x=(int)v.x(org.lwjgl.input.Mouse.getX()*width/mc.displayWidth);
@@ -192,7 +204,7 @@ final class LaptopScreen extends GuiContainer {
             odns.wheel(x,y,Integer.signum(wheel));
         }
     }
-    @Override public void onGuiClosed(){if(shell.current()==LaptopShell.App.MARKET)odns.close();exchange.close();super.onGuiClosed();}
+    @Override public void onGuiClosed(){if(shell.current()==LaptopShell.App.MARKET)odns.close();manual.close();exchange.close();super.onGuiClosed();}
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks,int x,int y){}
     @Override public boolean doesGuiPauseGame(){return false;}
 }

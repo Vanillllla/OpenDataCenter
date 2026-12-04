@@ -1,0 +1,217 @@
+{
+  "articles": [
+    {
+      "id": "welcome",
+      "category": "category.start",
+      "title": "welcome.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "welcome.intro"
+        },
+        {
+          "type": "note",
+          "text": "welcome.demo"
+        },
+        {
+          "type": "heading",
+          "text": "welcome.types"
+        },
+        {
+          "type": "text",
+          "text": "welcome.types_text"
+        },
+        {
+          "type": "link",
+          "text": "welcome.to_recipe",
+          "target": "laptop"
+        },
+        {
+          "type": "link",
+          "text": "welcome.to_rack",
+          "target": "rack"
+        },
+        {
+          "type": "link",
+          "text": "welcome.to_network",
+          "target": "network"
+        }
+      ]
+    },
+    {
+      "id": "laptop",
+      "category": "category.start",
+      "title": "laptop.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "laptop.intro"
+        },
+        {
+          "type": "recipe",
+          "items": [
+            "minecraft:glass_pane",
+            "minecraft:glass_pane",
+            "minecraft:glass_pane",
+            "minecraft:iron_block",
+            "minecraft:diamond",
+            "minecraft:iron_block",
+            "minecraft:stone_button",
+            "minecraft:stone_button",
+            "minecraft:stone_button"
+          ],
+          "result": "odc:laptop"
+        },
+        {
+          "type": "heading",
+          "text": "laptop.materials"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "table.material",
+              "table.quantity"
+            ],
+            [
+              "laptop.glass",
+              "amount.three"
+            ],
+            [
+              "laptop.iron",
+              "amount.two"
+            ],
+            [
+              "laptop.diamond",
+              "amount.one"
+            ],
+            [
+              "laptop.buttons",
+              "amount.three"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "laptop.open"
+        },
+        {
+          "type": "link",
+          "text": "laptop.to_home",
+          "target": "welcome"
+        }
+      ]
+    },
+    {
+      "id": "rack",
+      "category": "category.hardware",
+      "title": "rack.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "rack.intro"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:workbench",
+            "odc:chassis_1u",
+            "odc:rack"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "rack.table"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "rack.model",
+              "rack.units"
+            ],
+            [
+              "rack.case1",
+              "rack.u1"
+            ],
+            [
+              "rack.case2",
+              "rack.u2"
+            ],
+            [
+              "rack.case4",
+              "rack.u4"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "rack.note"
+        },
+        {
+          "type": "link",
+          "text": "welcome.to_network",
+          "target": "network"
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "category": "category.infrastructure",
+      "title": "network.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "network.intro"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:radio_station",
+            "odc:network_terminal",
+            "odc:rack"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "network.cables"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "network.kind",
+              "network.role"
+            ],
+            [
+              "network.fiber",
+              "network.fiber_role"
+            ],
+            [
+              "network.data",
+              "network.data_role"
+            ],
+            [
+              "network.power",
+              "network.power_role"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "network.note"
+        },
+        {
+          "type": "link",
+          "text": "welcome.to_rack",
+          "target": "rack"
+        },
+        {
+          "type": "link",
+          "text": "laptop.to_home",
+          "target": "welcome"
+        }
+      ]
+    }
+  ]
+}

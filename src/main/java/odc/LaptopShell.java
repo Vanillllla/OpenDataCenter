@@ -9,7 +9,8 @@ final class LaptopShell {
         DATA("dataos","DataOS",false,0xff4385c9),
         NET("netos","NetOS",false,0xff288f86),
         MARKET("odns","ODNS Market",true,0xffff8b10),
-        EXCHANGE("exchange","Open by Biit",false,0xffe6a531);
+        EXCHANGE("exchange","Open by Biit",false,0xffe6a531),
+        MANUAL("manual","ODC Manual",true,0xff557da8);
         final String id,title;
         final boolean available;
         final int color;
@@ -88,8 +89,27 @@ final class LaptopShell {
             return 0;
         }
     }
-    static Rect app(App app){return new Rect(18+app.ordinal()*103,76,95,83);}
+    static Rect app(App app){return new Rect(10+app.ordinal()*84,76,80,83);}
     static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
+    /** Page history is independent of the renderer and never includes duplicate visits. */
+    static final class ManualHistory {
+        private final List<String> pages=new ArrayList<>();
+        private int index=-1;
+        String current(){return index<0?null:pages.get(index);}
+        boolean backAvailable(){return index>0;}
+        boolean forwardAvailable(){return index+1<pages.size();}
+        void visit(String id){
+            if(id==null||id.equals(current()))return;
+            while(pages.size()>index+1)pages.remove(pages.size()-1);
+            pages.add(id);index++;
+        }
+        boolean back(){if(!backAvailable())return false;index--;return true;}
+        boolean forward(){if(!forwardAvailable())return false;index++;return true;}
+    }
+    static int manualScroll(int offset,int delta,int total,int visible){
+        long next=(long)offset+delta;
+        return (int)Math.max(0,Math.min(next,Math.max(0,total-visible)));
+    }
     static final class View {
         final double scale,left,top;
         View(int width,int height){

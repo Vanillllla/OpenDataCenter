@@ -405,3 +405,31 @@ for name in ('laptop','computer_lower_off','computer_lower_on'):
     else: check(dims==usb_dims,'matching physical USB dimensions '+name)
     check(all(0<=v<=16 for e in inserted for k in ('from','to') for v in e[k]),'USB stays inside block '+name)
 print('PASS: USB model variants, equal geometry and emissive lens')
+
+# Offline manual: validate content independently from the renderer.
+manual=read(root/'guide/index.json')['articles']
+ids=[a['id'] for a in manual]
+check(len(ids)==len(set(ids)) and len(ids)>=4,'manual unique article IDs')
+types=set()
+def manual_key(key):
+    check(all('gui.odc.manual.'+key in lang for lang in langs),'manual localized key '+key)
+for article in manual:
+    manual_key(article['category']);manual_key(article['title'])
+    for block in article['blocks']:
+        kind=block['type'];types.add(kind)
+        check(kind in {'text','heading','note','link','recipe','table','diagram'},'known manual block')
+        if kind in {'text','heading','note','link'}:manual_key(block['text'])
+        if kind=='link':check(block['target'] in ids,'manual link target')
+        if kind in {'recipe','diagram'}:
+            check(len(block['items'])==9 if kind=='recipe' else 2<=len(block['items'])<=4,'manual item grid size')
+            for item in block['items']+([block['result']] if kind=='recipe' else []):
+                if item.startswith('odc:'):check(item[4:] in blocks|items,'manual item exists '+item)
+        if kind=='recipe':
+            expected=[laptop_recipe['key'][c]['item'] for row in laptop_recipe['pattern'] for c in row]
+            check(block['items']==expected and block['result']==laptop_recipe['result']['item'],'manual laptop recipe matches game')
+        if kind=='table':
+            check(all(len(row)==2 for row in block['rows']),'manual table columns')
+            for row in block['rows']:
+                for key in row:manual_key(key)
+check(types=={'text','heading','note','link','recipe','table','diagram'},'all manual preview block types')
+print('PASS: offline manual articles, links, item IDs, recipe and translations')
