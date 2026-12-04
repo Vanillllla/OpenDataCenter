@@ -47,6 +47,11 @@ final class EconomyAccess {
      * enrollment; existing task bindings remain authoritative for offline settlement.
      * Legacy source amounts are never used as live balances.
      */
+    private static boolean verifiedLan(PhysicalTopology.View view,Network.Domain live){
+        if(view==null||view.domain==null||!view.complete||!view.ambiguousIds.isEmpty()||!view.verifiedLanPositions.containsAll(view.domain.positions))return false;
+        for(net.minecraft.util.math.BlockPos p:live.positions)if(!view.verifiedLanPositions.contains(PhysicalNetwork.pos(p)))return false;
+        return true;
+    }
     static UUID resolve(Tiles.Computer terminal)throws IOException{
         World w=terminal.getWorld();
         if(w==null||w.isRemote||terminal.owner==null||!Network.live(w,terminal))return null;
@@ -56,12 +61,16 @@ final class EconomyAccess {
         PhysicalTopology.View view=PhysicalNetwork.view(w,terminal.getPos());
         // Compare the physical index's entire LAN (including unloaded cells) against the
         // currently verified positions, not the optical/WAN footprint.
-        if(view==null||view.domain==null||!view.complete||!view.ambiguousIds.isEmpty()||!view.verifiedLanPositions.containsAll(view.domain.positions))return null;
+        if(!verifiedLan(view,d))view=PhysicalNetwork.refreshFinanceLan(w,terminal.getPos(),d.positions);
+        if(!verifiedLan(view,d))return null;
         for(net.minecraft.util.math.BlockPos p:d.positions){
             if(!view.verifiedLanPositions.contains(PhysicalNetwork.pos(p)))return null;
             // An unloaded neighboring cell might contain a previously unobserved branch.
-            for(net.minecraft.util.EnumFacing face:net.minecraft.util.EnumFacing.values())
-                if(!w.isBlockLoaded(p.offset(face)))return null;
+            for(net.minecraft.util.EnumFacing face:net.minecraft.util.EnumFacing.values()){
+                net.minecraft.util.math.BlockPos neighbor=p.offset(face);
+                // Beyond the vertical build limits there can be no LAN branch.
+                if(neighbor.getY()>=0&&neighbor.getY()<w.getHeight()&&!w.isBlockLoaded(neighbor))return null;
+            }
         }
         List<String> members=new ArrayList<>();
         for(Tiles.Owned t:d.devices){

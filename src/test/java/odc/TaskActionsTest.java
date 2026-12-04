@@ -26,6 +26,14 @@ public final class TaskActionsTest {
         check(!TaskActions.draftEditable(false,true,false));
         check(!TaskActions.draftEditable(true,false,false));
         check(!TaskActions.draftEditable(true,true,true));
-        System.out.println("PASS TaskActionsTest (25 checks)");
+        check(TaskActions.contractError(true,true,true,true,true,true,false).isEmpty());
+        check(TaskActions.contractError(true,true,true,false,true,true,false).equals("finance"));
+        check(TaskActions.contractError(true,false,true,true,true,true,false).equals("pool"));
+        check(TaskActions.contractError(true,true,false,true,true,true,false).equals("expired"));
+        check(TaskActions.contractError(true,true,true,true,true,false,false).equals("funds"));
+        check(TaskActions.contractError(true,true,true,true,false,true,false).equals("limit"));
+        check(TaskActions.contractError(true,true,true,true,true,true,true).equals("accepted"));
+        check(TaskActions.contractError(false,true,true,true,true,true,false).equals("offline"));
+        System.out.println("PASS TaskActionsTest (33 checks)");
     }
 }

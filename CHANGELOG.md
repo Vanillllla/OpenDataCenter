@@ -1,3 +1,10 @@
+## 0.8.2.4-alpha — Task Admission and Contract Recovery
+
+- DataOS opens the resource draft directly from the accepted contract returned by the market, preserving its UUID and pool; acceptance failures now display a specific status rather than silently closing the picker.
+- Contract fees use the verified data-center account and retain durable replay protection. Failed acceptance/start does not consume a task ID. Mining/service financial failures are distinguished from resource shortages.
+- Reconcile loaded LAN cells before rejecting financial identity because of an outdated physical index; keep unloaded branches, ambiguous IDs and incompatible account bindings protected. Ignore nonexistent vertical neighbors outside world bounds.
+- Added action and economy integration regressions. In-game reproduction still required. Existing upgrade allocation reset behavior remains unchanged.
+
 ## 0.8.2.3-alpha — Terminal Overlay Compatibility
 
 - DataOS и интерактивная карта сетевого терминала теперь публикуют фактические масштабированные границы GuiContainer (`guiLeft`, `guiTop`, `xSize`, `ySize`) при открытии и перерасчёте размеров. Это позволяет JEI и другим модам, использующим стандартные границы Forge, размещать боковые панели вне терминала.

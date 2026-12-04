@@ -258,10 +258,12 @@ final class FinanceRuntime {
         if(cycling){projectedDebt.put(id,Math.addExact(debt(id),amount-paid));projectedNC.put(id,nc(id)-paid);}
         return paid;
     }
-    boolean accept(TaskData.Job j,long fee){
-        UUID id=currentCenters.get(j.anchor);
-        if(id==null||fee<0||nc(id)<fee||!bind(j,id))return false;
-        if(store.taskMark(j.terms.getUniqueId("Key"))!=null)return false;
+    boolean accept(TaskData.Job j,long fee){return accept(j,fee,currentCenters.get(j.anchor));}
+    boolean accept(TaskData.Job j,long fee,UUID id){
+        if(id==null||fee<0||!id.equals(store.binding(member("controller",j.anchor))))return false;
+        Account account=store.account(id);
+        if(account==null||account.type!=Type.DATA_CENTER||!j.owner.equals(account.owner)||nc(id)<fee)return false;
+        if(store.taskMark(j.terms.getUniqueId("Key"))!=null||!bind(j,id))return false;
         begin(j);
         if(fee>0){pending.add(Operation.debit(key(j,"accept"),Kind.CONTRACT_FEE,Currency.NCOIN,fee,id,j.owner.toString(),data.ticks,j.terms.getUniqueId("Key")));if(cycling)projectedNC.put(id,nc(id)-fee);}
         finish(j,true);return true;

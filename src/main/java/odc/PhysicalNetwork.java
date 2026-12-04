@@ -143,6 +143,16 @@ public final class PhysicalNetwork extends WorldSavedData {
     private static List<BandwidthEngine.Request> requests(World w,TaskData.Job ignore){List<BandwidthEngine.Request> out=new ArrayList<>();for(TaskData.Job j:TaskData.get(w).reservingJobs())if(j.enabled&&j!=ignore)out.addAll(NetworkAdmission.requests(j.terms.getUniqueId("Key"),j.bindings,true));return out;}
     public static BandwidthEngine.Result bandwidth(World w){PhysicalNetwork d=get(w);d.flush(w);Set<PhysicalTopology.Pos> virtualNow=OfflineState.get(w).virtualCells(w);if(!virtualNow.equals(d.virtual)){d.virtual=virtualNow;d.availabilityRevision++;}return d.bandwidthCache.get(d.topology,d.uplinks,d.availabilityRevision,p->d.verified.contains(p)&&w.isBlockLoaded(block(p))||d.virtual.contains(p),requests(w,null));}
     static Set<PhysicalTopology.Pos> exclusiveFootprint(World w,BlockPos origin){PhysicalNetwork d=get(w);d.flush(w);return d.topology.exclusiveFootprint(pos(origin),p->d.verified.contains(p)&&w.isBlockLoaded(block(p)));}
+    /** Reconcile only the known LAN and the loaded live scan; never load chunks or
+     * erase an unloaded persistent cell. Used on a failed financial identity check. */
+    static PhysicalTopology.View refreshFinanceLan(World w,BlockPos origin,Collection<BlockPos> live){
+        PhysicalNetwork d=get(w);d.flush(w);
+        Set<BlockPos> cells=new HashSet<>(live);
+        PhysicalTopology.Domain old=d.topology.lanDomain(pos(origin));
+        if(old!=null)for(PhysicalTopology.Pos p:old.positions)cells.add(block(p));
+        for(BlockPos p:cells)if(w.isBlockLoaded(p))d.refresh(w,p);
+        return d.topology.view(pos(origin),p->d.verified.contains(p)&&w.isBlockLoaded(block(p)));
+    }
     static void refreshRouting(World w){PhysicalNetwork d=get(w);for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if((t instanceof Tiles.Rack||t instanceof Tiles.NetworkDevice||t instanceof Tiles.Computer)&&Network.live(w,t))changed(w,t.getPos());d.flush(w);}
     static NetworkAdmission.Quote quote(World w,TaskData.Job ignore){PhysicalNetwork d=get(w);BandwidthEngine.Result base=bandwidth(w);List<BandwidthEngine.Request> requests=requests(w,ignore);BandwidthEngine engine=d.bandwidthCache.engine();if(ignore!=null&&ignore.enabled)base=engine.solve(requests);return new NetworkAdmission.Quote(engine,requests,base);}
     static int additional(World w,BandwidthEngine.Result result,Collection<UUID> ids){PhysicalNetwork d=get(w);if(d.residualResult!=result){d.residualResult=result;d.residualSingle.clear();}if(ids.size()==1){UUID id=ids.iterator().next();return d.residualSingle.computeIfAbsent(id,k->NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,Collections.singleton(k))));}return NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,ids));}

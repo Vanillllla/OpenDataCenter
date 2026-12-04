@@ -13,7 +13,7 @@ final class TaskConsole {
     static UUID hardwarePage(PoolResources.Kind kind){return rowId("hardware-page:"+kind.name());}
     final List<PoolResources.Binding> draft=new ArrayList<>();
     static final int PHYSICAL_WINDOW=128;
-    String commitError="";
+    String commitError="",contractError="";
     static final class Domain {
         final List<TaskEngine.Node> nodes;final int[] caps;final int wan;final Set<Integer> excluded;final long tick;final net.minecraft.world.World world;TaskEngine.Plan plan;
         Domain(List<TaskEngine.Node> n,int[] c,int w,Set<Integer> e,long t,net.minecraft.world.World world){nodes=n;caps=c;wan=w;excluded=e;tick=t;this.world=world;}
@@ -33,8 +33,12 @@ final class TaskConsole {
         if(nodes.size()==domain.nodes.size())return domain;
         return new Domain(nodes,domain.caps,domain.wan,excluded,domain.tick,domain.world);
     }
-    void reset(int next){section=next;assigning=false;type=-1;selected=NONE;draftPool=NONE;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();commitError="";}
+    void reset(int next){section=next;assigning=false;type=-1;selected=NONE;draftPool=NONE;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();commitError="";contractError="";}
     void openDraft(UUID pool,TaskData.Job j){draftPool=pool;assigning=true;expanded=NONE;physicalOffset=0;hardwareOffsets.clear();draft.clear();if(j!=null)draft.addAll(j.bindings);commitError="";}
+    void openAcceptedContract(TaskData.Job job){
+        section=0;selected=job.terms.getUniqueId("Key");type=job.type;
+        contractError="";openDraft(job.pool,job);
+    }
     FixedResources.Ledger ledger(TaskData d,Domain domain,TaskData.Job current){FixedResources.Ledger l=new FixedResources.Ledger(domain.nodes,domain.caps,domain.wan,domain.excluded,d.reservingJobs(),current);NetworkAdmission.Quote q=PhysicalNetwork.quote(domain.world,current);l.networkRoom=(server,draft)->{Map<UUID,Integer> requested=new TreeMap<>();for(PoolResources.Device dev:l.links){int amount=draft.getOrDefault(dev.key(),0);if(amount>0)requested.merge(dev.server,amount,Integer::sum);}return q.additional(server,requested);};l.networkFit=bs->q.failure(NetworkAdmission.amounts(bs)).isEmpty();return l;}
     TaskEngine.Task candidate(TaskData d,TaskData.Job current){TaskEngine.Task t=new TaskEngine.Task(current==null?d.next:current.id,type);t.pool=draftPool;t.enabled=true;t.auto=false;if(current!=null)t.base=current.base;t.bindings.addAll(locked(current)?current.bindings:draft);return t;}
     boolean draftEditable(Domain domain,TaskData.Job j,long now){return TaskActions.draftEditable(domain!=null,canEdit(j,now),locked(j));}
@@ -160,10 +164,23 @@ final class TaskConsole {
         if(owner==null||!m.tile.allows(m.player))return;
         UUID center=d.financialCenter((Tiles.Computer)m.tile);
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);TaskData.Job j=find(jobs,cmd.key),current=find(jobs,selected);
-        Domain domain=live(m,d,wallet);long now=d.now();commitError="";
+        Domain domain=live(m,d,wallet);long now=d.now();commitError="";contractError="";
         if(cmd.op==11){
-            if(!DataOSView.hasPool(m.tile,d,cmd.key)||!(cmd.value==2||cmd.value==3)||!TaskActions.has(actionMask(m,d,jobs,now),cmd.value))return;
-            if(cmd.value==2){if(center!=null&&jobs.size()<256&&d.market.accept(d,owner,wallet,selected,now,cmd.key,DataOSView.poolName(m.tile,d,cmd.key))){TaskData.Job accepted=find(jobs,selected);if(accepted==null)accepted=find(DataOSView.jobs(m.tile,d),selected);if(accepted!=null){section=0;openDraft(cmd.key,accepted);}else reset(0);}return;}
+            boolean poolValid=DataOSView.hasPool(m.tile,d,cmd.key);
+            if(cmd.value==2){
+                NBTTagCompound offer=marketRow(d,owner,section,selected);
+                boolean valid=section==2&&!assigning&&offer!=null&&type==offer.getInteger("Type")&&now<offer.getLong("Expires");
+                boolean duplicate=!NONE.equals(selected)&&d.accepted(selected);
+                contractError=TaskActions.contractError(((Tiles.Computer)m.tile).online,poolValid,valid,center!=null,
+                    jobs.size()<256,offer!=null&&offer.getLong("Fee")>=0&&offer.getLong("Fee")<=d.wallet(wallet)[0],duplicate);
+                if(!contractError.isEmpty())return;
+                if(!TaskActions.has(actionMask(m,d,jobs,now),2)){contractError="rejected";return;}
+                TaskData.Job accepted=d.market.acceptJob(d,owner,wallet,selected,now,cmd.key,DataOSView.poolName(m.tile,d,cmd.key),center);
+                if(accepted!=null)openAcceptedContract(accepted);
+                else contractError="rejected";
+                return;
+            }
+            if(!poolValid||cmd.value!=3||!TaskActions.has(actionMask(m,d,jobs,now),3))return;
             if(Workload.contract(type)||!selected.equals(NONE))return;openDraft(cmd.key,null);return;
         }
         if(cmd.op==16){
@@ -209,14 +226,15 @@ final class TaskConsole {
             if(!selected.equals(cmd.key)||!selectionExists(d,owner,jobs,now))return;
             if(current!=null){d.settle(current,now);if(current.terms.hasKey("End"))return;}
             PhysicalNetwork.refreshRouting(m.player.world);String error=validate(d,domain,jobs,current,now);if(!error.isEmpty()){commitError=error;if(current!=null)d.jobEvent(current,Level.WARNING,error.equals("bandwidth")?Category.NETWORK:Category.RESOURCE,"allocation_rejected","Resource allocation rejected: "+error);else if(error.equals("bandwidth"))d.record(owner,wallet,wallet,Level.WARNING,Category.NETWORK,Target.NONE,"allocation_rejected","Network bandwidth insufficient",-1,0);return;}
-            if(!physicalCurrent(m,d,domain)){commitError="unavailable";return;}
+            if(center==null){commitError="finance";return;}
+            if(!physicalCurrent(m,d,domain)){commitError="topology";return;}
             TaskEngine.Task proposed=candidate(d,current);
             FixedResources.Evaluation accepted=FixedResources.evaluate(proposed,ledger(d,domain,current),!locked(current));
             UUID taskKey=current==null?UUID.randomUUID():current.terms.getUniqueId("Key");
             String admissionError=admission(m,d,domain,jobs,current,proposed,taskKey,accepted);
             if(!admissionError.isEmpty()){commitError=admissionError;return;}
-            if(current==null){current=new TaskData.Job(d.next++,type,wallet,owner);current.terms.setUniqueId("Key",taskKey);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="unavailable";return;}d.jobs.add(current);}
-            else if(!d.financialJob(current,center)){commitError="unavailable";return;}
+            if(current==null){current=new TaskData.Job(d.next,type,wallet,owner);current.terms.setUniqueId("Key",taskKey);current.pool=draftPool;current.poolLabel=DataOSView.poolName(m.tile,d,draftPool);if(!d.financialJob(current,center)){commitError="finance";return;}d.next++;d.jobs.add(current);}
+            else if(!d.financialJob(current,center)){commitError="finance";return;}
             current.bindings.clear();current.bindings.addAll(accepted.committed);current.auto=false;current.strict=false;current.manual.clear();current.retained.clear();current.unitLimit=Integer.MAX_VALUE;current.terms.removeTag("AllocationReset");TaskData.clearFailover(current);current.allocationVersion=ODC.VERSION;current.balanceChecksum=BalanceCatalog.current().data.checksum;
             d.jobEvent(current,Level.SUCCESS,Category.RESOURCE,"resources_assigned","Physical reservations committed");d.jobEvent(current,Level.SUCCESS,Category.TASK,current.enabled?"task_reconfigured":"task_started",current.enabled?"Task resources updated":"Task started");if(current.notice>0)d.jobEvent(current,Level.INFO,Category.TASK,"maintenance_finished","Maintenance ended");current.enabled=true;current.notice=0;current.cachedRate=0;current.lastAccounting=now;current.promised=0;current.machines=Collections.emptySet();current.terms.setBoolean("Fault",false);
             d.checkpoint(current);selected=current.terms.getUniqueId("Key");assigning=false;section=0;draft.clear();d.markDirty();return;
@@ -282,8 +300,10 @@ final class TaskConsole {
     NBTTagCompound snapshot(PanelMenu m,TaskData d){
         d.financialCenter((Tiles.Computer)m.tile);
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);long now=d.now();
-        if(type>=0&&!selectionExists(d,m.tile.owner,jobs,now)){reset(section);revision++;}
-        NBTTagCompound out=new NBTTagCompound();out.setInteger("Tab",2);out.setTag("Pools",DataOSView.poolRows(m.tile,d));out.setUniqueId("DraftPool",draftPool);out.setString("DraftPoolName",DataOSView.poolName(m.tile,d,draftPool));out.setInteger("Actions",actionMask(m,d,jobs,now));out.setInteger("Revision",revision);out.setLong("Balance",d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0]);out.setInteger("Section",section);out.setInteger("SelectedType",type);out.setUniqueId("Selected",selected);out.setBoolean("Assign",assigning);
+        if(type>=0&&!selectionExists(d,m.tile.owner,jobs,now)){
+            String error=contractError;reset(section);contractError=error;revision++;
+        }
+        NBTTagCompound out=new NBTTagCompound();out.setInteger("Tab",2);out.setTag("Pools",DataOSView.poolRows(m.tile,d));out.setUniqueId("DraftPool",draftPool);out.setString("DraftPoolName",DataOSView.poolName(m.tile,d,draftPool));out.setInteger("Actions",actionMask(m,d,jobs,now));out.setInteger("Revision",revision);out.setLong("Balance",d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0]);out.setInteger("Section",section);out.setInteger("SelectedType",type);out.setUniqueId("Selected",selected);out.setBoolean("Assign",assigning);out.setString("ContractError",contractError);
         out.setBoolean("Online",((Tiles.Computer)m.tile).online);out.setLong("Now",d.now()/1000*1000);
         NBTTagList rows=new NBTTagList();
         UUID anchor=ClusterScheduler.key((Tiles.Computer)m.tile);Domain domain=live(m,d,anchor);

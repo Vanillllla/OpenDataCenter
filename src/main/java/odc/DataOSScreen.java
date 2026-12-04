@@ -635,7 +635,7 @@ final class DataOSScreen extends GuiContainer {
     private int editorBottom(){return h-52;}
     private int editorMax(List<EditRow> rows){return Math.max(0,rows.size()*EDIT_ROW-Math.max(1,editorBottom()-editorTop()));}
     private String familyName(EditRow row){NBTTagCompound r=row.data;Part part=Part.at(r.getInteger("Model"));int speed=r.getInteger("Speed");switch(row.kind){case CPU:return part.name+" · "+speed+" MHz";case GPU:return part.name+" · "+speed+" MHz · "+r.getInteger("VRAM")+" GB VRAM";case RAM:return part.name+" · "+speed+" MHz";case NETWORK:return speed+" Mb/s NIC";default:return part.name+" · "+speed+" MB/s";}}
-    private String draftError(String key){switch(key){case "":return tr("Ready to apply","Готово к запуску");case "empty":return tr("Select resources below","Выберите ресурсы ниже");case "offline":return tr("Network snapshot unavailable","Нет данных доступной сети");case "bandwidth":return tr("Insufficient network bandwidth","Недостаточно пропускной способности сети");case "existing_service":return tr("Would interrupt an existing task","Нарушит работу уже запущенной задачи");case "power_capacity":return tr("Insufficient power reserve for all tasks","Недостаточный запас мощности для всех задач");case "unavailable":return tr("Resource unavailable or reserved by another task","Ресурс недоступен или занят другой задачей");case "local requirements":return tr("Each selected server needs a complete work unit (incl. disk I/O and VRAM)","На каждом выбранном сервере нужна полная единица (в т.ч. I/O и VRAM)");case "single":return tr("Contract requires one server","Контракт требует один сервер");case "fixed":return tr("Contract has fixed resources","Контракт запрещает менять ресурсы");case "pinned":return tr("Contract fixes the server set","Контракт фиксирует набор серверов");case "retained":return tr("Retained data cannot be moved or reduced","Сохранённые данные нельзя переносить или уменьшать");default:return tr("Invalid selection","Недопустимый выбор");}}
+    private String draftError(String key){switch(key){case "":return tr("Ready to apply","Готово к запуску");case "empty":return tr("Select resources below","Выберите ресурсы ниже");case "offline":return tr("Network snapshot unavailable","Нет данных доступной сети");case "bandwidth":return tr("Insufficient network bandwidth","Недостаточно пропускной способности сети");case "existing_service":return tr("Would interrupt an existing task","Нарушит работу уже запущенной задачи");case "power_capacity":return tr("Insufficient power reserve for all tasks","Недостаточный запас мощности для всех задач");case "unavailable":return tr("Resource unavailable or reserved by another task","Ресурс недоступен или занят другой задачей");case "finance":return tr("Data center financial account not verified","Финансовый счёт ДЦ не подтверждён");case "topology":return tr("Server configuration or connection changed; retry","Конфигурация или подключение сервера изменилось");case "local requirements":return tr("Each selected server needs a complete work unit (incl. disk I/O and VRAM)","На каждом выбранном сервере нужна полная единица (в т.ч. I/O и VRAM)");case "single":return tr("Contract requires one server","Контракт требует один сервер");case "fixed":return tr("Contract has fixed resources","Контракт запрещает менять ресурсы");case "pinned":return tr("Contract fixes the server set","Контракт фиксирует набор серверов");case "retained":return tr("Retained data cannot be moved or reduced","Сохранённые данные нельзя переносить или уменьшать");default:return tr("Invalid selection","Недопустимый выбор");}}
     private boolean autoEnabled(NBTTagCompound d){return !pending&&d.getBoolean("Online")&&d.getBoolean("DraftAvailable");}
     private void draftPanel(){
         NBTTagCompound d=data();int t=d.getInteger("SelectedType");if(t<0||t>=Workload.count())return;Workload w=Workload.at(t);int[] sum=d.getIntArray("Totals");if(sum.length!=7)sum=new int[7];
@@ -841,7 +841,10 @@ final class DataOSScreen extends GuiContainer {
         taskButton(ui("details"),361,h-48,100,16,false,!pending&&data().getBoolean("Online")&&!r.getKeySet().isEmpty());
         // Keep only a compact status line beside Details. Full requirements and
         // contract statistics remain in the existing details view.
-        if(!pending&&!r.getKeySet().isEmpty()){
+        String acceptanceError=data().getString("ContractError");
+        if(pending&&section==2)text(tr("Waiting for contract confirmation...","Ожидание подтверждения контракта..."),10,h-43,345,MUTED);
+        else if(!acceptanceError.isEmpty())text(contractErrorText(acceptanceError),10,h-43,345,0xffa02f23);
+        else if(!pending&&!r.getKeySet().isEmpty()){
             if(section==2&&r.getLong("Fee")>data().getLong("Balance"))text(ui("noCash"),10,h-43,345,0xffa02f23);
             else if(r.hasKey("Goal")&&r.getLong("Goal")>0){
                 int fill=(int)Math.max(0,Math.min(100,100.0*r.getLong("Progress")/r.getLong("Goal")));
@@ -850,6 +853,18 @@ final class DataOSScreen extends GuiContainer {
         }
         String[] labels=draft?new String[]{"quantity","strict","manual","start"}:new String[]{section==2?"accept":"assign","pause",r.getLong("Notice")==0?"maintenance":"undo","cancel"};
         for(int i=0;i<4;i++)taskButton(ui(!draft&&confirm==operation(i)&&enabledAction(i)?"confirm":labels[i]),8+i*114,h-27,112,18,draft&&i==1&&data().getBoolean("Strict"),enabledAction(i));
+    }
+    private String contractErrorText(String code){
+        switch(code){
+            case "offline":return tr("Contract: terminal offline","Контракт: терминал не в сети");
+            case "pool":return tr("Contract: pool unavailable","Контракт: пул недоступен");
+            case "accepted":return tr("Contract already accepted; check active tasks","Контракт уже принят; проверьте активные задачи");
+            case "expired":return tr("Contract offer expired or unavailable","Предложение истекло или недоступно");
+            case "finance":return tr("Contract: data center account not verified","Контракт: счёт ДЦ не подтверждён");
+            case "limit":return tr("Contract: task limit reached","Контракт: достигнут лимит задач");
+            case "funds":return tr("Contract: insufficient NCoin","Контракт: недостаточно NCoin");
+            default:return tr("Contract not accepted; retry or check account","Контракт не принят; проверьте счёт");
+        }
     }
     private void taskClick(int x,int y){
         syncTaskContext();

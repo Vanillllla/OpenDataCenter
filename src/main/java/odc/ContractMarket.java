@@ -82,18 +82,23 @@ final class ContractMarket {
         offers.appendTag(offer(type,settings.pickRule(random),settings.pickSize(random,Workload.at(type).tier),now));
     }
     boolean accept(TaskData d,UUID owner,UUID wallet,UUID key,long now,UUID pool,String poolLabel){
+        return acceptJob(d,owner,wallet,key,now,pool,poolLabel,null)!=null;
+    }
+    /** Return the actual accepted job to the window instead of rediscovering it. */
+    TaskData.Job acceptJob(TaskData d,UUID owner,UUID wallet,UUID key,long now,UUID pool,String poolLabel,UUID verifiedCenter){
         NBTTagList offers=list(owner(owner),"Offers");
         for(int i=0;i<offers.tagCount();i++){
             NBTTagCompound o=offers.getCompoundTagAt(i);
             if(!o.getUniqueId("Key").equals(key))continue;
             long fee=o.getLong("Fee");
-            if(d.accepted(key)||now>=o.getLong("Expires") || fee>0 && d.wallet(wallet)[0]<fee)return false;
-            TaskData.Job j=new TaskData.Job(d.next++,o.getInteger("Type"),wallet,owner);
-            j.pool=Objects.requireNonNull(pool);j.poolLabel=poolLabel;j.auto=false;j.terms.merge(o);j.terms.setLong("Accepted",now);
+            if(d.accepted(key)||now>=o.getLong("Expires")||fee<0||pool==null)return null;
+            TaskData.Job j=new TaskData.Job(d.next,o.getInteger("Type"),wallet,owner);
+            j.pool=pool;j.poolLabel=poolLabel;j.auto=false;j.terms.merge(o);j.terms.setUniqueId("Key",key);j.terms.setLong("Accepted",now);
             if(o.getLong("Duration")>0)j.terms.setLong("Deadline",now+o.getLong("Duration"));
-            if(!d.acceptFee(j,fee))return false;offers.removeTag(i);d.jobs.add(j);d.jobEvent(j,Level.SUCCESS,Category.TASK,"contract_accepted","Contract accepted");if(fee>0)d.jobEvent(j,Level.INFO,Category.FINANCE,"contract_fee","Contract fee",0,-fee);d.markDirty();return true;
+            if(!d.acceptFee(j,fee,verifiedCenter))return null;
+            d.next++;offers.removeTag(i);d.jobs.add(j);d.jobEvent(j,Level.SUCCESS,Category.TASK,"contract_accepted","Contract accepted");if(fee>0)d.jobEvent(j,Level.INFO,Category.FINANCE,"contract_fee","Contract fee",0,-fee);d.markDirty();return j;
         }
-        return false;
+        return null;
     }
     static long payout(TaskData.Job j,long now){
         long duration=j.terms.getLong("Duration"),pay=j.terms.getLong("Pay");

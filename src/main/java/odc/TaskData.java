@@ -58,7 +58,12 @@ public final class TaskData extends WorldSavedData {
         return finance().canReattach(job.anchor,job.owner,center,currentServerMembers,required);
     }
     void checkpoint(Job j){if(liveFinance())finance().checkpoint(j);}
-    boolean acceptFee(Job j,long fee){if(!liveFinance()){if(legacyWallet(j.anchor)[0]<fee)return false;legacyWallet(j.anchor)[0]-=fee;return true;}return finance().accept(j,fee);}
+    boolean acceptFee(Job j,long fee){return acceptFee(j,fee,null);}
+    boolean acceptFee(Job j,long fee,UUID verifiedCenter){
+        if(fee<0)return false;
+        if(!liveFinance()){if(legacyWallet(j.anchor)[0]<fee)return false;legacyWallet(j.anchor)[0]-=fee;return true;}
+        return verifiedCenter==null?finance().accept(j,fee):finance().accept(j,fee,verifiedCenter);
+    }
     boolean accepted(UUID key){return liveFinance()&&finance().store.taskMark(key)!=null;}
     long credit(UUID a,int coin,long v){if(liveFinance())throw new IllegalStateException("Legacy credit disabled");long paid=a==null?0:EconomyEngine.credit(wallet(a),coin,v);if(paid>0)markDirty();return paid;}
     long jobCredit(Job j,int currency,long amount){

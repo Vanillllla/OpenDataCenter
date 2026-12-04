@@ -175,9 +175,42 @@ public final class EconomyIntegrationTest {
             check(!one.enabled&&one.terms.getBoolean("Fault")&&two.enabled&&!two.terms.getBoolean("Fault"),"only genuine lost service interrupts");
         }
     }
+    static void marketAcceptance(Path path)throws Exception{
+        UUID owner=id(),anchor=id(),host=id(),pool=id(),center,freeKey,paidKey;
+        TaskData d=new TaskData();long now=d.now();
+        try(EconomyStore store=open(path)){
+            center=store.resolveCenter(owner,Arrays.asList(member("controller",anchor),member("server",host)),true);
+            UUID other=store.resolveCenter(owner,Collections.singletonList(member("controller",id())),true);
+            d.attachFinanceForTest(store,"dimension:0");
+            NBTTagCompound free=d.market.offer(9,0,1,now);free.setLong("Fee",0);freeKey=free.getUniqueId("Key");
+            ContractMarket.list(d.market.owner(owner),"Offers").appendTag(free);
+            check(d.market.acceptJob(d,owner,anchor,freeKey,now,pool,"Pool",other)==null,"reject unrelated center");
+            check(d.next==0&&d.jobs.isEmpty(),"failed acceptance does not consume job ID");
+            TaskData.Job accepted=d.market.acceptJob(d,owner,anchor,freeKey,now,pool,"Pool",center);
+            check(accepted!=null&&d.jobs.get(0)==accepted&&store.taskMark(freeKey)!=null,"free contract persisted at zero balance");
+            TaskConsole console=new TaskConsole();console.section=2;console.selected=freeKey;console.type=9;
+            console.openAcceptedContract(accepted);
+            check(console.assigning&&console.section==0&&console.selected.equals(freeKey)&&console.draftPool.equals(pool),"direct resource editor transition");
+            check(console.selectionExists(d,owner,d.jobs,now)&&!accepted.enabled,"accepted selection remains valid without starting automatically");
+            check(d.market.acceptJob(d,owner,anchor,freeKey,now,pool,"Pool",center)==null&&d.jobs.size()==1,"replay cannot create another contract");
+            store.postSystem(Operation.credit("contract-funding",Kind.CREDIT,EconomyStore.Currency.NCOIN,100,center,owner.toString(),0,null));
+            NBTTagCompound paid=d.market.offer(9,0,1,now);paid.setLong("Fee",40);paidKey=paid.getUniqueId("Key");
+            ContractMarket.list(d.market.owner(owner),"Offers").appendTag(paid);
+            TaskData.Job second=d.market.acceptJob(d,owner,anchor,paidKey,now,pool,"Pool",center);
+            check(second!=null&&store.account(center).nc==60&&store.taskMark(paidKey)!=null,"paid contract exact debit and checkpoint");
+            check(d.market.acceptJob(d,owner,anchor,paidKey,now,pool,"Pool",center)==null&&store.account(center).nc==60,"paid replay cannot debit twice");
+            TaskData.Job mine=new TaskData.Job(d.next,0,anchor,owner),service=new TaskData.Job(d.next+1,21,anchor,owner);
+            check(d.financialJob(mine,center)&&d.financialJob(service,center),"mining and service can bind to verified center");
+        }
+        try(EconomyStore store=open(path)){
+            TaskData recovered=new TaskData();recovered.attachFinanceForTest(store,"dimension:0");
+            check(TaskConsole.find(recovered.jobs,freeKey)!=null&&TaskConsole.find(recovered.jobs,paidKey)!=null,"accepted contracts recovered");
+            check(store.account(center).nc==60,"recovery does not charge again");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));concurrentServices(root.resolve("parallel-services"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{marketAcceptance(root.resolve("market-acceptance"));recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));concurrentServices(root.resolve("parallel-services"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }
