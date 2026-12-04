@@ -915,3 +915,10 @@ gui.odc.dataos.wallet.deposit=Deposit to DC
 gui.odc.dataos.wallet.withdraw=Withdraw
 gui.odc.dataos.wallet.withdraw_all=Withdraw all
 gui.odc.dataos.wallet.confirm=Confirm
+
+item.odc.starter_guide.name=Introduction to OpenDataCenter
+gui.odc.starter_guide.page.1=Welcome!\n\nBuild your own data center: assemble servers, supply power, connect networks and earn in-game currency from computing tasks.\n\nStart with a laptop.
+gui.odc.starter_guide.page.2=Laptop recipe\n\nG G G\nI D I\nB B B\n\nG: glass pane\nI: iron block\nD: diamond\nB: stone button\n\nUse a crafting table.
+gui.odc.starter_guide.page.3=Open the laptop\n\nPlace it on a surface and right-click it.\n\nTo use it without placing it, hold it and press Shift + right-click in the air.
+gui.odc.starter_guide.page.4=Free starter kit\n\nOn the laptop welcome screen, select Claim starter kit. It is free and available once per profile.\n\nMake room in your inventory if needed.
+gui.odc.starter_guide.page.5=What's next?\n\nAssemble the server at the workbench, install it in a rack and connect power and networking. Use DataOS for your first contract.\n\nODNS sells upgrades.

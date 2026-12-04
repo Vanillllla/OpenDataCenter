@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.0.16-alpha";
+    public static final String ID="odc", VERSION="0.8.2.1-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static Path balanceRoot(){return BalanceProfiles.root(config);}
@@ -35,6 +35,7 @@ public final class ODC {
     static int journalLimit=256;
     static int balanceSyncTimeoutSeconds=BalanceSyncPolicy.DEFAULT_SECONDS;
     static boolean requireEnergy=true;
+    static boolean giveStarterGuide=true;
     static Market.Entry[] market;
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent e) {
         config=e.getModConfigurationDirectory().toPath();
@@ -46,6 +47,7 @@ public final class ODC {
         journalLimit=c.getInt("journalLimit","dataos",256,16,4096,"Maximum retained events per data center.");
         balanceSyncTimeoutSeconds=c.getInt("balanceSyncTimeoutSeconds","network",BalanceSyncPolicy.DEFAULT_SECONDS,
             BalanceSyncPolicy.MIN_SECONDS,BalanceSyncPolicy.MAX_SECONDS,"Real seconds to wait for a remote client's balance catalog acknowledgement. Local integrated-server connections do not need a transfer. Restart Minecraft/server after changing.");
+        giveStarterGuide=c.getBoolean("giveStarterGuide","guide",true,"Give each player one introductory book per world, retrying when inventory space is available. Restart Minecraft/server after changing.");
         c.save();
         market=Market.load(e.getModConfigurationDirectory());
         GameRegistry.registerTileEntity(Tiles.Rack.class,new ResourceLocation(ID,"rack"));

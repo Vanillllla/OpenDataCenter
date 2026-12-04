@@ -11,7 +11,7 @@ def check(ok,msg):
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
 blocks={'laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
-items={'crypto_key','laptop','precision_chip','liquid_manifold','pool_configurator'}
+items={'crypto_key','laptop','precision_chip','liquid_manifold','pool_configurator','starter_guide'}
 identities=read(root.parents[1]/'odc/balance/hardware-identities.json')
 items.update(row['id'].split(':',1)[1] for row in identities)
 balance=root.parents[1]/'odc/balance/default/infrastructure'
@@ -158,9 +158,10 @@ for name in ('coolant_supply','coolant_return','chassis_1u_compact_front','chass
 # The switch PNG socket spans two centered pixels; inspect exact colors via optional Pillow test separately.
 check(not (root/'textures/blocks/patch_up.png').exists() and not (root/'textures/blocks/patch_down.png').exists(),'legacy flat patch sprites removed')
 recipe_files=sorted((root/'recipes').rglob('*.json'))
-check([p.relative_to(root/'recipes').as_posix() for p in recipe_files]==['laptop.json'],'ODC must ship exactly one crafting recipe')
+check([p.relative_to(root/'recipes').as_posix() for p in recipe_files]==['laptop.json','starter_guide.json'],'ODC must ship only laptop and guide recipes')
 laptop_recipe=read(recipe_files[0])
 check(laptop_recipe=={"type": "minecraft:crafting_shaped","pattern": ["GGG","IDI","BBB"],"key": {"G": {"item": "minecraft:glass_pane"},"I": {"item": "minecraft:iron_block"},"D": {"item": "minecraft:diamond"},"B": {"item": "minecraft:stone_button"}},"result": {"item": "odc:laptop","count": 1}},'exact vanilla laptop recipe')
+check(read(root/'recipes/starter_guide.json')=={'type':'minecraft:crafting_shaped','pattern':['B'],'key':{'B':{'item':'minecraft:book'}},'result':{'item':'odc:starter_guide','count':1}},'guide replacement recipe')
 recipes=set()
 for f in recipe_files:
     data=read(f);pattern=data['pattern'];key=data['key'];check(len(pattern)<=3 and len(set(map(len,pattern)))==1 and len(pattern[0])<=3,f'recipe dimensions {f.name}')
@@ -175,6 +176,12 @@ for lang in ('en_us','ru_ru'):
     entries=dict(line.split('=',1) for line in (root/'lang'/f'{lang}.lang').read_text(encoding='utf8').splitlines() if line)
     check(all(f'tile.odc.{b}.name' in entries for b in blocks),f'block translations {lang}');check(all(f'item.odc.{i}.name' in entries for i in items),f'item translations {lang}');langs.append(entries)
 check(set(langs[0])==set(langs[1]),'EN/RU translation parity')
+for lang in langs:
+    guide_pages=[lang[f'gui.odc.starter_guide.page.{i}'] for i in range(1,6)]
+    check(all(0<len(p.replace('\\n','\n'))<=200 for p in guide_pages),'five short guide pages')
+    check('G G G\\nI D I\\nB B B' in guide_pages[1],'guide matches laptop recipe pattern')
+    check(len(lang['item.odc.starter_guide.name'])<=32,'vanilla book title limit')
+check(read(root/'models/item/starter_guide.json')['textures']['layer0']=='minecraft:items/book_written','guide book texture')
 check(langs[0].get('tooltip.odc.precision_chip.useless')=='A useless item you can buy.' and langs[1].get('tooltip.odc.precision_chip.useless')=='Бесполезный предмет, который вы можете купить.','precision chip legacy tooltip')
 for role in range(3):
     elements=read(root/'models/block'/f'rack_glass_{role}.json')['elements']

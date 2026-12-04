@@ -87,10 +87,11 @@ final class Hardware {
     static final Item CHASSIS1=CHASSIS.get(ChassisSpec.BASIC_1),CHASSIS2=CHASSIS.get(ChassisSpec.BASIC_2),CHASSIS4=CHASSIS.get(ChassisSpec.BASIC_4);
     static final Item CHIP=new PrecisionChip(), PATCH=new PatchItem(1), PATCH2=new PatchItem(2), PATCH3=new PatchItem(3);
     static final Item LAPTOP=new LaptopItem(LAPTOP_BLOCK),CRYPTO_KEY=new CryptoKeyItem(),POOL_CONFIGURATOR=new PoolConfiguratorItem();
+    static final Item STARTER_GUIDE=new StarterGuideItem();
     static final Item MANIFOLD=item("liquid_manifold","0U | Rack liquid cooling");
     static final Item[] SWITCHES=new Item[SwitchLimits.count()+1];
     private static final Item[] COMPONENTS=new Item[Part.models().size()];
-    static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD,CRYPTO_KEY,POOL_CONFIGURATOR));
+    static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD,CRYPTO_KEY,POOL_CONFIGURATOR,STARTER_GUIDE));
     static {
         for(ChassisSpec c:ChassisSpec.values())if(c!=ChassisSpec.legacy(c.units))ITEMS.add(CHASSIS.get(c));
         for(int i=1;i<SWITCHES.length;i++){SWITCHES[i]=new SwitchItem(i);ITEMS.add(SWITCHES[i]);}

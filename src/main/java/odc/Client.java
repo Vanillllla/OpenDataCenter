@@ -61,6 +61,19 @@ public final class Client {
         }
         if(nearest!=null){e.setCanceled(true);RackInteraction.channel.sendToServer(new RackInteraction.DoorClick(nearest.getPos()));}
     }
+    static void openStarterGuide(net.minecraft.entity.player.EntityPlayer player){
+        ItemStack book=new ItemStack(net.minecraft.init.Items.WRITTEN_BOOK);
+        net.minecraft.nbt.NBTTagCompound tag=new net.minecraft.nbt.NBTTagCompound();
+        tag.setString("title",I18n.format("item.odc.starter_guide.name"));
+        tag.setString("author","OpenDataCenter");
+        net.minecraft.nbt.NBTTagList pages=new net.minecraft.nbt.NBTTagList();
+        for(int i=1;i<=StarterGuideItem.PAGE_COUNT;i++){
+            String page=I18n.format("gui.odc.starter_guide.page."+i).replace("\\n","\n");
+            pages.appendTag(new net.minecraft.nbt.NBTTagString(net.minecraft.util.text.ITextComponent.Serializer.componentToJson(new net.minecraft.util.text.TextComponentString(page))));
+        }
+        tag.setTag("pages",pages);tag.setBoolean("resolved",true);book.setTagCompound(tag);
+        Minecraft.getMinecraft().displayGuiScreen(new net.minecraft.client.gui.GuiScreenBook(player,book,false));
+    }
     static GuiContainer poolConfigurator(PoolConfiguratorMenu menu){return new PoolConfiguratorScreen(menu);}
     static GuiContainer laptop(LaptopMenu menu){return new LaptopScreen(menu);}
     private static void model(Item i){ModelLoader.setCustomModelResourceLocation(i,0,new ModelResourceLocation(i.getRegistryName(),"inventory"));}
