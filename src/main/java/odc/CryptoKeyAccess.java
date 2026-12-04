@@ -57,8 +57,8 @@ final class CryptoKeyAccess {
     /** Caller must check current powered device access and consume a one-use nonce bound to the port. */
     static EconomyStore.Receipt deposit(World world,ItemStack stack,UUID center,UUID owner,UUID nonce,long amount,long tick)throws IOException{
         EconomyStore store=EconomyAccess.get(world);
-        if(state(stack)!=State.ACTIVE)return store.depositCrypto(center,owner,nonce,null,null,amount,tick);
-        return store.depositCrypto(center,owner,nonce,publicId(stack),secret(stack),amount,tick);
+        if(state(stack)!=State.ACTIVE)return store.depositCryptoShared(center,owner,nonce,null,null,amount,tick);
+        return store.depositCryptoShared(center,owner,nonce,publicId(stack),secret(stack),amount,tick);
     }
     static EconomyStore.Receipt exchange(World world,ItemStack stack,UUID bank,UUID player,UUID nonce,boolean buy,long kc,long rate,long period,long tick)throws IOException{
         EconomyStore store=EconomyAccess.get(world);

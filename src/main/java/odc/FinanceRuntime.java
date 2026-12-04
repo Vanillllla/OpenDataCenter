@@ -30,6 +30,7 @@ final class FinanceRuntime {
             store=EconomyAccess.get(w);
             restore();
             migrate();
+            migrateSharedHistory();
             data.resetAfterRestore();
         }catch(IOException ex){throw failure(ex);}
     }
@@ -43,7 +44,7 @@ final class FinanceRuntime {
     /** Each dimension owns a distinct legacy TaskData file. Retain frozen source records for recovery. */
     private void migrate()throws IOException{
         Map<UUID,Set<UUID>> owners=new HashMap<>();
-        for(TaskData.Job j:data.jobs)owners.computeIfAbsent(j.anchor,k->new HashSet<>()).add(j.owner);
+        for(TaskData.Job j:data.jobs){UUID center=store.binding(member("task",j.terms.getUniqueId("Key")));if(center==null||!center.equals(j.owner))owners.computeIfAbsent(j.anchor,k->new HashSet<>()).add(j.owner);}
         for(String k:data.market.data.getKeySet()){
             UUID owner=UUID.fromString(k);
             NBTTagCompound book=data.market.data.getCompoundTag(k);
@@ -141,7 +142,7 @@ final class FinanceRuntime {
             if(old!=null)data.jobs.remove(old);
             if(!recovered.terms.hasKey("End")&&!recovered.terms.getBoolean("Finished"))data.jobs.add(recovered);
             else if(recovered.terms.hasKey("FinanceEndStatus")){
-                NBTTagList history=ContractMarket.list(data.market.owner(recovered.owner),"History");
+                NBTTagList history=ContractMarket.list(data.market.owner(marketScope(recovered)),"History");
                 boolean present=false;
                 for(int i=0;i<history.tagCount();i++)if(mark.task.equals(history.getCompoundTagAt(i).getUniqueId("Key"))&&history.getCompoundTagAt(i).getString("Status").equals(recovered.terms.getString("FinanceEndStatus")))present=true;
                 if(!present){
@@ -154,11 +155,34 @@ final class FinanceRuntime {
             data.next=Math.max(data.next,recovered.id+1);
             data.restoreClock(saved.getLong("Time"),saved.getLong("Ticks"));
             // A durable acceptance must not remain in the old offer list after NBT rollback.
-            NBTTagList offers=ContractMarket.list(data.market.owner(recovered.owner),"Offers");
+            NBTTagList offers=ContractMarket.list(data.market.owner(marketScope(recovered)),"Offers");
             for(int i=offers.tagCount()-1;i>=0;i--)if(mark.task.equals(offers.getCompoundTagAt(i).getUniqueId("Key")))offers.removeTag(i);
             data.markDirty();
         }
     }
+    /** Copy identifiable legacy history to its durable account, never by player name.
+     * Keep old books for migration/recovery; ambiguous records are not reassigned. */
+    private void migrateSharedHistory(){
+        Map<UUID,Set<String>> seen=new HashMap<>();
+        List<NBTTagCompound> records=new ArrayList<>();
+        for(String key:new ArrayList<>(data.market.data.getKeySet())){
+            UUID book=UUID.fromString(key);NBTTagList history=ContractMarket.list(data.market.data.getCompoundTag(key),"History");
+            for(int i=0;i<history.tagCount();i++){
+                NBTTagCompound row=history.getCompoundTagAt(i);if(!row.hasUniqueId("Key"))continue;
+                UUID center=store.binding(member("task",row.getUniqueId("Key")));if(center==null)continue;
+                String identity=historyIdentity(row);
+                if(center.equals(book))seen.computeIfAbsent(center,k->new HashSet<>()).add(identity);else records.add(row.copy());
+            }
+        }
+        records.sort(Comparator.comparingLong(row->row.getLong("End")));
+        for(NBTTagCompound row:records){UUID center=store.binding(member("task",row.getUniqueId("Key")));
+            if(!seen.computeIfAbsent(center,k->new HashSet<>()).add(historyIdentity(row)))continue;
+            NBTTagList history=ContractMarket.list(data.market.owner(center),"History");
+            if(history.tagCount()>=100)history.removeTag(0);history.appendTag(row);data.markDirty();
+        }
+        for(TaskData.Job j:data.jobs)if(j.pool!=null){UUID pool=PoolResources.id(EventJournal.SHARED_SCOPE,j.poolLabel);if(!pool.equals(j.pool)){j.pool=pool;data.markDirty();}}
+    }
+    private static String historyIdentity(NBTTagCompound row){return row.getUniqueId("Key")+":"+row.getString("Status")+":"+row.getLong("End");}
     void startCycle(){
         if(cycling)throw new IllegalStateException("Previous finance cycle not committed");
         currentCenters.clear();cycling=true;
@@ -178,13 +202,14 @@ final class FinanceRuntime {
     private long nc(UUID id){return cycling?projectedNC.getOrDefault(id,store.account(id).nc):store.account(id).nc;}
     UUID resolve(Tiles.Computer c){
         currentCenters.remove(c.id);
-        if(c.owner==null||blockedOwners.contains(c.owner)||orphanAnchors.contains(c.id))return null;
+        if(orphanAnchors.contains(c.id))return null;
         try{
             Network.Domain domain=Network.scan(world,c.getPos());
             if(domain==null)return null;
             for(Tiles.Owned t:domain.devices)if(t instanceof Tiles.Computer&&orphanAnchors.contains(((Tiles.Computer)t).id))return null;
             UUID center=EconomyAccess.resolve(c);
-            for(Tiles.Owned t:domain.devices)if(t instanceof Tiles.Computer&&c.owner.equals(t.owner)){
+            if(center!=null&&blockedOwners.contains(store.account(center).owner))center=null;
+            for(Tiles.Owned t:domain.devices)if(t instanceof Tiles.Computer){
                 UUID id=((Tiles.Computer)t).id;
                 if(center==null)currentCenters.remove(id);else currentCenters.put(id,center);
             }
@@ -197,18 +222,23 @@ final class FinanceRuntime {
         Account a=store.account(currentCenters.get(anchor));
         return a==null?new long[2]:new long[]{a.nc,a.kc};
     }
+    UUID marketScope(TaskData.Job j){UUID id=center(j);return id!=null&&(world!=null||id.equals(j.owner))?id:j.owner;}
+    private boolean shared(TaskData.Job j,UUID center){return world!=null||Objects.equals(center,j.owner);}
     boolean bind(TaskData.Job j,UUID center){
         if(center==null||blockedOwners.contains(j.owner)||orphanAnchors.contains(j.anchor))return false;
         try{
             Account a=store.account(center);
-            if(a==null||!j.owner.equals(a.owner))return false;
-            if(!store.bindTask(center,j.owner,j.terms.getUniqueId("Key")))return false;
+            boolean shared=shared(j,center);
+            if(a==null||a.type!=Type.DATA_CENTER||!shared&&!j.owner.equals(a.owner))return false;
+            if(shared&&!center.equals(store.binding(member("controller",j.anchor)))&&store.binding(member("task",j.terms.getUniqueId("Key")))==null)return false;
+            if(!(shared?store.bindSharedTask(center,j.terms.getUniqueId("Key")):store.bindTask(center,j.owner,j.terms.getUniqueId("Key"))))return false;
+            if(world!=null&&j.pool!=null)j.pool=PoolResources.id(EventJournal.SHARED_SCOPE,j.poolLabel);
             j.financeAllowed=true;return true;
         }catch(IOException ex){throw failure(ex);}
     }
     boolean canReattach(UUID previousController,UUID owner,UUID center,Collection<String> currentServerMembers,Collection<UUID> requiredServers){
         if(blockedOwners.contains(owner)||orphanAnchors.contains(previousController))return false;
-        return DataCenterIdentity.canReattach(store,owner,previousController,center,currentServerMembers,requiredServers);
+        return world!=null?DataCenterIdentity.canReattachShared(store,previousController,center,currentServerMembers,requiredServers):DataCenterIdentity.canReattach(store,owner,previousController,center,currentServerMembers,requiredServers);
     }
     boolean bindOffline(TaskData.Job j,OfflineState.Snapshot s){
         if(blockedOwners.contains(j.owner)||orphanAnchors.contains(s.anchor))return false;
@@ -220,7 +250,7 @@ final class FinanceRuntime {
     private UUID center(TaskData.Job j){return store.binding(member("task",j.terms.getUniqueId("Key")));}
     boolean bound(TaskData.Job j){
         UUID id=center(j);Account a=store.account(id);
-        return id!=null&&a!=null&&j.owner.equals(a.owner)&&!blockedOwners.contains(j.owner)&&!orphanAnchors.contains(j.anchor);
+        return id!=null&&a!=null&&a.type==Type.DATA_CENTER&&(shared(j,id)||j.owner.equals(a.owner))&&!blockedOwners.contains(j.owner)&&!orphanAnchors.contains(j.anchor);
     }
     void begin(TaskData.Job j){
         if(active!=null||!bound(j))throw new IllegalStateException("Unresolved financial task");
@@ -262,7 +292,7 @@ final class FinanceRuntime {
     boolean accept(TaskData.Job j,long fee,UUID id){
         if(id==null||fee<0||!id.equals(store.binding(member("controller",j.anchor))))return false;
         Account account=store.account(id);
-        if(account==null||account.type!=Type.DATA_CENTER||!j.owner.equals(account.owner)||nc(id)<fee)return false;
+        if(account==null||account.type!=Type.DATA_CENTER||!shared(j,id)&&!j.owner.equals(account.owner)||nc(id)<fee)return false;
         if(store.taskMark(j.terms.getUniqueId("Key"))!=null||!bind(j,id))return false;
         begin(j);
         if(fee>0){pending.add(Operation.debit(key(j,"accept"),Kind.CONTRACT_FEE,Currency.NCOIN,fee,id,j.owner.toString(),data.ticks,j.terms.getUniqueId("Key")));if(cycling)projectedNC.put(id,nc(id)-fee);}

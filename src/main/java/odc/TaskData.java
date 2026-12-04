@@ -50,6 +50,8 @@ public final class TaskData extends WorldSavedData {
     long[] wallet(UUID a){return liveFinance()?finance().balance(a):legacyWallet(a);}
     private long[] legacyWallet(UUID a){return wallets.computeIfAbsent(a,k->new long[2]);}
     UUID financialCenter(Tiles.Computer c){return liveFinance()?finance().resolve(c):null;}
+    UUID marketScope(Tiles.Computer c){UUID center=financialCenter(c);return center==null?ClusterScheduler.key(c):center;}
+    UUID jobMarketScope(Job j){return liveFinance()?finance().marketScope(j):j.owner;}
     boolean financialJob(Job j,UUID center){return !liveFinance()||finance().bind(j,center);}
     boolean canReattach(Job job,UUID center,Collection<String> currentServerMembers){
         if(!liveFinance()||job==null)return false;
@@ -84,7 +86,7 @@ public final class TaskData extends WorldSavedData {
     private final Set<UUID> usedCaches=new HashSet<>();
     private final Set<Job> transitionPaused=Collections.newSetFromMap(new IdentityHashMap<Job,Boolean>());
     void transitionPause(UUID anchor,UUID owner){
-        for(Job j:jobs)if(j.enabled&&anchor.equals(j.anchor)&&owner.equals(j.owner)&&!j.terms.hasKey("End"))transitionPaused.add(j);
+        for(Job j:jobs)if(j.enabled&&anchor.equals(j.anchor)&&(EventJournal.SHARED_SCOPE.equals(owner)||owner.equals(j.owner))&&!j.terms.hasKey("End"))transitionPaused.add(j);
     }
     private long worldMillis=System.currentTimeMillis();private boolean timeLoaded;
     long now(){return worldMillis;}

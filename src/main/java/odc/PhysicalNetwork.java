@@ -153,6 +153,14 @@ public final class PhysicalNetwork extends WorldSavedData {
         for(BlockPos p:cells)if(w.isBlockLoaded(p))d.refresh(w,p);
         return d.topology.view(pos(origin),p->d.verified.contains(p)&&w.isBlockLoaded(block(p)));
     }
+    static boolean splitFinancialCenter(World w,BlockPos origin,EconomyStore store,UUID center){
+        PhysicalNetwork d=get(w);d.flush(w);PhysicalTopology.Domain local=d.topology.lanDomain(pos(origin));
+        if(local==null)return true;
+        for(Map.Entry<PhysicalTopology.Pos,UUID> entry:d.controllers.entrySet())if(center.equals(store.binding(EconomyStore.member("controller",entry.getValue())))&&!local.positions.contains(entry.getKey())){
+            if(d.topology.lanDomain(entry.getKey())!=null)return true;
+        }
+        return false;
+    }
     static void refreshRouting(World w){PhysicalNetwork d=get(w);for(TileEntity t:new ArrayList<>(w.loadedTileEntityList))if((t instanceof Tiles.Rack||t instanceof Tiles.NetworkDevice||t instanceof Tiles.Computer)&&Network.live(w,t))changed(w,t.getPos());d.flush(w);}
     static NetworkAdmission.Quote quote(World w,TaskData.Job ignore){PhysicalNetwork d=get(w);BandwidthEngine.Result base=bandwidth(w);List<BandwidthEngine.Request> requests=requests(w,ignore);BandwidthEngine engine=d.bandwidthCache.engine();if(ignore!=null&&ignore.enabled)base=engine.solve(requests);return new NetworkAdmission.Quote(engine,requests,base);}
     static int additional(World w,BandwidthEngine.Result result,Collection<UUID> ids){PhysicalNetwork d=get(w);if(d.residualResult!=result){d.residualResult=result;d.residualSingle.clear();}if(ids.size()==1){UUID id=ids.iterator().next();return d.residualSingle.computeIfAbsent(id,k->NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,Collections.singleton(k))));}return NetworkAdmission.floor(d.bandwidthCache.engine().additional(result,ids));}

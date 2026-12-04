@@ -61,7 +61,7 @@ public final class CryptoPackets {
                 else{
                     EconomyStore store=EconomyAccess.get(p.world);
                     EconomyStore.Account source=store.account(center);
-                    if(source==null||!p.getUniqueID().equals(source.owner))status="DENIED";
+                    if(source==null||source.type!=EconomyStore.Type.DATA_CENTER)status="DENIED";
                     else{
                         long amount=0;
                         try{amount=r.action==4?source.kc:EconomyStore.amount(r.amount);}
@@ -90,7 +90,7 @@ public final class CryptoPackets {
             }
             if(center!=null){
                 EconomyStore.Account dc=EconomyAccess.get(p.world).account(center);
-                if(dc!=null){out.setLong("SourceKC",dc.kc);out.setBoolean("CanDeposit",wallet!=null&&dc.kc>0&&p.getUniqueID().equals(dc.owner));}
+                if(dc!=null){out.setLong("SourceKC",dc.kc);out.setBoolean("CanDeposit",wallet!=null&&dc.kc>0&&dc.type==EconomyStore.Type.DATA_CENTER);}
             }
             if(c instanceof LaptopMenu&&!((LaptopMenu)c).exchange.isOpenFor(port.revision()))((LaptopMenu)c).exchange.close();
             out.setUniqueId("Token",session.quote(port,port.revision(),center));

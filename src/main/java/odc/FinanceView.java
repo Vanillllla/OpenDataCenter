@@ -37,7 +37,7 @@ final class FinanceView {
             out.setLong("Debt",account.debt);
             out.setLong("Income0",account.ncIn);out.setLong("Income1",account.kcIn);
             out.setLong("Expense0",account.ncOut);out.setLong("Expense1",account.kcOut);
-            boolean owner=player.getUniqueID().equals(account.owner);
+            boolean owner=true; // A validated live terminal is shared until password protection is introduced.
             out.setBoolean("FinanceOwner",owner);
             long available=account.withdrawable(Currency.NCOIN);
             out.setLong("AvailableNC",available);
@@ -53,7 +53,8 @@ final class FinanceView {
                 for(History h:page){
                     Operation o=h.operation;
                     if(o.kind==Kind.PENALTY&&h.receipt.ok())penalties=EventJournal.saturate(penalties,o.amount);
-                    if(m.financeCoin>=0&&o.currency.ordinal()!=m.financeCoin||m.financeKind>=0&&o.kind.ordinal()!=m.financeKind)continue;
+                    int filterKind=(o.kind==Kind.SHARED_BANK_DEPOSIT?Kind.BANK_DEPOSIT:o.kind).ordinal();
+                    if(m.financeCoin>=0&&o.currency.ordinal()!=m.financeCoin||m.financeKind>=0&&filterKind!=m.financeKind)continue;
                     NBTTagCompound row=new NBTTagCompound();
                     row.setUniqueId("Key",h.receipt.id);
                     row.setInteger("Currency",o.currency.ordinal());
@@ -81,7 +82,7 @@ final class FinanceView {
     static boolean action(PanelMenu m,TaskData data,UUID nonce,int action,int value,String text){
         if(!m.canUseWallet(m.player)||!(m.player instanceof EntityPlayerMP)){m.invalidateFinance();return false;}
         if(action==21){if(value< -1||value>=Currency.values().length)return false;m.financeCoin=value;m.scrollRow=0;return true;}
-        if(action==22){if(value< -1||value>=Kind.values().length)return false;m.financeKind=value;m.scrollRow=0;return true;}
+        if(action==22){if(value< -1||value>=Kind.SHARED_BANK_DEPOSIT.ordinal())return false;m.financeKind=value;m.scrollRow=0;return true;}
         if(action!=20&&action!=23||action==20&&(value<0||value>1)||action==23&&value!=0)return false;
         EntityPlayerMP player=(EntityPlayerMP)m.player;
         if(m.financeQuotedCenter==null||!m.financeNonce.equals(nonce)){
@@ -96,7 +97,7 @@ final class FinanceView {
             if(center==null||!center.equals(m.financeQuotedCenter)){m.invalidateFinance();m.financeResult="UNAVAILABLE";return false;}
             EconomyStore store=data.finance().store;
             Account account=store.account(center);
-            if(account==null||!player.getUniqueID().equals(account.owner)){m.financeResult="DENIED";return false;}
+            if(account==null||account.type!=Type.DATA_CENTER){m.financeResult="DENIED";return false;}
             if(action==23){
                 long amount;
                 try{amount=DataOSUiState.WalletControls.amount(text);}
@@ -104,9 +105,9 @@ final class FinanceView {
                 if(amount<=0){m.financeResult="INVALID";return false;}
                 Account bank=EconomyAccess.bank(player);
                 if(amount>bank.nc){m.financeResult="INSUFFICIENT";return false;}
-                Receipt result=store.depositFromBank(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
+                Receipt result=store.depositFromBankShared(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
                 m.financeResult=result.status.name();
-                if(result.ok())try{data.record(account.owner,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_deposit","NCoin transferred from personal account to data center",0,amount);}
+                if(result.ok())try{data.record(EventJournal.SHARED_SCOPE,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_deposit","NCoin transferred from personal account to data center",0,amount);}
                 catch(RuntimeException eventFailure){System.err.println("[ODC] Bank deposit committed but notification failed: "+eventFailure.getClass().getSimpleName());}
                 return result.ok();
             }
@@ -116,9 +117,9 @@ final class FinanceView {
             if(amount<=0){m.financeResult=value==1?"INSUFFICIENT":"INVALID";return false;}
             if(amount>account.withdrawable(Currency.NCOIN)){m.financeResult="INSUFFICIENT";return false;}
             EconomyAccess.bank(player); // resolve/import the authenticated player's own bank only
-            Receipt result=store.withdraw(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
+            Receipt result=store.withdrawShared(center,player.getGameProfile().getName(),player.getUniqueID(),nonce,amount,data.ticks);
             m.financeResult=result.status.name();
-            if(result.ok())try{data.record(account.owner,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_transfer","NCoin transferred to personal account",0,-amount);}
+            if(result.ok())try{data.record(EventJournal.SHARED_SCOPE,ClusterScheduler.key((Tiles.Computer)m.tile),null,EventJournal.Level.INFO,EventJournal.Category.FINANCE,EventJournal.Target.NONE,"bank_transfer","NCoin transferred to personal account",0,-amount);}
             catch(RuntimeException eventFailure){System.err.println("[ODC] Withdrawal committed but notification failed: "+eventFailure.getClass().getSimpleName());}
             return result.ok();
         }catch(IOException|IllegalStateException e){m.invalidateFinance();m.financeResult="ERROR";return false;}

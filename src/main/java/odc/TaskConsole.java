@@ -89,10 +89,13 @@ final class TaskConsole {
     }
     int actionMask(PanelMenu m,TaskData d,List<TaskData.Job> jobs,long now){
         if(assigning)return 0;
+        UUID center=d.financialCenter((Tiles.Computer)m.tile);
+        if(center==null)return 0;
         TaskData.Job j=find(jobs,selected);boolean live=visibleJob(j);
-        NBTTagCompound offer=marketRow(d,m.tile.owner,2,selected);
+        if(live&&!center.equals(d.finance().store.binding(EconomyStore.member("task",j.terms.getUniqueId("Key")))))return 0;
+        NBTTagCompound offer=marketRow(d,d.marketScope((Tiles.Computer)m.tile),2,selected);
         boolean affordable=jobs.size()<256&&offer!=null&&offer.getLong("Fee")<=d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0];
-        int mask=TaskActions.mask(((Tiles.Computer)m.tile).online&&m.tile.allows(m.player),section,selectionExists(d,m.tile.owner,jobs,now),live,live&&j.enabled,live&&j.periodic(),live&&Workload.contract(j.type)&&ContractMarket.continuous(j.terms),live?j.notice:0,now,affordable);
+        int mask=TaskActions.mask(((Tiles.Computer)m.tile).online&&m.tile.allows(m.player),section,selectionExists(d,d.marketScope((Tiles.Computer)m.tile),jobs,now),live,live&&j.enabled,live&&j.periodic(),live&&Workload.contract(j.type)&&ContractMarket.continuous(j.terms),live?j.notice:0,now,affordable);
         return live&&!canEdit(j,now)?mask&~(1<<3):mask;
     }
     String validate(TaskData d,Domain domain,List<TaskData.Job> jobs,TaskData.Job j,long now){
@@ -160,9 +163,9 @@ final class TaskConsole {
         return "";
     }
     void command(PanelMenu m,TaskData d,TaskCommand cmd){
-        UUID wallet=ClusterScheduler.key((Tiles.Computer)m.tile),owner=m.tile.owner;
-        if(owner==null||!m.tile.allows(m.player))return;
-        UUID center=d.financialCenter((Tiles.Computer)m.tile);
+        UUID wallet=ClusterScheduler.key((Tiles.Computer)m.tile);
+        if(!m.tile.allows(m.player))return;
+        UUID center=d.financialCenter((Tiles.Computer)m.tile),owner=center==null?wallet:center;
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);TaskData.Job j=find(jobs,cmd.key),current=find(jobs,selected);
         Domain domain=live(m,d,wallet);long now=d.now();commitError="";contractError="";
         if(cmd.op==11){
@@ -223,6 +226,7 @@ final class TaskConsole {
             }return;
         }
         if(cmd.op==6){
+            if(center==null){commitError="finance";return;}
             if(!selected.equals(cmd.key)||!selectionExists(d,owner,jobs,now))return;
             if(current!=null){d.settle(current,now);if(current.terms.hasKey("End"))return;}
             PhysicalNetwork.refreshRouting(m.player.world);String error=validate(d,domain,jobs,current,now);if(!error.isEmpty()){commitError=error;if(current!=null)d.jobEvent(current,Level.WARNING,error.equals("bandwidth")?Category.NETWORK:Category.RESOURCE,"allocation_rejected","Resource allocation rejected: "+error);else if(error.equals("bandwidth"))d.record(owner,wallet,wallet,Level.WARNING,Category.NETWORK,Target.NONE,"allocation_rejected","Network bandwidth insufficient",-1,0);return;}
@@ -241,6 +245,8 @@ final class TaskConsole {
         }
         if(cmd.op<0||cmd.op>10||cmd.op==2||cmd.op==4||cmd.op==5)return;
         if(cmd.op==3||cmd.op>=7){
+            if(center==null)return;
+            if(j!=null&&!center.equals(d.finance().store.binding(EconomyStore.member("task",j.terms.getUniqueId("Key")))))return;
             if(!TaskActions.authorized(selected,cmd.key,actionMask(m,d,jobs,now),cmd.op))return;
             if(j!=null){d.settle(j,now);if(!TaskActions.has(actionMask(m,d,jobs,now),cmd.op))return;}
         }
@@ -300,7 +306,7 @@ final class TaskConsole {
     NBTTagCompound snapshot(PanelMenu m,TaskData d){
         d.financialCenter((Tiles.Computer)m.tile);
         List<TaskData.Job> jobs=DataOSView.jobs(m.tile,d);long now=d.now();
-        if(type>=0&&!selectionExists(d,m.tile.owner,jobs,now)){
+        if(type>=0&&!selectionExists(d,d.marketScope((Tiles.Computer)m.tile),jobs,now)){
             String error=contractError;reset(section);contractError=error;revision++;
         }
         NBTTagCompound out=new NBTTagCompound();out.setInteger("Tab",2);out.setTag("Pools",DataOSView.poolRows(m.tile,d));out.setUniqueId("DraftPool",draftPool);out.setString("DraftPoolName",DataOSView.poolName(m.tile,d,draftPool));out.setInteger("Actions",actionMask(m,d,jobs,now));out.setInteger("Revision",revision);out.setLong("Balance",d.wallet(ClusterScheduler.key((Tiles.Computer)m.tile))[0]);out.setInteger("Section",section);out.setInteger("SelectedType",type);out.setUniqueId("Selected",selected);out.setBoolean("Assign",assigning);out.setString("ContractError",contractError);
@@ -308,7 +314,7 @@ final class TaskConsole {
         NBTTagList rows=new NBTTagList();
         UUID anchor=ClusterScheduler.key((Tiles.Computer)m.tile);Domain domain=live(m,d,anchor);
         if(assigning){draftView(out,m,d,domain,jobs,find(jobs,selected),now);out.setDouble("Factor",ContractMarket.factor(type));return out;}
-        else if(section==2||section==5)rows=ContractMarket.list(d.market.owner(m.tile.owner),section==2?"Offers":"History").copy();
+        else if(section==2||section==5)rows=ContractMarket.list(d.market.owner(d.marketScope((Tiles.Computer)m.tile)),section==2?"Offers":"History").copy();
         else{
             if(section==1||section==4)for(int i=section==1?0:21;i<(section==1?9:38);i++){NBTTagCompound r=new NBTTagCompound();r.setInteger("Type",i);r.setUniqueId("Key",NONE);rows.appendTag(r);}
             for(TaskData.Job j:jobs)if(!j.terms.hasKey("End")&&!j.terms.getBoolean("Finished")&&visibleJob(j)){

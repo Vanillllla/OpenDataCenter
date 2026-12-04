@@ -186,12 +186,12 @@ final class PersistentThermal {
         int[] dc=idleCache.get(s.id);if(dc==null){dc=new int[ServerSpec.COUNT];new TaskEngine.Node(s.id,s.rack,0,s.parts,null,s.chassis).watts(new BitSet(),0,dc);idleCache.put(s.id,dc);}return dc;
     }
     /** Apply pending metadata before planning or extracting an item.
-     * Validate physical location, owner, UUID and model per slot. */
+     * Validate physical location, UUID and model per slot; the builder is not an identity. */
     static void reconcile(OfflineState offline,Tiles.Rack rack){
         if(rack.role==-1||offline.pendingThermal.isEmpty())return;
         for(int b=0;b<rack.capacity();b++)if(rack.isServer(b)){
             ItemStack item=rack.slots.get(b);UUID id=ClusterScheduler.serverId(item);
-            Server s=offline.pendingThermal.get(id);if(s==null||!s.pos.equals(rack.getPos())||!Objects.equals(s.owner,rack.owner))continue;
+            Server s=offline.pendingThermal.get(id);if(s==null||!s.pos.equals(rack.getPos()))continue;
             NonNullList<ItemStack> parts=Hardware.parts(item);int[] actual=Hardware.tiers(parts);
             if(Hardware.chassis(item)!=s.chassis||!Arrays.equals(actual,s.parts)){
                 // Never apply damage to a different physical configuration.

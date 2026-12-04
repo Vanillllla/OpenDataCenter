@@ -3,7 +3,7 @@ package odc;
 import java.io.IOException;
 import java.util.*;
 
-/** Stable data-center identity is derived from persistent infrastructure, never terminal coordinates. */
+/** Stable data-center identity is derived from persistent infrastructure, never a builder or terminal coordinates. */
 final class DataCenterIdentity {
     private DataCenterIdentity(){}
 
@@ -38,6 +38,13 @@ final class DataCenterIdentity {
         return store.resolveCenter(owner,members,true);
     }
 
+    /** Gameplay accounts belong to a verified LAN, not a player. */
+    static UUID resolveShared(EconomyStore store,Collection<String> members,boolean verified)throws IOException{
+        if(store==null||members==null||!verified||!canResolve(store,members))return null;
+        if(new HashSet<>(members).size()!=members.size())return null;
+        UUID result=store.resolveSharedCenter(members,true);
+        return result==null?store.reconcileEmptySharedCenters(members):result;
+    }
     static boolean canResolve(EconomyStore store,Collection<String> members){
         if(store==null||members==null||members.isEmpty())return false;
         for(String member:members){
@@ -55,10 +62,16 @@ final class DataCenterIdentity {
      */
     static boolean canReattach(EconomyStore store,UUID owner,UUID previousController,UUID center,
                                Collection<String> currentServerMembers,Collection<UUID> requiredServers){
+        return canReattach(store,owner,previousController,center,currentServerMembers,requiredServers,false);
+    }
+    static boolean canReattachShared(EconomyStore store,UUID previousController,UUID center,Collection<String> currentServerMembers,Collection<UUID> requiredServers){
+        return canReattach(store,EventJournal.SHARED_SCOPE,previousController,center,currentServerMembers,requiredServers,true);
+    }
+    private static boolean canReattach(EconomyStore store,UUID owner,UUID previousController,UUID center,Collection<String> currentServerMembers,Collection<UUID> requiredServers,boolean shared){
         if(store==null||owner==null||previousController==null||center==null||
                 currentServerMembers==null||requiredServers==null||requiredServers.isEmpty())return false;
         EconomyStore.Account account=store.account(center);
-        if(account==null||account.type!=EconomyStore.Type.DATA_CENTER||!owner.equals(account.owner))return false;
+        if(account==null||account.type!=EconomyStore.Type.DATA_CENTER||!shared&&!owner.equals(account.owner))return false;
         if(!center.equals(store.binding(EconomyStore.member("controller",previousController))))return false;
         Set<String> current=new HashSet<>(currentServerMembers);
         for(UUID server:requiredServers){

@@ -208,9 +208,27 @@ public final class EconomyIntegrationTest {
             check(store.account(center).nc==60,"recovery does not charge again");
         }
     }
+    static void sharedMarket(Path path)throws Exception{
+        UUID oldOwner=id(),anchor=id(),host=id(),pool=id(),center,key;
+        TaskData d=new TaskData();long now=d.now();
+        try(EconomyStore store=open(path)){
+            center=store.resolveCenter(oldOwner,Arrays.asList(member("controller",anchor),member("server",host)),true);
+            d.attachFinanceForTest(store,"dimension:0");
+            NBTTagCompound offer=d.market.offer(9,0,1,now);offer.setLong("Fee",0);key=offer.getUniqueId("Key");
+            ContractMarket.list(d.market.owner(center),"Offers").appendTag(offer);
+            TaskData.Job accepted=d.market.acceptJob(d,center,anchor,key,now,pool,"Pool",center);
+            check(accepted!=null&&center.equals(accepted.owner)&&store.taskMark(key)!=null,"shared market contract binds to account rather than legacy player");
+            TaskData.Job mine=new TaskData.Job(d.next,0,anchor,center),service=new TaskData.Job(d.next+1,21,anchor,center);
+            check(d.financialJob(mine,center)&&d.financialJob(service,center),"shared mining/service binding works with legacy account");
+        }
+        try(EconomyStore store=open(path)){
+            TaskData recovered=new TaskData();recovered.attachFinanceForTest(store,"dimension:0");
+            check(TaskConsole.find(recovered.jobs,key)!=null&&center.equals(store.binding(member("task",key))),"shared contract recovered without builder identity");
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-integration-");
-        try{marketAcceptance(root.resolve("market-acceptance"));recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));concurrentServices(root.resolve("parallel-services"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
+        try{sharedMarket(root.resolve("shared-market"));marketAcceptance(root.resolve("market-acceptance"));recovery(root.resolve("recovery"));durableLoss(root.resolve("loss"));upgradeReset(root.resolve("upgrade"));contractDebt(root.resolve("contract-debt"));concurrentServices(root.resolve("parallel-services"));System.out.println("PASS economy integration: migration, funded payment, debt, stale NBT, replay and immutable task binding");}
         finally{EconomyStoreTest.cleanup(root);}
     }
 }

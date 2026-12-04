@@ -10,6 +10,42 @@ public final class DataCenterIdentityTest {
     static UUID id(){return UUID.randomUUID();}
     static void check(boolean value,String message){checks++;if(!value)throw new AssertionError(message);}
 
+    static void shared(Path path)throws Exception{
+        UUID a=id(),b=id(),center,other;
+        String t1=member("controller",id()),t2=member("controller",id()),r1=member("rack",id()),r2=member("rack",id()),r3=member("rack",id());
+        UUID task=id(),nonce=id(),bank;
+        try(EconomyStore store=EconomyStore.open(path)){
+            center=store.resolveCenter(a,Arrays.asList(t1,r1),true);
+            other=store.resolveCenter(b,Arrays.asList(t2,r2),true);
+            check(!center.equals(other),"old accounts were independent");
+            check(store.postSystem(EconomyStore.Operation.credit("shared:funded",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,10000,center,"test",0,null)).ok(),"fund existing center");
+            check(center.equals(DataCenterIdentity.resolveShared(store,Arrays.asList(t1,t2,r1,r2),true)),"mixed legacy owners share the funded account and reconcile empty one");
+            check(center.equals(store.binding(t2))&&center.equals(store.binding(r2)),"both builders' infrastructure is bound to the same account");
+            check(DataCenterIdentity.resolveShared(store,Arrays.asList(t1,t2,r1,r2),false)==null,"unverified topology stays blocked");
+            check(DataCenterIdentity.resolveShared(store,Arrays.asList(t1,t1,r1),true)==null,"duplicate device UUID stays blocked");
+            UUID separate=DataCenterIdentity.resolveShared(store,Collections.singletonList(r3),true);
+            check(separate!=null&&!separate.equals(center),"unconnected LAN has separate balance");
+            check(store.bindSharedTask(center,task)&&!store.bindSharedTask(separate,task),"task cannot be rebound to a different account");
+            bank=store.bank("SecondBuilder",b).id;
+            check(store.postSystem(EconomyStore.Operation.credit("shared:bank",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,5000,bank,"test",0,null)).ok(),"fund second player's bank");
+            check(store.depositFromBankShared(center,"SecondBuilder",b,nonce,2000,1).ok(),"second player can fund center");
+            check(store.depositFromBankShared(center,"SecondBuilder",b,nonce,2000,2).ok(),"shared deposit replay");
+            check(store.withdrawShared(center,"SecondBuilder",b,id(),1000,3).ok(),"second player can withdraw");
+            check(store.account(center).nc==11000&&store.account(bank).nc==4000,"balances conserved");
+            byte[] secret=CryptoCredential.generate();UUID wallet=store.initializeCrypto(secret).id;
+            check(store.postSystem(EconomyStore.Operation.credit("shared:kc",EconomyStore.Kind.CREDIT,EconomyStore.Currency.KRIPTOCOIN,1000,center,"test",0,null)).ok(),"fund KC");
+            check(store.depositCryptoShared(center,b,id(),wallet,CryptoCredential.generate(),500,4).status==EconomyStore.Status.DENIED,"invalid crypto credential denied");
+            check(store.depositCryptoShared(center,b,id(),wallet,secret,500,4).ok()&&store.account(wallet).kc==500,"shared KC withdrawal uses authenticated key");
+            check(store.postSystem(EconomyStore.Operation.credit("shared:other",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,500,separate,"test",0,null)).ok(),"fund independent LAN");
+            check(DataCenterIdentity.resolveShared(store,Arrays.asList(t1,r1,r2,t2,r3),true)==null,"two active accounts fail closed");
+            check(store.account(center).nc==11000&&store.account(separate).nc==500,"conflicting balances unchanged");
+        }
+        try(EconomyStore store=EconomyStore.open(path)){
+            check(center.equals(store.binding(t2))&&center.equals(store.binding(r2))&&store.account(center).nc==11000&&store.account(bank).nc==4000,"shared binding and transfers survive WAL reopen");
+            check(center.equals(store.binding(member("task",task))),"task binding survived");
+        }
+    }
+
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("odc-center-identity-");
         Path storePath=root.resolve("store");
@@ -18,6 +54,7 @@ public final class DataCenterIdentityTest {
         String oldMember=member("controller",oldController),movedMember=member("controller",movedController);
         String secondMember=member("controller",secondController),rackMember=member("rack",rack),serverMember=member("server",server);
         try{
+            shared(root.resolve("shared"));
             try(EconomyStore store=EconomyStore.open(storePath)){
                 original=DataCenterIdentity.resolveCenter(store,owner,Arrays.asList(oldMember,rackMember,serverMember),true);
                 check(original!=null,"initial verified rack/server creates a center");

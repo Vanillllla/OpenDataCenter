@@ -23,7 +23,7 @@ final class EconomyStore implements Closeable {
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
     enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
         DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
-        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL, BANK_DEPOSIT }
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL, BANK_DEPOSIT, SHARED_BANK_DEPOSIT }
     enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
 
     interface Identity { String key(String username, UUID profile); }
@@ -236,10 +236,12 @@ final class EconomyStore implements Closeable {
         return authenticateCrypto(id,secret)==null?Collections.emptyList():history(id,offset,count);
     }
     /** Trusted adapter only: UI must separately validate live device, owner and current slot/nonce. */
-    synchronized Receipt depositCrypto(UUID center,UUID owner,UUID nonce,UUID wallet,byte[] secret,long amount,long tick)throws IOException{
+    synchronized Receipt depositCrypto(UUID center,UUID owner,UUID nonce,UUID wallet,byte[] secret,long amount,long tick)throws IOException{return depositCrypto(center,owner,nonce,wallet,secret,amount,tick,false);}
+    synchronized Receipt depositCryptoShared(UUID center,UUID actor,UUID nonce,UUID wallet,byte[] secret,long amount,long tick)throws IOException{return depositCrypto(center,actor,nonce,wallet,secret,amount,tick,true);}
+    private Receipt depositCrypto(UUID center,UUID owner,UUID nonce,UUID wallet,byte[] secret,long amount,long tick,boolean shared)throws IOException{
         usable();Objects.requireNonNull(nonce);
         Account dc=accounts.get(center),target=authenticateCrypto(wallet,secret);
-        if(dc==null||dc.type!=Type.DATA_CENTER||!dc.owner.equals(owner)||target==null)
+        if(dc==null||dc.type!=Type.DATA_CENTER||!shared&&!dc.owner.equals(owner)||target==null)
             return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         Operation op=new Operation("crypto-deposit:"+center+":"+nonce,Kind.TRANSFER,Currency.KRIPTOCOIN,amount,center,target.id,owner.toString(),tick,null);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
@@ -299,16 +301,23 @@ final class EconomyStore implements Closeable {
         checked(value,128);int at=value.indexOf(':');if(at<0||!value.equals(member(value.substring(0,at),UUID.fromString(value.substring(at+1)))))throw new IllegalArgumentException("Invalid member");
     }
     /**
-     * Caller must provide a complete, verified, single-owner LAN observation.
+     * Legacy caller must provide a complete, verified, single-owner LAN observation.
+     * Live gameplay calls resolveSharedCenter after verified topology instead.
      * Split fragments retain the same account; a merge of distinct accounts fails closed.
      * Bindings survive removal of physical members. Unknown/unverified domains do not allocate.
      */
     synchronized UUID resolveCenter(UUID owner,Collection<String> members,boolean verified)throws IOException{
+        return resolveCenter(owner,members,verified,false);
+    }
+    synchronized UUID resolveSharedCenter(Collection<String> members,boolean verified)throws IOException{
+        return resolveCenter(EventJournal.SHARED_SCOPE,members,verified,true);
+    }
+    private UUID resolveCenter(UUID owner,Collection<String> members,boolean verified,boolean shared)throws IOException{
         usable();Objects.requireNonNull(owner);
         if(!verified||members.isEmpty())return null;
         Set<String> unique=new LinkedHashSet<>(members);UUID chosen=null;
         for(String m:unique){memberCheck(m);UUID id=bindings.get(m);if(id==null)continue;
-            Account a=accounts.get(id);if(a==null||a.type!=Type.DATA_CENTER||!owner.equals(a.owner)||chosen!=null&&!chosen.equals(id))return null;chosen=id;}
+            Account a=accounts.get(id);if(a==null||a.type!=Type.DATA_CENTER||!shared&&!owner.equals(a.owner)||chosen!=null&&!chosen.equals(id))return null;chosen=id;}
         Frame f=new Frame();
         if(chosen==null){Account a=Account.empty(Type.DATA_CENTER,owner,null,null);chosen=a.id;f.accounts.put(chosen,a);}
         for(String m:unique)if(!bindings.containsKey(m))f.bindings.put(m,chosen);
@@ -320,6 +329,25 @@ final class EconomyStore implements Closeable {
      * Every source member must be present in this verified domain and be controller/network-only;
      * source accounts with infrastructure, tasks, balance, debt or history are never merged.
      */
+    /** Consolidate only completely observed, unused legacy accounts. No money or tasks are moved. */
+    synchronized UUID reconcileEmptySharedCenters(Collection<String> members)throws IOException{
+        usable();Set<String> current=new HashSet<>(members);Set<UUID> candidates=new TreeSet<>();
+        for(String m:current){UUID id=bindings.get(m);if(id!=null)candidates.add(id);}
+        if(candidates.size()<2)return null;
+        Set<UUID> protectedCenters=new TreeSet<>();
+        for(UUID id:candidates){Account a=accounts.get(id);if(a==null||a.type!=Type.DATA_CENTER)return null;
+            if(!emptyCenter(a))protectedCenters.add(id);
+        }
+        for(Map.Entry<String,UUID> entry:bindings.entrySet())if(candidates.contains(entry.getValue())&&(!current.contains(entry.getKey())||entry.getKey().startsWith("task:")))protectedCenters.add(entry.getValue());
+        if(protectedCenters.size()>1)return null;
+        UUID target=protectedCenters.isEmpty()?candidates.iterator().next():protectedCenters.iterator().next();
+        Frame frame=new Frame();for(Map.Entry<String,UUID> entry:bindings.entrySet())if(candidates.contains(entry.getValue())&&!target.equals(entry.getValue())){
+            if(!current.contains(entry.getKey())||entry.getKey().startsWith("task:"))return null;
+            frame.rebindings.put(entry.getKey(),target);
+        }
+        try{validateRebindings(frame.rebindings);}catch(IllegalArgumentException|IllegalStateException ex){return null;}
+        if(frame.rebindings.isEmpty())return null;commit(frame);return resolveSharedCenter(members,true);
+    }
     synchronized boolean rebindEmptyControllerCenters(Collection<UUID> sources,UUID target,UUID owner,
                                                         Collection<String> currentMembers)throws IOException{
         usable();
@@ -336,7 +364,8 @@ final class EconomyStore implements Closeable {
             if(source==null||source.equals(target))return false;
             boolean found=false;
             for(Map.Entry<String,UUID> binding:bindings.entrySet())if(source.equals(binding.getValue())){
-                if(!current.contains(binding.getKey()))return false;
+                if(!current.contains(binding.getKey())||!binding.getKey().startsWith("controller:")&&!binding.getKey().startsWith("network:"))return false;
+                Account oldAccount=accounts.get(source);if(oldAccount==null||!owner.equals(oldAccount.owner))return false;
                 frame.rebindings.put(binding.getKey(),target);found=true;
             }
             if(!found)return false;
@@ -347,8 +376,10 @@ final class EconomyStore implements Closeable {
         return true;
     }
 
-    synchronized boolean bindTask(UUID center,UUID owner,UUID task)throws IOException{
-        usable();Account a=accounts.get(center);if(a==null||a.type!=Type.DATA_CENTER||!a.owner.equals(owner))return false;
+    synchronized boolean bindTask(UUID center,UUID owner,UUID task)throws IOException{return bindTask(center,owner,task,false);}
+    synchronized boolean bindSharedTask(UUID center,UUID task)throws IOException{return bindTask(center,EventJournal.SHARED_SCOPE,task,true);}
+    private boolean bindTask(UUID center,UUID owner,UUID task,boolean shared)throws IOException{
+        usable();Account a=accounts.get(center);if(a==null||a.type!=Type.DATA_CENTER||!shared&&!a.owner.equals(owner))return false;
         String m=member("task",task);UUID previous=bindings.get(m);
         if(previous!=null)return previous.equals(center);
         Frame f=new Frame();f.bindings.put(m,center);commit(f);return true;
@@ -372,25 +403,30 @@ final class EconomyStore implements Closeable {
         return batch(ops,mark==null?Collections.emptyList():Collections.singletonList(mark),true);
     }
     /** Future GUI adapter must additionally validate session, live terminal, owner, and issued request nonce. */
-    synchronized Receipt withdraw(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{
+    synchronized Receipt withdraw(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{return withdraw(center,username,player,nonce,value,tick,false);}
+    synchronized Receipt withdrawShared(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{return withdraw(center,username,player,nonce,value,tick,true);}
+    private Receipt withdraw(UUID center,String username,UUID player,UUID nonce,long value,long tick,boolean shared)throws IOException{
         usable();Objects.requireNonNull(nonce);Objects.requireNonNull(player);
         Account dc=accounts.get(center);
-        if(dc==null||dc.type!=Type.DATA_CENTER||!player.equals(dc.owner))
+        if(dc==null||dc.type!=Type.DATA_CENTER||!shared&&!player.equals(dc.owner))
             return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         Account bank=bank(username,player);
+        if(!player.equals(bank.profile))return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         Operation op=new Operation("withdraw:"+bank.id+":"+nonce,Kind.TRANSFER,Currency.NCOIN,value,center,bank.id,USERNAME.key(username,player),tick,null);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
     /** Owner-authorized transfer from the player's bank account to the DC account.
      * Outstanding penalties are repaid before any remainder becomes spendable DC balance. */
-    synchronized Receipt depositFromBank(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{
+    synchronized Receipt depositFromBank(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{return depositFromBank(center,username,player,nonce,value,tick,false);}
+    synchronized Receipt depositFromBankShared(UUID center,String username,UUID player,UUID nonce,long value,long tick)throws IOException{return depositFromBank(center,username,player,nonce,value,tick,true);}
+    private Receipt depositFromBank(UUID center,String username,UUID player,UUID nonce,long value,long tick,boolean shared)throws IOException{
         usable();Objects.requireNonNull(nonce);Objects.requireNonNull(player);
         Account dc=accounts.get(center);
-        if(dc==null||dc.type!=Type.DATA_CENTER||!player.equals(dc.owner))
+        if(dc==null||dc.type!=Type.DATA_CENTER||!shared&&!player.equals(dc.owner))
             return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
         Account bank=bank(username,player);
         if(!player.equals(bank.profile))return new Receipt(UUID.randomUUID(),Status.DENIED,new byte[32]);
-        Operation op=new Operation("bank-deposit:"+center+":"+bank.id+":"+nonce,Kind.BANK_DEPOSIT,
+        Operation op=new Operation("bank-deposit:"+center+":"+bank.id+":"+nonce,shared?Kind.SHARED_BANK_DEPOSIT:Kind.BANK_DEPOSIT,
             Currency.NCOIN,value,bank.id,center,USERNAME.key(username,player),tick,null);
         return batch(Collections.singletonList(op),Collections.emptyList(),false).get(0);
     }
@@ -484,9 +520,9 @@ final class EconomyStore implements Closeable {
                     if(a.balance(o.currency)<v)return Status.INSUFFICIENT;
                     if(a.type==Type.DATA_CENTER&&b.type==Type.BANK_ACCOUNT&&v>a.withdrawable(o.currency))return Status.INSUFFICIENT;
                     nextA=a.change(o.currency,-v,0,true);nextB=b.change(o.currency,v,0,true);break;
-                case BANK_DEPOSIT:
+                case SHARED_BANK_DEPOSIT:case BANK_DEPOSIT:
                     if(a==null||b==null||a.type!=Type.BANK_ACCOUNT||b.type!=Type.DATA_CENTER
-                            ||o.currency!=Currency.NCOIN||!Objects.equals(a.profile,b.owner))return Status.DENIED;
+                            ||o.currency!=Currency.NCOIN||o.kind==Kind.BANK_DEPOSIT&&!Objects.equals(a.profile,b.owner))return Status.DENIED;
                     if(a.nc<v)return Status.INSUFFICIENT;
                     nextA=a.change(Currency.NCOIN,-v,0,true);nextB=b.depositAgainstDebt(v);break;
                 case PENALTY:
@@ -530,11 +566,11 @@ final class EconomyStore implements Closeable {
         for(Map.Entry<String,UUID> entry:rebindings.entrySet()){
             String member=entry.getKey();memberCheck(member);
             UUID source=bindings.get(member),target=entry.getValue();
-            if(source==null||source.equals(target)||!member.startsWith("controller:")&&!member.startsWith("network:"))
+            if(source==null||source.equals(target)||!member.startsWith("controller:")&&!member.startsWith("network:")&&!member.startsWith("rack:")&&!member.startsWith("server:"))
                 throw new IllegalStateException("Invalid provisional-center rebind member");
             Account from=accounts.get(source),to=accounts.get(target);
             if(from==null||to==null||from.type!=Type.DATA_CENTER||to.type!=Type.DATA_CENTER||
-                    !Objects.equals(from.owner,to.owner)||!emptyCenter(from))
+                    !emptyCenter(from))
                 throw new IllegalStateException("Provisional center is not empty or owner-compatible");
             UUID previous=targets.put(source,target);
             if(previous!=null&&!previous.equals(target))throw new IllegalStateException("Provisional center has multiple destinations");
@@ -549,6 +585,7 @@ final class EconomyStore implements Closeable {
             for(Map.Entry<String,UUID> binding:bindings.entrySet())
                 if(target.equals(binding.getValue())&&(binding.getKey().startsWith("rack:")||binding.getKey().startsWith("server:")))
                     targetInfrastructure=true;
+            if(!targetInfrastructure)for(Map.Entry<String,UUID> entry:rebindings.entrySet())if(target.equals(entry.getValue())&&(entry.getKey().startsWith("rack:")||entry.getKey().startsWith("server:")))targetInfrastructure=true;
             if(!targetInfrastructure)throw new IllegalStateException("Rebind target has no persistent infrastructure");
         }
     }

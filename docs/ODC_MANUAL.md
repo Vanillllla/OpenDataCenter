@@ -1,4 +1,4 @@
-# ODC Manual — 0.8.2.5-alpha
+# ODC Manual — 0.8.2.6-alpha
 
 Автономное приложение ноутбука (пятая плитка), без внешнего интернета, Crypto Key и подключения к дата-центру. Существующее обязательное приветственное окно выдачи комплекта не меняется. Статьи доступны после него. Работает на клиенте, не добавляет сетевые пакеты и не участвует в серверной симуляции.
 
@@ -25,3 +25,7 @@
 ## Источники и поддержка
 
 Игровые инструкции сверены с GAMEPLAY_BALANCE.md, ODNS_MARKETPLACE.md, NETWORK_EDITOR_0616.md, NETWORK_CABINET_CHECK.md, TRANSFORMER_MULTIBLOCK_CHECK.md, TRANSFORMER_BUFFER.md, COOLING_IMPLEMENTATION.md, CRYPTO_WALLET_INTEGRATION.md, OPEN_BY_BIIT.md, ECONOMY_INTEGRATION_0712.md, PERSISTENT_TRANSITIONS.md, BALANCE_PROFILES.md и текущими исходниками Hardware, ChassisSpec, LaptopShell, DataOSScreen и TaskConsole. Исторические ограничения в старых документах не следует переносить без проверки актуального кода. Перед изменением механики обновляйте обе локализации и валидатор.
+
+## Общая инфраструктура
+
+С версии 0.8.2.6 принадлежность блоков игроку не используется. Совместное строительство, общие задачи и общий счёт описаны в статьях LAN, кошелёк и диагностика финансов. Пароли запланированы. [Подробности](SHARED_LAN_ACCOUNTS.md).

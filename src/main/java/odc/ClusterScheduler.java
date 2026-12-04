@@ -8,12 +8,12 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import java.util.*;
 
-/** One authoritative simulation per connected owner network, each second. */
+/** One authoritative simulation per connected physical LAN, each second. */
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ClusterScheduler {
     static UUID serverId(ItemStack s){Hardware.ensureId(s);return s.getTagCompound().getUniqueId("ServerId");}
     static UUID key(List<Tiles.Computer> cs){return cs.stream().map(c->c.id).min(Comparator.comparing(UUID::toString)).orElse(null);}
-    static UUID key(Tiles.Computer c){Network.Domain d=Network.scan(c.getWorld(),c.getPos());List<Tiles.Computer> cs=new ArrayList<>();if(d!=null)for(Tiles.Owned t:d.devices)if(t instanceof Tiles.Computer&&Objects.equals(c.owner,t.owner))cs.add((Tiles.Computer)t);return cs.isEmpty()?c.id:key(cs);}
+    static UUID key(Tiles.Computer c){Network.Domain d=Network.scan(c.getWorld(),c.getPos());List<Tiles.Computer> cs=new ArrayList<>();if(d!=null)for(Tiles.Owned t:d.devices)if(t instanceof Tiles.Computer)cs.add((Tiles.Computer)t);return cs.isEmpty()?c.id:key(cs);}
     static final class Ref {final Tiles.Rack rack;final int bay;Ref(Tiles.Rack r,int b){rack=r;bay=b;}}
     static int add(int a,int b){return (int)Math.min(Integer.MAX_VALUE,(long)a+b);}
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent e){World w=e.world;if(e.phase!=TickEvent.Phase.END||w.isRemote||w.getTotalWorldTime()%20!=0)return;
@@ -28,7 +28,7 @@ public final class ClusterScheduler {
             loaded.add(t);if(t instanceof Tiles.Computer)((Tiles.Computer)t).resetCycle();
             if(t instanceof Tiles.Rack&&((Tiles.Rack)t).role!=-1){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);old.put(r,r.poweredMask|(r.runningMask<<9)|(r.switchOnline?1<<18:0));r.poweredMask=r.runningMask=r.lastPower=0;r.switchOnline=false;Arrays.fill(r.work,0);Arrays.fill(r.status,0);Arrays.fill(r.cpuUsed,0);Arrays.fill(r.diskUsed,0);r.activeJobs.clear();Arrays.fill(r.gpuUsed,0);Arrays.fill(r.ramUsed,0);Arrays.fill(r.netUsed,0);Arrays.fill(r.powerUsed,0);int st=r.switchTier();if(st>0&&r.energy.useWatts(Hardware.switchPower(st))){r.switchOnline=true;r.lastPower=Hardware.switchPower(st);}for(int b=0;b<r.capacity();b++)if(r.isServer(b)){int thermalFault=HardwareDamage.fault(r.slots.get(b));if(thermalFault!=0){if((r.enabledMask&(1<<b))!=0)d.serverStopped(serverId(r.slots.get(b)),false);r.enabledMask&=~(1<<b);r.fault[b]=r.status[b]=thermalFault;}Integer f=offline.faults.remove(serverId(r.slots.get(b)));if(f!=null){trip(r,b,f,d,false);offline.markDirty();}else if((r.enabledMask&(1<<b))!=0&&!r.energy.fed()){r.energy.tripGrid();if((r.enabledMask&(1<<b))!=0)trip(r,b,6,d);}}}}
         PhysicalNetwork.refreshRouting(w);BandwidthEngine.Result network=PhysicalNetwork.bandwidth(w);
-        List<Runnable> settlement=new ArrayList<>();List<EventSystem.Topology> observed=new ArrayList<>();loaded.sort(Network.ORDER);for(Network.Domain domain:Network.domains(w,loaded)){Map<UUID,List<Tiles.Owned>> owners=new LinkedHashMap<>();for(Tiles.Owned t:domain.devices)if(t.owner!=null&&!paused.contains(t.getPos()))owners.computeIfAbsent(t.owner,k->new ArrayList<>()).add(t);for(Map.Entry<UUID,List<Tiles.Owned>> o:owners.entrySet()){Set<UUID> ids=new HashSet<>();for(Tiles.Owned t:o.getValue()){UUID scope=EventSystem.scope(t);if(scope!=null)ids.add(scope);}if(!ids.isEmpty())observed.add(new EventSystem.Topology(o.getKey(),ids,domain.positions));run(w,d,offline,domain.positions,o.getKey(),o.getValue(),network,settlement);}}EventSystem.observe(w,d,observed);
+        List<Runnable> settlement=new ArrayList<>();List<EventSystem.Topology> observed=new ArrayList<>();loaded.sort(Network.ORDER);for(Network.Domain domain:Network.domains(w,loaded)){List<Tiles.Owned> devices=new ArrayList<>();Set<UUID> ids=new HashSet<>();for(Tiles.Owned t:domain.devices)if(!paused.contains(t.getPos())){devices.add(t);UUID scope=EventSystem.scope(t);if(scope!=null)ids.add(scope);}if(!ids.isEmpty())observed.add(new EventSystem.Topology(EventJournal.SHARED_SCOPE,ids,domain.positions));if(!devices.isEmpty())run(w,d,offline,domain.positions,EventJournal.SHARED_SCOPE,devices,network,settlement);}EventSystem.observe(w,d,observed);
         // Disconnected racks still consume idle energy; no job can run without controller.
         for(Tiles.Rack r:racks){for(int b=0;b<r.capacity();b++)if(r.isServer(b)&&(r.enabledMask&(1<<b))!=0&&(r.poweredMask&(1<<b))==0&&r.status[b]==0){powerIdle(r,b,d,r.networkConnected(b)?ComputeEngine.NO_CONTROLLER:ComputeEngine.NO_NETWORK);}}offline.plan(w,d,settlement);PowerGrid.finish(w);LiquidNetwork.step(w,racks,w.getTotalWorldTime());for(Tiles.Rack r:racks)ThermalSafety.check(r,d);PhysicalNetwork.refreshRouting(w);for(Runnable commit:settlement)commit.run();offline.passiveThermal(w,d);for(Tiles.Rack r:racks)ThermalRuntime.savePeriodic(r);for(Tiles.Rack r:racks){int now=r.poweredMask|(r.runningMask<<9)|(r.switchOnline?1<<18:0);if(now!=old.get(r))r.changed();}PowerMonitor.record(w);PowerTickets.sync(w,offline,d);d.finishCycle();
     }
@@ -50,15 +50,15 @@ public final class ClusterScheduler {
     static void run(World w,TaskData d,OfflineState offline,Set<net.minecraft.util.math.BlockPos> positions,UUID owner,List<Tiles.Owned> devices,BandwidthEngine.Result network,List<Runnable> settlement){List<Tiles.Rack> racks=new ArrayList<>();List<Tiles.Computer> cs=new ArrayList<>();int wan=0,lan=0,servers=0,power=0;boolean online=false;
         for(Tiles.Owned t:devices){if(t instanceof Tiles.NetworkTerminal){Tiles.NetworkTerminal s=(Tiles.NetworkTerminal)t;if(s.operational())power=add(power,s.idlePower());}else if(t instanceof Tiles.Computer){Tiles.Computer c=(Tiles.Computer)t;cs.add(c);if(c.operational()){online=true;power=add(power,c.idlePower());}}else if(t instanceof Tiles.Rack){Tiles.Rack r=(Tiles.Rack)t;racks.add(r);servers+=r.serverCount();if(r.switchOnline)lan=add(lan,Hardware.switchMbps(r.switchTier()));}}
         UUID anchor=key(cs);List<TaskData.Job> jobs=new ArrayList<>();if(anchor!=null){
-            d.market.supply(owner,d.now(),()->d.finance().store.totalScore());Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
+            Set<UUID> ids=new HashSet<>();for(Tiles.Computer c:cs)ids.add(c.id);
             UUID financial=d.financialCenter(cs.get(0));
+            if(financial!=null)d.market.supply(financial,d.now(),()->d.finance().store.totalScore());
             List<String> serverMembers=new ArrayList<>();
             for(Tiles.Rack rack:racks)for(int b=0;b<rack.capacity();b++)if(rack.isServer(b)){
                 ItemStack stack=rack.slots.get(b);boolean had=stack.hasTagCompound()&&stack.getTagCompound().hasUniqueId("ServerId");
                 serverMembers.add(EconomyStore.member("server",serverId(stack)));if(!had)rack.markDirty();
             }
-            for(TaskData.Job j:d.jobs)if(owner.equals(j.owner)&&
-                    (ids.contains(j.anchor)||d.canReattach(j,financial,serverMembers))){
+            for(TaskData.Job j:d.jobs)if(ids.contains(j.anchor)||d.canReattach(j,financial,serverMembers)){
                 if(d.financialJob(j,financial)){
                     if(!anchor.equals(j.anchor)){j.anchor=anchor;d.markDirty();}
                     jobs.add(j);

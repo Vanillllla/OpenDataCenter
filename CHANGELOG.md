@@ -1,3 +1,10 @@
+## 0.8.2.6-alpha — Shared LAN Infrastructure
+
+- Infrastructure no longer stores a builder UUID or restricts interaction by that UUID. Adjacent LAN devices and data cables define a shared simulation, visible servers, resource pools and account access. Market offers are scoped to a confirmed center account, not a player.
+- Existing single-account LANs retain their account UUID, balances, debts and task bindings regardless of old builder identities. Fully observed unused accounts can be reconciled atomically. Conflicting accounts with funds/history/tasks or members outside the LAN, and detected splits of a previously shared account into separate controller networks, fail closed; no automatic division of existing money.
+- Any player with a validated live terminal session can deposit/withdraw NCoin to/from their own bank and transfer KC to an authenticated inserted key. Session, range, server-side nonce, power and credential checks remain. No passwords yet; personal banks and crypto credentials retain their existing identity rules.
+- Preserve legacy journal records, task identities and pending thermal damage; old pool IDs are normalized to the shared namespace. Update RU/EN manual, add tests. Existing upgrade allocation reset remains in effect; back up worlds before installing.
+
 ## 0.8.2.5-alpha — Complete In-Game Manual
 
 - ODC Manual expanded from four demo pages to 48 bilingual player articles across ten chapters: getting started, hardware, networking, power, cooling, DataOS, workloads, economy, offline simulation and troubleshooting.

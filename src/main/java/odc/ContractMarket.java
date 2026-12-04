@@ -112,7 +112,7 @@ final class ContractMarket {
     void record(TaskData d,TaskData.Job j,String status,long penalty){
         NBTTagCompound n=j.terms.copy();n.setString("Status",status);n.setLong("End",d.now());
         n.setInteger("Type",j.type);n.setLong("Penalty",penalty);n.setLong("Received",j.terms.getLong("Received"));
-        NBTTagList history=list(owner(j.owner),"History");
+        NBTTagList history=list(owner(d.jobMarketScope(j)),"History");
         if(history.tagCount()>=100)history.removeTag(0);history.appendTag(n);d.markDirty();
     }
     void end(TaskData d,TaskData.Job j,String status,long penalty){

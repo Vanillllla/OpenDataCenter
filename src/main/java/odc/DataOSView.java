@@ -32,8 +32,7 @@ final class DataOSView {
             }
         }
         List<TaskData.Job> result=new ArrayList<>();
-        for(TaskData.Job j:d.jobs)if(Objects.equals(j.owner,tile.owner)&&
-                (anchors.contains(j.anchor)||d.canReattach(j,center,serverMembers)))result.add(j);
+        for(TaskData.Job j:d.jobs)if(anchors.contains(j.anchor)||d.canReattach(j,center,serverMembers))result.add(j);
         result.sort(Comparator.comparingInt(j->j.id));return result;
     }
     static SortedMap<String,UUID> pools(Tiles.Owned tile,TaskData d){
@@ -41,7 +40,7 @@ final class DataOSView {
     }
     static NBTTagList poolRows(Tiles.Owned tile,TaskData d){return poolRows(pools(tile,d));}
     static NBTTagList poolRows(SortedMap<String,UUID> pools){NBTTagList list=new NBTTagList();for(Map.Entry<String,UUID> e:pools.entrySet()){NBTTagCompound x=new NBTTagCompound();x.setString("Name",e.getKey());x.setUniqueId("Key",e.getValue());list.appendTag(x);}return list;}
-    static String poolName(Tiles.Owned tile,TaskData d,UUID id){for(Map.Entry<String,UUID> e:pools(tile,d).entrySet())if(e.getValue().equals(id))return e.getKey();for(TaskData.Job j:d.jobs)if(Objects.equals(j.owner,tile.owner)&&Objects.equals(j.pool,id))return j.poolLabel;return id==null||TaskConsole.NONE.equals(id)?"":id.toString().substring(0,8);}
+    static String poolName(Tiles.Owned tile,TaskData d,UUID id){for(Map.Entry<String,UUID> e:pools(tile,d).entrySet())if(e.getValue().equals(id))return e.getKey();for(TaskData.Job j:jobs(tile,d))if(Objects.equals(j.pool,id))return j.poolLabel;return id==null||TaskConsole.NONE.equals(id)?"":id.toString().substring(0,8);}
     static boolean hasPool(Tiles.Owned tile,TaskData d,UUID id){return id!=null&&pools(tile,d).containsValue(id);}
     static List<PoolResources.Device> catalog(Tiles.Owned tile,TaskData d,UUID pool){List<PoolResources.Device> result=new ArrayList<>();for(Menus.Target t:servers(tile)){UUID id=ClusterScheduler.serverId(t.item);if(pool==null||d.poolId(tile.owner,id).equals(pool))result.addAll(PoolResources.catalog(id,Hardware.functionalSpec(t.item)));}return result;}
     static NBTTagCompound snapshot(PanelMenu menu){
@@ -84,7 +83,7 @@ final class DataOSView {
         if(!((Tiles.Computer)m.tile).online)return false;
         if(action==5&&m.tab==1){if(TaskConsole.NONE.equals(id)){m.detailServer=id;return true;}for(Menus.Target t:servers(m.tile))if(t.rack.networkConnected(t.bay)&&id.equals(ClusterScheduler.serverId(t.item))){m.detailServer=id;return true;}return false;}
         if(action==6){if(m.console.assigning)return false;TaskData.Job j=TaskConsole.find(jobs(m.tile,d),id);if(j==null||j.terms.hasKey("End")||j.terms.getBoolean("Finished"))return false;m.setTab(2);m.console.reset(0);m.console.selected=id;m.console.type=j.type;m.console.revision++;return true;}
-        if(action==7){if(m.console.assigning)return false;if(value<0||value>=6)return false;int type;try{type=Integer.parseInt(text);}catch(NumberFormatException e){return false;}m.setTab(2);m.console.reset(value);m.console.selected=id;m.console.type=type;if(!m.console.selectionExists(d,m.tile.owner,jobs(m.tile,d),d.now()))m.console.reset(value);m.console.revision++;return true;}
+        if(action==7){if(m.console.assigning)return false;if(value<0||value>=6)return false;int type;try{type=Integer.parseInt(text);}catch(NumberFormatException e){return false;}m.setTab(2);m.console.reset(value);m.console.selected=id;m.console.type=type;if(!m.console.selectionExists(d,d.marketScope((Tiles.Computer)m.tile),jobs(m.tile,d),d.now()))m.console.reset(value);m.console.revision++;return true;}
         if(action==9){for(Menus.Target t:servers(m.tile))if(t.rack.networkConnected(t.bay)&&id.equals(ClusterScheduler.serverId(t.item))){m.setTab(1);m.detailServer=id;return true;}return false;}
         if(m.tab!=1)return false;
         for(Menus.Target t:servers(m.tile))if(t.rack.networkConnected(t.bay)&&ClusterScheduler.serverId(t.item).equals(id)&&t.rack.allows(m.player)){

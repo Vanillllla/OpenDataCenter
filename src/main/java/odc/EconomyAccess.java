@@ -54,7 +54,7 @@ final class EconomyAccess {
     }
     static UUID resolve(Tiles.Computer terminal)throws IOException{
         World w=terminal.getWorld();
-        if(w==null||w.isRemote||terminal.owner==null||!Network.live(w,terminal))return null;
+        if(w==null||w.isRemote||!Network.live(w,terminal))return null;
         EconomyStore store=get(w);
         Network.Domain d=Network.scan(w,terminal.getPos());
         if(d==null||!d.devices.contains(terminal))return null;
@@ -74,7 +74,6 @@ final class EconomyAccess {
         }
         List<String> members=new ArrayList<>();
         for(Tiles.Owned t:d.devices){
-            if(!terminal.owner.equals(t.owner))return null;
             if(t instanceof Tiles.Computer)members.add(EconomyStore.member("controller",((Tiles.Computer)t).id));
             else if(t instanceof Tiles.Rack){
                 Tiles.Rack rack=(Tiles.Rack)t;
@@ -92,7 +91,10 @@ final class EconomyAccess {
         if(new HashSet<>(members).size()!=members.size())return null;
         // Do not create a financial center for a newly placed, still-isolated controller.
         // Its first rack/server (or an already-bound network member) establishes identity.
-        return DataCenterIdentity.resolveCenter(store,terminal.owner,members,true);
+        UUID center=DataCenterIdentity.resolveShared(store,members,true);
+        // If a former LAN is split into multiple controller networks, freeze shared
+        // access until topology is reunited; never duplicate or arbitrarily split money.
+        return center!=null&&!PhysicalNetwork.splitFinancialCenter(w,terminal.getPos(),store,center)?center:null;
     }
     static synchronized void closeAll(){
         for(EconomyStore store:STORES.values()){

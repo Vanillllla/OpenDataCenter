@@ -19,7 +19,8 @@ import java.util.*;
 public final class Tiles {
     static void renderUpdate(World world,BlockPos from,BlockPos to){if(world.isRemote)RenderStats.add(RenderStats.Metric.REBUILD_REQUESTS,1);world.markBlockRangeForRenderUpdate(from,to);}
     public static abstract class Owned extends TileEntity {
-        UUID owner;
+        // Compatibility namespace for the journal and pool IDs, not ownership.
+        final UUID owner=EventJournal.SHARED_SCOPE;
         // Render-only, synchronized through the existing tile update packet, never persisted.
         int powerLamp=GridProtection.LAMP_OFF;
         void setPowerLamp(int lamp){
@@ -28,10 +29,9 @@ public final class Tiles {
         }
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote)powerLamp=GridProtection.LAMP_OFF;Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);PhysicalNetwork.changed(world,pos);}
         @Override public void invalidate(){super.invalidate();Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);}
-        void setOwner(UUID id){owner=id;markDirty();}
-        boolean allows(EntityPlayer p){return owner==null||owner.equals(p.getUniqueID())||p.capabilities.isCreativeMode;}
-        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);owner=n.hasUniqueId("Owner")?n.getUniqueId("Owner"):null;powerLamp=Math.max(0,Math.min(2,n.getInteger("PowerLamp")));}
-        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);if(owner!=null)n.setUniqueId("Owner",owner);return n;}
+        boolean allows(EntityPlayer p){return p!=null&&!p.isSpectator();}
+        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);powerLamp=Math.max(0,Math.min(2,n.getInteger("PowerLamp")));}
+        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.removeTag("OwnerMost");n.removeTag("OwnerLeast");return n;}
         void changed(){markDirty();if(world!=null&&!world.isRemote){PhysicalNetwork.changed(world,pos);net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,3);}}
         @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);return n;}
         @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
@@ -238,18 +238,6 @@ public final class Tiles {
         @Override public boolean onlyOpsCanSetNbt(){return true;}
         @Override public NBTTagCompound getUpdateTag(){return usb.publicTag(super.getUpdateTag());}
         UUID id=UUID.randomUUID();
-        @Override void setOwner(UUID player){
-            super.setOwner(player);
-            if(player!=null && world!=null && !world.isRemote){
-                TaskData d=TaskData.get(world);
-                NBTTagCompound book=d.market.owner(player);
-                // Keep a migration owner record, but never derive ControllerId from coordinates.
-                // A moved/replaced terminal is enrolled through the stable rack/server UUIDs it joins.
-                String identity="TerminalController"+id.toString().replace("-","");
-                if(!book.hasUniqueId(identity))book.setUniqueId(identity,id);
-                d.markDirty();markDirty();
-            }
-        }
         int[] miningStats=new int[6]; // assigned, active, effective work, allocated Mbps, milli-NTC/s, requested Mbps
         int racks, servers, uplink, switching, networkUsed, clusterPower;
         @Override int idlePower(){return NetworkEquipment.dataosWatts();}

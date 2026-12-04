@@ -69,7 +69,7 @@ public final class OfflineState extends WorldSavedData {
         for(Snapshot s:snapshots.values())if(s.consumers.contains(p)&&balanceMatches(s)&&active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE)return true;
         return false;
     }
-    boolean active(TaskData d,Snapshot s){for(TaskData.Job j:d.jobs)if(j.enabled&&s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&!j.terms.hasKey("End"))return true;return false;}
+    boolean active(TaskData d,Snapshot s){for(TaskData.Job j:d.jobs)if(j.enabled&&s.anchor.equals(j.anchor)&&(EventJournal.SHARED_SCOPE.equals(s.owner)||s.owner.equals(j.owner))&&!j.terms.hasKey("End"))return true;return false;}
     static boolean balanceMatches(Snapshot s){return ODC.VERSION.equals(s.allocationVersion)&&s.powerRequired==ODC.requireEnergy&&s.balanceChecksum.equals(BalanceCatalog.current().data.checksum);}
     boolean validVirtual(World w,Snapshot s){return balanceMatches(s)&&snapshots.get(s.anchor)==s&&mode(w,s)==PersistentPower.Mode.VIRTUAL&&active(TaskData.get(w),s);}
     boolean hasVirtual(World w){for(Snapshot s:snapshots.values())if(validVirtual(w,s))return true;return false;}
@@ -192,7 +192,7 @@ public final class OfflineState extends WorldSavedData {
         for(Snapshot s:order){
             if(!validVirtual(w,s)||!seen.add(s.anchor))continue;
             List<TaskData.Job> jobs=new ArrayList<>();
-            for(TaskData.Job j:d.jobs)if(s.anchor.equals(j.anchor)&&s.owner.equals(j.owner)&&d.finance().bindOffline(j,s))jobs.add(j);
+            for(TaskData.Job j:d.jobs)if(s.anchor.equals(j.anchor)&&(EventJournal.SHARED_SCOPE.equals(s.owner)||s.owner.equals(j.owner))&&d.finance().bindOffline(j,s))jobs.add(j);
             Set<Integer> excluded=new HashSet<>(),blocked=new HashSet<>();
             int[] caps=s.caps.clone();
             for(int i=0;i<s.nodes.size();i++)if(faults.containsKey(s.nodes.get(i).id))excluded.add(i);

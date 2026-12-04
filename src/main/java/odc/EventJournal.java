@@ -5,6 +5,8 @@ import java.util.stream.Collectors;
 
 /** One canonical record, anchored to a physical rack/controller, never copied on topology changes. */
 final class EventJournal {
+    /** Internal event/pool namespace; never a player UUID or an access credential. */
+    static final UUID SHARED_SCOPE=new UUID(0x4f44435f4c414e00L,0x5348415245440001L);
     enum Level { INFO, SUCCESS, WARNING, ERROR, CRITICAL }
     enum Category { SYSTEM, HARDWARE, POOL, TASK, RESOURCE, NETWORK, POWER, FINANCE, COOLING }
     enum Target { NONE, SERVER, TASK, POOL, RACK }
@@ -32,11 +34,11 @@ final class EventJournal {
         }
         Entry e=new Entry(UUID.randomUUID(),owner,scope,source,tick,++sequence,level,category,target,code,message,currency,amount);l.add(e);trim(l);return e;
     }
-    void move(UUID owner,UUID from,UUID to){if(owner==null||from==null||to==null||from.equals(to))return;List<Entry> old=records.get(from);if(old==null)return;List<Entry> dest=records.computeIfAbsent(to,k->new ArrayList<>());Iterator<Entry> it=old.iterator();while(it.hasNext()){Entry e=it.next();if(e.owner.equals(owner)){it.remove();e.scope=to;dest.add(e);}}if(old.isEmpty())records.remove(from);trim(dest);}
+    void move(UUID owner,UUID from,UUID to){if(owner==null||from==null||to==null||from.equals(to))return;List<Entry> old=records.get(from);if(old==null)return;List<Entry> dest=records.computeIfAbsent(to,k->new ArrayList<>());Iterator<Entry> it=old.iterator();while(it.hasNext()){Entry e=it.next();if((SHARED_SCOPE.equals(owner)||e.owner.equals(owner))){it.remove();e.scope=to;dest.add(e);}}if(old.isEmpty())records.remove(from);trim(dest);}
     static long saturate(long a,long b){if(b>0&&a>Long.MAX_VALUE-b)return Long.MAX_VALUE;if(b<0&&a<Long.MIN_VALUE-b)return Long.MIN_VALUE;return a+b;}
-    List<Entry> recent(UUID owner,Collection<UUID> scopes){List<Entry> out=new ArrayList<>();for(UUID scope:new HashSet<>(scopes))for(Entry e:records.getOrDefault(scope,Collections.emptyList()))if(e.owner.equals(owner))out.add(e);out.sort(NEWEST);return new ArrayList<>(out.subList(0,Math.min(limit,out.size())));}
+    List<Entry> recent(UUID owner,Collection<UUID> scopes){List<Entry> out=new ArrayList<>();for(UUID scope:new HashSet<>(scopes))for(Entry e:records.getOrDefault(scope,Collections.emptyList()))if((SHARED_SCOPE.equals(owner)||e.owner.equals(owner)))out.add(e);out.sort(NEWEST);return new ArrayList<>(out.subList(0,Math.min(limit,out.size())));}
     // Trim the union once a fully observed network is known; never duplicate records across anchors.
-    void prune(UUID owner,Collection<UUID> scopes){Set<UUID> keep=recent(owner,scopes).stream().map(e->e.id).collect(Collectors.toSet());for(UUID scope:scopes){List<Entry> l=records.get(scope);if(l!=null){l.removeIf(e->e.owner.equals(owner)&&!keep.contains(e.id));if(l.isEmpty())records.remove(scope);}}}
+    void prune(UUID owner,Collection<UUID> scopes){Set<UUID> keep=recent(owner,scopes).stream().map(e->e.id).collect(Collectors.toSet());for(UUID scope:scopes){List<Entry> l=records.get(scope);if(l!=null){l.removeIf(e->(SHARED_SCOPE.equals(owner)||e.owner.equals(owner))&&!keep.contains(e.id));if(l.isEmpty())records.remove(scope);}}}
     static List<Entry> filter(List<Entry> entries,String search,String category,String level,boolean oldest){return filter(entries,search,category,level,oldest,e->"");}
     static List<Entry> filter(List<Entry> entries,String search,String category,String level,boolean oldest,java.util.function.Function<Entry,String> label){String q=search.toLowerCase(Locale.ROOT);return entries.stream().filter(e->(category.isEmpty()||e.category.name().equals(category))&&(level.isEmpty()||e.level.name().equals(level)||"ERRORS".equals(level)&&(e.level==Level.ERROR||e.level==Level.CRITICAL))&&(q.isEmpty()||(e.message+" "+e.code+" "+e.category+" "+e.level+" "+e.target+" "+e.source+" "+label.apply(e)).toLowerCase(Locale.ROOT).contains(q))).sorted(oldest?NEWEST.reversed():NEWEST).collect(Collectors.toList());}
     static final class Query {final String search,category,level;final boolean oldest;Query(String s,String c,String l,boolean o){search=s==null?"":s.replace('|',' ').substring(0,Math.min(64,s.length()));category=c==null?"":c;level=l==null?"":l;oldest=o;}String encode(){return category+"|"+level+"|"+(oldest?1:0)+"|"+search;}static Query decode(String s){String[] a=s==null?new String[0]:s.split("\\|",4);if(a.length!=4)return new Query("","","",false);String c=a[0],l=a[1];try{if(!c.isEmpty())Category.valueOf(c);if(!l.isEmpty()&&!"ERRORS".equals(l))Level.valueOf(l);}catch(IllegalArgumentException ex){return new Query("","","",false);}return new Query(a[3],c,l,"1".equals(a[2]));}}

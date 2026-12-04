@@ -155,7 +155,7 @@ final class DataOSScreen extends GuiContainer {
             case "TRANSFER":return tr("Transfer","Перевод");
             case "PENALTY":return tr("Penalty","Штраф");
             case "DEBT_PAYMENT":return tr("Debt payment","Погашение долга");
-            case "BANK_DEPOSIT":return tr("Bank deposit","Пополнение счёта ДЦ");
+            case "SHARED_BANK_DEPOSIT":case "BANK_DEPOSIT":return tr("Bank deposit","Пополнение счёта ДЦ");
             case "CORRECTION_CREDIT":case "CORRECTION_DEBIT":return tr("Correction","Коррекция");
             case "IMPORT_CREDIT":case "IMPORT_DEBT":return tr("Legacy import","Миграция");
             default:return kind;
@@ -215,9 +215,9 @@ final class DataOSScreen extends GuiContainer {
             text(money(d.getLong("Debt"))+" NC",lx+70,cy+49,140,d.getLong("Debt")>0?0xffa13b35:FG);
             text(tr("Balance","Баланс"),rx+6,cy+23,74,FG);text(money(d.getLong("PersonalNC")),rx+82,cy+23,128,FG);
             text(tr("Withdrawable from DC","К выводу из ДЦ"),rx+6,cy+36,96,FG);text(money(d.getLong("AvailableNC")),rx+104,cy+36,106,FG);
-            text(controls.owner?tr("Owner access","Доступ владельца"):tr("Read only","Только просмотр"),rx+6,cy+49,200,controls.owner?0xff397846:MUTED);
+            text(controls.owner?tr("Shared access","Общий доступ"):tr("Read only","Только просмотр"),rx+6,cy+49,200,controls.owner?0xff397846:MUTED);
         }else{
-            text(tr("Financial identity unresolved","Финансовая принадлежность не определена"),DataOSUiState.WalletLayout.LEFT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+27,204,MUTED);
+            text(tr("LAN account not confirmed","Счёт LAN не подтверждён"),DataOSUiState.WalletLayout.LEFT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+27,204,MUTED);
             text(tr("Personal NCoin","Личный NCoin"),DataOSUiState.WalletLayout.RIGHT_CARD+6,y+DataOSUiState.WalletLayout.CARD_TOP+23,74,FG);
             text(money(d.getLong("PersonalNC")),DataOSUiState.WalletLayout.RIGHT_CARD+82,y+DataOSUiState.WalletLayout.CARD_TOP+23,128,FG);
         }
@@ -290,7 +290,7 @@ final class DataOSScreen extends GuiContainer {
                 scroll=0;tabScroll[6]=0;requestNow();
             }else if(DataOSUiState.hit(x,yy,DataOSUiState.WalletLayout.TYPE_FILTER_X,DataOSUiState.CryptoLayout.FILTER_TOP,
                     DataOSUiState.WalletLayout.TYPE_FILTER_W,17)){
-                int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.values().length)next=-1;send(22,next,TaskConsole.NONE);
+                int next=d.getInteger("FinanceKind")+1;if(next>=EconomyStore.Kind.SHARED_BANK_DEPOSIT.ordinal())next=-1;send(22,next,TaskConsole.NONE);
                 scroll=0;tabScroll[6]=0;requestNow();
             }
         }
