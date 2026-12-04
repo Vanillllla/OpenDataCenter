@@ -6,7 +6,28 @@ import java.util.*;
 public final class DataOSUiStateTest {
     private static int checks;
     private static void check(boolean v){checks++;if(!v)throw new AssertionError("DataOS UI check "+checks);}
+    private static void overlayBounds(int screenW,int screenH,int logicalW,int logicalH,float scale,int x,int y){
+        DataOSUiState.OverlayBounds b=new DataOSUiState.OverlayBounds(x,y,logicalW,logicalH,scale);
+        check(b.left==x&&b.top==y);
+        check(b.width>=logicalW*(double)scale&&b.height>=logicalH*(double)scale);
+        check(b.width-logicalW*(double)scale<1&&b.height-logicalH*(double)scale<1);
+        check(b.left>=0&&b.top>=0&&b.left+b.width<=screenW&&b.top+b.height<=screenH);
+        // Overlay columns wholly outside the advertised rectangle cannot intersect the painted window.
+        check(b.left+b.width>=x+logicalW*(double)scale);
+        check(b.top+b.height>=y+logicalH*(double)scale);
+    }
     public static void main(String[] args){
+        for(int w:new int[]{160,320,474,620,640,854,1024,1920,2560})for(int h:new int[]{100,120,180,240,320,360,480,720,1080}){
+            DataOSUiState.WindowLayout d=new DataOSUiState.WindowLayout(w,h,474);
+            overlayBounds(w,h,474,d.height,d.scale,d.originX,d.originY);
+            DataOSUiState.NetworkWindowLayout n=new DataOSUiState.NetworkWindowLayout(w,h,620);
+            float oldScale=Math.max(.1f,Math.min(1f,Math.min((w-8f)/620,(h-8f)/320f)));
+            check(n.scale==oldScale&&n.height==Math.max(320,Math.min(480,(int)((h-8)/oldScale))));
+            check(n.originX==(int)((w-620*oldScale)/2)&&n.originY==(int)((h-n.height*oldScale)/2));
+            overlayBounds(w,h,620,n.height,n.scale,n.originX,n.originY);
+        }
+        DataOSUiState.OverlayBounds fractional=new DataOSUiState.OverlayBounds(9,7,474,321,.73f);
+        check(fractional.width==347&&fractional.height==235);
         for(int w:new int[]{160,320,474,640,1024,1920,2560})for(int h:new int[]{120,180,240,264,360,480,720,1080}){
             DataOSUiState.WindowLayout l=new DataOSUiState.WindowLayout(w,h,474);
             float widthLimit=Math.min(1f,(w-12)/474f);

@@ -25,7 +25,13 @@ final class NetworkMapScreen extends GuiContainer {
     private static final int[] COLORS={0xffd78e36,0xff84939f,0xff3176b3,0xff9455b4};
     NetworkMapScreen(Menus.Menu menu){super(menu);this.menu=menu;}
     private String tr(String k,Object... args){return I18n.format("gui.odc.netmap."+k,args);}
-    private void dimensions(){scale=Math.max(.1f,Math.min(1f,Math.min((width-8f)/W,(height-8f)/320f)));h=Math.max(320,Math.min(480,(int)((height-8)/scale)));originX=(int)((width-W*scale)/2);originY=(int)((height-h*scale)/2);}
+    private void dimensions(){
+        DataOSUiState.NetworkWindowLayout layout=new DataOSUiState.NetworkWindowLayout(width,height,W);
+        scale=layout.scale;h=layout.height;originX=layout.originX;originY=layout.originY;
+        // Expose the actual scaled map, including both sidebars, to inventory overlays.
+        DataOSUiState.OverlayBounds bounds=new DataOSUiState.OverlayBounds(originX,originY,W,h,scale);
+        guiLeft=bounds.left;guiTop=bounds.top;xSize=bounds.width;ySize=bounds.height;
+    }
     private int mh(){return h-MY-36;}private int rx(){return MX+MW+4;}private int ly(int y){return (int)Math.floor((y-originY)/scale);}private int lx(int x){return (int)Math.floor((x-originX)/scale);}
     @Override public void initGui(){super.initGui();dimensions();}
     private static int level(NBTTagCompound n){int t=n.getInteger("Type");return t<3?0:t==3?1:t==4?2:3;}

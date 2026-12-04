@@ -35,6 +35,28 @@ final class DataOSUiState {
             originY=(int)((screenHeight-height*scale)/2);
         }
     }
+    /** Integer, screen-space enclosure for Forge's GuiContainer bounds and overlay mods.
+     * Round outward so no fractional rendered edge is exposed as free overlay space.
+     * Logical render dimensions and inverse mouse transforms remain independent. */
+    static final class OverlayBounds {
+        final int left,top,width,height;
+        OverlayBounds(int originX,int originY,int logicalWidth,int logicalHeight,float scale){
+            left=originX;top=originY;
+            width=Math.max(1,(int)Math.ceil(logicalWidth*(double)scale));
+            height=Math.max(1,(int)Math.ceil(logicalHeight*(double)scale));
+        }
+    }
+    /** Preserve the network editor's existing scale and height policy. */
+    static final class NetworkWindowLayout {
+        final float scale;
+        final int height,originX,originY;
+        NetworkWindowLayout(int width,int screenHeight,int logicalWidth){
+            scale=Math.max(.1f,Math.min(1f,Math.min((width-8f)/logicalWidth,(screenHeight-8f)/320f)));
+            height=Math.max(320,Math.min(480,(int)((screenHeight-8)/scale)));
+            originX=(int)((width-logicalWidth*scale)/2);
+            originY=(int)((screenHeight-height*scale)/2);
+        }
+    }
     /** One admission policy for drawing and clicking the NCoin transfer controls.
      * Server flags and one-use authorization are still required; client input grants no rights. */
     static final class WalletControls {

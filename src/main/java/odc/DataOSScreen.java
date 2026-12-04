@@ -32,6 +32,9 @@ final class DataOSScreen extends GuiContainer {
     private void layout(){
         DataOSUiState.WindowLayout l=new DataOSUiState.WindowLayout(width,height,W);
         scale=l.scale;h=l.height;originX=l.originX;originY=l.originY;viewHeight=h-TOP-12;
+        // Forge/JEI query the container rectangle, not our logical OpenGL canvas.
+        DataOSUiState.OverlayBounds bounds=new DataOSUiState.OverlayBounds(originX,originY,W,h,scale);
+        guiLeft=bounds.left;guiTop=bounds.top;xSize=bounds.width;ySize=bounds.height;
     }
     private NBTTagCompound data(){return rendered==null?menu.view:rendered;}
     private DataOSUiState.Query query(){return new DataOSUiState.Query(serverSearch,serverPool,powerFilter,serverSort,serverDescending);}
