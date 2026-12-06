@@ -1,3 +1,10 @@
+## 0.8.2.7-alpha — Transformer Input Recovery
+
+- Transformer HE/FE charging uses a physical per-tile, shared 20-tick input budget independent of live/virtual output-grid receipt windows. Idle, completed jobs, source-ticket release and topology rebuilds no longer suppress input merely because a previous output window is missing.
+- HBM subscriber attachment is reconciled with the current adjacent conductor network, including unregister on chunk unload/replacement, and renewed if HBM removes the subscriber. No direct mutation of HBM energy or network destruction.
+- TRIPPED isolates the output but allows real buffer charging, enabling manual restart after external power returns. Manual OFF still rejects input; output capacity protection, real energy accounting and incomplete-grid reset safeguards remain unchanged. GUI explains recharge/restart.
+- Added input-cycle regression coverage. Dedicated-server reproduction with actual HBM remains required.
+
 ## 0.8.2.6-alpha — Shared LAN Infrastructure
 
 - Infrastructure no longer stores a builder UUID or restricts interaction by that UUID. Adjacent LAN devices and data cables define a shared simulation, visible servers, resource pools and account access. Market offers are scoped to a confirmed center account, not a player.

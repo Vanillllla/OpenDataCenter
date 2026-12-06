@@ -7,22 +7,28 @@ import com.hbm.lib.ForgeDirection;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-import java.util.*;
 
-/** Loaded only with HBM installed. API signatures verified against Extended 3.0.3.
- * No private fields or setPower calls: HBM transfers energy to its subscribers. */
+/** Optional native HE push adapter; no private fields or fabricated extraction. */
 final class HbmBridge {
+    static void disconnect(Tiles.Transformer t){
+        IPowerNet previous=(IPowerNet)t.hbmNetwork;t.hbmNetwork=null;
+        if(previous!=null&&previous.isSubscribed(t))previous.unsubscribe(t);
+    }
     static void subscribe(Tiles.Transformer t){
-        IEnergyConnector receiver=(IEnergyConnector)t;
-        for(EnumFacing side:Collections.singleton(t.inputSide())){
-            BlockPos p=t.getPos().offset(side);
-            if(!t.getWorld().isBlockLoaded(p))continue;
-            TileEntity tile=t.getWorld().getTileEntity(p);
-            if(tile instanceof IEnergyConductor){
-                IEnergyConductor conductor=(IEnergyConductor)tile;
-                IPowerNet net=conductor.getPowerNet();
-                if(net!=null&&net.isValid()&&conductor.canConnect(ForgeDirection.getOrientation(side.getOpposite()))&&!net.isSubscribed(receiver))net.subscribe(receiver);
+        IPowerNet next=null;
+        if(t.isLoaded()&&Blocks.Transformer.complete(t.getWorld(),t.getPos())){
+            EnumFacing side=t.inputSide();BlockPos p=t.getPos().offset(side);
+            if(t.getWorld().isBlockLoaded(p)){
+                TileEntity tile=t.getWorld().getTileEntity(p);
+                if(tile instanceof IEnergyConductor&&Network.live(t.getWorld(),tile)){
+                    IEnergyConductor conductor=(IEnergyConductor)tile;IPowerNet candidate=conductor.getPowerNet();
+                    if(candidate!=null&&candidate.isValid()&&conductor.canConnect(ForgeDirection.getOrientation(side.getOpposite())))next=candidate;
+                }
             }
         }
+        if(t.hbmNetwork!=next){disconnect(t);t.hbmNetwork=next;}
+        // HBM may remove an unloaded subscriber or rebuild the network. Even
+        // a previously known network must be checked again after every tick.
+        if(next!=null&&!next.isSubscribed(t))next.subscribe(t);
     }
 }

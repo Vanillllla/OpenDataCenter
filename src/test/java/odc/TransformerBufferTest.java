@@ -40,6 +40,24 @@ final class TransformerBufferTest {
         check(supplied==6000&&b.saved()==0&&second.saved()==TransformerBuffer.capacity(rated)-4000000,"multiple sources only debit shared demand");
         check(TransformerBuffer.nextShortfalls(2,true)==0&&TransformerBuffer.nextShortfalls(2,false)==3,"actual shortage streak");
         check(TransformerUiState.fill(0,1500000000,100)==0&&TransformerUiState.fill(750000000,1500000000,100)==50&&TransformerUiState.fill(Integer.MAX_VALUE,1500000000,100)==100,"large GUI values");
+        // Input persists independently of live/virtual settlement, even when
+        // no tasks consume energy. Sampling or toggling does not renew quota.
+        ExternalWindow.InputCycle cycle=new ExternalWindow.InputCycle();b.restore(0);
+        check(GridProtection.canRecharge(GridProtection.ON)&&GridProtection.canRecharge(GridProtection.TRIPPED)&&!GridProtection.canRecharge(GridProtection.OFF),"tripped input recoverable, manual OFF stays isolated");
+        check(cycle.offer(a,b,rated,21,Long.MAX_VALUE,50,TransformerCore.Input.HE,true)==limit/50&&b.saved()==0,"HE demand available before any grid receipt");
+        check(cycle.offer(a,b,rated,21,limit/100,50,TransformerCore.Input.HE,false)==limit/100,"charge while idle");
+        check(cycle.sample().he==limit/100&&cycle.sample().he==0,"statistics sampled exactly once");
+        check(cycle.offer(a,b,rated,30,Long.MAX_VALUE,100,TransformerCore.Input.FE,false)==limit/200,"sampling does not reset combined rate cap");
+        check(cycle.offer(a,b,rated,40,1,50,TransformerCore.Input.HE,false)==0,"same epoch exhausted");
+        check(cycle.offer(a,b,rated,41,Long.MAX_VALUE,50,TransformerCore.Input.HE,false)==limit/50,"next epoch replenishes input");
+        check(b.saved()==2*limit,"actual input conserved");
+        ExternalWindow.InputCycle restoredCycle=new ExternalWindow.InputCycle();restoredCycle.restore(cycle.epoch(),cycle.used());
+        check(restoredCycle.offer(a,b,rated,45,1,50,TransformerCore.Input.HE,false)==0,"reload in same epoch cannot renew input quota");
+        cycle.unload();
+        check(cycle.offer(a,b,rated,46,1,50,TransformerCore.Input.HE,false)==0,"reused tile preserves quota");
+        check(cycle.offer(a,b,rated,1201,Long.MAX_VALUE,50,TransformerCore.Input.HE,false)==limit/50,"reload needs no old graph window");
+        check(b.saved()==3*limit&&cycle.sample().he==limit/50,"reload cannot credit missed cycles");
+        check(b.discharge(rated,rated)==rated&&b.saved()==2*limit,"real buffered energy funds output");
         System.out.println("TransformerBufferTest OK");
     }
 }

@@ -123,6 +123,8 @@ final class TransformerScreen extends GuiContainer {
         w.text(status,x+9,y+170,xSize-18,d[4]==GridProtection.TRIPPED&&d[0]>=1?RED:DataOSWidgets.MUTED);
         if(d[0]>=1&&d[4]!=GridProtection.ON&&d[9]!=1)
             w.text(tr("incomplete"),x+9,y+181,xSize-18,DataOSWidgets.MUTED);
+        else if(d[0]>=1&&d[4]==GridProtection.TRIPPED)
+            w.text(tr("recharge_tripped"),x+9,y+181,xSize-18,DataOSWidgets.MUTED);
     }
     @Override public void drawScreen(int mx,int my,float partial){
         drawDefaultBackground();super.drawScreen(mx,my,partial);

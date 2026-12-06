@@ -67,12 +67,8 @@ final class PowerGrid {
         }
         long fundedWatts(){return state==GridProtection.ON?PowerEngine.sum(creativeWatts,paidWatts):0;}
         boolean funded(){return state==GridProtection.ON&&confirmed;}
-        void prepare(ExternalWindow exact,Map<Object,ExternalWindow> previous){
-            for(Source source:sources)if(source instanceof Tiles.Transformer){
-                Tiles.Transformer transformer=(Tiles.Transformer)source;
-                ExternalWindow old=previous.get(source);
-                transformer.closeWindow(old==null?null:old.claim(source));
-            }
+        void prepare(ExternalWindow exact){
+            for(Source source:sources)if(source instanceof Tiles.Transformer)((Tiles.Transformer)source).sampleInput();
             // Input receipts are statistics, not spendable energy: the tile
             // already owns their charge. Only actual discharge funds a cycle.
             externalShortfalls=exact==null?0:exact.previousShortfalls();
@@ -100,9 +96,9 @@ final class PowerGrid {
                 shutdown(GridProtection.TRIPPED);
                 return null;
             }
-            // Each source can recharge at nominal input power, even at idle.
+            // This window carries shortage evidence/source identity only; physical input is independent.
             ExternalWindow next=ExternalWindow.charging(externalShortfalls);
-            for(Tiles.Transformer t:transformers){next.add(t,t.ratedWatts());t.openWindow(next);}
+            for(Tiles.Transformer t:transformers)next.add(t,t.ratedWatts());
             if(confirmed){
                 for(TileEntity tile:consumers)if(tile instanceof Tiles.Powered)((Tiles.Powered)tile).confirmPowerPlan();
             }else{
@@ -237,13 +233,12 @@ final class PowerGrid {
         // between ticks must not replace a live electrical ledger or reset budgets.
         if(cache.powerDirty){cache.power=null;cache.powerDirty=false;}
         Topology t=topology(w);t.settling=false;for(Domain d:t.domains)d.reset();
-        Map<Object,ExternalWindow> bySource=ExternalWindow.bySource(previous.values());
         for(Domain d:t.domains){
             int saved=PowerState.get(w).state(d.footprint);if(saved!=GridProtection.ON)d.applyOff(saved);
             ExternalWindow old=previous.get(d.positions);
             // Preserve the shortage streak only for identical sources and footprint.
             if(old!=null){int count=0;boolean same=true;for(Source source:d.sources)if(source instanceof Tiles.Transformer){count++;if(!old.receipts.containsKey(source))same=false;}if(!same||count!=old.receipts.size())old=null;}
-            d.prepare(old,bySource);
+            d.prepare(old);
         }
     }
     static void finish(World w){

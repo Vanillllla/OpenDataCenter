@@ -7,6 +7,8 @@ import java.util.*;
 final class GridProtection {
     static final int ON=0, OFF=1, TRIPPED=2;
     static final int LAMP_OFF=0,LAMP_GREEN=1,LAMP_RED=2;
+    /** Trip isolates output; the input may refill storage for manual recovery. */
+    static boolean canRecharge(int state){return state==ON||state==TRIPPED;}
     static int lamp(int state,boolean powered){return state==TRIPPED?LAMP_RED:state==ON&&powered?LAMP_GREEN:LAMP_OFF;}
     static int transformerModel(boolean enabled,int lamp){return lamp==LAMP_RED?3:!enabled?0:lamp==LAMP_GREEN?2:1;}
     private final Map<Long,Integer> cells=new HashMap<>();

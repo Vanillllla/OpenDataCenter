@@ -17,3 +17,5 @@ GUI: right-side battery fills from bottom to top, red/amber/green, with percenta
 Manual tests: idle charge for 15 simulation seconds at nominal input; disconnect input, check 15 s at rated actual load or 30 s at half rated load; reconnect input and verify recharge, save/reload and charge continuity; test FE and HBM HE, mixed sources, OFF/ON, virtual consumers and partial chunks. Check graphics and tooltip in both locales. A fluctuating load can make the real duration differ from nominal; tick duration is simulation time, not wall-clock. No in-game result is claimed by this document.
 
 > Update 0.8.0.8-alpha: see [stable mode handoff](PERSISTENT_TRANSITIONS.md). Temporary attachment gaps do not constitute a confirmed overload.
+
+> Update 0.8.2.7-alpha: the physical input quota is independent of the output graph. A TRIPPED transformer can accept real HE/FE into its buffer while output remains disabled; manually reset after recharging. OFF still stops charging. HBM subscription is refreshed on the current conductor and detached on tile unload/removal. See [recovery details](TRANSFORMER_INPUT_RECOVERY.md).

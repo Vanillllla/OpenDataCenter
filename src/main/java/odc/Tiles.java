@@ -265,23 +265,26 @@ public final class Tiles {
         NetworkEquipment equipment(){NetworkEquipment e=world==null?null:NetworkEquipment.byId(world.getBlockState(pos).getBlock().getRegistryName().toString());return e!=null&&!e.terminal()?e:NetworkEquipment.RADIO;} boolean satellite(){return equipment()==NetworkEquipment.SATELLITE;} int bandwidth(){return equipment().mbps();} @Override int idlePower(){return equipment().watts();}}
     @net.minecraftforge.fml.common.Optional.Interface(iface="api.hbm.energy.IEnergyConnector",modid="hbm")
     public static final class Transformer extends Owned implements PowerGrid.Source, net.minecraft.util.ITickable, api.hbm.energy.IEnergyConnector {
-        ExternalWindow window;
+        final ExternalWindow.InputCycle inputCycle=new ExternalWindow.InputCycle();
+        // Optional HBM reference is kept as Object so Forge-only class loading is safe.
+        Object hbmNetwork;
         final TransformerBuffer buffer=new TransformerBuffer();
         long lastOutput,lastHE,lastFE;
         private boolean loaded;
         @Override public void onLoad(){super.onLoad();loaded=true;if(world!=null&&!world.isRemote&&buffer.clamp(ratedWatts()))markDirty();}
         @Override public boolean onlyOpsCanSetNbt(){return true;}
-        @Override public void onChunkUnload(){loaded=false;window=null;super.onChunkUnload();}
-        @Override public void invalidate(){loaded=false;window=null;super.invalidate();}
-        public boolean isLoaded(){return loaded&&!isInvalid();}
+        private void detachInput(){loaded=false;inputCycle.unload();if(world!=null&&!world.isRemote&&net.minecraftforge.fml.common.Loader.isModLoaded("hbm"))try{HbmBridge.disconnect(this);}catch(LinkageError e){hbmNetwork=null;}}
+        @Override public void onChunkUnload(){detachInput();super.onChunkUnload();}
+        @Override public void invalidate(){detachInput();super.invalidate();}
+        public boolean isLoaded(){return loaded&&world!=null&&Network.live(world,this);}
         EnumFacing inputSide(){return world.getBlockState(pos).getValue(Blocks.FACING).rotateYCCW();}
         boolean inputFace(EnumFacing side){return side!=null&&world!=null&&world.isBlockLoaded(pos)&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer&&world.getBlockState(pos).getValue(Blocks.Transformer.CELL)==0&&TransformerLayout.input(0,side==inputSide());}
         @net.minecraftforge.fml.common.Optional.Method(modid="hbm")
         public boolean canConnect(com.hbm.lib.ForgeDirection side){return world!=null&&world.isBlockLoaded(pos)&&world.getBlockState(pos).getBlock() instanceof Blocks.Transformer&&side==com.hbm.lib.ForgeDirection.getOrientation(inputSide());}
-        private boolean accepting(){return world!=null&&!world.isRemote&&isLoaded()&&Blocks.Transformer.complete(world,pos)&&enabled&&ODC.requireEnergy&&window!=null&&PowerGrid.active(world,pos,window);}
+        private boolean accepting(){return world!=null&&!world.isRemote&&isLoaded()&&Blocks.Transformer.complete(world,pos)&&GridProtection.canRecharge(breakerState)&&ODC.requireEnergy;}
         private long receive(long units,TransformerCore.Input input,boolean simulate){
             if(!accepting())return 0;
-            long accepted=window.offerBuffered(this,buffer,ratedWatts(),units,ODC.conversionRate(input),input,simulate);
+            long accepted=inputCycle.offer(this,buffer,ratedWatts(),world.getTotalWorldTime(),units,ODC.conversionRate(input),input,simulate);
             // Persist input without notifying clients or invalidating topology.
             if(!simulate&&accepted>0)markDirty();
             return accepted;
@@ -305,7 +308,10 @@ public final class Tiles {
             return cap==net.minecraftforge.energy.CapabilityEnergy.ENERGY?(inputFace(side)?net.minecraftforge.energy.CapabilityEnergy.ENERGY.cast(fe):null):super.getCapability(cap,side);
         }
         @Override public void update(){
-            if(world==null||world.isRemote||!loaded)return;
+            if(world==null||world.isRemote||!Network.live(world,this))return;
+            // Some chunk-loading paths reuse a ticking tile. Restore the live flag
+            // only after verifying that this is the current tile at this position.
+            loaded=true;
             if(net.minecraftforge.fml.common.Loader.isModLoaded("hbm"))try{HbmBridge.subscribe(this);}catch(LinkageError e){/* incompatible HBM fork: FE remains available */}
             if(!accepting())return;
             // Also support extract-only FE stores. Push-only cables use the capability above.
@@ -321,11 +327,9 @@ public final class Tiles {
                 if(paid>0&&paid<=request)receive(paid,TransformerCore.Input.FE,false);
             }
         }
-        void openWindow(ExternalWindow next){window=next;}
-        void closeWindow(ExternalWindow.Receipt receipt){
-            lastOutput=lastHE=lastFE=0;
-            if(receipt!=null){lastHE=receipt.he;lastFE=receipt.fe;}
-            window=null;
+        void sampleInput(){
+            ExternalWindow.Receipt receipt=inputCycle.sample();
+            lastOutput=0;lastHE=receipt.he;lastFE=receipt.fe;
         }
         long bufferJoules(){return buffer.stored(ratedWatts())/1000;}
         long bufferCapacityJoules(){return TransformerBuffer.capacity(ratedWatts())/1000;}
@@ -340,7 +344,7 @@ public final class Tiles {
         int breakerState=GridProtection.ON;
         private boolean legacy;
         boolean legacyOff(){return legacy&&!enabled;}
-        @Override public void gridState(int state){boolean change=breakerState!=state||enabled!=(state==GridProtection.ON)||legacy;legacy=false;breakerState=state;enabled=state==GridProtection.ON;if(!enabled){window=null;lastOutput=lastHE=lastFE=0;}if(change)changed();}
+        @Override public void gridState(int state){boolean change=breakerState!=state||enabled!=(state==GridProtection.ON)||legacy;legacy=false;breakerState=state;enabled=state==GridProtection.ON;if(!enabled)lastOutput=0;if(state==GridProtection.OFF){lastHE=lastFE=0;}if(change)changed();}
         int tier(){
             if(world==null||!world.isBlockLoaded(pos))return 1;
             net.minecraft.block.Block block=world.getBlockState(pos).getBlock();
@@ -349,13 +353,13 @@ public final class Tiles {
         @Override public long ratedWatts(){return ODC.transformerWatts(tier());}
         @Override public long outputWatts(){return enabled?lastOutput:0;}
         long actualOutputWatts(){return outputWatts();}
-        long actualInputUnits(){return enabled?lastHE+lastFE:0;}
+        long actualInputUnits(){return GridProtection.canRecharge(breakerState)?lastHE+lastFE:0;}
         void toggle(){
             if(world==null||world.isRemote)return;
             PowerGrid.Domain grid=PowerGrid.domain(world,pos);if(grid!=null)grid.toggle();
         }
-        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("BreakerEnabled",enabled);n.setInteger("GridState",breakerState);n.setLong("BufferMilliJoules",buffer.saved());return n;}
-        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);enabled=!n.hasKey("BreakerEnabled")||n.getBoolean("BreakerEnabled");legacy=!n.hasKey("GridState");breakerState=legacy?(enabled?GridProtection.ON:GridProtection.OFF):n.getInteger("GridState");buffer.restore(n.getLong("BufferMilliJoules"));}
+        @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.setBoolean("BreakerEnabled",enabled);n.setInteger("GridState",breakerState);n.setLong("BufferMilliJoules",buffer.saved());n.setLong("InputEpoch",inputCycle.epoch());n.setLong("InputUsedMilliJoules",inputCycle.used());return n;}
+        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);enabled=!n.hasKey("BreakerEnabled")||n.getBoolean("BreakerEnabled");legacy=!n.hasKey("GridState");breakerState=legacy?(enabled?GridProtection.ON:GridProtection.OFF):n.getInteger("GridState");buffer.restore(n.getLong("BufferMilliJoules"));inputCycle.restore(n.hasKey("InputEpoch")?n.getLong("InputEpoch"):Long.MIN_VALUE,n.getLong("InputUsedMilliJoules"));}
     }
     public static final class Battery extends Owned implements PowerGrid.Source {
         int configuredWatts=-1;
