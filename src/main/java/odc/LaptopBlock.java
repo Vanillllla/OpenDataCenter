@@ -4,7 +4,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
@@ -33,9 +32,9 @@ final class LaptopBlock extends Block {
         box(10.4,1.12,11.52,12.8,1.6,12.08)
     };
     LaptopBlock(){
-        super(Material.IRON);
+        super(Blocks.HAND_HARVEST_METAL);
         setRegistryName(ODC.ID,"laptop");setTranslationKey("odc.laptop");
-        setCreativeTab(Hardware.TAB);setHardness(1.0f);setResistance(3.0f);
+        setCreativeTab(Hardware.TAB);setHardness(0.3f);setResistance(3.0f);
         setSoundType(SoundType.METAL);setLightOpacity(0);
         setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(CryptoPort.CONNECTED,false));
     }

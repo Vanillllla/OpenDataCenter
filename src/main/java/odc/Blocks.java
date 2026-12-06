@@ -2,6 +2,7 @@ package odc;
 
 import net.minecraft.block.*;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.material.MapColor;
 import net.minecraft.block.properties.*;
 import net.minecraft.block.state.*;
 import net.minecraft.creativetab.CreativeTabs;
@@ -16,6 +17,9 @@ import net.minecraft.world.*;
 import javax.annotation.Nullable;
 
 final class Blocks {
+    // Solid metal-like material with the normal hand-harvest flag enabled.
+    // Keep Material.IRON for machinery and the power relay.
+    static final Material HAND_HARVEST_METAL=new Material(MapColor.IRON);
     static final PropertyDirection FACING=PropertyDirection.create("facing",EnumFacing.Plane.HORIZONTAL);
     static final PropertyInteger PART=PropertyInteger.create("part",0,2);
     static final PropertyBool UPPER=PropertyBool.create("upper");
@@ -94,7 +98,7 @@ final class Blocks {
         @Override int gui(){return -1;}
     }
     static final class LiquidPipe extends Block {
-        LiquidPipe(){super(Material.IRON);setRegistryName(ODC.ID,"liquid_pipe");setTranslationKey(ODC.ID+".liquid_pipe");setCreativeTab(Hardware.TAB);setHardness(.7f);setSoundType(SoundType.METAL);IBlockState s=blockState.getBaseState();for(PropertyBool p:LINK)s=s.withProperty(p,false);setDefaultState(s);}
+        LiquidPipe(){super(HAND_HARVEST_METAL);setRegistryName(ODC.ID,"liquid_pipe");setTranslationKey(ODC.ID+".liquid_pipe");setCreativeTab(Hardware.TAB);setHardness(.25f);setSoundType(SoundType.METAL);IBlockState s=blockState.getBaseState();for(PropertyBool p:LINK)s=s.withProperty(p,false);setDefaultState(s);}
         @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,LINK[0],LINK[1],LINK[2],LINK[3],LINK[4],LINK[5]);}
         @Override public int getMetaFromState(IBlockState s){return 0;}
         @Override public IBlockState getStateFromMeta(int meta){return getDefaultState();}
@@ -437,7 +441,7 @@ final class Blocks {
     static final class Cable extends Block {
         final boolean power,relay,fiber;
         Cable(String id,boolean power,boolean relay){this(id,power,relay,false);}
-        Cable(String id,boolean power,boolean relay,boolean fiber){super(Material.IRON);this.power=power;this.relay=relay;this.fiber=fiber;setRegistryName(ODC.ID,id);setTranslationKey(ODC.ID+"."+id);setCreativeTab(Hardware.TAB);setHardness(0.5f);setSoundType(SoundType.METAL);IBlockState s=blockState.getBaseState();for(PropertyBool p:LINK)s=s.withProperty(p,false);setDefaultState(s.withProperty(ACTIVE,false));}
+        Cable(String id,boolean power,boolean relay,boolean fiber){super(relay?Material.IRON:HAND_HARVEST_METAL);this.power=power;this.relay=relay;this.fiber=fiber;setRegistryName(ODC.ID,id);setTranslationKey(ODC.ID+"."+id);setCreativeTab(Hardware.TAB);setHardness(relay?0.5f:0.2f);setSoundType(SoundType.METAL);IBlockState s=blockState.getBaseState();for(PropertyBool p:LINK)s=s.withProperty(p,false);setDefaultState(s.withProperty(ACTIVE,false));}
         @Override protected BlockStateContainer createBlockState(){return new BlockStateContainer(this,LINK[0],LINK[1],LINK[2],LINK[3],LINK[4],LINK[5],ACTIVE);}
         @Override public IBlockState getStateFromMeta(int m){return getDefaultState().withProperty(ACTIVE,relay&&(m&1)!=0);}
         @Override public int getMetaFromState(IBlockState s){return relay&&s.getValue(ACTIVE)?1:0;}

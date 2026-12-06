@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.2.7-alpha'
+version = '0.8.2.8-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -396,3 +396,10 @@ task verifyCryptoInteraction(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.CryptoInteractionRulesTest'
 }
 check.dependsOn verifyCryptoInteraction
+
+// Actual registered block properties, including the hand-harvest material flag.
+task verifyHandHarvest(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.HandHarvestTest'
+}
+check.dependsOn verifyHandHarvest

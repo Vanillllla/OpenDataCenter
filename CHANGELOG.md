@@ -1,3 +1,9 @@
+## 0.8.2.8-alpha — Hand Harvest Quality of Life
+
+- Laptop, data cable, fiber cable, power cable and liquid pipe can be harvested by hand in survival. Hardness reduced to 0.3, 0.2 for cables, and 0.25 for liquid pipe. Retain solid metal-like material, map color, metal sounds and original drop/teardown paths.
+- Laptop harvest still copies the ODNS cart into the dropped item and ejects the inserted Crypto Key separately. Grid/network/cooling invalidation remains unchanged. Power relay and machinery retain their existing properties.
+- Added a headless block-property regression; actual survival drops and laptop recovery require in-game validation.
+
 ## 0.8.2.7-alpha — Transformer Input Recovery
 
 - Transformer HE/FE charging uses a physical per-tile, shared 20-tick input budget independent of live/virtual output-grid receipt windows. Idle, completed jobs, source-ticket release and topology rebuilds no longer suppress input merely because a previous output window is missing.
