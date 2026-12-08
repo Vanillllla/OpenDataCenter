@@ -1,0 +1,29 @@
+[
+  {
+    "id": "metals",
+    "name": "Metals",
+    "translations": {
+      "ru_ru": "Металлы"
+    },
+    "icon": "minecraft:iron_ingot",
+    "order": 10
+  },
+  {
+    "id": "wood",
+    "name": "Wood",
+    "translations": {
+      "ru_ru": "Древесина"
+    },
+    "icon": "minecraft:log",
+    "order": 20
+  },
+  {
+    "id": "gems",
+    "name": "Precious materials",
+    "translations": {
+      "ru_ru": "Драгоценные материалы"
+    },
+    "icon": "minecraft:diamond",
+    "order": 30
+  }
+]

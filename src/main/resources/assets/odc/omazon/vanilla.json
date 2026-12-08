@@ -1,0 +1,51 @@
+[
+  {
+    "id": "iron_ingot",
+    "item": "minecraft:iron_ingot",
+    "categories": [
+      "metals"
+    ],
+    "count": 1,
+    "price": 150,
+    "dynamicPricing": {
+      "enabled": true,
+      "increasePercent": 2,
+      "decreasePercent": 5,
+      "decreaseIntervalSeconds": 60,
+      "minMultiplier": 1,
+      "maxMultiplier": 5
+    }
+  },
+  {
+    "id": "oak_log",
+    "item": "minecraft:log",
+    "meta": 0,
+    "categories": [
+      "wood"
+    ],
+    "count": 1,
+    "price": 10,
+    "stock": {
+      "enabled": true,
+      "initial": 64,
+      "max": 64,
+      "restockAmount": 1,
+      "restockIntervalSeconds": 20
+    }
+  },
+  {
+    "id": "diamond",
+    "item": "minecraft:diamond",
+    "categories": [
+      "gems"
+    ],
+    "count": 1,
+    "price": 1000,
+    "requirements": {
+      "advancements": [
+        "minecraft:story/mine_diamond"
+      ],
+      "mode": "all"
+    }
+  }
+]

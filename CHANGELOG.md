@@ -1,3 +1,7 @@
+## 0.8.3.1-alpha — OMazon Marketplace Foundation
+
+- Server-owned JSON catalogs, nested categories, registered stack templates, advancement requirements and demonstration products.
+
 ## 0.8.2.8-alpha — Hand Harvest Quality of Life
 
 - Laptop, data cable, fiber cable, power cable and liquid pipe can be harvested by hand in survival. Hardness reduced to 0.3, 0.2 for cables, and 0.25 for liquid pipe. Retain solid metal-like material, map color, metal sounds and original drop/teardown paths.

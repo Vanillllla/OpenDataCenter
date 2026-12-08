@@ -19,9 +19,10 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.2.8-alpha";
+    public static final String ID="odc", VERSION="0.8.3.1-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
+    static OmazonCatalog omazon;
     static Path balanceRoot(){return BalanceProfiles.root(config);}
     static Path worldBalanceSelection(MinecraftServer server){
         return server.getActiveAnvilConverter().getFile(server.getFolderName(),BalanceProfiles.WORLD_FILE).toPath();
@@ -81,6 +82,12 @@ public final class ODC {
         }
     }
     @Mod.EventHandler public void serverStarting(net.minecraftforge.fml.common.event.FMLServerStartingEvent e){
+        try{
+            omazon=OmazonCatalog.load(config.resolve("odc/omazon"),OmazonCatalog.registry(e.getServer()));
+            for(String warning:omazon.warnings)System.err.println("[ODC] OMazon: "+warning);
+        }catch(Exception ex){
+            omazon=new OmazonCatalog();System.err.println("[ODC] OMazon catalog unavailable: "+ex);
+        }
         EconomyCommands.register(e);
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){
