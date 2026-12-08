@@ -1,3 +1,7 @@
+## 0.8.3.2-alpha — OMazon Storefront and Order Settlement
+
+- Laptop storefront, server quotes, shared inventory and pricing, personal bank checkout, durable deliveries, history and favorites.
+
 ## 0.8.3.1-alpha — OMazon Marketplace Foundation
 
 - Server-owned JSON catalogs, nested categories, registered stack templates, advancement requirements and demonstration products.

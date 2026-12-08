@@ -10,7 +10,8 @@ final class LaptopShell {
         NET("netos","NetOS",false,0xff288f86),
         MARKET("odns","ODNS Market",true,0xffff8b10),
         EXCHANGE("exchange","Open by Biit",false,0xffe6a531),
-        MANUAL("manual","ODC Manual",true,0xff557da8);
+        MANUAL("manual","ODC Manual",true,0xff557da8),
+        OMAZON("omazon","OMazon",true,0xff232f3e);
         final String id,title;
         final boolean available;
         final int color;
@@ -89,7 +90,7 @@ final class LaptopShell {
             return 0;
         }
     }
-    static Rect app(App app){return new Rect(10+app.ordinal()*84,76,80,83);}
+    static Rect app(App app){return new Rect(5+app.ordinal()*72,76,69,83);}
     static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
     /** Page history is independent of the renderer and never includes duplicate visits. */
     static final class ManualHistory {

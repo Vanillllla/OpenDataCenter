@@ -11,13 +11,14 @@ final class LaptopScreen extends GuiContainer {
     private final LaptopShell shell=new LaptopShell();
     private final LaptopShell.StarterWelcome welcome=new LaptopShell.StarterWelcome();
     private boolean welcomeRequested;
+    final OmazonView omazon;
     private final OdnsView odns;
     private final ExchangeView exchange;
     private final ManualView manual=new ManualView();
     private long clockTick=Long.MIN_VALUE;
     private String clock="06:00";
     private static final int INK=0xff263343, WHITE=0xffffffff, ORANGE=0xffff8b10;
-    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;odns=new OdnsView(menu);exchange=new ExchangeView(menu);xSize=0;ySize=0;}
+    LaptopScreen(LaptopMenu menu){super(menu);this.menu=menu;omazon=new OmazonView(menu);odns=new OdnsView(menu);exchange=new ExchangeView(menu);xSize=0;ySize=0;}
     private static String tr(String key){return I18n.format("gui.odc.laptop."+key);}
     private void rect(int x,int y,int w,int h,int color){drawRect(x,y,x+w,y+h,color);}
     private void round(int x,int y,int w,int h,int c){
@@ -34,6 +35,7 @@ final class LaptopScreen extends GuiContainer {
         super.updateScreen();
         if(!welcomeRequested){welcomeRequested=true;requestWelcome(false);}
         welcome.tick();
+        if(shell.current()==LaptopShell.App.OMAZON)omazon.tick();
     }
     private void welcomeScreen(double mx,double my){
         drawGradientRect(0,0,440,250,0xff213850,0xff101d30);
@@ -75,13 +77,14 @@ final class LaptopScreen extends GuiContainer {
             else{
                 exchange.tick(shell.current()==null);
                 if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();
-                if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MANUAL)manual.draw((int)mx,(int)my,view,width,height);else desktop(mx,my);
+                if(shell.current()==LaptopShell.App.OMAZON)omazon.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MANUAL)manual.draw((int)mx,(int)my,view,width,height);else desktop(mx,my);
                 taskbar(mx,my);
             }
             LaptopShell.Rect close=LaptopShell.CLOSE;
             round(close.x,close.y,close.w,close.h,close.hit(mx,my)?0xffb94747:0xff334458);
             center("x",close.x,close.y+6,close.w,WHITE);
         }finally{GlStateManager.popMatrix();GlStateManager.color(1,1,1,1);}
+        if(shell.current()==LaptopShell.App.OMAZON&&!omazon.hover.isEmpty())renderToolTip(omazon.hover,mouseX,mouseY);
     }
     private void desktop(double mx,double my){
         drawGradientRect(0,0,440,LaptopShell.APP_BOTTOM,0xff20364f,0xff101d30);
@@ -124,6 +127,9 @@ final class LaptopScreen extends GuiContainer {
             case MARKET:
                 rect(x+9,y+14,20,17,pale);rect(x+14,y+8,2,8,pale);rect(x+22,y+8,2,8,pale);rect(x+14,y+8,10,2,pale);
                 rect(x+14,y+20,10,2,ORANGE);rect(x+17,y+23,4,2,ORANGE);break;
+            case OMAZON:
+                rect(x+7,y+10,24,18,0xffffbf4b);rect(x+17,y+10,4,8,pale);
+                rect(x+11,y+23,12,2,0xff232f3e);rect(x+23,y+21,3,2,0xff232f3e);break;
             case MANUAL:
                 rect(x+7,y+9,11,21,pale);rect(x+20,y+9,11,21,pale);rect(x+18,y+11,2,20,0xff324d69);
                 for(int i=0;i<3;i++){rect(x+9,y+13+i*5,7,1,0xff557da8);rect(x+22,y+13+i*5,7,1,0xff557da8);}break;
@@ -156,7 +162,8 @@ final class LaptopScreen extends GuiContainer {
         }
         if(LaptopShell.HOME.hit(x,y)){home();return;}
         if(y<0||y>=LaptopShell.APP_BOTTOM||x<0||x>=LaptopShell.WIDTH)return;
-        if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();else if(app==LaptopShell.App.MANUAL){exchange.close();manual.open();}}}
+        if(shell.current()==null){LaptopShell.App app=LaptopShell.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.OMAZON){exchange.close();omazon.open();}else if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();else if(app==LaptopShell.App.MANUAL){exchange.close();manual.open();}}}
+        else if(shell.current()==LaptopShell.App.OMAZON)omazon.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.MANUAL)manual.click((int)x,(int)y);
@@ -178,6 +185,7 @@ final class LaptopScreen extends GuiContainer {
         if(welcome.ready())odns.update(tag);
     }
     @Override protected void keyTyped(char ch,int key)throws IOException{
+        if(shell.current()==LaptopShell.App.OMAZON&&omazon.key(ch,key))return;
         if(shell.current()==LaptopShell.App.MARKET&&odns.key(ch,key))return;
         if(shell.current()==LaptopShell.App.EXCHANGE&&exchange.key(ch,key))return;
         if(shell.current()==LaptopShell.App.MANUAL&&manual.key(ch,key))return;
@@ -186,6 +194,7 @@ final class LaptopScreen extends GuiContainer {
     }
     @Override public void handleMouseInput()throws IOException{
         super.handleMouseInput();int wheel=org.lwjgl.input.Mouse.getEventDWheel();
+        if(wheel!=0&&shell.current()==LaptopShell.App.OMAZON)omazon.wheel(Integer.signum(wheel));
         if(wheel!=0&&shell.current()==LaptopShell.App.EXCHANGE){
             LaptopShell.View v=new LaptopShell.View(width,height);
             double y=v.y(height-org.lwjgl.input.Mouse.getEventY()*height/mc.displayHeight-1);
