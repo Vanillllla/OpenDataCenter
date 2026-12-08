@@ -153,7 +153,7 @@ public final class OmazonTest {
         Map<String,JsonObject> cats=new HashMap<>();cats.put("metals",json("{'id':'metals','name':'Metals','parent':'root'}"));cats.put("root",json("{'id':'root','name':'Resources'}"));
         NBTTagCompound row=new NBTTagCompound();row.setInteger("stock",0);
         OmazonView.Entry e=new OmazonView.Entry(o,row,cats,"ru_ru",s->"Железный слиток",s->"Minecraft");
-        for(String q:new String[]{"ЖЕЛЕЗНЫЙ","minecraft:iron_ingot","minecraft","resources","metals"})check(e.matches(OmazonView.fold(q),"root","Minecraft",0),"search "+q);
+        for(String q:new String[]{"ЖЕЛЕЗНЫЙ","ЖЕЛЕЗО","minecraft:iron_ingot","minecraft","resources","metals"})check(e.matches(OmazonView.searchTerm(q),"root","Minecraft",0),"search "+q);
         check(!e.matches("","root","Minecraft",1),"zero stock filter");row.setInteger("stock",1);
         check(!e.matches("","","",2),"locked filter");row.setBoolean("unlocked",true);check(e.matches("","","",2),"unlocked filter");
         NBTTagCompound expensive=row.copy();expensive.setLong("price",2000);

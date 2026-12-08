@@ -1,3 +1,7 @@
+## 0.8.3.4-alpha — OMazon Search and Checkout Polish
+
+- Match Russian material nouns such as железо against localized item names and open order confirmation directly from Buy now.
+
 ## 0.8.3.3-alpha — OMazon Marketplace Documentation and Stability
 
 - Cached catalog paging, category icons and grid view, player-bound crash recovery, bilingual configuration manuals and headless marketplace regressions.

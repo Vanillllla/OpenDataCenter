@@ -48,6 +48,13 @@ final class OmazonView {
         return translations!=null&&translations.has(lang)?translations.get(lang).getAsString():OmazonCatalog.str(o,"name",fallback);
     }
     static String fold(String s){return s.toLowerCase(Locale.ROOT);}
+    static String searchTerm(String query){
+        String term=fold(query.trim());
+        // A material noun can label an adjective in the game's Russian translation
+        // (железо → железный). Keep identifiers, phrases and short words literal.
+        if(term.endsWith("о")&&term.length()>=5&&term.matches("[а-яё]+"))return term.substring(0,term.length()-1);
+        return term;
+    }
     static final class Entry {
         final String id,title,search;final JsonObject json;final Set<String> mods=new LinkedHashSet<>(),paths=new HashSet<>();
         final List<ItemStack> stacks=new ArrayList<>();final List<Integer> counts=new ArrayList<>();NBTTagCompound state;
@@ -147,10 +154,10 @@ final class OmazonView {
     void go(Page next){page=next;offset=0;focus=false;dirty=true;}
     void history(int i){go(Page.HISTORY);OmazonPackets.Request r=request(OmazonPackets.HISTORY);r.index=Math.max(i,0);OmazonPackets.channel.sendToServer(r);}
     void favorite(String id){OmazonPackets.Request r=request(OmazonPackets.FAVORITE);r.id=id;OmazonPackets.channel.sendToServer(r);}
-    void change(String id,int amount){
-        if(!cart.containsKey(id)&&cart.size()>=32){status="limit";return;}
+    boolean change(String id,int amount){
+        if(!cart.containsKey(id)&&cart.size()>=32){status="limit";return false;}
         int n=Math.min(65536,cart.getOrDefault(id,0)+amount);
-        if(n<=0)cart.remove(id);else cart.put(id,n);dirty=true;
+        if(n<=0)cart.remove(id);else cart.put(id,n);dirty=true;return true;
     }
     void confirm(){
         if(loading||cart.isEmpty()||nonce==null)return;
@@ -204,7 +211,7 @@ final class OmazonView {
         button(tr("filter"+filter),250,55,86,WHITE,()->{filter=(filter+1)%3;dirty=true;offset=0;});
         button(mod.isEmpty()?tr("mods"):mod,338,55,96,WHITE,()->{List<String> all=new ArrayList<>(mods);all.add("");mod=all.get((all.indexOf(mod)+1)%all.size());dirty=true;offset=0;});
         if(dirty){
-            filtered.clear();String q=fold(query.trim());
+            filtered.clear();String q=searchTerm(query);
             for(Entry e:entries.values())if((page!=Page.FAVORITES||favorites.hasKey(e.id))&&e.matches(q,category,mod,filter))filtered.add(e);
             filtered.sort(Entry.ordering(sort));dirty=false;
         }
@@ -263,7 +270,7 @@ final class OmazonView {
         clamp(info.size(),9);for(int i=offset;i<Math.min(offset+9,info.size());i++)text(info.get(i),12,85+(i-offset)*12,414,INK);
         button("<",7,200,30,WHITE,()->go(Page.CATALOG));
         if(e.available()){
-            button(tr("buy"),40,200,102,GOLD,()->{change(e.id,1);go(Page.CART);});
+            button(tr("buy"),40,200,102,GOLD,()->{if(change(e.id,1))confirm();});
             button("+ "+tr("cart"),146,200,139,GOLD,()->change(e.id,1));
         }
         button((favorites.hasKey(e.id)?"− ":"+ ")+tr("favorites"),289,200,143,WHITE,()->favorite(e.id));
