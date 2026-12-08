@@ -1,3 +1,7 @@
+## 0.8.3.3-alpha — OMazon Marketplace Documentation and Stability
+
+- Cached catalog paging, category icons and grid view, player-bound crash recovery, bilingual configuration manuals and headless marketplace regressions.
+
 ## 0.8.3.2-alpha — OMazon Storefront and Order Settlement
 
 - Laptop storefront, server quotes, shared inventory and pricing, personal bank checkout, durable deliveries, history and favorites.

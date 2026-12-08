@@ -109,9 +109,14 @@ final class OmazonCatalog {
             stacks.add(registry.stack(o));counts.add(integer(o,"count",1,1,65536));
         }
         boolean unlocked(EntityPlayerMP p){
-            for(String id:advancements){
+            return unlocked(id->{
                 Advancement a=p.getServerWorld().getMinecraftServer().getAdvancementManager().getAdvancement(new ResourceLocation(id));
-                boolean done=a!=null&&p.getAdvancements().getProgress(a).isDone();
+                return a!=null&&p.getAdvancements().getProgress(a).isDone();
+            });
+        }
+        boolean unlocked(java.util.function.Predicate<String> progress){
+            for(String id:advancements){
+                boolean done=progress.test(id);
                 if(done==any)return any;
             }
             return !any;

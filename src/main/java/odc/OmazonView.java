@@ -29,7 +29,11 @@ final class OmazonView {
     Page page=Page.HOME;
     String category="",mod="",query="",selected="",status="";
     int offset,sort,filter,ticks,historyPage,historyPages,mx,my;
-    long balance;UUID nonce;
+    long balance;UUID nonce,generation,completeGeneration;
+    int nextPage=-1;
+    boolean grid;
+    final Map<String,ItemStack> icons=new HashMap<>();
+    final Map<String,List<JsonObject>> groups=new HashMap<>();
     boolean focus,dirty=true,loading,buying;
     ItemStack hover=ItemStack.EMPTY;
     static final int NAV=0xff232f3e,INK=0xff18222b,WHITE=0xffffffff,GOLD=0xffffd814,PAPER=0xffe9eded;
@@ -37,8 +41,10 @@ final class OmazonView {
     static String tr(String key){return I18n.format("gui.odc.omazon."+key);}
     static String money(long milli){return BigDecimal.valueOf(milli,3).stripTrailingZeros().toPlainString();}
     static String name(JsonObject o,String fallback){
+        return name(o,fallback,Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode());
+    }
+    static String name(JsonObject o,String fallback,String lang){
         JsonObject translations=o.getAsJsonObject("translations");
-        String lang=Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode();
         return translations!=null&&translations.has(lang)?translations.get(lang).getAsString():OmazonCatalog.str(o,"name",fallback);
     }
     static String fold(String s){return s.toLowerCase(Locale.ROOT);}
@@ -46,6 +52,11 @@ final class OmazonView {
         final String id,title,search;final JsonObject json;final Set<String> mods=new LinkedHashSet<>(),paths=new HashSet<>();
         final List<ItemStack> stacks=new ArrayList<>();final List<Integer> counts=new ArrayList<>();NBTTagCompound state;
         Entry(JsonObject o,NBTTagCompound state,Map<String,JsonObject> categories){
+            this(o,state,categories,Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode(),
+                ItemStack::getDisplayName,domain->Loader.instance().getIndexedModList().containsKey(domain)?Loader.instance().getIndexedModList().get(domain).getName():domain);
+        }
+        Entry(JsonObject o,NBTTagCompound state,Map<String,JsonObject> categories,String lang,
+              java.util.function.Function<ItemStack,String> display,java.util.function.Function<String,String> modLabel){
             this.json=o;this.state=state;id=OmazonCatalog.id(o);
             JsonArray parts=o.getAsJsonArray("items");if(parts==null){parts=new JsonArray();parts.add(o);}
             StringBuilder words=new StringBuilder(id);
@@ -53,23 +64,32 @@ final class OmazonView {
                 JsonObject spec=part.getAsJsonObject();ItemStack stack=OmazonCatalog.registry(null).stack(spec);
                 stacks.add(stack);counts.add(OmazonCatalog.integer(spec,"count",1,1,65536));
                 String item=spec.get("item").getAsString(),domain=item.split(":")[0];
-                String modName=Loader.instance().getIndexedModList().containsKey(domain)?Loader.instance().getIndexedModList().get(domain).getName():domain;
-                mods.add(modName);words.append(' ').append(stack.getDisplayName()).append(' ').append(item).append(' ').append(modName);
+                String modName=modLabel.apply(domain);
+                mods.add(modName);words.append(' ').append(display.apply(stack)).append(' ').append(item).append(' ').append(modName);
             }
-            title=name(o,stacks.get(0).getDisplayName());
+            title=name(o,display.apply(stacks.get(0)),lang);
             for(String c:OmazonCatalog.strings(o,"categories",64)){
                 while(categories.containsKey(c)&&paths.add(c)){
-                    JsonObject cat=categories.get(c);words.append(' ').append(name(cat,c));c=OmazonCatalog.str(cat,"parent","");
+                    JsonObject cat=categories.get(c);words.append(' ').append(name(cat,c,lang));c=OmazonCatalog.str(cat,"parent","");
                 }
             }
             search=fold(words+" "+title+" "+OmazonCatalog.str(o,"name",""));
+        }
+        boolean matches(String q,String category,String mod,int filter){
+            return (category.isEmpty()||paths.contains(category))&&(mod.isEmpty()||mods.contains(mod))
+                &&(filter==0||filter==1&&stock()!=0||filter==2&&available())&&search.contains(q);
+        }
+        static Comparator<Entry> ordering(int sort){
+            Comparator<Entry> cmp=sort==0?Comparator.comparing(e->fold(e.title)):Comparator.comparingLong(Entry::price);
+            return (sort==2?cmp.reversed():cmp).thenComparing(e->e.id);
         }
         long price(){return state.getLong("price");}
         int stock(){return state.getInteger("stock");}
         boolean available(){return stock()!=0&&state.getBoolean("unlocked");}
     }
-    void open(){page=Page.HOME;offset=0;focus=false;loading=true;buying=false;nonce=null;send(OmazonPackets.OPEN);}
-    OmazonPackets.Request request(int action){return new OmazonPackets.Request(menu.windowId,action,nonce);}
+    void open(){page=Page.HOME;offset=0;focus=false;loading=true;nextPage=-1;category="";query="";mod="";buying=false;nonce=null;send(OmazonPackets.OPEN);}
+    OmazonPackets.Request request(int action){OmazonPackets.Request r=new OmazonPackets.Request(menu.windowId,action,nonce);
+        if(completeGeneration!=null&&(action==OmazonPackets.OPEN||action==OmazonPackets.BUY))r.id=completeGeneration.toString();return r;}
     void send(int action){OmazonPackets.channel.sendToServer(request(action));}
     void update(NBTTagCompound tag){
         if(tag.hasKey("balance"))balance=tag.getLong("balance");
@@ -80,19 +100,34 @@ final class OmazonView {
             if(status.equals("error"))loading=false;
         }
         if(tag.hasUniqueId("nonce"))nonce=tag.getUniqueId("nonce");
-        if(tag.getBoolean("reset")){entries.clear();categories.clear();mods.clear();loading=true;}
+        if(tag.hasUniqueId("generation"))generation=tag.getUniqueId("generation");
+        if(tag.getBoolean("reset")){completeGeneration=null;entries.clear();categories.clear();mods.clear();icons.clear();groups.clear();loading=true;}
         if(tag.hasKey("favorites"))favorites=tag.getCompoundTag("favorites");
         if(tag.hasKey("pages")){order=tag.getCompoundTag("order");historyPage=tag.getInteger("page");historyPages=tag.getInteger("pages");}
         NBTTagList rows=tag.getTagList("rows",10);
         for(int i=0;i<rows.tagCount();i++){
-            NBTTagCompound row=rows.getCompoundTagAt(i);JsonObject json=new JsonParser().parse(row.getString("json")).getAsJsonObject();
-            if(row.getBoolean("category"))categories.put(OmazonCatalog.id(json),json);
+            NBTTagCompound row=rows.getCompoundTagAt(i);
+            if(!row.hasKey("json")){
+                Entry existing=entries.get(row.getString("id"));if(existing!=null)existing.state=row;continue;
+            }
+            JsonObject json=new JsonParser().parse(row.getString("json")).getAsJsonObject();
+            if(row.getBoolean("category")){
+                String id=OmazonCatalog.id(json);categories.put(id,json);
+                groups.computeIfAbsent(OmazonCatalog.str(json,"parent",""),k->new ArrayList<>()).add(json);
+                if(json.has("icon")){
+                    JsonObject spec=new JsonObject();if(json.get("icon").isJsonPrimitive())spec.addProperty("item",json.get("icon").getAsString());else spec=json.getAsJsonObject("icon");
+                    icons.put(id,OmazonCatalog.registry(null).stack(spec));
+                }
+            }
             else{Entry e=new Entry(json,row,categories);entries.put(e.id,e);mods.addAll(e.mods);}
         }
         if(tag.hasKey("next")){
             int next=tag.getInteger("next");loading=next>=0;
-            if(loading){OmazonPackets.Request r=request(OmazonPackets.PAGE);r.index=next;OmazonPackets.channel.sendToServer(r);}
-            else cart.keySet().retainAll(entries.keySet());
+            nextPage=next;
+            if(!loading){
+                completeGeneration=generation;cart.keySet().retainAll(entries.keySet());
+                for(List<JsonObject> group:groups.values())group.sort(Comparator.comparingInt(c->OmazonCatalog.integer(c,"order",0,Integer.MIN_VALUE,Integer.MAX_VALUE)));
+            }
         }
         NBTTagList states=tag.getTagList("states",10);
         for(int i=0;i<states.tagCount();i++){
@@ -101,6 +136,9 @@ final class OmazonView {
         dirty=true;
     }
     void tick(){
+        if(nextPage>=0){
+            OmazonPackets.Request r=request(OmazonPackets.PAGE);r.index=nextPage;nextPage=-1;OmazonPackets.channel.sendToServer(r);return;
+        }
         if(++ticks%60!=0||loading||buying||page==Page.CONFIRM||nonce==null||visible.isEmpty())return;
         OmazonPackets.Request r=request(OmazonPackets.REFRESH);
         for(String id:visible)r.cart.put(id,new OmazonPackets.Line(0,0,0));
@@ -167,12 +205,22 @@ final class OmazonView {
         button(mod.isEmpty()?tr("mods"):mod,338,55,96,WHITE,()->{List<String> all=new ArrayList<>(mods);all.add("");mod=all.get((all.indexOf(mod)+1)%all.size());dirty=true;offset=0;});
         if(dirty){
             filtered.clear();String q=fold(query.trim());
-            for(Entry e:entries.values())if((page!=Page.FAVORITES||favorites.hasKey(e.id))&&(category.isEmpty()||e.paths.contains(category))
-                &&(mod.isEmpty()||e.mods.contains(mod))&&(filter==0||filter==1&&e.stock()!=0||filter==2&&e.available())&&e.search.contains(q))filtered.add(e);
-            Comparator<Entry> cmp=sort==0?Comparator.comparing(e->fold(e.title)):Comparator.comparingLong(Entry::price);
-            filtered.sort((sort==2?cmp.reversed():cmp).thenComparing(e->e.id));dirty=false;
+            for(Entry e:entries.values())if((page!=Page.FAVORITES||favorites.hasKey(e.id))&&e.matches(q,category,mod,filter))filtered.add(e);
+            filtered.sort(Entry.ordering(sort));dirty=false;
         }
-        clamp(filtered.size(),5);
+        button(grid?"≡":"▦",140,55,26,WHITE,()->{grid=!grid;offset=0;});
+        clamp(filtered.size(),grid?6:5);
+        if(grid&&!filtered.isEmpty()){
+            for(int i=offset;i<Math.min(filtered.size(),offset+6);i++){
+                Entry e=filtered.get(i);int x=6+(i-offset)%2*216,y=76+(i-offset)/2*46;visible.add(e.id);
+                box(x,y,212,43,WHITE);item(e.stacks.get(0),x+4,y+4);text(e.title,x+24,y+4,184,INK);
+                text(money(e.price())+" NC",x+5,y+24,86,INK);
+                text(!e.state.getBoolean("unlocked")?tr("locked"):e.stock()<0?"∞":String.valueOf(e.stock()),x+93,y+24,53,INK);
+                hit(x,y,212,18,()->{selected=e.id;go(Page.DETAIL);});
+                if(e.available())button("+ "+tr("cart"),x+146,y+21,62,GOLD,()->change(e.id,1));
+            }
+            return;
+        }
         if(filtered.isEmpty())text(tr("empty"),12,92,400,INK);
         for(int i=offset;i<Math.min(filtered.size(),offset+5);i++){
             Entry e=filtered.get(i);int y=75+(i-offset)*28;visible.add(e.id);
@@ -189,12 +237,12 @@ final class OmazonView {
             if(category.isEmpty())go(Page.HOME);else{category=OmazonCatalog.str(categories.get(category),"parent","");offset=0;}
         });
         button(tr("show"),220,56,211,GOLD,()->go(Page.CATALOG));
-        List<JsonObject> children=new ArrayList<>();
-        for(JsonObject c:categories.values())if(OmazonCatalog.str(c,"parent","").equals(category))children.add(c);
-        children.sort(Comparator.comparingInt(c->OmazonCatalog.integer(c,"order",0,Integer.MIN_VALUE,Integer.MAX_VALUE)));
+        List<JsonObject> children=groups.getOrDefault(category,Collections.emptyList());
         clamp(children.size(),7);
         for(int i=offset;i<Math.min(children.size(),offset+7);i++){
-            JsonObject c=children.get(i);button(name(c,OmazonCatalog.id(c))+"  >",7,76+(i-offset)*20,424,WHITE,()->{category=OmazonCatalog.id(c);offset=0;});
+            JsonObject c=children.get(i);int y=76+(i-offset)*20;
+            ItemStack icon=icons.get(OmazonCatalog.id(c));if(icon!=null)item(icon,8,y);
+            button(name(c,OmazonCatalog.id(c))+"  >",30,y,401,WHITE,()->{category=OmazonCatalog.id(c);offset=0;});
         }
     }
     void detail(){
@@ -204,9 +252,9 @@ final class OmazonView {
         String desc=OmazonCatalog.str(e.json,"description","");if(!desc.isEmpty())info.add(desc);
         if(e.state.getLong("pricePeriod")>0){
             long base=e.state.getLong("base");info.add(tr("base")+" "+money(base)+" NC  ("+String.format(Locale.ROOT,"%+.1f",100.0*(e.price()/(double)base-1))+"%)");
-            info.add(tr("decay")+" "+remaining(e,"price")+" s");
+            if(OmazonCatalog.number(e.json.getAsJsonObject("dynamicPricing"),"decreasePercent","5").signum()>0)info.add(tr("decay")+" "+remaining(e,"price")+" s");
         }
-        if(e.stock()>=0)info.add(tr("supply")+" "+e.stock()+"/"+OmazonCatalog.integer(e.json.getAsJsonObject("stock"),"max",64,1,Integer.MAX_VALUE)+"   "+tr("restock")+" "+remaining(e,"stock")+" s");
+        if(e.stock()>=0)info.add(tr("supply")+" "+e.stock()+"/"+OmazonCatalog.integer(e.json.getAsJsonObject("stock"),"max",64,1,Integer.MAX_VALUE)+(OmazonCatalog.integer(e.json.getAsJsonObject("stock"),"restockAmount",1,0,Integer.MAX_VALUE)>0?"   "+tr("restock")+" "+remaining(e,"stock")+" s":""));
         if(!e.state.getBoolean("unlocked")){
             JsonObject req=e.json.getAsJsonObject("requirements");
             info.add(tr("locked")+" ("+OmazonCatalog.str(req,"mode","all")+")");info.addAll(OmazonCatalog.strings(req,"advancements",32));

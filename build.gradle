@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.3.2-alpha'
+version = '0.8.3.3-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -403,3 +403,10 @@ task verifyHandHarvest(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.HandHarvestTest'
 }
 check.dependsOn verifyHandHarvest
+
+task verifyOmazon(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.OmazonTest'
+}
+check.dependsOn verifyOmazon
+compileTestJava.options.encoding = 'UTF-8'

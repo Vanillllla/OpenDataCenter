@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.3.2-alpha";
+    public static final String ID="odc", VERSION="0.8.3.3-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static OmazonCatalog omazon;
@@ -89,6 +89,8 @@ public final class ODC {
             omazon=new OmazonCatalog();System.err.println("[ODC] OMazon catalog unavailable: "+ex);
         }
         OmazonPackets.start();
+        try{OmazonPackets.openMarket(e.getServer().getWorld(0));}
+        catch(Exception ex){System.err.println("[ODC] OMazon world state unavailable: "+ex);}
         EconomyCommands.register(e);
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){

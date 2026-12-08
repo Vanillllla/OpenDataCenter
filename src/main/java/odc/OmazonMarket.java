@@ -13,11 +13,13 @@ import net.minecraft.world.WorldServer;
 /** All entry points run on the server thread. One prepared debit at a time per world. */
 final class OmazonMarket {
     final Path file;
-    final WorldServer world;
+    final java.util.function.LongSupplier clock;
     NBTTagCompound data;
     OmazonMarket(WorldServer world)throws IOException{
-        this.world=world;
-        file=world.getSaveHandler().getWorldDirectory().toPath().resolve("data/odc-economy/omazon.dat");
+        this(world.getSaveHandler().getWorldDirectory().toPath().resolve("data/odc-economy/omazon.dat"),world::getTotalWorldTime);
+    }
+    OmazonMarket(Path file,java.util.function.LongSupplier clock)throws IOException{
+        this.file=file;this.clock=clock;
         reload();
     }
     void reload()throws IOException{
@@ -64,60 +66,84 @@ final class OmazonMarket {
             NBTTagCompound after=order.getCompoundTag("after"),rows=child(data,"products");
             for(String id:after.getKeySet())rows.setTag(id,after.getTag(id));
             order.removeTag("after");
-            child(data,"deliveries").setTag(order.getString("bank"),order);
+            child(data,"deliveries").setTag(order.getString("owner"),order);
         }
         data.removeTag("prepared");save();
     }
     void initialize(EconomyStore store)throws IOException{
         reconcile(store);
-        NBTTagCompound rows=child(data,"products");long now=world.getTotalWorldTime();
+        NBTTagCompound rows=child(data,"products");long now=clock.getAsLong();
         for(OmazonCatalog.Product p:ODC.omazon.products.values())rows.setTag(p.id,state(p,rows.getCompoundTag(p.id),now));
         save();
     }
     NBTTagCompound live(OmazonCatalog.Product product){
-        return state(product,data.getCompoundTag("products").getCompoundTag(product.id),world.getTotalWorldTime());
+        return state(product,data.getCompoundTag("products").getCompoundTag(product.id),clock.getAsLong());
     }
-    static List<ItemStack> stage(EntityPlayerMP p,NBTTagList delivery){
+    static List<ItemStack> stage(List<ItemStack> inventory,int limit,NBTTagList delivery){
         List<ItemStack> slots=new ArrayList<>();
-        for(ItemStack item:p.inventory.mainInventory)slots.add(item.copy());
+        for(ItemStack item:inventory)slots.add(item.copy());
         for(int i=0;i<delivery.tagCount();i++){
             NBTTagCompound line=delivery.getCompoundTagAt(i);ItemStack stack=new ItemStack(line.getCompoundTag("stack"));
             if(stack.isEmpty())return null;
             stack.setCount(line.getInteger("count"));
-            OdnsDeliveryInventory.insert(slots,p.inventory.getInventoryStackLimit(),stack);
+            OdnsDeliveryInventory.insert(slots,limit,stack);
             if(!stack.isEmpty())return null;
         }
         return slots;
     }
-    String deliver(EntityPlayerMP p,String bank)throws IOException{
-        NBTTagCompound deliveries=data.getCompoundTag("deliveries");
-        if(!deliveries.hasKey(bank))return "ready";
-        NBTTagCompound order=deliveries.getCompoundTag(bank);String key=order.getString("key");
-        if(!key.equals(p.getEntityData().getString("OmazonDelivery"))){
-            List<ItemStack> slots=stage(p,order.getTagList("delivery",10));if(slots==null)return "recovery";
-            List<ItemStack> old=new ArrayList<>(p.inventory.mainInventory);
-            String previous=p.getEntityData().getString("OmazonDelivery");
-            OdnsDeliveryInventory.applyStaged(p.inventory.mainInventory,slots);
-            p.getEntityData().setString("OmazonDelivery",key);
-            try{
-                MinecraftServer server=world.getMinecraftServer();
-                boolean host=server.isSinglePlayer()&&p.getName().equals(server.getServerOwner());
-                Path root=world.getSaveHandler().getWorldDirectory().toPath();
-                StarterKit.commitPlayerData(host?root.resolve("level.dat"):root.resolve("playerdata/"+p.getCachedUniqueIdString()+".dat"),
-                    p.writeToNBT(new NBTTagCompound()),host);
-            }catch(IOException|RuntimeException ex){
-                for(int i=0;i<old.size();i++)p.inventory.mainInventory.set(i,old.get(i));
-                p.getEntityData().setString("OmazonDelivery",previous);throw ex;
+    interface Buyer {
+        UUID profile();
+        List<ItemStack> inventory();
+        int limit();
+        boolean unlocked(OmazonCatalog.Product product);
+        boolean received(String key);
+        void receive(String key,List<ItemStack> slots)throws IOException;
+    }
+    static Buyer buyer(EntityPlayerMP p){
+        return new Buyer(){
+            public UUID profile(){return p.getUniqueID();}
+            public List<ItemStack> inventory(){return p.inventory.mainInventory;}
+            public int limit(){return p.inventory.getInventoryStackLimit();}
+            public boolean unlocked(OmazonCatalog.Product product){return product.unlocked(p);}
+            private NBTTagCompound receipts(){return child(p.getEntityData(),net.minecraft.entity.player.EntityPlayer.PERSISTED_NBT_TAG);}
+            public boolean received(String key){return key.equals(receipts().getString("OmazonDelivery"));}
+            public void receive(String key,List<ItemStack> slots)throws IOException{
+                List<ItemStack> old=new ArrayList<>(inventory());
+                String previous=receipts().getString("OmazonDelivery");
+                OdnsDeliveryInventory.applyStaged(inventory(),slots);
+                receipts().setString("OmazonDelivery",key);
+                try{
+                    WorldServer world=p.getServerWorld().getMinecraftServer().getWorld(0);
+                    MinecraftServer server=world.getMinecraftServer();
+                    boolean host=server.isSinglePlayer()&&p.getName().equals(server.getServerOwner());
+                    Path root=world.getSaveHandler().getWorldDirectory().toPath();
+                    StarterKit.commitPlayerData(host?root.resolve("level.dat"):root.resolve("playerdata/"+p.getCachedUniqueIdString()+".dat"),
+                        p.writeToNBT(new NBTTagCompound()),host);
+                }catch(IOException|RuntimeException ex){
+                    for(int i=0;i<old.size();i++)inventory().set(i,old.get(i));
+                    receipts().setString("OmazonDelivery",previous);throw ex;
+                }
+                p.inventory.markDirty();OdnsDeliveryInventory.sync(inventory(),p.connection::sendPacket);
             }
+        };
+    }
+    String deliver(Buyer buyer)throws IOException{
+        String owner=buyer.profile().toString();
+        NBTTagCompound deliveries=data.getCompoundTag("deliveries");
+        if(!deliveries.hasKey(owner))return "ready";
+        NBTTagCompound order=deliveries.getCompoundTag(owner);String key=order.getString("key");
+        if(!buyer.received(key)){
+            List<ItemStack> slots=stage(buyer.inventory(),buyer.limit(),order.getTagList("delivery",10));
+            if(slots==null)return "recovery";
+            buyer.receive(key,slots);
         }
-        p.inventory.markDirty();OdnsDeliveryInventory.sync(p.inventory.mainInventory,p.connection::sendPacket);
         order.removeTag("delivery");
         NBTTagCompound histories=child(data,"history");
-        NBTTagList history=histories.getTagList(bank,10);
+        NBTTagList history=histories.getTagList(owner,10);
         history.appendTag(order);while(history.tagCount()>64)history.removeTag(0);
-        histories.setTag(bank,history);deliveries.removeTag(bank);save();return "ok";
+        histories.setTag(owner,history);deliveries.removeTag(owner);save();return "ok";
     }
-    String checkout(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,UUID token,
+    String checkout(Buyer buyer,EconomyStore store,EconomyStore.Account bank,UUID token,
                     Map<String,OmazonPackets.Line> cart)throws IOException{
         String account=bank.id.toString(),key="omazon:"+account+":"+token;
         if(cart.isEmpty()||store.receipt(key)!=null)return "stale";
@@ -128,7 +154,7 @@ final class OmazonMarket {
             OmazonCatalog.Product product=ODC.omazon.products.get(entry.getKey());
             int quantity=entry.getValue().quantity;
             if(product==null||quantity<1||quantity>65536)return "stale";
-            if(!product.unlocked(p))return "locked";
+            if(!buyer.unlocked(product))return "locked";
             NBTTagCompound row=live(product);
             long price=row.getLong("price");int stock=row.getInteger("stock");
             if(price!=entry.getValue().price||stock!=entry.getValue().stock)return "stale";
@@ -138,24 +164,25 @@ final class OmazonMarket {
             if(stock>=0)row.setInteger("stock",stock-quantity);
             after.setTag(product.id,row);
             NBTTagCompound line=new NBTTagCompound();line.setString("id",product.id);
-            line.setString("name",OmazonCatalog.str(product.json,"name",product.stacks.get(0).getDisplayName()));
+            String label=OmazonCatalog.str(product.json,"name",product.stacks.get(0).getDisplayName());
+            line.setString("name",label.substring(0,Math.min(96,label.length())));
             line.setInteger("quantity",quantity);line.setLong("price",price);lines.appendTag(line);
             for(int i=0;i<product.stacks.size();i++){
                 NBTTagCompound part=new NBTTagCompound();
                 long count=(long)quantity*product.counts.get(i);
-                if(count>36L*p.inventory.getInventoryStackLimit())return "space";
+                if(count>(long)buyer.inventory().size()*buyer.limit())return "space";
                 part.setInteger("count",(int)count);part.setTag("stack",product.stacks.get(i).writeToNBT(new NBTTagCompound()));
                 delivery.appendTag(part);
             }
         }
         if(total>bank.nc)return "funds";
-        if(stage(p,delivery)==null)return "space";
-        long tick=world.getTotalWorldTime();
-        order.setString("key",key);order.setString("bank",account);order.setString("number",token.toString());order.setLong("tick",tick);
+        if(stage(buyer.inventory(),buyer.limit(),delivery)==null)return "space";
+        long tick=clock.getAsLong();
+        order.setString("key",key);order.setString("bank",account);order.setString("owner",buyer.profile().toString());order.setString("number",token.toString());order.setLong("tick",tick);
         order.setTag("lines",lines);order.setTag("delivery",delivery);order.setTag("after",after);order.setLong("total",total);
         data.setTag("prepared",order);save();
         EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(key,EconomyStore.Kind.MARKET_PURCHASE,
             EconomyStore.Currency.NCOIN,total,bank.id,"OMazon "+token,tick,null));
-        reconcile(store);return result.ok()?deliver(p,account):"funds";
+        reconcile(store);return result.ok()?deliver(buyer):"funds";
     }
 }

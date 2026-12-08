@@ -13,10 +13,19 @@ public final class OmazonPackets {
     static final int OPEN=0,PAGE=1,BUY=2,FAVORITE=3,HISTORY=4,REFRESH=5;
     static SimpleNetworkWrapper channel;
     static List<String> categories,products;
+    static UUID generation;
+    static final List<String> descriptors=new ArrayList<>();
     static OmazonMarket market;
     static void start(){
         categories=new ArrayList<>(ODC.omazon.categories.keySet());
         products=new ArrayList<>(ODC.omazon.products.keySet());market=null;
+        generation=UUID.randomUUID();descriptors.clear();
+        for(String id:categories)descriptors.add(ODC.omazon.categories.get(id).toString());
+        for(String id:products)descriptors.add(ODC.omazon.products.get(id).json.toString());
+    }
+    static void openMarket(net.minecraft.world.WorldServer world)throws java.io.IOException{
+        OmazonMarket opened=new OmazonMarket(world);
+        opened.initialize(EconomyAccess.get(world));market=opened;
     }
     static void register(){
         channel=NetworkRegistry.INSTANCE.newSimpleChannel("odc_omazon");
@@ -72,19 +81,19 @@ public final class OmazonPackets {
         NBTTagCompound out=new NBTTagCompound();
         try{
             EconomyStore store=EconomyAccess.get(p.world);
-            if(market==null){
-                OmazonMarket opened=new OmazonMarket(p.getServerWorld().getMinecraftServer().getWorld(0));
-                opened.initialize(store);market=opened;
-            }
+            if(market==null)openMarket(p.getServerWorld().getMinecraftServer().getWorld(0));
             market.reconcile(store);
             EconomyStore.Account bank=EconomyAccess.bank(p);
-            String owner=bank.id.toString();
+            OmazonMarket.Buyer buyer=OmazonMarket.buyer(p);
+            String owner=buyer.profile().toString();
             if(r.action!=OPEN&&!r.token.equals(menu.omazonNonce))return;
             if(r.action==OPEN||r.action==BUY){
                 menu.omazonNonce=UUID.randomUUID();
-                String status=market.deliver(p,owner);
-                if(r.action==BUY&&status.equals("ready"))status=market.checkout(p,store,bank,r.token,r.cart);
-                out.setString("status",status);out.setBoolean("reset",true);
+                String status=market.deliver(buyer);
+                if(r.action==BUY&&status.equals("ready"))status=market.checkout(buyer,store,bank,r.token,r.cart);
+                menu.omazonCached=generation.toString().equals(r.id);
+                out.setString("status",status);out.setBoolean("reset",!menu.omazonCached);
+                out.setUniqueId("generation",generation);
                 out.setUniqueId("nonce",menu.omazonNonce);
             }
             NBTTagCompound fav=OmazonMarket.child(OmazonMarket.child(market.data,"favorites"),owner);
@@ -99,7 +108,7 @@ public final class OmazonPackets {
                 out.setInteger("pages",history.tagCount());out.setInteger("page",page);
                 if(history.tagCount()>0)out.setTag("order",history.getCompoundTagAt(history.tagCount()-1-page));
             }
-            if(r.action==OPEN||r.action==BUY||r.action==PAGE)page(p,r.action==PAGE?r.index:0,out);
+            if(r.action==OPEN||r.action==BUY||r.action==PAGE)page(p,r.action==PAGE?r.index:(menu.omazonCached?categories.size():0),menu.omazonCached,out);
             if(r.action==REFRESH){
                 NBTTagList states=new NBTTagList();
                 for(String id:r.cart.keySet())if(ODC.omazon.products.containsKey(id))states.appendTag(quote(p,id));
@@ -115,19 +124,19 @@ public final class OmazonPackets {
     static NBTTagCompound quote(EntityPlayerMP p,String id){
         OmazonCatalog.Product product=ODC.omazon.products.get(id);
         NBTTagCompound row=market.live(product);row.setString("id",id);
-        row.setBoolean("unlocked",product.unlocked(p));row.setLong("now",market.world.getTotalWorldTime());return row;
+        row.setBoolean("unlocked",product.unlocked(p));row.setLong("now",market.clock.getAsLong());return row;
     }
-    static void page(EntityPlayerMP p,int index,NBTTagCompound out){
+    static void page(EntityPlayerMP p,int index,boolean cached,NBTTagCompound out){
         int total=categories.size()+products.size(),bytes=0;
         NBTTagList rows=new NBTTagList();
         while(index<total&&rows.tagCount()<32){
             boolean category=index<categories.size();
             String id=category?categories.get(index):products.get(index-categories.size());
-            String json=(category?ODC.omazon.categories.get(id):ODC.omazon.products.get(id).json).toString();
+            String json=cached?"":descriptors.get(index);
             int size=json.getBytes(StandardCharsets.UTF_8).length+512;
             if(bytes+size>22000&&rows.tagCount()>0)break;
             NBTTagCompound row=category?new NBTTagCompound():quote(p,id);
-            row.setBoolean("category",category);row.setString("json",json);rows.appendTag(row);index++;bytes+=size;
+            row.setBoolean("category",category);if(!cached)row.setString("json",json);rows.appendTag(row);index++;bytes+=size;
         }
         out.setTag("rows",rows);out.setInteger("next",index<total?index:-1);
     }

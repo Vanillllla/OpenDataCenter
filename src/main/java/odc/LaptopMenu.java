@@ -24,7 +24,7 @@ final class LaptopMenu extends Container {
     final net.minecraft.tileentity.TileEntity placedTile;
     int lastExchangeSerial;
     long lastExchangeRead=Long.MIN_VALUE;
-    UUID omazonNonce;long omazonTick;int omazonRequests;
+    boolean omazonCached;UUID omazonNonce;long omazonTick;int omazonRequests;
     UUID marketNonce,starterNonce;
     boolean starterReady;
     long lastStarterRequest=Long.MIN_VALUE;
