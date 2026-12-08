@@ -1357,3 +1357,4 @@ gui.odc.omazon.space=Для всего заказа недостаточно м�
 gui.odc.omazon.funds=Недостаточно средств на личном счёте.
 gui.odc.omazon.stock=Недостаточный запас.
 gui.odc.omazon.limit=В корзине может быть до 32 разных товаров.
+gui.odc.omazon.unavailable=Закрыто

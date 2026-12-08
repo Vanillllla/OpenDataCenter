@@ -1357,3 +1357,4 @@ gui.odc.omazon.space=The complete order does not fit in your inventory.
 gui.odc.omazon.funds=Insufficient personal bank balance.
 gui.odc.omazon.stock=Insufficient stock.
 gui.odc.omazon.limit=Cart holds up to 32 different products.
+gui.odc.omazon.unavailable=Locked

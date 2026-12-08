@@ -215,14 +215,19 @@ final class OmazonView {
             for(Entry e:entries.values())if((page!=Page.FAVORITES||favorites.hasKey(e.id))&&e.matches(q,category,mod,filter))filtered.add(e);
             filtered.sort(Entry.ordering(sort));dirty=false;
         }
-        button(grid?"≡":"▦",140,55,26,WHITE,()->{grid=!grid;offset=0;});
+        box(140,55,26,16,WHITE);
+        for(int y=59;y<=65;y+=3){
+            box(147,y,grid?12:5,2,INK);
+            if(!grid)box(154,y,5,2,INK);
+        }
+        hit(140,55,26,16,()->{grid=!grid;offset=0;});
         clamp(filtered.size(),grid?6:5);
         if(grid&&!filtered.isEmpty()){
             for(int i=offset;i<Math.min(filtered.size(),offset+6);i++){
                 Entry e=filtered.get(i);int x=6+(i-offset)%2*216,y=76+(i-offset)/2*46;visible.add(e.id);
                 box(x,y,212,43,WHITE);item(e.stacks.get(0),x+4,y+4);text(e.title,x+24,y+4,184,INK);
                 text(money(e.price())+" NC",x+5,y+24,86,INK);
-                text(!e.state.getBoolean("unlocked")?tr("locked"):e.stock()<0?"∞":String.valueOf(e.stock()),x+93,y+24,53,INK);
+                text(!e.state.getBoolean("unlocked")?tr("unavailable"):e.stock()<0?"∞":String.valueOf(e.stock()),x+93,y+24,53,INK);
                 hit(x,y,212,18,()->{selected=e.id;go(Page.DETAIL);});
                 if(e.available())button("+ "+tr("cart"),x+146,y+21,62,GOLD,()->change(e.id,1));
             }
@@ -234,7 +239,7 @@ final class OmazonView {
             box(6,y,428,26,WHITE);item(e.stacks.get(0),11,y+4);
             text(e.title,34,y+3,171,INK);text(String.join(", ",e.mods),34,y+14,171,0xff626d72);
             text(money(e.price())+" NC",207,y+9,83,INK);
-            text(!e.state.getBoolean("unlocked")?tr("locked"):e.stock()<0?"∞":String.valueOf(e.stock()),292,y+9,65,INK);
+            text(!e.state.getBoolean("unlocked")?tr("unavailable"):e.stock()<0?"∞":String.valueOf(e.stock()),292,y+9,65,INK);
             hit(6,y,354,26,()->{selected=e.id;go(Page.DETAIL);});
             if(e.available())button("+ "+tr("cart"),359,y+5,70,GOLD,()->change(e.id,1));
         }

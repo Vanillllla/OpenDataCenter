@@ -1,3 +1,8 @@
+## 0.8.3.5-alpha — Marketplace Catalog Readability
+
+- Short locked-item labels fit catalog rows and grid cards. The layout toggle uses a drawn icon at every font setting.
+- Verified in integrated Forge 1.12.2: personal bank debit, item delivery, historical unit price and shared post-purchase price on a second, placed laptop.
+
 ## 0.8.3.4-alpha — OMazon Search and Checkout Polish
 
 - Match Russian material nouns such as железо against localized item names and open order confirmation directly from Buy now.
