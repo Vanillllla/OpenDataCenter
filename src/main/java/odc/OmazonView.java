@@ -30,6 +30,7 @@ final class OmazonView {
     String category="",mod="",query="",selected="",status="";
     int offset,sort,filter,ticks,historyPage,historyPages,mx,my;
     long balance;UUID nonce,generation,completeGeneration;
+    UUID cartRevision=OmazonCart.EMPTY_REVISION;
     int nextPage=-1;
     boolean grid;
     final Map<String,ItemStack> icons=new HashMap<>();
@@ -99,10 +100,19 @@ final class OmazonView {
         if(completeGeneration!=null&&(action==OmazonPackets.OPEN||action==OmazonPackets.BUY))r.id=completeGeneration.toString();return r;}
     void send(int action){OmazonPackets.channel.sendToServer(request(action));}
     void update(NBTTagCompound tag){
+        if(tag.hasKey("cart",10)){
+            OmazonCart saved=OmazonCart.readState(tag.getCompoundTag("cart"));
+            cart.clear();cart.putAll(saved.lines);cartRevision=saved.revision;
+        }
+        if(tag.getBoolean("cartConflict")){
+            status="stale";dirty=true;
+            if(page==Page.CONFIRM&&!buying)go(Page.CART);
+            return;
+        }
         if(tag.hasKey("balance"))balance=tag.getLong("balance");
         if(tag.hasKey("status")){
             status=tag.getString("status");
-            if(buying){if(status.equals("ok"))cart.clear();go(Page.CART);}
+            if(buying)go(Page.CART);
             buying=false;
             if(status.equals("error"))loading=false;
         }
@@ -132,7 +142,7 @@ final class OmazonView {
             int next=tag.getInteger("next");loading=next>=0;
             nextPage=next;
             if(!loading){
-                completeGeneration=generation;cart.keySet().retainAll(entries.keySet());
+                completeGeneration=generation;
                 for(List<JsonObject> group:groups.values())group.sort(Comparator.comparingInt(c->OmazonCatalog.integer(c,"order",0,Integer.MIN_VALUE,Integer.MAX_VALUE)));
             }
         }
@@ -155,9 +165,22 @@ final class OmazonView {
     void history(int i){go(Page.HISTORY);OmazonPackets.Request r=request(OmazonPackets.HISTORY);r.index=Math.max(i,0);OmazonPackets.channel.sendToServer(r);}
     void favorite(String id){OmazonPackets.Request r=request(OmazonPackets.FAVORITE);r.id=id;OmazonPackets.channel.sendToServer(r);}
     boolean change(String id,int amount){
-        if(!cart.containsKey(id)&&cart.size()>=32){status="limit";return false;}
-        int n=Math.min(65536,cart.getOrDefault(id,0)+amount);
-        if(n<=0)cart.remove(id);else cart.put(id,n);dirty=true;return true;
+        if(nonce==null||loading)return false;
+        if(!cart.containsKey(id)&&cart.size()>=OmazonCart.MAX_LINES){status="limit";return false;}
+        int n=Math.min(OmazonCart.MAX_QUANTITY,cart.getOrDefault(id,0)+amount);
+        if(n<=0)cart.remove(id);else cart.put(id,n);
+        saveCart();
+        return true;
+    }
+    void saveCart(){
+        if(nonce==null||loading)return;
+        OmazonPackets.Request r=request(OmazonPackets.SAVE_CART);
+        r.cartRevision=cartRevision;
+        cartRevision=UUID.randomUUID();
+        r.id=cartRevision.toString();
+        cart.forEach((id,quantity)->r.cart.put(id,new OmazonPackets.Line(quantity,0,0)));
+        OmazonPackets.channel.sendToServer(r);
+        dirty=true;
     }
     void confirm(){
         if(loading||cart.isEmpty()||nonce==null)return;
@@ -169,7 +192,7 @@ final class OmazonView {
     }
     void buy(){
         if(buying||confirmed.isEmpty())return;
-        OmazonPackets.Request r=request(OmazonPackets.BUY);r.cart.putAll(confirmed);buying=true;OmazonPackets.channel.sendToServer(r);
+        OmazonPackets.Request r=request(OmazonPackets.BUY);r.cartRevision=cartRevision;r.cart.putAll(confirmed);buying=true;OmazonPackets.channel.sendToServer(r);
     }
     void box(int x,int y,int w,int h,int color){Gui.drawRect(x,y,x+w,y+h,color);}
     void text(String s,int x,int y,int w,int color){mc.fontRenderer.drawString(mc.fontRenderer.trimStringToWidth(s,w),x,y,color);}
@@ -298,11 +321,11 @@ final class OmazonView {
             text(n+" × "+money(review?confirmed.get(id).price:e.price()),167,y+6,130,INK);
             if(!review){
                 button("−",298,y+2,24,PAPER,()->change(id,-1));button("+",324,y+2,24,PAPER,()->change(id,1));
-                button("+64",350,y+2,42,PAPER,()->change(id,64));button("×",395,y+2,32,PAPER,()->cart.remove(id));
+                button("+64",350,y+2,42,PAPER,()->change(id,64));button("×",395,y+2,32,PAPER,()->{cart.remove(id);saveCart();});
             }
         }
         text(tr("total")+" "+total.stripTrailingZeros().toPlainString()+" NC",8,193,420,INK);
-        button(review?tr("back"):tr("clear"),7,204,110,WHITE,()->{if(review)go(Page.CART);else cart.clear();});
+        button(review?tr("back"):tr("clear"),7,204,110,WHITE,()->{if(review)go(Page.CART);else{cart.clear();saveCart();}});
         if(!ids.isEmpty())button(tr(review?"pay":"confirm"),230,204,201,GOLD,()->{if(review)buy();else confirm();});
     }
     void historyView(){

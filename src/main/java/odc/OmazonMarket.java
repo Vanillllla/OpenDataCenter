@@ -143,9 +143,11 @@ final class OmazonMarket {
         history.appendTag(order);while(history.tagCount()>64)history.removeTag(0);
         histories.setTag(owner,history);deliveries.removeTag(owner);save();return "ok";
     }
+    static String receiptKey(UUID account,UUID token){return "omazon:"+account+":"+token;}
+
     String checkout(Buyer buyer,EconomyStore store,EconomyStore.Account bank,UUID token,
                     Map<String,OmazonPackets.Line> cart)throws IOException{
-        String account=bank.id.toString(),key="omazon:"+account+":"+token;
+        String account=bank.id.toString(),key=receiptKey(bank.id,token);
         if(cart.isEmpty()||store.receipt(key)!=null)return "stale";
         NBTTagCompound order=new NBTTagCompound(),after=new NBTTagCompound();
         NBTTagList delivery=new NBTTagList(),lines=new NBTTagList();
@@ -153,7 +155,7 @@ final class OmazonMarket {
         for(Map.Entry<String,OmazonPackets.Line> entry:cart.entrySet()){
             OmazonCatalog.Product product=ODC.omazon.products.get(entry.getKey());
             int quantity=entry.getValue().quantity;
-            if(product==null||quantity<1||quantity>65536)return "stale";
+            if(product==null||quantity<1||quantity>OmazonCart.MAX_QUANTITY)return "stale";
             if(!buyer.unlocked(product))return "locked";
             NBTTagCompound row=live(product);
             long price=row.getLong("price");int stock=row.getInteger("stock");

@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.*;
 import net.minecraftforge.fml.relauncher.*;
 
 public final class OmazonPackets {
-    static final int OPEN=0,PAGE=1,BUY=2,FAVORITE=3,HISTORY=4,REFRESH=5;
+    static final int OPEN=0,PAGE=1,BUY=2,FAVORITE=3,HISTORY=4,REFRESH=5,SAVE_CART=6;
     static SimpleNetworkWrapper channel;
     static List<String> categories,products;
     static UUID generation;
@@ -37,13 +37,14 @@ public final class OmazonPackets {
         Line(int quantity,long price,int stock){this.quantity=quantity;this.price=price;this.stock=stock;}
     }
     public static final class Request implements IMessage{
-        int window,action,index;UUID token;String id="";
+        int window,action,index;UUID token,cartRevision=OmazonCart.EMPTY_REVISION;String id="";
         Map<String,Line> cart=new LinkedHashMap<>();
         public Request(){}
         Request(int window,int action,UUID token){this.window=window;this.action=action;this.token=token==null?new UUID(0,0):token;}
         public void toBytes(ByteBuf b){
             b.writeInt(window);b.writeByte(action);b.writeInt(index);b.writeLong(token.getMostSignificantBits());b.writeLong(token.getLeastSignificantBits());
             ByteBufUtils.writeUTF8String(b,id);b.writeByte(cart.size());
+            if(action==SAVE_CART||action==BUY)b.writeLong(cartRevision.getMostSignificantBits()).writeLong(cartRevision.getLeastSignificantBits());
             for(Map.Entry<String,Line> e:cart.entrySet()){
                 ByteBufUtils.writeUTF8String(b,e.getKey());Line l=e.getValue();b.writeInt(l.quantity);b.writeLong(l.price);b.writeInt(l.stock);
             }
@@ -52,7 +53,8 @@ public final class OmazonPackets {
             if(b.readableBytes()>4096)throw new IllegalArgumentException("OMazon packet size");
             window=b.readInt();action=b.readUnsignedByte();index=b.readInt();token=new UUID(b.readLong(),b.readLong());
             id=ByteBufUtils.readUTF8String(b);int count=b.readUnsignedByte();
-            if(count>32||action>REFRESH||index<0||id.length()>64)throw new IllegalArgumentException("Invalid OMazon request");
+            if(count>OmazonCart.MAX_LINES||action>SAVE_CART||index<0||id.length()>64)throw new IllegalArgumentException("Invalid OMazon request");
+            if(action==SAVE_CART||action==BUY)cartRevision=new UUID(b.readLong(),b.readLong());
             for(int i=0;i<count;i++){
                 String key=ByteBufUtils.readUTF8String(b);Line line=new Line(b.readInt(),b.readLong(),b.readInt());
                 if(key.length()>64||cart.put(key,line)!=null)throw new IllegalArgumentException("Invalid OMazon cart");
@@ -77,7 +79,10 @@ public final class OmazonPackets {
         if(menu==null||!menu.starterReady)return;
         long tick=p.getServerWorld().getMinecraftServer().getWorld(0).getTotalWorldTime();
         if(menu.omazonTick!=tick){menu.omazonTick=tick;menu.omazonRequests=0;}
-        if(++menu.omazonRequests>8)return;
+        boolean rateLimited=++menu.omazonRequests>8;
+        if(r.action!=OPEN&&!r.token.equals(menu.omazonNonce))return;
+        if(r.action==SAVE_CART){saveCart(r,p,menu,rateLimited);return;}
+        if(rateLimited&&r.action!=BUY)return;
         NBTTagCompound out=new NBTTagCompound();
         try{
             EconomyStore store=EconomyAccess.get(p.world);
@@ -86,11 +91,19 @@ public final class OmazonPackets {
             EconomyStore.Account bank=EconomyAccess.bank(p);
             OmazonMarket.Buyer buyer=OmazonMarket.buyer(p);
             String owner=buyer.profile().toString();
-            if(r.action!=OPEN&&!r.token.equals(menu.omazonNonce))return;
             if(r.action==OPEN||r.action==BUY){
                 menu.omazonNonce=UUID.randomUUID();
                 String status=market.deliver(buyer);
-                if(r.action==BUY&&status.equals("ready"))status=market.checkout(buyer,store,bank,r.token,r.cart);
+                OmazonCart cart=reconcileCart(menu,store);
+                if(r.action==BUY&&status.equals("ready")){
+                    if(rateLimited||!cart.matches(r.cartRevision,r.cart))status="stale";
+                    else{
+                        menu.omazonCart(cart.begin(OmazonMarket.receiptKey(bank.id,r.token)));
+                        try{status=market.checkout(buyer,store,bank,r.token,r.cart);}
+                        finally{cart=reconcileCart(menu,store);}
+                    }
+                }
+                out.setTag("cart",cart.view());
                 menu.omazonCached=generation.toString().equals(r.id);
                 out.setString("status",status);out.setBoolean("reset",!menu.omazonCached);
                 out.setUniqueId("generation",generation);
@@ -121,6 +134,29 @@ public final class OmazonPackets {
         }
         channel.sendTo(new View(r.window,out),p);
     }
+    private static OmazonCart reconcileCart(LaptopMenu menu,EconomyStore store){
+        OmazonCart saved=menu.omazonCart();
+        OmazonCart current=saved.reconcile(store).retain(ODC.omazon.products.keySet());
+        if(current!=saved)menu.omazonCart(current);
+        return current;
+    }
+
+    private static void saveCart(Request r,EntityPlayerMP player,LaptopMenu menu,boolean rateLimited){
+        OmazonCart current=menu.omazonCart();
+        try{
+            if(!rateLimited&&!current.locked()&&ODC.omazon.products.keySet().containsAll(r.cart.keySet())){
+                OmazonCart next=current.replace(r.cartRevision,UUID.fromString(r.id),OmazonCart.quantities(r.cart));
+                if(next!=current){menu.omazonCart(next);return;}
+            }
+        }catch(IllegalArgumentException ex){
+            // Reject malformed edits and return the laptop's authoritative cart.
+        }
+        NBTTagCompound out=new NBTTagCompound();
+        out.setTag("cart",current.view());
+        out.setBoolean("cartConflict",true);
+        channel.sendTo(new View(r.window,out),player);
+    }
+
     static NBTTagCompound quote(EntityPlayerMP p,String id){
         OmazonCatalog.Product product=ODC.omazon.products.get(id);
         NBTTagCompound row=market.live(product);row.setString("id",id);

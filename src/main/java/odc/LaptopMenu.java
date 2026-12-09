@@ -70,12 +70,28 @@ final class LaptopMenu extends Container {
         if(world.isRemote||!canInteractWith(player))throw new IllegalStateException("Inactive laptop");
         if(placed!=null)usbTile().cart(value);
         else{
-            OdnsCart.writeItem(heldLaptop,value);player.inventory.markDirty();
-            if(player instanceof EntityPlayerMP){
-                EntityPlayerMP mp=(EntityPlayerMP)player;
-                mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketSetSlot(-2,hand==EnumHand.MAIN_HAND?slot:40,heldLaptop.copy()));
-                mp.inventoryContainer.detectAndSendChanges();
-            }
+            OdnsCart.writeItem(heldLaptop,value);
+            syncHeldLaptop();
+        }
+    }
+    OmazonCart omazonCart(){
+        if(world.isRemote||!canInteractWith(player))throw new IllegalStateException("Inactive laptop");
+        return placed!=null?usbTile().omazonCart():OmazonCart.readItem(heldLaptop);
+    }
+    void omazonCart(OmazonCart value){
+        if(world.isRemote||!canInteractWith(player))throw new IllegalStateException("Inactive laptop");
+        if(placed!=null)usbTile().omazonCart(value);
+        else{
+            OmazonCart.writeItem(heldLaptop,value);
+            syncHeldLaptop();
+        }
+    }
+    private void syncHeldLaptop(){
+        player.inventory.markDirty();
+        if(player instanceof EntityPlayerMP){
+            EntityPlayerMP mp=(EntityPlayerMP)player;
+            mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketSetSlot(-2,hand==EnumHand.MAIN_HAND?slot:40,heldLaptop.copy()));
+            mp.inventoryContainer.detectAndSendChanges();
         }
     }
     UUID sessionId(){return sessionId;}

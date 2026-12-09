@@ -160,9 +160,59 @@ public final class OmazonTest {
         OmazonView.Entry second=new OmazonView.Entry(o,expensive,cats,"en_us",s->"Iron ingot",s->"Minecraft");
         check(OmazonView.Entry.ordering(1).compare(e,second)<0&&OmazonView.Entry.ordering(2).compare(e,second)>0,"price sorting");
     }
+    static void cartPersistence(Path path)throws Exception{
+        ItemStack laptop=new ItemStack(Items.BOOK);
+        OmazonCart empty=OmazonCart.readItem(laptop);
+        UUID first=UUID.randomUUID(),second=UUID.randomUUID();
+        Map<String,Integer> lines=new LinkedHashMap<>();
+        lines.put("oak_log",70);lines.put("iron_ingot",2);
+        OmazonCart saved=empty.replace(empty.revision,first,lines);
+        OdnsCart.writeItem(laptop,OdnsCart.empty());
+        OmazonCart.writeItem(laptop,saved);
+        OmazonCart reopened=OmazonCart.readItem(laptop.copy());
+        check(reopened.lines.equals(lines)&&reopened.revision.equals(first),"portable cart survives reopening");
+        check(laptop.getTagCompound().hasKey(OdnsCart.KEY),"OMazon preserves ODNS data");
+        NBTTagCompound tile=new NBTTagCompound();OmazonCart.store(tile,reopened);
+        OmazonCart placed=OmazonCart.read(tile.copy());
+        check(placed.lines.equals(lines)&&placed.revision.equals(first),"placed cart survives serialization");
+        check(placed.replace(empty.revision,second,Collections.emptyMap())==placed,"stale edits on a shared laptop");
+        OmazonCart cleared=placed.replace(first,second,Collections.emptyMap());
+        OmazonCart.store(tile,cleared);
+        check(OmazonCart.read(tile).lines.isEmpty()&&OmazonCart.read(tile).revision.equals(second),"clearing the final line persists");
+        OmazonCart filtered=placed.retain(Collections.singleton("iron_ingot"));
+        check(filtered.lines.equals(Collections.singletonMap("iron_ingot",2))&&!filtered.revision.equals(first),"removed catalog entry invalidates old revision");
+        Map<String,OmazonPackets.Line> quote=new LinkedHashMap<>();
+        quote.put("oak_log",new OmazonPackets.Line(70,10000,70));
+        quote.put("iron_ingot",new OmazonPackets.Line(2,150000,-1));
+        check(placed.matches(first,quote)&&!placed.matches(second,quote),"checkout requires current revision");
+        check(!placed.matches(first,Collections.singletonMap("oak_log",quote.get("oak_log"))),"checkout requires saved quantities");
+
+        for(int action:new int[]{OmazonPackets.SAVE_CART,OmazonPackets.BUY}){
+            io.netty.buffer.ByteBuf bytes=io.netty.buffer.Unpooled.buffer();
+            try{
+                OmazonPackets.Request sent=new OmazonPackets.Request(1,action,UUID.randomUUID());
+                sent.cartRevision=first;sent.cart.putAll(quote);sent.toBytes(bytes);
+                OmazonPackets.Request decoded=new OmazonPackets.Request();decoded.fromBytes(bytes);
+                check(decoded.action==action&&placed.matches(decoded.cartRevision,decoded.cart)&&!bytes.isReadable(),"cart packet revision round trip");
+            }finally{bytes.release();}
+        }
+        try(EconomyStore store=EconomyStore.open(path)){
+            EconomyStore.Account bank=store.bank("CartBuyer",UUID.randomUUID());
+            store.postSystem(EconomyStore.Operation.credit("cart-test-credit",EconomyStore.Kind.CREDIT,EconomyStore.Currency.NCOIN,1000,bank.id,"test",0,null));
+            String key=OmazonMarket.receiptKey(bank.id,UUID.randomUUID());
+            OmazonCart pending=placed.begin(key);
+            OmazonCart.store(tile,pending);
+            OmazonCart afterSave=OmazonCart.read(tile.copy());
+            check(afterSave.locked()&&!afterSave.view().hasKey("Receipt"),"pending checkout survives reload without publishing receipt key");
+            check(afterSave.reconcile(store).lines.equals(lines),"unpaid checkout keeps cart");
+            store.postSystem(EconomyStore.Operation.debit(key,EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,1000,bank.id,"test",0,null));
+            check(afterSave.reconcile(store).lines.isEmpty()&&!afterSave.reconcile(store).locked(),"paid checkout clears persisted cart");
+        }
+    }
+
     public static void main(String[] args)throws Exception{
         Bootstrap.register();Path temp=Files.createTempDirectory("odc-omazon-");
-        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);search();System.out.println("PASS OMazon: "+checks+" checks");}
+        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));search();System.out.println("PASS OMazon: "+checks+" checks");}
         finally{EconomyStoreTest.cleanup(temp);}
     }
 }

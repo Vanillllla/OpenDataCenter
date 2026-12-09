@@ -75,7 +75,7 @@ final class LaptopBlock extends Block {
     }
     @Override public void onBlockPlacedBy(World w,BlockPos p,IBlockState s,EntityLivingBase placer,net.minecraft.item.ItemStack item){
         super.onBlockPlacedBy(w,p,s,placer,item);
-        if(!w.isRemote){LaptopTile t=LaptopTile.ensure(w,p);if(t!=null)t.cart(OdnsCart.readItem(item));}
+        if(!w.isRemote){LaptopTile t=LaptopTile.ensure(w,p);if(t!=null){t.cart(OdnsCart.readItem(item));t.omazonCart(OmazonCart.readItem(item));}}
     }
     // Forge keeps the tile alive until harvestBlock/getDrops has copied the cart.
     @Override public boolean removedByPlayer(IBlockState s,World w,BlockPos p,EntityPlayer player,boolean willHarvest){
@@ -89,7 +89,13 @@ final class LaptopBlock extends Block {
     @Override public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops,IBlockAccess w,BlockPos p,IBlockState s,int fortune){
         net.minecraft.item.ItemStack item=new net.minecraft.item.ItemStack(Hardware.LAPTOP);
         net.minecraft.tileentity.TileEntity t=w.getTileEntity(p);
-        if(t instanceof LaptopTile){OdnsCart cart=((LaptopTile)t).cart();if(!cart.lines.isEmpty()||cart.locked())OdnsCart.writeItem(item,cart);}
+        if(t instanceof LaptopTile){
+            LaptopTile laptop=(LaptopTile)t;
+            OdnsCart cart=laptop.cart();
+            if(!cart.lines.isEmpty()||cart.locked())OdnsCart.writeItem(item,cart);
+            OmazonCart omazon=laptop.omazonCart();
+            if(!omazon.lines.isEmpty()||omazon.locked())OmazonCart.writeItem(item,omazon);
+        }
         drops.add(item);
     }
     @Override public void breakBlock(World w,BlockPos p,IBlockState s){
