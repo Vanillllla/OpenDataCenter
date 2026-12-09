@@ -25,7 +25,28 @@ public final class AudioEngine {
     static final double RADIUS=16, RADIUS_SQ=RADIUS*RADIUS;
     private static final String[] RACK_EVENTS={"rack.loop","rack.start","rack.stop","rack.insert","rack.remove"};
     private static final String[] POWER_EVENTS={"transformer.loop","transformer.start","transformer.stop","grid.overload"};
-    private static final Map<BlockPos, DeviceLoop> loops=new HashMap<>();
+    private enum LoopKind{
+        RACK(RACK_EVENTS[0]),TRANSFORMER(POWER_EVENTS[0]),CHILLER("chiller.loop"),MANIFOLD("rack.manifold");
+        final String event;
+        LoopKind(String event){this.event=event;}
+    }
+    /** One source per controller AND audio layer; a rack may have two layers. */
+    private static final class LoopKey{
+        final BlockPos pos;final LoopKind kind;
+        LoopKey(BlockPos pos,LoopKind kind){this.pos=pos;this.kind=kind;}
+        @Override public int hashCode(){return 31*pos.hashCode()+kind.ordinal();}
+        @Override public boolean equals(Object other){
+            if(!(other instanceof LoopKey))return false;
+            LoopKey k=(LoopKey)other;return pos.equals(k.pos)&&kind==k.kind;
+        }
+    }
+    private static final class Source{
+        final TileEntity tile;final LoopKey key;final double distance;
+        Source(TileEntity tile,LoopKind kind,double distance){
+            this.tile=tile;this.key=new LoopKey(tile.getPos(),kind);this.distance=distance;
+        }
+    }
+    private static final Map<LoopKey, DeviceLoop> loops=new HashMap<>();
     private static final Set<String> recentPowerEvents=new LinkedHashSet<>();
     private static WorldClient world;
     private static int ticks;
@@ -50,32 +71,39 @@ public final class AudioEngine {
             Tiles.Rack r=(Tiles.Rack)tile;BlockPos p=r.getPos();
             return new Vec3d(p.getX()+.5,p.getY()+(r.role==1?1:.5),p.getZ()+.5);
         }
+        if(tile instanceof Tiles.Chiller){
+            BlockPos p=tile.getPos(),q=Blocks.Chiller.tail(p,tile.getWorld().getBlockState(p).getValue(Blocks.FACING));
+            return new Vec3d((p.getX()+q.getX())*.5+.5,p.getY()+.5,(p.getZ()+q.getZ())*.5+.5);
+        }
         return PowerAudioEvents.center(tile);
     }
     private static double distance(Entity player,TileEntity tile){
         Vec3d c=center(tile);return player.getDistanceSq(c.x,c.y,c.z);
     }
-    private static String loopEvent(TileEntity tile){
-        return tile instanceof Tiles.Rack?RACK_EVENTS[0]:tile instanceof Tiles.Transformer?POWER_EVENTS[0]:null;
-    }
     private static boolean valid(TileEntity tile){
         if(tile.isInvalid()||world==null||tile.getWorld()!=world||
            !world.isBlockLoaded(tile.getPos())||world.getTileEntity(tile.getPos())!=tile)return false;
         if(tile instanceof Tiles.Rack)return ((Tiles.Rack)tile).role!=-1;
+        if(tile instanceof Tiles.Chiller)return Blocks.Chiller.complete(world,tile.getPos());
         return tile instanceof Tiles.Transformer&&Blocks.Transformer.complete(world,tile.getPos());
     }
-    private static float target(TileEntity tile){
+    private static float target(TileEntity tile,LoopKind kind){
         if(tile instanceof Tiles.Rack){
-            Tiles.Rack r=(Tiles.Rack)tile;return RackAudioMix.volume(r.audioMix,r.glassRack()&&!r.doorOpen);
+            Tiles.Rack r=(Tiles.Rack)tile;boolean closed=r.glassRack()&&!r.doorOpen;
+            if(kind==LoopKind.RACK)return RackAudioMix.volume(r.audioMix,closed);
+            if(kind==LoopKind.MANIFOLD)return CoolingAudioState.manifoldVolume(r.coolingAudio,r.manifold,closed);
         }
-        if(tile instanceof Tiles.Transformer){
+        if(tile instanceof Tiles.Transformer&&kind==LoopKind.TRANSFORMER){
             Tiles.Transformer t=(Tiles.Transformer)tile;
             return PowerAudioState.working(t.enabled,t.powerLamp,true)?PowerAudioState.LOOP_GAIN:0;
         }
+        if(tile instanceof Tiles.Chiller&&kind==LoopKind.CHILLER){
+            Tiles.Chiller c=(Tiles.Chiller)tile;return CoolingAudioState.chillerVolume(c.coolingAudio,c.online);
+        }
         return 0;
     }
-    private static float targetPitch(TileEntity tile){
-        return tile instanceof Tiles.Rack?RackAudioMix.pitch(((Tiles.Rack)tile).audioMix):1f;
+    private static float targetPitch(TileEntity tile,LoopKind kind){
+        return kind==LoopKind.RACK?RackAudioMix.pitch(((Tiles.Rack)tile).audioMix):1f;
     }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
@@ -96,38 +124,46 @@ public final class AudioEngine {
         loops.clear();
     }
 
+    private static void candidate(List<Source> candidates,EnumSet<LoopKind> available,TileEntity tile,LoopKind kind,double distance){
+        if(available.contains(kind)&&target(tile,kind)>0)candidates.add(new Source(tile,kind,distance));
+    }
     private static void scan(Minecraft mc,Entity player){
-        boolean rackAvailable=available(mc,RACK_EVENTS[0]),powerAvailable=available(mc,POWER_EVENTS[0]);
-        if(!rackAvailable&&!powerAvailable){clear(mc);return;}
-        List<TileEntity> candidates=new ArrayList<>();
+        EnumSet<LoopKind> available=EnumSet.noneOf(LoopKind.class);
+        for(LoopKind kind:LoopKind.values())if(available(mc,kind.event))available.add(kind);
+        if(available.isEmpty()){clear(mc);return;}
+        List<Source> candidates=new ArrayList<>();
         int x=(int)Math.floor(player.posX),z=(int)Math.floor(player.posZ);
-        // Include controller cells at the edge when a multiblock center is inside the radius.
         int minX=(x-17)>>4,maxX=(x+17)>>4,minZ=(z-17)>>4,maxZ=(z+17)>>4;
         for(int cx=minX;cx<=maxX;cx++)for(int cz=minZ;cz<=maxZ;cz++){
             Chunk c=world.getChunkProvider().getLoadedChunk(cx,cz);
             if(c==null)continue;
             for(TileEntity tile:c.getTileEntityMap().values()){
-                boolean supported=tile instanceof Tiles.Rack?rackAvailable:tile instanceof Tiles.Transformer&&powerAvailable;
-                if(supported&&valid(tile)&&target(tile)>0&&distance(player,tile)<RADIUS_SQ)candidates.add(tile);
+                if(!(tile instanceof Tiles.Rack)&&!(tile instanceof Tiles.Transformer)&&!(tile instanceof Tiles.Chiller))continue;
+                if(!valid(tile))continue;
+                double d=distance(player,tile);if(d>=RADIUS_SQ)continue;
+                if(tile instanceof Tiles.Rack){
+                    candidate(candidates,available,tile,LoopKind.RACK,d);
+                    candidate(candidates,available,tile,LoopKind.MANIFOLD,d);
+                }else if(tile instanceof Tiles.Transformer)candidate(candidates,available,tile,LoopKind.TRANSFORMER,d);
+                else candidate(candidates,available,tile,LoopKind.CHILLER,d);
             }
         }
-        candidates.sort(Comparator.comparingDouble(t->distance(player,t)));
-        Set<BlockPos> selected=new HashSet<>();
-        for(int i=0;i<Math.min(MAX_LOOPS,candidates.size());i++)selected.add(candidates.get(i).getPos());
-        Iterator<Map.Entry<BlockPos,DeviceLoop>> it=loops.entrySet().iterator();
+        candidates.sort(Comparator.comparingDouble((Source c)->c.distance).thenComparingInt(c->c.key.kind.ordinal()));
+        Set<LoopKey> selected=new HashSet<>();
+        for(int i=0;i<Math.min(MAX_LOOPS,candidates.size());i++)selected.add(candidates.get(i).key);
+        Iterator<Map.Entry<LoopKey,DeviceLoop>> it=loops.entrySet().iterator();
         while(it.hasNext()){
-            Map.Entry<BlockPos,DeviceLoop> entry=it.next();DeviceLoop loop=entry.getValue();
+            Map.Entry<LoopKey,DeviceLoop> entry=it.next();DeviceLoop loop=entry.getValue();
             if(loop.isDonePlaying()||!mc.getSoundHandler().isSoundPlaying(loop)||
-               !valid(loop.tile)||distance(player,loop.tile)>=RADIUS_SQ||
-               !(loop.tile instanceof Tiles.Rack?rackAvailable:powerAvailable)){
+               !valid(loop.tile)||distance(player,loop.tile)>=RADIUS_SQ||!available.contains(loop.kind)){
                 mc.getSoundHandler().stopSound(loop);it.remove();
             }else loop.wanted=selected.contains(entry.getKey());
         }
         for(int i=0;i<Math.min(MAX_LOOPS,candidates.size())&&loops.size()<MAX_LOOPS;i++){
-            TileEntity tile=candidates.get(i);
-            if(loops.containsKey(tile.getPos()))continue;
-            DeviceLoop loop=new DeviceLoop(tile);
-            loops.put(tile.getPos(),loop);mc.getSoundHandler().playSound(loop);
+            Source source=candidates.get(i);
+            if(loops.containsKey(source.key))continue;
+            DeviceLoop loop=new DeviceLoop(source);
+            loops.put(source.key,loop);mc.getSoundHandler().playSound(loop);
         }
     }
 
@@ -160,11 +196,12 @@ public final class AudioEngine {
 
     private static final class DeviceLoop extends MovingSound {
         final TileEntity tile;
+        final LoopKind kind;
         boolean wanted=true;
-        DeviceLoop(TileEntity tile){
-            super(sound(loopEvent(tile)),SoundCategory.BLOCKS);
-            this.tile=tile;repeat=true;repeatDelay=0;volume=.001f;
-            pitch=tile instanceof Tiles.Rack?.94f:1f;position();
+        DeviceLoop(Source source){
+            super(sound(source.key.kind.event),SoundCategory.BLOCKS);
+            this.tile=source.tile;this.kind=source.key.kind;repeat=true;repeatDelay=0;volume=.001f;
+            pitch=kind==LoopKind.RACK?.94f:1f;position();
         }
         private void position(){
             Vec3d c=center(tile);xPosF=(float)c.x;yPosF=(float)c.y;zPosF=(float)c.z;
@@ -175,9 +212,9 @@ public final class AudioEngine {
                 donePlaying=true;repeat=false;return;
             }
             position();
-            float desired=wanted?target(tile):0;
+            float desired=wanted?target(tile,kind):0;
             volume+=(desired-volume)*.20f;
-            pitch+=(targetPitch(tile)-pitch)*.15f;
+            pitch+=(targetPitch(tile,kind)-pitch)*.15f;
             if(desired==0&&volume<.003f){donePlaying=true;repeat=false;}
         }
     }

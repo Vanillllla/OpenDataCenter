@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.5.2'
+version = '0.8.5.3'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -436,3 +436,9 @@ task verifyPowerAudioState(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.PowerAudioStateTest'
 }
 check.dependsOn verifyPowerAudioState
+
+task verifyCoolingAudioState(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.CoolingAudioStateTest'
+}
+check.dependsOn verifyCoolingAudioState

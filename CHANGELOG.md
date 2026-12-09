@@ -1,3 +1,10 @@
+## 0.8.5.3 — Industrial Liquid Cooling Sounds (experimental, audio assets pending)
+
+- Added a shared T1–T3 chiller loop driven by confirmed physical cooling capacity, plus a separate rack manifold layer driven by the existing live coolant contour. No extra hydraulic simulation or power demand.
+- Both layers use the existing client lifecycle, 16-block radius and global 24-source budget. The glass-door attenuation applies to the manifold without restarting its loop. Rack and transformer gains are unchanged.
+- Added compact changed-only cooling audio state updates, independent regression tests and bilingual audio documentation.
+- Original OGG recordings and actual listening checks for all three audio stages are still pending; see [sound credits](docs/SOUND_CREDITS.md).
+
 ## 0.8.5.2 — Industrial Transformer & Power Grid Sounds (experimental, audio assets pending)
 
 - Extended the shared client audio engine to manage one continuous transformer source per complete powered multiblock, with identical sound identifiers and gains for T1–T3.

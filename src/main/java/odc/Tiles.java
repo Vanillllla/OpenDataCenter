@@ -24,17 +24,22 @@ public final class Tiles {
         // Render-only, synchronized through the existing tile update packet, never persisted.
         int powerLamp=GridProtection.LAMP_OFF;
         long lastAudioTrip=Long.MIN_VALUE; // presentation-only; never persisted
+        boolean coolingAudio; // transient, confirmed physical cooling only
+        void setCoolingAudio(boolean value){
+            if(world==null||world.isRemote||coolingAudio==value)return;
+            coolingAudio=value;RackAudioPackets.publishCooling(this);
+        }
         void setPowerLamp(int lamp){
             if(powerLamp==lamp)return;powerLamp=lamp;
             if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);}
         }
-        @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote)powerLamp=GridProtection.LAMP_OFF;Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);PhysicalNetwork.changed(world,pos);}
+        @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote){powerLamp=GridProtection.LAMP_OFF;coolingAudio=false;}Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);PhysicalNetwork.changed(world,pos);}
         @Override public void invalidate(){super.invalidate();Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);}
         boolean allows(EntityPlayer p){return p!=null&&!p.isSpectator();}
-        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);powerLamp=Math.max(0,Math.min(2,n.getInteger("PowerLamp")));}
+        @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);powerLamp=Math.max(0,Math.min(2,n.getInteger("PowerLamp")));coolingAudio=n.getBoolean("CoolingAudio");}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.removeTag("OwnerMost");n.removeTag("OwnerLeast");return n;}
         void changed(){markDirty();if(world!=null&&!world.isRemote){PhysicalNetwork.changed(world,pos);net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,3);}}
-        @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);return n;}
+        @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);if(this instanceof Rack||this instanceof Chiller)n.setBoolean("CoolingAudio",coolingAudio);return n;}
         @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
         private long bakedState(){
             if(this instanceof Rack){Rack r=(Rack)this;return (r.role+1)*2L+(r.manifold?1:0);}
@@ -90,7 +95,7 @@ public final class Tiles {
         final PowerGrid.Port energy=new PowerGrid.Port(this);
         final ThermalRuntime.Entry[] thermal=new ThermalRuntime.Entry[9];
         boolean manifold;
-        void setManifold(boolean value){if(manifold==value)return;manifold=value;LiquidNetwork.invalidate(world);if(world!=null&&!world.isRemote){OfflineState.invalidateAt(world,pos);changed();if(role==1)world.notifyBlockUpdate(pos.up(),world.getBlockState(pos.up()),world.getBlockState(pos.up()),3);}}
+        void setManifold(boolean value){if(manifold==value)return;manifold=value;if(!value)setCoolingAudio(false);LiquidNetwork.invalidate(world);if(world!=null&&!world.isRemote){OfflineState.invalidateAt(world,pos);changed();if(role==1)world.notifyBlockUpdate(pos.up(),world.getBlockState(pos.up()),world.getBlockState(pos.up()),3);}}
         final int[] ports=new int[8], cableTiers=new int[8];
         final UUID[] cableIds=new UUID[8]; // 0 empty, otherwise bay+1
         final java.util.Map<Integer,java.util.List<Integer>> activeJobs=new java.util.HashMap<>();
@@ -228,14 +233,14 @@ public final class Tiles {
         }
         double available(long now){
             double capacity=LiquidCore.available(tier(),actualAC,tick==now&&online&&reserved!=null&&reserved.funded());
-            reserved=null;confirmedCooling=capacity;confirmedCoolingTick=now;return capacity;
+            reserved=null;confirmedCooling=capacity;confirmedCoolingTick=now;setCoolingAudio(CoolingAudioState.active(online,capacity));return capacity;
         }
         void renderChiller(){if(world==null||!(world.getBlockState(pos).getBlock() instanceof Blocks.Chiller))return;BlockPos q=Blocks.Chiller.tail(pos,world.getBlockState(pos).getValue(Blocks.FACING));Tiles.renderUpdate(world,new BlockPos(Math.min(pos.getX(),q.getX()),pos.getY(),Math.min(pos.getZ(),q.getZ())),new BlockPos(Math.max(pos.getX(),q.getX()),pos.getY(),Math.max(pos.getZ(),q.getZ())));}
         @Override void pauseForFunding(){setPowered(false);}
         @Override void setPowered(boolean value){
             // Clear the provisional reservation without using the LAN event path.
             clearPowerPlan();
-            if(!value)confirmedCooling=0;
+            if(!value){confirmedCooling=0;setCoolingAudio(false);}
             // Cooling devices are not LAN endpoints; no network rediscovery on
             // every transition. The existing grid still clears them on failure.
             if(online!=value){online=value;markDirty();if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);renderChiller();}}

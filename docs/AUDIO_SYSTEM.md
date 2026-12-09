@@ -1,6 +1,6 @@
-# Rack and power audio groundwork (experimental 0.8.5.2, incomplete)
+# Equipment audio groundwork (experimental 0.8.5.3, incomplete)
 
-This experimental branch prepares the dynamic rack and transformer sound systems. No recording has been acquired or bundled yet, so the sound engine deliberately skips events which have no sound resource. Do not treat this branch as a finished audio release.
+This experimental branch prepares the dynamic rack, transformer and cooling sound systems. No recording has been acquired or bundled yet, so the sound engine deliberately skips events which have no sound resource. Do not treat this branch as a finished audio release.
 
 ## Integration
 
@@ -14,8 +14,22 @@ Server-side edge detection observes the existing indicator publication, skips th
 
 The same client engine manages rack and transformer loops, clearing them on world changes and invalid/missing controllers. Rack volume, pitch and glass coefficients are unchanged. The power packet uses dimension, coordinates, server tick and event type; recent duplicate events are suppressed. State follows the existing sampled power lamp (approximately once per scheduler cycle, not a continuous electrical waveform).
 
+## Liquid cooling integration
+
+All T1–T3 chillers use the same event chiller.loop, gain 0.65 and pitch 1.0. The loop requires the complete two-cell structure, an online controller and positive confirmed capacity from the existing Chiller.available calculation. The sound source is the midpoint between the controller and tail cells.
+
+A rack can also have the rack.manifold loop, gain 0.32 and pitch 1.0, independent of fan count and task demand. The existing physical LiquidNetwork.step publishes true only for an installed manifold on a live contour with positive confirmed cooling capacity. No measured coolant flow rate exists; this is the existing model's proxy for forced circulation, not a new flow calculation. Empty demand can still have circulation. Removing the manifold, losing confirmed capacity or pausing for virtual simulation clears the state. Grid/pipe changes are reflected by the next existing physical cycle. A closed glass door multiplies both rack layers by 0.30. Cooling booleans are transient, sent on change and in initial tile snapshots, not saved to disk.
+
+The loop registry is keyed by controller position and layer, so a rack has at most one fan loop and one manifold loop. Both, along with chillers and transformers, share the same 24 nearest-source budget, 16-block radius and 10-client-tick discovery interval. Fades use the same 0.20 volume interpolation per sound tick. No extra component or pipe scan.
+
+## Manual tuning and extension
+
+Edit RackAudioMix.java for BASE_GAIN (0.55), LOAD_GAIN (0.65), BASE_KNEE (8), LOAD_KNEE (5), MAX_VOLUME (0.90), GLASS_FACTOR (0.30), and the pitch curve (0.94–1.10). The rack open gain is min(0.90, 0.55*(1-exp(-(caseFans+0.75*airFans)/8)) + 0.65*(1-exp(-airFans/5))*meanLoad); load is rounded to 5% steps. PowerAudioState.java sets LOOP_GAIN (0.60), SWITCH_GAIN (0.65), TRIP_GAIN (0.85) and TRIP_COOLDOWN (20 ticks). CoolingAudioState.java sets CHILLER_GAIN (0.65) and MANIFOLD_GAIN (0.32). AudioEngine.java sets MAX_LOOPS, RADIUS, SCAN_TICKS and smoothing. These are currently source constants, not runtime config options. The pump gain is about 82% of the ten-case-fan idle gain; acoustic audibility depends on recordings, spectra, RMS and distance and requires in-game listening.
+
+For new internal devices extend LoopKind, valid/center/target and candidate discovery with an authoritative presentation snapshot. Addons currently have no stable public audio registration API; this is an internal extension point, not a promise of binary compatibility. Never mutate simulation from the audio engine.
+
 ## Pending resources
 
-The sound events are odc:rack.loop, odc:rack.start, odc:rack.stop, odc:rack.insert and odc:rack.remove, odc:transformer.loop, odc:transformer.start, odc:transformer.stop and odc:grid.overload. Add the corresponding sounds.json definitions and mono Vorbis assets only after the actual source recordings have been acquired, edited, checked and documented. No empty or synthetic replacement sound is supplied.
+The sound events are odc:rack.loop, odc:rack.start, odc:rack.stop, odc:rack.insert and odc:rack.remove, odc:transformer.loop, odc:transformer.start, odc:transformer.stop and odc:grid.overload, odc:chiller.loop and odc:rack.manifold. Add the corresponding sounds.json definitions and mono Vorbis assets only after the actual source recordings have been acquired, edited, checked and documented. No empty or synthetic replacement sound is supplied.
 
 See [SOUND_CREDITS.md](SOUND_CREDITS.md) for license-checked candidates. The chosen coefficients are initial engineering values, not in-game loudness measurements. Full Forge and Cleanroom validation and manual listening are still required.

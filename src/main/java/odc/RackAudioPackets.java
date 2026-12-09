@@ -18,6 +18,7 @@ public final class RackAudioPackets {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel("odc_audio");
         channel.registerMessage(Client.class, Message.class, 0, Side.CLIENT);
         channel.registerMessage(PowerClient.class, PowerMessage.class, 1, Side.CLIENT);
+        channel.registerMessage(CoolingClient.class, CoolingMessage.class, 2, Side.CLIENT);
     }
 
     static void publish(Tiles.Rack rack, int event) {
@@ -28,6 +29,52 @@ public final class RackAudioPackets {
         NetworkRegistry.TargetPoint point = new NetworkRegistry.TargetPoint(dim, p.getX()+.5, p.getY()+.5, p.getZ()+.5, 16);
         if (event == STATE) channel.sendToAllTracking(m, point);
         else channel.sendToAllAround(m, point);
+    }
+
+    static void publishCooling(Tiles.Owned tile){
+        if(channel==null||tile.getWorld()==null||tile.getWorld().isRemote)return;
+        if(!(tile instanceof Tiles.Chiller)&&!(tile instanceof Tiles.Rack))return;
+        if(tile instanceof Tiles.Rack&&((Tiles.Rack)tile).role==-1)return;
+        BlockPos p=tile.getPos();int dim=tile.getWorld().provider.getDimension();
+        UUID rack=tile instanceof Tiles.Rack?((Tiles.Rack)tile).id:null;
+        CoolingMessage m=new CoolingMessage(dim,p,rack,tile.coolingAudio);
+        channel.sendToAllTracking(m,new NetworkRegistry.TargetPoint(dim,p.getX()+.5,p.getY()+.5,p.getZ()+.5,16));
+    }
+
+    public static final class CoolingMessage implements IMessage{
+        int dim;BlockPos pos;UUID rack;boolean active;
+        public CoolingMessage(){}
+        CoolingMessage(int dim,BlockPos pos,UUID rack,boolean active){
+            this.dim=dim;this.pos=pos;this.rack=rack;this.active=active;
+        }
+        @Override public void toBytes(ByteBuf b){
+            b.writeInt(dim);b.writeLong(pos.toLong());b.writeBoolean(rack!=null);
+            if(rack!=null){b.writeLong(rack.getMostSignificantBits());b.writeLong(rack.getLeastSignificantBits());}
+            b.writeBoolean(active);
+        }
+        @Override public void fromBytes(ByteBuf b){
+            dim=b.readInt();pos=BlockPos.fromLong(b.readLong());
+            rack=b.readBoolean()?new UUID(b.readLong(),b.readLong()):null;active=b.readBoolean();
+        }
+    }
+
+    public static final class CoolingClient implements IMessageHandler<CoolingMessage,IMessage>{
+        @Override public IMessage onMessage(CoolingMessage m,MessageContext ctx){
+            FMLCommonHandler.instance().getWorldThread(ctx.netHandler).addScheduledTask(()->accept(m));
+            return null;
+        }
+        @SideOnly(Side.CLIENT)
+        private static void accept(CoolingMessage m){
+            net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
+            if(mc.world==null||mc.world.provider.getDimension()!=m.dim||!mc.world.isBlockLoaded(m.pos))return;
+            net.minecraft.tileentity.TileEntity tile=mc.world.getTileEntity(m.pos);
+            if(m.rack!=null){
+                if(!(tile instanceof Tiles.Rack))return;
+                Tiles.Rack r=(Tiles.Rack)tile;
+                if(r.role==-1||!m.rack.equals(r.id))return;
+                r.coolingAudio=m.active;
+            }else if(tile instanceof Tiles.Chiller)((Tiles.Chiller)tile).coolingAudio=m.active;
+        }
     }
 
     static void publishPower(Tiles.Owned tile,int event) {

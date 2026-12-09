@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.5.2";
+    public static final String ID="odc", VERSION="0.8.5.3";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static OmazonCatalog omazon;

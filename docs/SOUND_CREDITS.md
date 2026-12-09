@@ -26,3 +26,14 @@ Record the actual source URL, author, license, selected section, edits and final
 | grid.overload | Circuit Breaker.wav (six mechanical breaker actuations) | DCElliott | CC BY 3.0 | https://freesound.org/people/DCElliott/sounds/381446/ | Pending selection of one actuation, trim and level normalization |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ . If used, credit DCElliott, link the original and the license, and describe all changes. The BigSoundBank recording is an actual high-voltage transformer according to its author, not the synthesized neon effects. These are source-page verified candidates only; the working environment could not resolve the audio host, and no files were processed or auditioned.
+
+## Cooling candidates (not shipped)
+
+| Planned event | Original recording | Author | License | Source | Processing |
+|---|---|---|---|---|---|
+| chiller.loop | Air/water heat pump, front | Joseph SARDIN | CC0 | https://bigsoundbank.com/air-water-heat-pump-front-s1232.html | Pending audition, trim, loop crossfade, normalization |
+| chiller.loop (alternative) | Refrigeration unit | Joseph SARDIN & Axeline T. | CC0 | https://bigsoundbank.com/refrigeration-unit-s3597.html | Pending mono conversion, audition and loop |
+| rack.manifold | Electric pump | Joseph SARDIN | CC0 | https://bigsoundbank.com/electric-pump-s0709.html | Pending audition of steady motor section and loop |
+| rack.manifold (alternative) | Aquatherm Hydronic HVAC System | TheHarmonicRainbow | CC0 1.0 | https://freesound.org/people/TheHarmonicRainbow/sounds/835408/ | Pending isolation of circulator pump hum, mono conversion, loop |
+
+Source pages confirm licenses. No recordings have been auditioned or processed. Direct access to BigSoundBank from the execution environment failed at DNS resolution. The Freesound original requires login. No source binary is bundled. Avoid using the alternative HVAC recording if the circulator cannot be isolated from unrelated heater/fan sounds.

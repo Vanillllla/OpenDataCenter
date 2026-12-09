@@ -128,4 +128,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Rack audio tests failed.' }
     & $java -cp $coreCp odc.PowerAudioStateTest
     if ($LASTEXITCODE -ne 0) { throw 'Power audio tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -cp $coreCp -d $tmp 'src/main/java/odc/CoolingAudioState.java' 'src/test/java/odc/CoolingAudioStateTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Cooling audio compilation failed.' }
+    & $java -cp $coreCp odc.CoolingAudioStateTest
+    if ($LASTEXITCODE -ne 0) { throw 'Cooling audio tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

@@ -129,11 +129,14 @@ public final class LiquidNetwork {
         for(Contour c:t.contours){
             double capacity=0;
             if(live.contains(c))for(Tiles.Chiller chiller:c.chillers)capacity+=chiller.available(tick);
+            else for(Tiles.Chiller chiller:c.chillers)chiller.setCoolingAudio(false);
             if(live.contains(c)&&c.saved.tick<tick&&c.saved.tick!=Long.MIN_VALUE)c.loop.temp=c.saved.temp;
             c.loop.begin(capacity);
         }
         for(Tiles.Rack rack:racks){
-            Contour c=t.byPos.get(rack.getPos());ThermalRuntime.prepare(rack,tick,c==null?null:c.loop);
+            Contour c=t.byPos.get(rack.getPos());
+            rack.setCoolingAudio(CoolingAudioState.active(rack.manifold,c==null?0:c.loop.capacity));
+            ThermalRuntime.prepare(rack,tick,c==null?null:c.loop);
         }
         for(Contour c:t.contours)c.loop.allocate();
         for(Tiles.Rack rack:racks){
