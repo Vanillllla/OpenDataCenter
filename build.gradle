@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.5.3'
+version = '0.8.5.4'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -442,3 +442,21 @@ task verifyCoolingAudioState(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.CoolingAudioStateTest'
 }
 check.dependsOn verifyCoolingAudioState
+
+// Audio must be bundled, never silently produce a soundless JAR.
+def equipmentAudio = ["assets/odc/sounds/rack/loop.ogg","assets/odc/sounds/rack/start.ogg","assets/odc/sounds/rack/stop.ogg","assets/odc/sounds/rack/insert.ogg","assets/odc/sounds/rack/remove.ogg","assets/odc/sounds/transformer/loop.ogg","assets/odc/sounds/transformer/start.ogg","assets/odc/sounds/transformer/stop.ogg","assets/odc/sounds/grid/overload.ogg","assets/odc/sounds/chiller/loop.ogg","assets/odc/sounds/rack/manifold.ogg"]
+equipmentAudio.add('assets/odc/sounds.json')
+processResources.doFirst {
+    equipmentAudio.each { path ->
+        def asset = file("src/main/resources/" + path)
+        if (!asset.isFile() || asset.length() < 64L) throw new GradleException("Missing equipment audio: " + path + ". Restore the committed audio assets or run python tools/generate_audio.py.")
+    }
+}
+jar.doLast {
+    new java.util.zip.ZipFile(jar.archivePath).withCloseable { zip ->
+        equipmentAudio.each { path ->
+            def entry = zip.getEntry(path)
+            if (entry == null || entry.size < 64L) throw new GradleException("Audio missing in built JAR: " + path)
+        }
+    }
+}

@@ -4,10 +4,43 @@ on:
   pull_request:
   workflow_dispatch:
 jobs:
-  build:
+  prepare_audio:
+    # One-time binary materialization for the isolated audio branch only.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/audio-development'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.bundle.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
+      - name: Bundle original equipment audio if not materialized
+        id: bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! find src/main/resources/assets/odc/sounds -name '*.ogg' -print -quit 2>/dev/null | grep -q .; then
+            command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+            python3 tools/generate_audio.py
+            python3 tools/validate_audio.py
+            git add -- src/main/resources/assets/odc/sounds
+            git -c user.name='OpenDataCenter audio build' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '0.8.5.4 — Bundle generated equipment audio assets'
+            # Non-force push: if another agent advanced the branch, fail safely.
+            git push origin HEAD:refs/heads/audio-development
+          else
+            python3 tools/validate_audio.py
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: prepare_audio
+    if: always() && (needs.prepare_audio.result == 'success' || needs.prepare_audio.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare_audio.outputs.commit || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,6 +53,11 @@ jobs:
         run: python3 tools/analyze_render_models.py
       - name: Compile and reobfuscate Forge mod
         run: bash build.sh
+      - name: Verify final JAR includes all eleven audio resources
+        run: |
+          for jar in build/libs/OpenDataCenter-1.12.2-*.jar; do
+            python3 tools/validate_audio.py --jar "$jar"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: OpenDataCenter-1.12.2

@@ -1,0 +1,90 @@
+{
+  "rack.loop": {
+    "sounds": [
+      {
+        "name": "odc:rack/loop",
+        "stream": false
+      }
+    ]
+  },
+  "rack.start": {
+    "sounds": [
+      {
+        "name": "odc:rack/start",
+        "stream": false
+      }
+    ]
+  },
+  "rack.stop": {
+    "sounds": [
+      {
+        "name": "odc:rack/stop",
+        "stream": false
+      }
+    ]
+  },
+  "rack.insert": {
+    "sounds": [
+      {
+        "name": "odc:rack/insert",
+        "stream": false
+      }
+    ]
+  },
+  "rack.remove": {
+    "sounds": [
+      {
+        "name": "odc:rack/remove",
+        "stream": false
+      }
+    ]
+  },
+  "transformer.loop": {
+    "sounds": [
+      {
+        "name": "odc:transformer/loop",
+        "stream": false
+      }
+    ]
+  },
+  "transformer.start": {
+    "sounds": [
+      {
+        "name": "odc:transformer/start",
+        "stream": false
+      }
+    ]
+  },
+  "transformer.stop": {
+    "sounds": [
+      {
+        "name": "odc:transformer/stop",
+        "stream": false
+      }
+    ]
+  },
+  "grid.overload": {
+    "sounds": [
+      {
+        "name": "odc:grid/overload",
+        "stream": false
+      }
+    ]
+  },
+  "chiller.loop": {
+    "sounds": [
+      {
+        "name": "odc:chiller/loop",
+        "stream": false
+      }
+    ]
+  },
+  "rack.manifold": {
+    "sounds": [
+      {
+        "name": "odc:rack/manifold",
+        "stream": false
+      }
+    ]
+  }
+}

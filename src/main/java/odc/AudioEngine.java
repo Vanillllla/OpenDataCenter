@@ -54,7 +54,7 @@ public final class AudioEngine {
     private AudioEngine() {}
 
     private static ResourceLocation key(String event){return new ResourceLocation(ODC.ID,event);}
-    private static SoundEvent sound(String event){return new SoundEvent(key(event));}
+    private static SoundEvent sound(String event){return EquipmentSounds.event(event);}
     private static boolean available(Minecraft mc,String event){
         SoundEventAccessor a=mc.getSoundHandler().getAccessor(key(event));
         return a!=null&&a.getWeight()>0;

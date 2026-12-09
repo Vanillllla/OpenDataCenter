@@ -458,3 +458,7 @@ while pending:
     pending.extend(b['target'] for b in by_id[page]['blocks'] if b['type']=='link')
 check(visited==set(by_id),'all manual pages reachable from introduction')
 print('PASS: full manual chapter coverage and navigation')
+
+# 0.8.5.4: missing audio must fail CI, not silently produce a soundless mod.
+from validate_audio import validate as validate_equipment_audio
+validate_equipment_audio(lambda p:(root/p).read_bytes())

@@ -1,3 +1,9 @@
+## 0.8.5.4 — Bundled Equipment Sound Effects
+
+- Added all eleven original synthesized equipment sound effects: four continuous loops and seven mechanical/power events. Mono 44.1 kHz Ogg Vorbis, loop crossfades and normalized levels; no third-party recordings used.
+- Registered the sound events and sound definitions. Added source/JAR validation to prevent another soundless build.
+- Preserved existing rack, power and cooling audio state models and coefficients. Manual listening, balance and dedicated-server gameplay checks remain pending.
+
 ## 0.8.5.3 — Industrial Liquid Cooling Sounds (experimental, audio assets pending)
 
 - Added a shared T1–T3 chiller loop driven by confirmed physical cooling capacity, plus a separate rack manifold layer driven by the existing live coolant contour. No extra hydraulic simulation or power demand.

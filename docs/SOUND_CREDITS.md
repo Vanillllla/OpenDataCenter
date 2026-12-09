@@ -1,6 +1,30 @@
-# Sound credits — candidate recordings, not shipped
+# Equipment sound credits — 0.8.5.4
 
-No audio binaries are bundled at this stage. These are candidate source recordings with licenses checked on the original pages, not an assertion that the recordings have been listened to or processed. The original Freesound downloads require login. The development environment could not access the audio binaries. Do not publish these as final credits until the exact clips and processing have been verified.
+The audio pack uses **original procedurally synthesized effects**, generated specifically for OpenDataCenter from mathematical signals and seeded noise. No external recordings, samples, music or copyrighted game audio are used. The generated effects and generator are provided as part of this project; no third-party audio attribution is required. They are not real equipment field recordings. The historical candidates below are retained for possible future replacement and are **not shipped**.
+
+## Generated assets
+
+| Event | Duration | Synthesis |
+|---|---:|---|
+| rack.loop | 8 s | Filtered airflow noise, fan blade harmonics |
+| rack.start | 2.10 s | Motor spin-up and power click |
+| rack.stop | 1.80 s | Motor spin-down |
+| rack.insert | 1.05 s | Rail friction and damped metal latch impulses |
+| rack.remove | 1.10 s | Release latch and rail friction |
+| transformer.loop | 8 s | 50/100 Hz electromagnetic hum and harmonics |
+| transformer.start | 0.65 s | Contactor impulses and transient hum |
+| transformer.stop | 0.65 s | Mechanical switch opening |
+| grid.overload | 0.80 s | Breaker impacts and brief crackle |
+| chiller.loop | 8 s | Compressor and fan motor noise |
+| rack.manifold | 8 s | Circulation motor and filtered flow noise |
+
+Source: [tools/generate_audio.py](../tools/generate_audio.py). Each asset is generated from a fixed PRNG seed, normalized, encoded with libvorbis quality 4 at 44,100 Hz mono and checked after decoding. Continuous loops have 0.55 s overlap crossfades; one-shots have shaped attack/release. Regeneration can yield different encoded bytes depending on FFmpeg/libvorbis version. The JAR and committed resources are verified separately. Manual listening and in-game balance are still pending.
+
+---
+
+## Historical candidate recordings, not shipped
+
+No binaries from the following candidate recordings are bundled. These are candidate source recordings with licenses checked on the original pages, not an assertion that the recordings have been listened to or processed. The original Freesound downloads require login. The development environment could not access the audio binaries. Do not publish these as final credits until the exact clips and processing have been verified.
 
 | Planned event | Original recording | Author | License | Source | Processing |
 |---|---|---|---|---|---|

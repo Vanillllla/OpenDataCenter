@@ -1,6 +1,6 @@
-# Equipment audio groundwork (experimental 0.8.5.3, incomplete)
+# Equipment audio system (experimental 0.8.5.4)
 
-This experimental branch prepares the dynamic rack, transformer and cooling sound systems. No recording has been acquired or bundled yet, so the sound engine deliberately skips events which have no sound resource. Do not treat this branch as a finished audio release.
+This experimental branch includes 11 original synthesized Ogg Vorbis equipment sound effects. The sounds are not field recordings. All playback still needs manual verification in Minecraft.
 
 ## Integration
 
@@ -28,8 +28,6 @@ Edit RackAudioMix.java for BASE_GAIN (0.55), LOAD_GAIN (0.65), BASE_KNEE (8), LO
 
 For new internal devices extend LoopKind, valid/center/target and candidate discovery with an authoritative presentation snapshot. Addons currently have no stable public audio registration API; this is an internal extension point, not a promise of binary compatibility. Never mutate simulation from the audio engine.
 
-## Pending resources
+## Bundled resources and validation
 
-The sound events are odc:rack.loop, odc:rack.start, odc:rack.stop, odc:rack.insert and odc:rack.remove, odc:transformer.loop, odc:transformer.start, odc:transformer.stop and odc:grid.overload, odc:chiller.loop and odc:rack.manifold. Add the corresponding sounds.json definitions and mono Vorbis assets only after the actual source recordings have been acquired, edited, checked and documented. No empty or synthetic replacement sound is supplied.
-
-See [SOUND_CREDITS.md](SOUND_CREDITS.md) for license-checked candidates. The chosen coefficients are initial engineering values, not in-game loudness measurements. Full Forge and Cleanroom validation and manual listening are still required.
+The eleven identifiers are odc:rack.loop, odc:rack.start, odc:rack.stop, odc:rack.insert, odc:rack.remove, odc:transformer.loop, odc:transformer.start, odc:transformer.stop, odc:grid.overload, odc:chiller.loop and odc:rack.manifold. EquipmentSounds registers the identifiers on the common side; sounds.json maps each to its mono Vorbis asset. The four loops are 8 seconds with 0.55-second overlap crossfades; all use buffered playback to avoid stream restarts. No Internet connection or audio synthesis is needed to play committed assets. The optional generator tools/generate_audio.py uses Python 3 + FFmpeg only for regeneration. tools/validate_audio.py verifies the source assets and JAR; Gradle refuses to package missing sounds. See [SOUND_CREDITS.md](SOUND_CREDITS.md) for generation details. Use /playsound odc:rack.loop block @p ~ ~ ~ 1 1 0 for a manual resource check in Minecraft 1.12.2, with Blocks and Master volumes enabled.
