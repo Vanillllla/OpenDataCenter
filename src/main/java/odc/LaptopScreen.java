@@ -155,7 +155,7 @@ final class LaptopScreen extends GuiContainer {
     @Override protected void mouseClicked(int mouseX,int mouseY,int button)throws IOException{
         if(button!=0)return;
         LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
-        if(LaptopShell.CLOSE.hit(x,y)){if(mc.player!=null)mc.player.closeScreen();return;}
+        if(LaptopShell.CLOSE.hit(x,y)){if(shell.current()==LaptopShell.App.OMAZON)omazon.finishQuantityEdit();if(mc.player!=null)mc.player.closeScreen();return;}
         if(!welcome.ready()){
             if(LaptopShell.STARTER_BUTTON.hit(x,y)&&!welcome.pending())requestWelcome(welcome.canClaim());
             return;
@@ -174,7 +174,7 @@ final class LaptopScreen extends GuiContainer {
     @Override protected void mouseReleased(int x,int y,int state){
         if(state==0&&shell.current()==LaptopShell.App.MARKET){odns.release();return;}super.mouseReleased(x,y,state);
     }
-    private void home(){if(shell.current()==LaptopShell.App.MARKET)odns.close();if(shell.current()==LaptopShell.App.MANUAL)manual.close();exchange.close();shell.home();}
+    private void home(){if(shell.current()==LaptopShell.App.OMAZON)omazon.finishQuantityEdit();if(shell.current()==LaptopShell.App.MARKET)odns.close();if(shell.current()==LaptopShell.App.MANUAL)manual.close();exchange.close();shell.home();}
     void exchangeUpdate(ExchangePackets.View view){exchange.update(view);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
     void cryptoUpdate(net.minecraft.nbt.NBTTagCompound tag){exchange.usbChanged(tag);if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();}
     void marketUpdate(net.minecraft.nbt.NBTTagCompound tag){

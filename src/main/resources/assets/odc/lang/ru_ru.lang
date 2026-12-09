@@ -1334,6 +1334,7 @@ gui.odc.omazon.supply=Запас
 gui.odc.omazon.restock=Пополнение через
 gui.odc.omazon.buy=Купить
 gui.odc.omazon.confirm=Проверить заказ
+gui.odc.omazon.quantity=Количество
 gui.odc.omazon.total=Итого
 gui.odc.omazon.back=Назад
 gui.odc.omazon.clear=Очистить

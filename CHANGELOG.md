@@ -1,3 +1,7 @@
+## 0.8.3.9-alpha — OMazon Cart Quantity Controls
+
+- Show the calculated total per cart line. Edit quantities directly or adjust them with the −64, −1, +1 and +64 buttons.
+
 ## 0.8.3.8-alpha — Open OMazon Categories Directly
 
 - Selecting a category opens its product list with fresh filters. The category header provides access to subcategories.

@@ -188,6 +188,13 @@ public final class OmazonTest {
         check(view.filtered.size()==1&&view.filtered.get(0).id.equals(log.id),"subcategory still opens with only its own products");
     }
 
+    static void cartLineDisplay(){
+        check(OmazonView.lineTotal(12345,64).toPlainString().equals("790.080"),"cart line total in NCoin");
+        check(OmazonView.lineTotal(Long.MAX_VALUE,65536).toPlainString().equals("604462909807314587287.552"),"large cart subtotal stays exact");
+        check(OmazonView.boundedQuantity(-63)==1&&OmazonView.boundedQuantity(1-1)==1,"decrement stops at one");
+        check(OmazonView.boundedQuantity(65536+64)==65536&&OmazonView.boundedQuantity(120)==120,"quantity field and steps use supported limits");
+    }
+
     static void cartPersistence(Path path)throws Exception{
         ItemStack laptop=new ItemStack(Items.BOOK);
         OmazonCart empty=OmazonCart.readItem(laptop);
@@ -240,7 +247,7 @@ public final class OmazonTest {
 
     public static void main(String[] args)throws Exception{
         Bootstrap.register();Path temp=Files.createTempDirectory("odc-omazon-");
-        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));categoryNavigation(temp.resolve("category-config"));search();System.out.println("PASS OMazon: "+checks+" checks");}
+        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));cartLineDisplay();categoryNavigation(temp.resolve("category-config"));search();System.out.println("PASS OMazon: "+checks+" checks");}
         finally{EconomyStoreTest.cleanup(temp);}
     }
 }

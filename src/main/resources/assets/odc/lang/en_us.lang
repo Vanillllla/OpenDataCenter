@@ -1334,6 +1334,7 @@ gui.odc.omazon.supply=Stock
 gui.odc.omazon.restock=Restock in
 gui.odc.omazon.buy=Buy now
 gui.odc.omazon.confirm=Review order
+gui.odc.omazon.quantity=Quantity
 gui.odc.omazon.total=Total
 gui.odc.omazon.back=Back
 gui.odc.omazon.clear=Clear cart

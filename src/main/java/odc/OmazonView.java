@@ -5,12 +5,14 @@ import java.math.BigDecimal;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import net.minecraft.util.ChatAllowedCharacters;
 import net.minecraftforge.fml.common.Loader;
+import org.lwjgl.input.Keyboard;
 
 /** Laptop-local presentation. Checkout sends quoted lines, never item stacks or account identifiers. */
 final class OmazonView {
@@ -36,11 +38,20 @@ final class OmazonView {
     final Map<String,ItemStack> icons=new HashMap<>();
     final Map<String,List<JsonObject>> groups=new HashMap<>();
     boolean focus,dirty=true,loading,buying;
+    private static final int QUANTITY_X=323,QUANTITY_WIDTH=42,QUANTITY_HEIGHT=16;
+    private String editedItem;
+    private GuiTextField quantityField;
     ItemStack hover=ItemStack.EMPTY;
     static final int NAV=0xff232f3e,INK=0xff18222b,WHITE=0xffffffff,GOLD=0xffffd814,PAPER=0xffe9eded;
     OmazonView(LaptopMenu menu){this.menu=menu;}
     static String tr(String key){return I18n.format("gui.odc.omazon."+key);}
     static String money(long milli){return BigDecimal.valueOf(milli,3).stripTrailingZeros().toPlainString();}
+    static BigDecimal lineTotal(long unitPrice,int quantity){
+        return BigDecimal.valueOf(unitPrice,3).multiply(BigDecimal.valueOf(quantity));
+    }
+    static int boundedQuantity(int quantity){
+        return Math.max(1,Math.min(OmazonCart.MAX_QUANTITY,quantity));
+    }
     static String name(JsonObject o,String fallback){
         return name(o,fallback,Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode());
     }
@@ -95,12 +106,13 @@ final class OmazonView {
         int stock(){return state.getInteger("stock");}
         boolean available(){return stock()!=0&&state.getBoolean("unlocked");}
     }
-    void open(){page=Page.HOME;offset=0;focus=false;loading=true;nextPage=-1;category="";query="";mod="";buying=false;nonce=null;send(OmazonPackets.OPEN);}
+    void open(){cancelQuantityEdit();page=Page.HOME;offset=0;focus=false;loading=true;nextPage=-1;category="";query="";mod="";buying=false;nonce=null;send(OmazonPackets.OPEN);}
     OmazonPackets.Request request(int action){OmazonPackets.Request r=new OmazonPackets.Request(menu.windowId,action,nonce);
         if(completeGeneration!=null&&(action==OmazonPackets.OPEN||action==OmazonPackets.BUY))r.id=completeGeneration.toString();return r;}
     void send(int action){OmazonPackets.channel.sendToServer(request(action));}
     void update(NBTTagCompound tag){
         if(tag.hasKey("cart",10)){
+            cancelQuantityEdit();
             OmazonCart saved=OmazonCart.readState(tag.getCompoundTag("cart"));
             cart.clear();cart.putAll(saved.lines);cartRevision=saved.revision;
         }
@@ -153,6 +165,7 @@ final class OmazonView {
         dirty=true;
     }
     void tick(){
+        if(quantityField!=null)quantityField.updateCursorCounter();
         if(nextPage>=0){
             OmazonPackets.Request r=request(OmazonPackets.PAGE);r.index=nextPage;nextPage=-1;OmazonPackets.channel.sendToServer(r);return;
         }
@@ -178,10 +191,38 @@ final class OmazonView {
     boolean change(String id,int amount){
         if(nonce==null||loading)return false;
         if(!cart.containsKey(id)&&cart.size()>=OmazonCart.MAX_LINES){status="limit";return false;}
-        int n=Math.min(OmazonCart.MAX_QUANTITY,cart.getOrDefault(id,0)+amount);
-        if(n<=0)cart.remove(id);else cart.put(id,n);
-        saveCart();
+        setQuantity(id,cart.getOrDefault(id,0)+amount);
         return true;
+    }
+    private void setQuantity(String id,int quantity){
+        int next=boundedQuantity(quantity);
+        if(!Objects.equals(cart.put(id,next),next))saveCart();
+    }
+    private void editQuantity(String id,int y){
+        editedItem=id;
+        quantityField=new GuiTextField(0,mc.fontRenderer,QUANTITY_X,y,QUANTITY_WIDTH,QUANTITY_HEIGHT);
+        quantityField.setMaxStringLength(Integer.toString(OmazonCart.MAX_QUANTITY).length());
+        quantityField.setValidator(value->value.matches("[0-9]*"));
+        quantityField.setText(Integer.toString(cart.get(id)));
+        quantityField.setFocused(true);
+        quantityField.setCursorPositionEnd();
+        quantityField.setSelectionPos(0);
+    }
+    private int cartQuantity(String id){
+        if(id.equals(editedItem)&&!quantityField.getText().isEmpty())
+            return boundedQuantity(Integer.parseInt(quantityField.getText()));
+        return cart.get(id);
+    }
+    private void cancelQuantityEdit(){
+        editedItem=null;
+        quantityField=null;
+    }
+    void finishQuantityEdit(){
+        if(quantityField==null)return;
+        String id=editedItem;
+        int quantity=cartQuantity(id);
+        cancelQuantityEdit();
+        setQuantity(id,quantity);
     }
     void saveCart(){
         if(nonce==null||loading)return;
@@ -341,17 +382,31 @@ final class OmazonView {
         BigDecimal total=BigDecimal.ZERO;
         for(String id:ids){
             Entry e=entries.get(id);if(e==null)continue;
-            int n=review?confirmed.get(id).quantity:cart.get(id);long price=review?confirmed.get(id).price:e.price();
-            total=total.add(BigDecimal.valueOf(price,3).multiply(BigDecimal.valueOf(n)));
+            int quantity=review?confirmed.get(id).quantity:cartQuantity(id);
+            total=total.add(lineTotal(review?confirmed.get(id).price:e.price(),quantity));
         }
         for(int i=offset;i<Math.min(offset+5,ids.size());i++){
             String id=ids.get(i);Entry e=entries.get(id);if(e==null)continue;visible.add(id);
-            int y=76+(i-offset)*22,n=review?confirmed.get(id).quantity:cart.get(id);
-            box(6,y,428,21,WHITE);item(e.stacks.get(0),9,y+2);text(e.title,31,y+6,133,INK);
-            text(n+" × "+money(review?confirmed.get(id).price:e.price()),167,y+6,130,INK);
-            if(!review){
-                button("−",298,y+2,24,PAPER,()->change(id,-1));button("+",324,y+2,24,PAPER,()->change(id,1));
-                button("+64",350,y+2,42,PAPER,()->change(id,64));button("×",395,y+2,32,PAPER,()->{cart.remove(id);saveCart();});
+            int y=76+(i-offset)*22;
+            int quantity=review?confirmed.get(id).quantity:cartQuantity(id);
+            long unitPrice=review?confirmed.get(id).price:e.price();
+            String subtotal=lineTotal(unitPrice,quantity).stripTrailingZeros().toPlainString()+" NC";
+            box(6,y,428,21,WHITE);
+            item(e.stacks.get(0),9,y+2);
+            text(e.title,31,y+6,117,INK);
+            text(subtotal,151,y+6,119,INK);
+            if(review)text(tr("quantity")+" "+quantity,275,y+6,150,INK);
+            else{
+                int fieldY=y+2;
+                button("-64",272,fieldY,27,PAPER,()->change(id,-64));
+                button("-1",301,fieldY,20,PAPER,()->change(id,-1));
+                if(id.equals(editedItem)){
+                    quantityField.y=fieldY;
+                    quantityField.drawTextBox();
+                }else button(Integer.toString(quantity),QUANTITY_X,fieldY,QUANTITY_WIDTH,PAPER,()->editQuantity(id,fieldY));
+                button("+1",367,fieldY,20,PAPER,()->change(id,1));
+                button("+64",389,fieldY,27,PAPER,()->change(id,64));
+                button("×",418,fieldY,14,PAPER,()->{cart.remove(id);saveCart();});
             }
         }
         text(tr("total")+" "+total.stripTrailingZeros().toPlainString()+" NC",8,193,420,INK);
@@ -372,11 +427,23 @@ final class OmazonView {
     }
     void clamp(int size,int visible){offset=Math.max(0,Math.min(offset,size-visible));}
     void click(int x,int y){
-        if(buying)return;focus=false;
+        if(buying)return;
+        if(quantityField!=null&&new LaptopShell.Rect(QUANTITY_X,quantityField.y,QUANTITY_WIDTH,QUANTITY_HEIGHT).hit(x,y)){
+            quantityField.mouseClicked(x,y,0);
+            return;
+        }
+        finishQuantityEdit();
+        focus=false;
         for(int i=0;i<bounds.size();i++)if(bounds.get(i).hit(x,y)){actions.get(i).run();return;}
     }
-    void wheel(int direction){offset=Math.max(0,offset-direction);}
+    void wheel(int direction){finishQuantityEdit();offset=Math.max(0,offset-direction);}
     boolean key(char ch,int key){
+        if(quantityField!=null){
+            if(key==Keyboard.KEY_ESCAPE)cancelQuantityEdit();
+            else if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER)finishQuantityEdit();
+            else quantityField.textboxKeyTyped(ch,key);
+            return true;
+        }
         if(!focus)return false;
         if(key==1||key==28)focus=false;
         else if(key==14&&!query.isEmpty())query=query.substring(0,query.offsetByCodePoints(query.length(),-1));
