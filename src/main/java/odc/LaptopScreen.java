@@ -64,35 +64,32 @@ final class LaptopScreen extends GuiContainer {
         else if("RECOVERY".equals(status))center(tr("welcome_recovery"),30,213,380,0xffffbd48);
         else if("ERROR".equals(status)||"TIMEOUT".equals(status)||"STALE".equals(status))center(tr("welcome_error"),30,213,380,0xffffbd48);
     }
-    private LaptopShell.View view(){
-        return new LaptopShell.View(width,height,welcome.ready()&&shell.current()==null);
-    }
     @Override public void drawScreen(int mouseX,int mouseY,float partialTicks){
         drawDefaultBackground();
         if(welcome.ready()){
             exchange.tick(shell.current()==null);
             if(shell.current()==LaptopShell.App.EXCHANGE&&!exchange.opened())shell.home();
         }
-        LaptopShell.View view=view();
+        LaptopShell.View view=new LaptopShell.View(width,height);
         double mx=view.x(mouseX),my=view.y(mouseY);
         GlStateManager.pushMatrix();
         GlStateManager.translate(view.left,view.top,0);
         GlStateManager.scale(view.scale,view.scale,1);
         try{
-            rect(0,0,view.canvasWidth,view.canvasHeight,0xff172333);
+            rect(0,0,LaptopShell.WIDTH,LaptopShell.HEIGHT,0xff172333);
             if(!welcome.ready())welcomeScreen(mx,my);
             else{
-                if(shell.current()==LaptopShell.App.OMAZON)omazon.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MANUAL)manual.draw((int)mx,(int)my,view,width,height);else desktop(view,mx,my);
-                taskbar(view,mx,my);
+                if(shell.current()==LaptopShell.App.OMAZON)omazon.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MARKET)odns.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.EXCHANGE)exchange.draw((int)mx,(int)my);else if(shell.current()==LaptopShell.App.MANUAL)manual.draw((int)mx,(int)my,view,width,height);else desktop(mx,my);
+                taskbar(mx,my);
             }
-            LaptopShell.Rect close=view.close;
+            LaptopShell.Rect close=LaptopShell.CLOSE;
             round(close.x,close.y,close.w,close.h,close.hit(mx,my)?0xffb94747:0xff334458);
             center("x",close.x,close.y+(close.h-fontRenderer.FONT_HEIGHT)/2,close.w,WHITE);
         }finally{GlStateManager.popMatrix();GlStateManager.color(1,1,1,1);}
         if(shell.current()==LaptopShell.App.OMAZON&&!omazon.hover.isEmpty())renderToolTip(omazon.hover,mouseX,mouseY);
     }
-    private void desktop(LaptopShell.View view,double mx,double my){
-        drawGradientRect(0,0,view.canvasWidth,view.bottom,0xff213850,0xff15263a);
+    private void desktop(double mx,double my){
+        drawGradientRect(0,0,LaptopShell.WIDTH,LaptopShell.APP_BOTTOM,0xff213850,0xff15263a);
         label("ODC / PORTABLE",9,9,175,0xffb7c9dd);
         int size=LaptopShell.DesktopLayout.ICON;
         for(LaptopShell.App app:LaptopShell.App.values()){
@@ -154,18 +151,18 @@ final class LaptopScreen extends GuiContainer {
                 break;
         }
     }
-    private void taskbar(LaptopShell.View view,double mx,double my){
-        int top=view.bottom;
-        rect(0,top,view.canvasWidth,LaptopShell.TASKBAR_HEIGHT,0xff142236);
-        rect(0,top,view.canvasWidth,1,0xff38536c);
-        LaptopShell.Rect h=view.home;
+    private void taskbar(double mx,double my){
+        int top=LaptopShell.APP_BOTTOM;
+        rect(0,top,LaptopShell.WIDTH,LaptopShell.TASKBAR_HEIGHT,0xff142236);
+        rect(0,top,LaptopShell.WIDTH,1,0xff38536c);
+        LaptopShell.Rect h=LaptopShell.HOME;
         int buttonColor=h.hit(mx,my)?0xff405d79:0xff2a4058;
         round(h.x,h.y,h.w,h.h,buttonColor);
         // Pixel house: stepped roof, walls and a dark doorway.
         rect(h.x+6,h.y+2,1,1,WHITE);rect(h.x+5,h.y+3,3,1,WHITE);
         rect(h.x+4,h.y+4,5,1,WHITE);rect(h.x+3,h.y+5,7,1,WHITE);
         rect(h.x+4,h.y+6,5,5,WHITE);rect(h.x+6,h.y+8,2,3,buttonColor);
-        int statusWidth=view.canvasWidth-76;
+        int statusWidth=LaptopShell.WIDTH-76;
         if(shell.current()!=null)label(shell.current().title,27,top+5,statusWidth,0xffc8d6e5);
         else if(!exchange.desktopMessage().isEmpty())label(exchange.desktopMessage(),27,top+5,statusWidth,0xffffbd48);
         else{
@@ -175,18 +172,18 @@ final class LaptopScreen extends GuiContainer {
         }
         long tick=mc.world==null?0:mc.world.getWorldTime();
         if(clockTick!=tick){clockTick=tick;clock=LaptopShell.clock(tick);}
-        label(clock,view.canvasWidth-44,top+5,40,WHITE);
+        label(clock,LaptopShell.WIDTH-44,top+5,40,WHITE);
     }
     @Override protected void mouseClicked(int mouseX,int mouseY,int button)throws IOException{
         if(button!=0)return;
-        LaptopShell.View v=view();double x=v.x(mouseX),y=v.y(mouseY);
-        if(v.close.hit(x,y)){if(shell.current()==LaptopShell.App.OMAZON)omazon.finishQuantityEdit();if(mc.player!=null)mc.player.closeScreen();return;}
+        LaptopShell.View v=new LaptopShell.View(width,height);double x=v.x(mouseX),y=v.y(mouseY);
+        if(LaptopShell.CLOSE.hit(x,y)){if(shell.current()==LaptopShell.App.OMAZON)omazon.finishQuantityEdit();if(mc.player!=null)mc.player.closeScreen();return;}
         if(!welcome.ready()){
             if(LaptopShell.STARTER_BUTTON.hit(x,y)&&!welcome.pending())requestWelcome(welcome.canClaim());
             return;
         }
-        if(v.home.hit(x,y)){home();return;}
-        if(y<0||y>=v.bottom||x<0||x>=v.canvasWidth)return;
+        if(LaptopShell.HOME.hit(x,y)){home();return;}
+        if(y<0||y>=LaptopShell.APP_BOTTOM||x<0||x>=LaptopShell.WIDTH)return;
         if(shell.current()==null){LaptopShell.App app=LaptopShell.DesktopLayout.appAt(x,y);if(shell.open(app,exchange.available())){if(app==LaptopShell.App.OMAZON){exchange.close();omazon.open();}else if(app==LaptopShell.App.MARKET){exchange.close();odns.open();}else if(app==LaptopShell.App.EXCHANGE)exchange.open();else if(app==LaptopShell.App.MANUAL){exchange.close();manual.open();}}}
         else if(shell.current()==LaptopShell.App.OMAZON)omazon.click((int)x,(int)y);
         else if(shell.current()==LaptopShell.App.MARKET)odns.click((int)x,(int)y);

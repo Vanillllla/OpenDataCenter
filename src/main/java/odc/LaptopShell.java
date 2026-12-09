@@ -91,9 +91,7 @@ final class LaptopShell {
         }
     }
     static final class DesktopLayout {
-        static final int WIDTH=284, HEIGHT=130, ICON=20;
-        static final Rect HOME=new Rect(8,HEIGHT-TASKBAR_HEIGHT+2,13,13),
-            CLOSE=new Rect(WIDTH-23,5,17,17);
+        static final int ICON=20;
 
         static Rect app(App app){
             int index=app.ordinal();
@@ -126,18 +124,10 @@ final class LaptopShell {
     }
     static final class View {
         final double scale,left,top;
-        final int canvasWidth,canvasHeight,bottom;
-        final Rect close,home;
-        View(int width,int height){this(width,height,false);}
-        View(int width,int height,boolean desktop){
+        View(int width,int height){
             scale=Math.min(2.0,Math.min(Math.max(1,width-8)/(double)WIDTH,Math.max(1,height-8)/(double)HEIGHT));
-            canvasWidth=desktop?DesktopLayout.WIDTH:WIDTH;
-            canvasHeight=desktop?DesktopLayout.HEIGHT:HEIGHT;
-            bottom=canvasHeight-TASKBAR_HEIGHT;
-            close=desktop?DesktopLayout.CLOSE:CLOSE;
-            home=desktop?DesktopLayout.HOME:HOME;
-            left=(width-canvasWidth*scale)/2;
-            top=(height-canvasHeight*scale)/2;
+            left=(width-WIDTH*scale)/2;
+            top=(height-HEIGHT*scale)/2;
         }
         double x(double screenX){return (screenX-left)/scale;}
         double y(double screenY){return (screenY-top)/scale;}

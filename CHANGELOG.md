@@ -1,3 +1,7 @@
+## 0.8.3.13-alpha — Keep Laptop Window Size Consistent
+
+- The desktop and apps share the same 440×250 window, scale and controls. The desktop keeps its compact shortcuts and unified background.
+
 ## 0.8.3.12-alpha — Compact Laptop Desktop
 
 - Replaced large launcher tiles and their surrounding panels with two rows of compact desktop shortcuts. Disabled app hints appear in the taskbar on hover. Apps and the welcome screen retain their full canvas.
