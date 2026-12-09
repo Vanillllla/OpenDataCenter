@@ -10,7 +10,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.*;
 import net.minecraftforge.fml.relauncher.*;
 
 public final class OmazonPackets {
-    static final int OPEN=0,PAGE=1,BUY=2,FAVORITE=3,HISTORY=4,REFRESH=5,SAVE_CART=6;
+    static final int OPEN=0,PAGE=1,BUY=2,FAVORITE=3,REFRESH=5,SAVE_CART=6;
+    private static final int LEGACY_HISTORY=4;
     static SimpleNetworkWrapper channel;
     static List<String> categories,products;
     static UUID generation;
@@ -75,6 +76,7 @@ public final class OmazonPackets {
         }
     }
     static void handle(Request r,EntityPlayerMP p){
+        if(r.action==LEGACY_HISTORY)return;
         LaptopMenu menu=LaptopMenu.active(p,r.window);
         if(menu==null||!menu.starterReady)return;
         long tick=p.getServerWorld().getMinecraftServer().getWorld(0).getTotalWorldTime();
@@ -115,12 +117,6 @@ public final class OmazonPackets {
                 market.save();
             }
             if(r.action==OPEN||r.action==BUY||r.action==FAVORITE)out.setTag("favorites",fav.copy());
-            if(r.action==HISTORY){
-                NBTTagList history=market.data.getCompoundTag("history").getTagList(owner,10);
-                int page=Math.max(0,Math.min(r.index,history.tagCount()-1));
-                out.setInteger("pages",history.tagCount());out.setInteger("page",page);
-                if(history.tagCount()>0)out.setTag("order",history.getCompoundTagAt(history.tagCount()-1-page));
-            }
             if(r.action==OPEN||r.action==BUY||r.action==PAGE)page(p,r.action==PAGE?r.index:(menu.omazonCached?categories.size():0),menu.omazonCached,out);
             if(r.action==REFRESH){
                 NBTTagList states=new NBTTagList();

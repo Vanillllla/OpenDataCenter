@@ -16,7 +16,7 @@ import org.lwjgl.input.Keyboard;
 
 /** Laptop-local presentation. Checkout sends quoted lines, never item stacks or account identifiers. */
 final class OmazonView {
-    enum Page { HOME,CATALOG,DETAIL,CART,CONFIRM,HISTORY,FAVORITES,CATEGORIES }
+    enum Page { HOME,CATALOG,DETAIL,CART,CONFIRM,FAVORITES,CATEGORIES }
     final LaptopMenu menu;
     final Minecraft mc=Minecraft.getMinecraft();
     final Map<String,Entry> entries=new LinkedHashMap<>();
@@ -27,10 +27,10 @@ final class OmazonView {
     final Set<String> mods=new TreeSet<>(),visible=new LinkedHashSet<>();
     final List<Runnable> actions=new ArrayList<>();
     final List<LaptopShell.Rect> bounds=new ArrayList<>();
-    NBTTagCompound favorites=new NBTTagCompound(),order=new NBTTagCompound();
+    NBTTagCompound favorites=new NBTTagCompound();
     Page page=Page.HOME;
     String category="",mod="",query="",selected="",status="";
-    int offset,sort,filter,ticks,historyPage,historyPages,mx,my;
+    int offset,sort,filter,ticks,mx,my;
     long balance;UUID nonce,generation,completeGeneration;
     UUID cartRevision=OmazonCart.EMPTY_REVISION;
     int nextPage=-1;
@@ -132,7 +132,6 @@ final class OmazonView {
         if(tag.hasUniqueId("generation"))generation=tag.getUniqueId("generation");
         if(tag.getBoolean("reset")){completeGeneration=null;entries.clear();categories.clear();mods.clear();icons.clear();groups.clear();loading=true;}
         if(tag.hasKey("favorites"))favorites=tag.getCompoundTag("favorites");
-        if(tag.hasKey("pages")){order=tag.getCompoundTag("order");historyPage=tag.getInteger("page");historyPages=tag.getInteger("pages");}
         NBTTagList rows=tag.getTagList("rows",10);
         for(int i=0;i<rows.tagCount();i++){
             NBTTagCompound row=rows.getCompoundTagAt(i);
@@ -186,7 +185,6 @@ final class OmazonView {
         category=parent;
         go(Page.CATEGORIES);
     }
-    void history(int i){go(Page.HISTORY);OmazonPackets.Request r=request(OmazonPackets.HISTORY);r.index=Math.max(i,0);OmazonPackets.channel.sendToServer(r);}
     void favorite(String id){OmazonPackets.Request r=request(OmazonPackets.FAVORITE);r.id=id;OmazonPackets.channel.sendToServer(r);}
     boolean change(String id,int amount){
         if(nonce==null||loading)return false;
@@ -267,12 +265,10 @@ final class OmazonView {
         button(tr("catalog"),5,34,72,NAV,()->{category="";go(Page.CATALOG);});
         button(tr("categories"),80,34,84,NAV,()->browseCategories(""));
         button(tr("favorites"),166,34,87,NAV,()->go(Page.FAVORITES));
-        button(tr("history"),255,34,95,NAV,()->history(0));
         button(tr("refresh"),352,34,82,NAV,this::open);
         if(loading){text(tr("loading")+" "+entries.size(),12,70,410,INK);return;}
         switch(page){
             case DETAIL: detail();break;
-            case HISTORY: historyView();break;
             case CATEGORIES: categoryView();break;
             case CART: case CONFIRM: cartView();break;
             default:catalog();
@@ -412,18 +408,6 @@ final class OmazonView {
         text(tr("total")+" "+total.stripTrailingZeros().toPlainString()+" NC",8,193,420,INK);
         button(review?tr("back"):tr("clear"),7,204,110,WHITE,()->{if(review)go(Page.CART);else{cart.clear();saveCart();}});
         if(!ids.isEmpty())button(tr(review?"pay":"confirm"),230,204,201,GOLD,()->{if(review)buy();else confirm();});
-    }
-    void historyView(){
-        button("<",7,57,30,WHITE,()->history(historyPage-1));button(">",40,57,30,WHITE,()->history(historyPage+1));
-        text(tr("history")+" "+(historyPages==0?0:historyPage+1)+"/"+historyPages,80,61,340,INK);
-        if(historyPages==0){text(tr("empty"),12,90,400,INK);return;}
-        text("#"+order.getString("number"),10,83,420,INK);
-        text(tr("paid")+" "+money(order.getLong("total"))+" NC     "+tr("tick")+" "+order.getLong("tick"),10,98,420,INK);
-        NBTTagList lines=order.getTagList("lines",10);clamp(lines.tagCount(),7);
-        for(int i=offset;i<Math.min(offset+7,lines.tagCount());i++){
-            NBTTagCompound l=lines.getCompoundTagAt(i);
-            text(l.getString("name")+"   "+l.getInteger("quantity")+" × "+money(l.getLong("price"))+" NC",12,116+(i-offset)*14,410,INK);
-        }
     }
     void clamp(int size,int visible){offset=Math.max(0,Math.min(offset,size-visible));}
     void click(int x,int y){

@@ -1,3 +1,7 @@
+## 0.8.3.10-alpha — Remove OMazon Orders Tab
+
+- Removed the Orders screen from the laptop. Payment, delivery and server-side order records continue to work.
+
 ## 0.8.3.9-alpha — OMazon Cart Quantity Controls
 
 - Show the calculated total per cart line. Edit quantities directly or adjust them with the −64, −1, +1 and +64 buttons.
