@@ -1,3 +1,7 @@
+## 0.8.3.12-alpha — Compact Laptop Desktop
+
+- Replaced large launcher tiles and their surrounding panels with two rows of compact desktop shortcuts. Disabled app hints appear in the taskbar on hover. Apps and the welcome screen retain their full canvas.
+
 ## 0.8.3.11-alpha — Store Purchase Sources in JEI
 
 - Added a purchase category for ODNS and OMazon in JEI-compatible recipe viewers. The laptop is shown as the required item, and the active server catalogue supplies the shop and item variants.

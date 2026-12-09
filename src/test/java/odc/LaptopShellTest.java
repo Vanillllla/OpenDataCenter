@@ -47,7 +47,7 @@ public final class LaptopShellTest {
             shell.home();
         }
         check(ids.size()==6);
-        for(LaptopShell.App a:LaptopShell.App.values())for(LaptopShell.App b:LaptopShell.App.values())if(a!=b){LaptopShell.Rect r=LaptopShell.app(a),s=LaptopShell.app(b);check(r.x+r.w<=s.x||s.x+s.w<=r.x);}
+        for(LaptopShell.App a:LaptopShell.App.values())for(LaptopShell.App b:LaptopShell.App.values())if(a!=b){LaptopShell.Rect r=LaptopShell.DesktopLayout.app(a),s=LaptopShell.DesktopLayout.app(b);check(r.x+r.w<=s.x||s.x+s.w<=r.x||r.y+r.h<=s.y||s.y+s.h<=r.y);}
         check(LaptopShell.available(LaptopShell.App.MANUAL,false));check(shell.open(LaptopShell.App.MANUAL));shell.home();
         LaptopShell.ManualHistory history=new LaptopShell.ManualHistory();
         check(history.current()==null&&!history.backAvailable()&&!history.forwardAvailable());
@@ -105,16 +105,24 @@ public final class LaptopShellTest {
             LaptopShell.View v=new LaptopShell.View(w,h);
             check(v.scale>0&&v.left>=0&&v.top>=0);
             check(v.left+LaptopShell.WIDTH*v.scale<=w&&v.top+LaptopShell.HEIGHT*v.scale<=h);
+            check(v.canvasWidth==440&&v.canvasHeight==250);
+            LaptopShell.View desktop=new LaptopShell.View(w,h,true);
+            check(desktop.scale==v.scale&&desktop.left>v.left&&desktop.top>v.top);
+            check(desktop.canvasWidth==284&&desktop.canvasHeight==130);
+            check(desktop.left+desktop.canvasWidth*desktop.scale<=w&&desktop.top+desktop.canvasHeight*desktop.scale<=h);
             for(LaptopShell.App app:LaptopShell.App.values()){
-                LaptopShell.Rect r=LaptopShell.app(app);
-                check(r.x>=0&&r.y>=0&&r.x+r.w<=LaptopShell.WIDTH&&r.y+r.h<=LaptopShell.HEIGHT);
-                check(LaptopShell.appAt(v.x(v.left+(r.x+r.w/2.0)*v.scale),v.y(v.top+(r.y+r.h/2.0)*v.scale))==app);
+                LaptopShell.Rect r=LaptopShell.DesktopLayout.app(app);
+                check(r.x>=0&&r.y>=0&&r.x+r.w<=desktop.canvasWidth&&r.y+r.h<=desktop.bottom);
+                double x=desktop.left+(r.x+r.w/2.0)*desktop.scale,y=desktop.top+(r.y+r.h/2.0)*desktop.scale;
+                check(LaptopShell.DesktopLayout.appAt(desktop.x(x),desktop.y(y))==app);
                 check(!r.hit(r.x+r.w,r.y));
-                check(!LaptopShell.HOME.hit(r.x,r.y)&&!LaptopShell.CLOSE.hit(r.x,r.y));
+                check(!desktop.home.hit(r.x,r.y)&&!desktop.close.hit(r.x,r.y));
             }
+            check(desktop.home.hit(desktop.x(desktop.left+14*desktop.scale),desktop.y(desktop.top+(desktop.bottom+7)*desktop.scale)));
+            check(desktop.close.hit(desktop.x(desktop.left+(desktop.canvasWidth-12)*desktop.scale),desktop.y(desktop.top+12*desktop.scale)));
             check(LaptopShell.HOME.hit(v.x(v.left+(home.x+home.w/2.0)*v.scale),v.y(v.top+(home.y+home.h/2.0)*v.scale)));
             check(LaptopShell.CLOSE.hit(v.x(v.left+420*v.scale),v.y(v.top+15*v.scale)));
-            check(LaptopShell.appAt(0,0)==null);
+            check(LaptopShell.DesktopLayout.appAt(0,0)==null);
         }
         for(int mask=0;mask<32;mask++){
             boolean closed=(mask&1)!=0,alive=(mask&2)!=0,spectator=(mask&4)!=0,held=(mask&8)!=0,slot=(mask&16)!=0;

@@ -90,8 +90,21 @@ final class LaptopShell {
             return 0;
         }
     }
-    static Rect app(App app){return new Rect(5+app.ordinal()*72,76,69,83);}
-    static App appAt(double x,double y){for(App app:App.values())if(app(app).hit(x,y))return app;return null;}
+    static final class DesktopLayout {
+        static final int WIDTH=284, HEIGHT=130, ICON=20;
+        static final Rect HOME=new Rect(8,HEIGHT-TASKBAR_HEIGHT+2,13,13),
+            CLOSE=new Rect(WIDTH-23,5,17,17);
+
+        static Rect app(App app){
+            int index=app.ordinal();
+            return new Rect(14+index%3*86,25+index/3*42,78,37);
+        }
+
+        static App appAt(double x,double y){
+            for(App app:App.values())if(app(app).hit(x,y))return app;
+            return null;
+        }
+    }
     /** Page history is independent of the renderer and never includes duplicate visits. */
     static final class ManualHistory {
         private final List<String> pages=new ArrayList<>();
@@ -113,9 +126,18 @@ final class LaptopShell {
     }
     static final class View {
         final double scale,left,top;
-        View(int width,int height){
+        final int canvasWidth,canvasHeight,bottom;
+        final Rect close,home;
+        View(int width,int height){this(width,height,false);}
+        View(int width,int height,boolean desktop){
             scale=Math.min(2.0,Math.min(Math.max(1,width-8)/(double)WIDTH,Math.max(1,height-8)/(double)HEIGHT));
-            left=(width-WIDTH*scale)/2;top=(height-HEIGHT*scale)/2;
+            canvasWidth=desktop?DesktopLayout.WIDTH:WIDTH;
+            canvasHeight=desktop?DesktopLayout.HEIGHT:HEIGHT;
+            bottom=canvasHeight-TASKBAR_HEIGHT;
+            close=desktop?DesktopLayout.CLOSE:CLOSE;
+            home=desktop?DesktopLayout.HOME:HOME;
+            left=(width-canvasWidth*scale)/2;
+            top=(height-canvasHeight*scale)/2;
         }
         double x(double screenX){return (screenX-left)/scale;}
         double y(double screenY){return (screenY-top)/scale;}
