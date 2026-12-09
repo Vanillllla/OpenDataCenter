@@ -23,6 +23,7 @@ public final class Tiles {
         final UUID owner=EventJournal.SHARED_SCOPE;
         // Render-only, synchronized through the existing tile update packet, never persisted.
         int powerLamp=GridProtection.LAMP_OFF;
+        long lastAudioTrip=Long.MIN_VALUE; // presentation-only; never persisted
         void setPowerLamp(int lamp){
             if(powerLamp==lamp)return;powerLamp=lamp;
             if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);}
@@ -276,9 +277,11 @@ public final class Tiles {
         // Optional HBM reference is kept as Object so Forge-only class loading is safe.
         Object hbmNetwork;
         final TransformerBuffer buffer=new TransformerBuffer();
+        final PowerAudioState audioState=new PowerAudioState();
+        @Override void setPowerLamp(int lamp){super.setPowerLamp(lamp);PowerAudioEvents.observe(this);}
         long lastOutput,lastHE,lastFE;
         private boolean loaded;
-        @Override public void onLoad(){super.onLoad();loaded=true;if(world!=null&&!world.isRemote&&buffer.clamp(ratedWatts()))markDirty();}
+        @Override public void onLoad(){super.onLoad();audioState.reset();loaded=true;if(world!=null&&!world.isRemote&&buffer.clamp(ratedWatts()))markDirty();}
         @Override public boolean onlyOpsCanSetNbt(){return true;}
         private void detachInput(){loaded=false;inputCycle.unload();if(world!=null&&!world.isRemote&&net.minecraftforge.fml.common.Loader.isModLoaded("hbm"))try{HbmBridge.disconnect(this);}catch(LinkageError e){hbmNetwork=null;}}
         @Override public void onChunkUnload(){detachInput();super.onChunkUnload();}

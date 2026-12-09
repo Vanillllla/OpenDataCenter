@@ -14,3 +14,15 @@ No audio binaries are bundled at this stage. These are candidate source recordin
 CC0 license: https://creativecommons.org/publicdomain/zero/1.0/
 
 Record the actual source URL, author, license, selected section, edits and final file hashes before bundling audio assets.
+
+## Transformer and grid candidates (not shipped)
+
+| Planned event | Original recording | Author | License | Source | Processing |
+|---|---|---|---|---|---|
+| transformer.loop | Electric transformer #4 (real high-voltage transformer, mono) | Joseph SARDIN | CC0 | https://bigsoundbank.com/electric-transformer-4-s2437.html | Pending trim, crossfade loop, level normalization |
+| transformer.loop (alternative) | Electric transformer #3 (small transformer) | Joseph SARDIN | CC0 | https://bigsoundbank.com/tansfo-electrique-s0467.html | Pending |
+| transformer.start | Power Switch On | cookies+policy | CC0 1.0 | https://freesound.org/people/cookies%2Bpolicy/sounds/556627/ | Pending |
+| transformer.stop | Power Switch Off | cookies+policy | CC0 1.0 | https://freesound.org/people/cookies%2Bpolicy/sounds/556626/ | Pending |
+| grid.overload | Circuit Breaker.wav (six mechanical breaker actuations) | DCElliott | CC BY 3.0 | https://freesound.org/people/DCElliott/sounds/381446/ | Pending selection of one actuation, trim and level normalization |
+
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ . If used, credit DCElliott, link the original and the license, and describe all changes. The BigSoundBank recording is an actual high-voltage transformer according to its author, not the synthesized neon effects. These are source-page verified candidates only; the working environment could not resolve the audio host, and no files were processed or auditioned.

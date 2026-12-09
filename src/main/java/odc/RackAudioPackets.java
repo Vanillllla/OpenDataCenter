@@ -17,6 +17,7 @@ public final class RackAudioPackets {
     static void register() {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel("odc_audio");
         channel.registerMessage(Client.class, Message.class, 0, Side.CLIENT);
+        channel.registerMessage(PowerClient.class, PowerMessage.class, 1, Side.CLIENT);
     }
 
     static void publish(Tiles.Rack rack, int event) {
@@ -27,6 +28,52 @@ public final class RackAudioPackets {
         NetworkRegistry.TargetPoint point = new NetworkRegistry.TargetPoint(dim, p.getX()+.5, p.getY()+.5, p.getZ()+.5, 16);
         if (event == STATE) channel.sendToAllTracking(m, point);
         else channel.sendToAllAround(m, point);
+    }
+
+    static void publishPower(Tiles.Owned tile,int event) {
+        if(channel==null||tile.getWorld()==null||tile.getWorld().isRemote)return;
+        net.minecraft.util.math.Vec3d c=PowerAudioEvents.center(tile);
+        int dim=tile.getWorld().provider.getDimension();
+        PowerMessage m=new PowerMessage(dim,tile.getPos(),tile.getWorld().getTotalWorldTime(),event,c.x,c.y,c.z);
+        channel.sendToAllAround(m,new NetworkRegistry.TargetPoint(dim,c.x,c.y,c.z,16));
+    }
+
+    public static final class PowerMessage implements IMessage {
+        int dim,event;
+        BlockPos pos;
+        long tick;
+        double x,y,z;
+        public PowerMessage(){}
+        PowerMessage(int dim,BlockPos pos,long tick,int event,double x,double y,double z){
+            this.dim=dim;this.pos=pos;this.tick=tick;this.event=event;this.x=x;this.y=y;this.z=z;
+        }
+        @Override public void toBytes(ByteBuf b){
+            b.writeInt(dim);b.writeLong(pos.toLong());b.writeLong(tick);b.writeByte(event);
+            b.writeDouble(x);b.writeDouble(y);b.writeDouble(z);
+        }
+        @Override public void fromBytes(ByteBuf b){
+            dim=b.readInt();pos=BlockPos.fromLong(b.readLong());tick=b.readLong();event=b.readUnsignedByte();
+            x=b.readDouble();y=b.readDouble();z=b.readDouble();
+        }
+    }
+
+    public static final class PowerClient implements IMessageHandler<PowerMessage,IMessage>{
+        @Override public IMessage onMessage(PowerMessage m,MessageContext ctx){
+            FMLCommonHandler.instance().getWorldThread(ctx.netHandler).addScheduledTask(()->accept(m));
+            return null;
+        }
+        @SideOnly(Side.CLIENT)
+        private static void accept(PowerMessage m){
+            net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
+            if(mc.world==null||mc.world.provider.getDimension()!=m.dim||!mc.world.isBlockLoaded(m.pos))return;
+            net.minecraft.tileentity.TileEntity tile=mc.world.getTileEntity(m.pos);
+            if(m.event==PowerAudioState.TRIP){
+                if(!(tile instanceof Tiles.Transformer)&&!(tile instanceof Tiles.Battery))return;
+            }else if(m.event==PowerAudioState.START||m.event==PowerAudioState.STOP){
+                if(!(tile instanceof Tiles.Transformer))return;
+            }else return;
+            AudioEngine.powerEvent(m);
+        }
     }
 
     public static final class Message implements IMessage {

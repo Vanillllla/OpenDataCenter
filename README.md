@@ -4,7 +4,9 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.4.1-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.5.2**
+
+**Experimental audio-development build / Экспериментальная сборка:** rack and transformer audio logic is present, but original OGG recordings and in-game audio validation are pending. [Audio system](docs/AUDIO_SYSTEM.md)
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 

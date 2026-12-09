@@ -122,4 +122,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Crypto interaction compilation failed.' }
     & $java -cp $coreCp odc.CryptoInteractionRulesTest
     if ($LASTEXITCODE -ne 0) { throw 'Crypto interaction tests failed.' }
+    & $javac -source 8 -target 8 -encoding UTF-8 -cp $coreCp -d $tmp 'src/main/java/odc/RackAudioMix.java' 'src/main/java/odc/PowerAudioState.java' 'src/test/java/odc/RackAudioMixTest.java' 'src/test/java/odc/PowerAudioStateTest.java'
+    if ($LASTEXITCODE -ne 0) { throw 'Audio model compilation failed.' }
+    & $java -cp $coreCp odc.RackAudioMixTest
+    if ($LASTEXITCODE -ne 0) { throw 'Rack audio tests failed.' }
+    & $java -cp $coreCp odc.PowerAudioStateTest
+    if ($LASTEXITCODE -ne 0) { throw 'Power audio tests failed.' }
 } finally { Remove-Item -Recurse -Force $tmp }

@@ -137,3 +137,7 @@ esac
 
 "$JAVAC" -source 8 -target 8 -encoding UTF-8 -d "$TMP" src/main/java/odc/BalanceSyncPolicy.java src/test/java/odc/BalanceSyncPolicyTest.java
 "$JAVA" -cp "$CORE_CP" odc.BalanceSyncPolicyTest
+
+"$JAVAC" -source 8 -target 8 -encoding UTF-8 -cp "$CORE_CP" -d "$TMP" src/main/java/odc/RackAudioMix.java src/main/java/odc/PowerAudioState.java src/test/java/odc/RackAudioMixTest.java src/test/java/odc/PowerAudioStateTest.java
+"$JAVA" -cp "$CORE_CP" odc.RackAudioMixTest
+"$JAVA" -cp "$CORE_CP" odc.PowerAudioStateTest

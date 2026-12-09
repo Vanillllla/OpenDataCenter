@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.4.1-alpha'
+version = '0.8.5.2'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -430,3 +430,9 @@ task verifyRackAudioMix(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.RackAudioMixTest'
 }
 check.dependsOn verifyRackAudioMix
+
+task verifyPowerAudioState(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.PowerAudioStateTest'
+}
+check.dependsOn verifyPowerAudioState

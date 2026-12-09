@@ -1,3 +1,14 @@
+## 0.8.5.2 — Industrial Transformer & Power Grid Sounds (experimental, audio assets pending)
+
+- Extended the shared client audio engine to manage one continuous transformer source per complete powered multiblock, with identical sound identifiers and gains for T1–T3.
+- Added presentation-only startup/shutdown edges and one overload event per actual grid trip, with cooldown and duplicate packet suppression.
+- Rack audio groundwork is preserved; original recordings for both stages have not been bundled yet. No audio playback is claimed until licensed files are integrated.
+- Added independent audio-state tests and [audio documentation](docs/AUDIO_SYSTEM.md), including source candidates and limitations.
+
+## 0.8.5.1 — Dynamic Audio Engine & Server Rack Sounds (groundwork only; version was not released)
+
+- Added aggregated rack audio state, load-dependent gain, glass attenuation, client lifecycle and rack event handling. The preparatory commit retained 0.8.4.1-alpha pending audio assets.
+
 ## 0.8.4.1-alpha — Hardware Reliability Engine & Component Wear
 
 - Server parts receive a model-dependent lifetime on first powered operation. Wear follows the part across racks, saves and virtual data centers.

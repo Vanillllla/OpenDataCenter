@@ -138,7 +138,13 @@ final class PowerGrid {
             if(reason==GridProtection.TRIPPED&&!GridProtection.tripForCapacity(!sources.isEmpty(),virtualGroup!=null))return;
             PowerState.get(world).set(footprint,reason);
             // Include any loaded fragments of this previously verified physical grid.
-            for(Domain d:topology(world).domains)if(!Collections.disjoint(footprint,d.footprint))d.applyOff(reason);
+            Tiles.Owned audioAnchor=null;
+            for(Domain d:topology(world).domains)if(!Collections.disjoint(footprint,d.footprint)){
+                if(reason==GridProtection.TRIPPED&&d.state==GridProtection.ON)
+                    for(Source source:d.sources)audioAnchor=PowerAudioEvents.anchor(audioAnchor,source);
+                d.applyOff(reason);
+            }
+            if(reason==GridProtection.TRIPPED)PowerAudioEvents.trip(audioAnchor);
         }
         private void applyOff(int reason){
             boolean transition=state==GridProtection.ON;
