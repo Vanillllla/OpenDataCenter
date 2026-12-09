@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.3.5-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.3.6-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -78,10 +78,6 @@ The OMazon laptop app lets modpack authors sell vanilla and modded items for NCo
 
 ### Roadmap
 
-<div align="center">
-<img src="docs/art/roadmap-en.webp" alt="OpenDataCenter development roadmap" width="100%">
-</div>
-
 | Version | Milestone | Status |
 | --- | --- | --- |
 | 0.5.x | DataOS, compute pools, tasks, event log and wallet overview | Implemented in source |
@@ -93,16 +89,14 @@ The OMazon laptop app lets modpack authors sell vanilla and modded items for NCo
 | **0.7.2.x** | Portable laptop and ODNS Market | **ODNS catalogue and purchases implemented; game checks pending** |
 | **0.7.3.x** | Wallets and physical Crypto Key | **USB ports and both wallet withdrawals implemented; game checks pending** |
 | **0.7.4.x** | Cryptocurrency exchange | **Open by Biit implemented; game checks pending** |
-| **0.7.5.x** | Bugfixes & Economy Improvements | **In progress: physical Crypto Key interaction and power stability** |
 | 0.7.6.1–0.7.6.11 | JSON balance, difficulty profiles, pool task failover, ODNS promotions, prebuilt servers, custom configurator and shopping cart | Implemented in source |
-| **0.7.6.x** | Survival progression, balance tuning, previous-stage fixes and agreed improvements | **In progress** |
-| 0.8.1 | Energy integrations (HBM, Forge Energy and other energy mods) | Planned |
+| 0.8.1 | HBM and Forge Energy integrations | Implemented |
 | 0.8.2 | Built-in in-game mod guide | Full player manual and introductory book implemented in source; in-game checks pending |
-| 0.8.3 | Equipment sounds, mechanical interactions, UI audio and spatial ambience | Planned |
+| 0.8.3.x | OMazon Marketplace | Implemented |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The project owner has confirmed in-game checks for completed milestones. The scheduler and DataOS now use the durable financial ledger. Legacy balances are imported only when their owners can be determined; back up your world before upgrading. Audio is planned for 0.8.3, after energy integrations and the in-game guide. [Economy integration and migration](docs/ECONOMY_INTEGRATION_0712.md). Data centers are shared physical LANs, not player-owned equipment. Anyone who can access a live terminal can manage its account until terminal access controls are implemented. [Shared LAN accounts](docs/SHARED_LAN_ACCOUNTS.md). The laptop recipe uses three glass panes, two iron blocks, one diamond and three stone buttons. The introductory book can be crafted from a vanilla book; other survival equipment is sold through ODNS Market. [Starter guide](docs/STARTER_GUIDE.md). The laptop also includes the offline [ODC Manual](docs/ODC_MANUAL.md). The craftable, placeable laptop (right-click to use; Shift+right-click in air for portable use) provides a portable desktop and ODNS Market with a catalogue, filters and personal NCoin purchases; DataOS and NetOS laptop icons are inactive; Open by Biit is available on a placed laptop with an authenticated Crypto Key. [Laptop architecture](docs/LAPTOP_SHELL_0721.md). [ODNS configuration and recovery](docs/ODNS_MARKETPLACE.md).
+The craftable laptop opens with right-click when placed or Shift + right-click in the air when held. ODNS sells OpenDataCenter hardware and ready-built servers. OMazon reads custom vanilla and modded offers from the server’s config/odc/omazon/catalog/ directory. Both use the personal NCoin bank balance. [ODNS guide](docs/ODNS_MARKETPLACE.md) · [OMazon catalog setup](docs/OMAZON_MARKETPLACE.md) · [ODC Manual](docs/ODC_MANUAL.md)
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -159,15 +153,11 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 
 Отдельная программа [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tree/balance-editor) разрабатывается и собирается независимо от мода. Для работы с профилями можно открыть репозиторий, настройки сервера или JAR мода. В одиночной игре выберите профиль через **Esc → Mods → OpenDataCenter → Config** и заново откройте мир. [Настройка профилей](docs/BALANCE_PROFILES.md). [Команды экономики](docs/ECONOMY_COMMANDS.md).
 
-> **Альфа-версия:** перед обновлением создавайте резервную копию мира. Некоторые многоблочные устройства из старых версий необходимо переустановить и переподключить. Игровые проверки и тестирование интеграций продолжаются. Финансовое ядро интегрировано; маркет и баланс выживания ещё не завершены. Рецепт ноутбука на обычном верстаке: 3 стеклянные панели, 2 железных блока, 1 алмаз и 3 каменные кнопки. Вводная книга также создаётся из обычной книги; остальное оборудование для выживания приобретается в ODNS Market. [Стартовая книга](docs/STARTER_GUIDE.md). На ноутбуке доступна автономная [руководство ODC Manual](docs/ODC_MANUAL.md). [Миграция и технические ограничения](docs/ECONOMY_INTEGRATION_0712.md). Дата-центр определяется физической LAN, а не игроком, установившим оборудование. До реализации защиты терминала доступ к общему счёту открыт всем, кто может пользоваться терминалом. [Общие счета LAN](docs/SHARED_LAN_ACCOUNTS.md).
+> **Альфа-версия.** Перед обновлением сохраните резервную копию мира. Старые балансы импортируются по правилам миграции. [Миграция](docs/ECONOMY_INTEGRATION_0712.md) · [Общие счета LAN](docs/SHARED_LAN_ACCOUNTS.md)
 
 Через приложение OMazon автор сборки может продавать ванильные и модовые предметы за NCoin. Каталог настраивается на сервере через JSON. [Руководство по настройке магазина](docs/OMAZON_MARKETPLACE_RU.md)
 
 ### Дорожная карта
-
-<div align="center">
-<img src="docs/art/roadmap-ru.webp" alt="Дорожная карта развития OpenDataCenter" width="100%">
-</div>
 
 | Версия | Этап | Статус |
 | --- | --- | --- |
@@ -180,16 +170,14 @@ The project owner has confirmed in-game checks for completed milestones. The sch
 | **0.7.2.x** | Ноутбук и ODNS Market | **Каталог и покупки реализованы; игровые проверки впереди** |
 | **0.7.3.x** | Кошельки и физический Crypto Key | **Разъёмы и вывод обеих валют реализованы; игровые проверки впереди** |
 | **0.7.4.x** | Криптовалютная биржа | **Open by Biit реализована; игровые проверки впереди** |
-| **0.7.5.x** | Исправление ошибок и доработка экономики | **В работе: физическое подключение Crypto Key и стабильность питания** |
 | 0.7.6.1–0.7.6.11 | JSON-баланс, профили сложности, восстановление задач, акции, готовые серверы, конфигуратор и корзина ODNS | Реализовано в исходниках |
-| **0.7.6.x** | Прогрессия выживания, балансировка, исправления прежних этапов и согласованные доработки | **В работе** |
-| 0.8.1 | Энергетические интеграции (HBM, Forge Energy и другие энергетические моды) | Запланировано |
+| 0.8.1 | Интеграции HBM и Forge Energy | Реализовано |
 | 0.8.2 | Встроенный игровой гайд по моду | Вводная книга и полное игровое руководство в исходниках; проверка в игре впереди |
-| 0.8.3 | Звуки оборудования, механических взаимодействий, интерфейсов и пространственная аудиоатмосфера | Запланировано |
+| 0.8.3.x | OMazon Marketplace | Реализовано |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 
-Игровые проверки завершённых этапов подтверждены владельцем проекта. Экономическое ядро реализовано в исходниках; игровые начисления пока используют прежние балансы до этапа интеграции. Звуковое оформление — в 0.8.3, после энергетических интеграций и встроенного гайда. [Техническая документация ядра](docs/ECONOMY_CORE_0711.md).
+Установленный ноутбук открывается правой кнопкой, переносной — Shift + правой кнопкой в воздухе. ODNS продаёт оборудование и готовые серверы OpenDataCenter. OMazon загружает ванильные и модовые товары из серверной папки config/odc/omazon/catalog/. Оба магазина используют личный счёт NCoin. [ODNS](docs/ODNS_MARKETPLACE.md) · [Настройка OMazon](docs/OMAZON_MARKETPLACE_RU.md) · [ODC Manual](docs/ODC_MANUAL.md)
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)
 

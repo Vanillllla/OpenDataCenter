@@ -1,3 +1,8 @@
+## 0.8.3.6-alpha — Retire Legacy Storefront and Stale Documentation
+
+- Removed the disabled terminal storefront and its generated configuration. Preserved one-time imports of existing personal bank balances.
+- Updated the README and laptop manual to direct players to ODNS hardware and the server-configured OMazon catalog. Removed superseded documentation and roadmap images.
+
 ## 0.8.3.5-alpha — Marketplace Catalog Readability
 
 - Short locked-item labels fit catalog rows and grid cards. The layout toggle uses a drawn icon at every font setting.
@@ -489,7 +494,7 @@
 - Транзакции, атомарные пакеты, долговой учёт, устойчивые ключи операций, WAL с CRC и fsync, восстановление оборванного хвоста и контрольные снимки.
 - Финансовые UUID и привязки оборудования/задач независимо от терминального якоря; неоднозначное объединение блокируется. Подготовлены серверный адаптер и явный повторно безопасный импорт старых балансов.
 - Действующие начисления, магазин и DataOS пока не переключены на новое ядро. Новое хранилище не активируется автоматически, миграция и игровые проверки не заявлены завершёнными.
-- Добавлен автономный набор EconomyStoreTest (Java 8, Bash/PowerShell/Gradle). Проверки фактической сборки — в CI конкретного коммита. См. docs/ECONOMY_CORE_0711.md.
+- Добавлен автономный набор EconomyStoreTest (Java 8, Bash/PowerShell/Gradle). Проверки фактической сборки — в CI конкретного коммита. См. [интеграцию экономики](docs/ECONOMY_INTEGRATION_0712.md).
 
 ## 0.6.4.16-alpha — Emissive terminal displays
 

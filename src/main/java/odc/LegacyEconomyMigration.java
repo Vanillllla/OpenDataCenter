@@ -48,14 +48,6 @@ final class LegacyEconomyMigration {
         }
         return rows;
     }
-    static List<Row> marketRows(Market.Ledger old,String source){
-        List<Row> rows=new ArrayList<>();String s=scope(source);
-        for(Map.Entry<UUID,Long> e:old.legacyBalances().entrySet()){
-            if(e.getValue()<0)throw new IllegalStateException("Negative legacy bank balance");
-            if(e.getValue()>0)rows.add(new Row(s+":market",e.getKey(),Type.BANK_ACCOUNT,Currency.NCOIN,e.getValue(),false));
-        }
-        return rows;
-    }
     /** Every source row must be mapped explicitly, including orphan anchors and owner-wide debt. */
     static List<Receipt> apply(EconomyStore store,List<Row> rows,Map<String,UUID> destinations)throws IOException{
         List<Operation> ops=new ArrayList<>();Set<String> seen=new HashSet<>();

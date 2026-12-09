@@ -363,7 +363,7 @@ check({'gui','ground','firstperson_righthand','firstperson_lefthand','thirdperso
 check(any(e['faces'].get('north',{}).get('texture')=='#screen' for e in laptop['elements']),'laptop screen face')
 check(any(e['faces'].get('up',{}).get('texture')=='#keyboard' for e in laptop['elements']),'laptop keyboard face')
 check(read(root/'recipes/laptop.json')['result']['item']=='odc:laptop','laptop recipe output')
-check(all('gui.odc.laptop.market_pending' in lang and 'gui.odc.laptop.home' in lang for lang in langs),'laptop GUI translations')
+check(all('gui.odc.omazon.catalog' in lang and 'gui.odc.laptop.home' in lang for lang in langs),'laptop GUI translations')
 print('PASS: laptop model, recipe and localization')
 
 # Placed laptop must preserve every original face/UV and scale uniformly.

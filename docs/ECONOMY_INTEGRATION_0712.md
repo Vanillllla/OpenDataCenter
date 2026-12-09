@@ -6,7 +6,7 @@
 
 ## Authority and settlement (0.7.1.2)
 
-On a server, TaskData attaches a world-scoped FinanceRuntime to the single EconomyStore in the overworld save directory. Its per-dimension legacy wallet map and old Market.Ledger are retained only as migration inputs. Detached, headless legacy regression tests still use the old arithmetic. The previous in-game marketplace and conversion paths reject spending; this is deliberate until atomic item delivery (0.7.2) and exchange (0.7.4). Currency values remain long milli-coins.
+On a server, TaskData attaches a world-scoped FinanceRuntime to the single EconomyStore in the overworld save directory. Its per-dimension legacy wallet map and original personal bank balances are retained only as migration inputs. Detached, headless legacy regression tests still use the old arithmetic. The laptop marketplaces use personal NCoin bank accounts. Currency values remain long milli-coins.
 
 The existing ClusterScheduler and OfflineState settle only funded, admitted allocations. FinanceRuntime does not schedule resources. No pay is generated from cached rates at the start of a live cycle. Each funded full allocation accounts for one simulated second, at most once per job in that cycle. Existing contract, mining and service formulae and deadlines remain. Partial allocations are not paid; an unresolved financial domain does not receive payments. Bound service faults use existing penalty formulas. NCoin payments can repay center debt in the same atomic frame. The old owner-wide debt model is migrated only where a single center can be determined.
 

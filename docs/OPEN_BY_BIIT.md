@@ -1,6 +1,6 @@
 # Open by Biit — 0.7.4.2-alpha
 
-Open by Biit is the installed laptop's in-game exchange. It uses the 0.7.4.1 market and existing EconomyStore, not a second balance database. No real currency or network service. The desktop icon is visible but disabled without an authenticated physical Crypto Key. Portable Shift-right-click mode retains ODNS only; DataOS/NetOS remain inactive.
+Open by Biit is the installed laptop's in-game exchange. It uses the 0.7.4.1 market and existing EconomyStore, not a second balance database. No real currency or network service. The desktop icon is visible but disabled without an authenticated physical Crypto Key. In portable mode, Shift-right-click opens the laptop with ODNS, OMazon and ODC Manual.
 
 ## Application
 Dark interface with original geometric logo, KC/NC rate, personal NC balance, authenticated wallet KC balance, real-time scaled line chart of stored observations, hover timestamp/rate, and paged trade history. Green/rising and red/falling segments. Buy/sell dialogs accept KC quantity, show the available balance, valid quantity increment, estimated NC amount, and an explicit server quote followed by a separate confirmation. Exact arithmetic uses the existing ExchangeMarket.cost; no rounding spread. Changing quantity cancels the offer. A changed market period requires a new quote and confirmation. No automatic retry of a financial confirmation; if the result is uncertain, check history. Trade history is filtered to the current bank and wallet, limited by the existing ledger's retained history, not graph retention.

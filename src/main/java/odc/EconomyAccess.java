@@ -31,10 +31,10 @@ final class EconomyAccess {
         if(player==null||player.getGameProfile().getId()==null)throw new IllegalArgumentException("Missing server profile");
         EconomyStore store=get(player.world);
         EconomyStore.Account a=store.bank(player.getGameProfile().getName(),player.getGameProfile().getId());
-        // The old Market ledger is global, not per dimension. Only import an authenticated
+        // The legacy wallet data is global, not per dimension. Only import an authenticated
         // matching UUID; unknown/offline historical profiles remain frozen in the old file.
         UUID profile=player.getGameProfile().getId();
-        long amount=Market.Ledger.get(player.getServerWorld().getMinecraftServer().getWorld(0)).legacyRaw(profile);
+        long amount=LegacyBankData.get(player.getServerWorld().getMinecraftServer().getWorld(0)).legacyRaw(profile);
         String key="legacy:v1:global:market:"+profile+":NCOIN:balance";
         if(amount>0&&store.receipt(key)==null){
             EconomyStore.Receipt receipt=store.importLegacy(Collections.singletonList(EconomyStore.Operation.credit(key,EconomyStore.Kind.IMPORT_CREDIT,EconomyStore.Currency.NCOIN,amount,a.id,"migration:v1",0,null))).get(0);

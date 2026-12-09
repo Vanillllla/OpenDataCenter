@@ -91,15 +91,14 @@ public final class Client {
         }
         @Override public void initGui(){super.initGui();int type=menu.type;
             if(type==Menus.RACK){for(int i=0;i<9;i++){int x=Menus.Menu.rackX(i),y=Menus.Menu.rackY(i);button(10+i,x+49,y-1,32,18,"On");button(30+i,x+83,y-1,43,18,"Link");}for(int i=0;i<8;i++)button(50+i,12+i*34,138,32,17,"P"+(i+1));}
-            if(type==Menus.CONTROL){button(102,184,6,48,18,tr("refresh"));button(2,234,6,57,18,tr("market"));button(1,10,128,56,18,tr("start_all"));button(3,68,128,56,18,tr("stop_all"));button(100,192,128,23,18,"<");button(101,268,128,23,18,">");for(int i=0;i<5;i++){button(20+i,205,47+i*16,42,15,"Mine");button(30+i,249,47+i*16,41,15,"On");}}
-            if(type==Menus.MARKET){button(2,234,6,57,18,tr("back"));for(int i=0;i<4;i++)button(10+i,10+i*68,99,64,18,tr("buy"));}
+            if(type==Menus.CONTROL){button(102,184,6,48,18,tr("refresh"));button(1,10,128,56,18,tr("start_all"));button(3,68,128,56,18,tr("stop_all"));button(100,192,128,23,18,"<");button(101,268,128,23,18,">");for(int i=0;i<5;i++){button(20+i,205,47+i*16,42,15,"Mine");button(30+i,249,47+i*16,41,15,"On");}}
         }
         void button(int id,int x,int y,int w,int h,String label){buttonList.add(new GuiButton(id,guiLeft+x,guiTop+y,w,h,label));}
         @Override protected void actionPerformed(GuiButton b){if(b.enabled&&mc.playerController!=null)mc.playerController.sendEnchantPacket(menu.windowId,b.id);}
         @Override public void updateScreen(){super.updateScreen();int[] d=menu.data;for(GuiButton b:buttonList){int id=b.id;
             if(menu.type==Menus.RACK){if(id>=50){int i=id-50;b.visible=i<Hardware.ports(d[3]);b.enabled=b.visible;b.displayString=(d[5]==i?">":"")+(i+1)+":"+(d[40+i]>0?d[40+i]:"-");}else {int i=id>=30?id-30:id-10;ItemStack s=menu.getSlot(i).getStack();b.visible=i<d[0]&&Hardware.units(s)>0;b.enabled=b.visible;if(id>=30){b.displayString=d[20+i]>0?"P"+d[20+i]+" -":"+ P"+(d[5]+1);b.enabled=b.visible&&Hardware.nic(s)>0&&(d[20+i]>0||d[3]>0&&d[40+d[5]]==0);}else{b.displayString=(d[6]&(1<<i))!=0?tr("off_short"):tr("on_short");b.enabled=b.visible&&((d[6]&(1<<i))!=0||Hardware.state(s)==ServerSpec.READY);}}}
             if(menu.type==Menus.CONTROL){if(id>=20&&id<35){int i=id>=30?id-30:id-20,k=20+i*8;b.visible=d[k]==1;b.enabled=b.visible&&d[1]==1;b.displayString=id>=30?((d[k+5]&1)!=0?tr("off_short"):tr("on_short")):((d[k+5]&2)!=0?tr("stop_short"):tr("mine_short"));}else if(id==100)b.enabled=d[10]>0;else if(id==101)b.enabled=d[10]+1<d[11];else if(id==1||id==3)b.enabled=d[1]==1;}
-            if(menu.type==Menus.MARKET&&id>=10&&id<=13){int price=d[3+id-10];b.enabled=d[1]==1&&price>0&&d[0]>=price;b.displayString=price>0?amount(price):"--";}}
+            }
         }
         void panel(int x,int y,int w,int h,int c){Gui.drawRect(guiLeft+x,guiTop+y,guiLeft+x+w,guiTop+y+h,c);}
         void slot(int x,int y){panel(x-1,y-1,18,18,0xff687174);panel(x,y,16,16,0xff171c1e);}
@@ -165,7 +164,7 @@ public final class Client {
         }
         void label(String s,int x,int y,int c){fontRenderer.drawString(s,x,y,c);}
         void clipped(String s,int x,int y,int width,int c){label(fontRenderer.trimStringToWidth(s,width),x,y,c);}
-        @Override protected void drawGuiContainerForegroundLayer(int mx,int my){int[] d=menu.data;String name=menu.type==Menus.RACK?tr("rack")+" "+d[0]+"U":menu.type==Menus.WORKBENCH?tr("assembly"):menu.type==Menus.CONTROL?tr("control"):menu.type==Menus.MARKET?tr("market"):tr("station");label(name,10,11,TEXT);
+        @Override protected void drawGuiContainerForegroundLayer(int mx,int my){int[] d=menu.data;String name=menu.type==Menus.RACK?tr("rack")+" "+d[0]+"U":menu.type==Menus.WORKBENCH?tr("assembly"):menu.type==Menus.CONTROL?tr("control"):tr("station");label(name,10,11,TEXT);
             if(menu.type==Menus.RACK){label(d[2]+" / "+d[1]+" W | "+tr("switch")+": "+(d[4]==1?"ON":"OFF"),12,27,MUTED);for(int i=0;i<d[0]&&i<9;i++){int x=Menus.Menu.rackX(i),y=Menus.Menu.rackY(i),start=d[10+i]-1;ItemStack s=menu.getSlot(i).getStack();label((i+1)+"U",x+19,y+3,MUTED);if(Hardware.units(s)>0)label((d[7]&(1<<i))!=0?"●":"·",x+39,y+3,(d[8]&(1<<i))!=0?GREEN:MUTED);else if(Hardware.switchTier(s)>0)clipped("SW "+SwitchLimits.label(Hardware.switchTier(s)),x+43,y+3,76,d[4]==1?GREEN:MUTED);else if(start>=0)clipped("↑ "+(start+1)+"U",x+45,y+3,70,MUTED);}if(d[3]==0)label(tr("no_switch"),12,141,AMBER);else clipped(tr("port_hint"),156,122,133,MUTED);}
             else if(menu.type==Menus.WORKBENCH){
                 label(mc.player.inventory.getDisplayName().getUnformattedText(),AssemblyGuiLayout.INVENTORY_X+8,AssemblyGuiLayout.INVENTORY_Y+3,0x404040);
@@ -191,8 +190,7 @@ public final class Client {
                 if(c!=null)clipped("PSU: "+c.psuSlots()+" | FAN: "+c.fanSlots()+" | "+(c.liquid()?tr("liquid_yes"):tr("liquid_no")),11,statusY+24,278,MUTED);
                 for(int i=0;i<ServerSpec.COUNT;i++)if(HardwareDamage.broken(menu.getSlot(i+1).getStack()))label("!",Menus.Menu.partX(i)+11,Menus.Menu.partY(i),0xffff4444);
             }
-            else if(menu.type==Menus.CONTROL){clipped((d[1]==1?"ONLINE":"OFFLINE")+" | "+amount(d[0])+" NTC | "+d[8]+" H/s | "+d[2]+" W",12,27,276,d[1]==1?GREEN:RED);clipped("WAN "+d[5]+" | LAN "+d[6]+" | "+d[7]+" Mb/s | "+d[4]+" SRV",12,37,276,MUTED);for(int i=0;i<5;i++){int k=20+i*8;if(d[k]==0)continue;clipped(d[k+1]+","+d[k+2]+","+d[k+3]+" / U"+d[k+4],12,51+i*16,112,TEXT);clipped(tr("status."+d[k+6])+" "+d[k+7],125,51+i*16,77,MUTED);}label((d[10]+1)+"/"+Math.max(1,d[11]),219,133,TEXT);clipped(amount(d[9])+" NTC/s",130,133,61,GREEN);}
-            else if(menu.type==Menus.MARKET){label(tr("wallet",amount(d[0])),12,35,GREEN);label(d[1]==1?tr("market_hint"):tr("offline"),12,49,MUTED);}
+            else if(menu.type==Menus.CONTROL){clipped((d[1]==1?"ONLINE":"OFFLINE")+" | "+amount(d[0])+" NCoin | "+d[8]+" H/s | "+d[2]+" W",12,27,276,d[1]==1?GREEN:RED);clipped("WAN "+d[5]+" | LAN "+d[6]+" | "+d[7]+" Mb/s | "+d[4]+" SRV",12,37,276,MUTED);for(int i=0;i<5;i++){int k=20+i*8;if(d[k]==0)continue;clipped(d[k+1]+","+d[k+2]+","+d[k+3]+" / U"+d[k+4],12,51+i*16,112,TEXT);clipped(tr("status."+d[k+6])+" "+d[k+7],125,51+i*16,77,MUTED);}label((d[10]+1)+"/"+Math.max(1,d[11]),219,133,TEXT);clipped(amount(d[9])+" NCoin/s",130,133,61,GREEN);}
             else {label(d[0]==1?tr("online"):tr("offline"),12,35,d[0]==1?GREEN:RED);label(d[1]+" Mb/s WAN | "+d[3]+" W",12,51,TEXT);label("Grid: "+d[2]+" W",12,66,MUTED);}
         }
         @Override public void drawScreen(int x,int y,float f){

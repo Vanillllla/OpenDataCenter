@@ -1732,6 +1732,10 @@
           "text": "market.b2"
         },
         {
+          "type": "text",
+          "text": "market.b3"
+        },
+        {
           "type": "link",
           "text": "configurator.title",
           "target": "configurator"

@@ -238,7 +238,7 @@ public final class Tiles {
         @Override public boolean onlyOpsCanSetNbt(){return true;}
         @Override public NBTTagCompound getUpdateTag(){return usb.publicTag(super.getUpdateTag());}
         UUID id=UUID.randomUUID();
-        int[] miningStats=new int[6]; // assigned, active, effective work, allocated Mbps, milli-NTC/s, requested Mbps
+        int[] miningStats=new int[6]; // assigned, active, effective work, allocated Mbps, milli-NCoin/s, requested Mbps
         int racks, servers, uplink, switching, networkUsed, clusterPower;
         @Override int idlePower(){return NetworkEquipment.dataosWatts();}
         void resetCycle(){Arrays.fill(miningStats,0);racks=servers=uplink=switching=networkUsed=clusterPower=0;}
