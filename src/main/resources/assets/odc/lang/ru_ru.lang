@@ -1348,3 +1348,6 @@ gui.odc.omazon.stock=Недостаточный запас.
 gui.odc.omazon.limit=В корзине может быть до 32 разных товаров.
 gui.odc.omazon.unavailable=Закрыто
 gui.odc.manual.market.b3=OMazon на том же ноутбуке продаёт ванильные и модовые предметы из серверного каталога config/odc/omazon/catalog/. У ODNS отдельный ассортимент оборудования.
+jei.odc.purchase=Покупка в магазине
+jei.odc.purchase.shop=Купить в %s
+jei.odc.purchase.bundle=Доступно в составе набора

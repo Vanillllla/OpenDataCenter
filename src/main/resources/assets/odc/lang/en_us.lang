@@ -1348,3 +1348,6 @@ gui.odc.omazon.stock=Insufficient stock.
 gui.odc.omazon.limit=Cart holds up to 32 different products.
 gui.odc.omazon.unavailable=Locked
 gui.odc.manual.market.b3=OMazon on the same laptop sells vanilla and modded items selected by the server administrator. The catalog is configured in config/odc/omazon/catalog/. ODNS has its own hardware catalog.
+jei.odc.purchase=Store purchase
+jei.odc.purchase.shop=Buy at %s
+jei.odc.purchase.bundle=Available as part of a bundle

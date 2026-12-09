@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.3.10-alpha";
+    public static final String ID="odc", VERSION="0.8.3.11-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static OmazonCatalog omazon;
@@ -59,7 +59,7 @@ public final class ODC {
         GameRegistry.registerTileEntity(Tiles.NetworkTerminal.class,new ResourceLocation(ID,"network_terminal"));
         GameRegistry.registerTileEntity(Tiles.Station.class,new ResourceLocation(ID,"network_station"));
         NetworkRegistry.INSTANCE.registerGuiHandler(this,new Menus.Handler());
-        RackInteraction.init();OdnsPackets.register();OmazonPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
+        RackInteraction.init();OdnsPackets.register();OmazonPackets.register();StoreOfferPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
     }
     @Mod.EventHandler public void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent event){
         try{
@@ -92,7 +92,7 @@ public final class ODC {
         EconomyCommands.register(e);
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){
-        OmazonPackets.market=null;omazon=null;BalancePackets.stop();BalanceCatalog.activateServer(null);OdnsMarket.reset();ExchangeRuntime.reset();EconomyAccess.closeAll();
+        StoreOfferPackets.stop();OmazonPackets.market=null;omazon=null;BalancePackets.stop();BalanceCatalog.activateServer(null);OdnsMarket.reset();ExchangeRuntime.reset();EconomyAccess.closeAll();
     }
     @SubscribeEvent public static void blocks(RegistryEvent.Register<Block> e){e.getRegistry().registerAll(Hardware.BLOCKS);e.getRegistry().registerAll(Hardware.TOWER_SECTIONS);}
     @SubscribeEvent public static void items(RegistryEvent.Register<Item> e){

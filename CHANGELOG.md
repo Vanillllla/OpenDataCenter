@@ -1,3 +1,7 @@
+## 0.8.3.11-alpha — Store Purchase Sources in JEI
+
+- Added a purchase category for ODNS and OMazon in JEI-compatible recipe viewers. The laptop is shown as the required item, and the active server catalogue supplies the shop and item variants.
+
 ## 0.8.3.10-alpha — Remove OMazon Orders Tab
 
 - Removed the Orders screen from the laptop. Payment, delivery and server-side order records continue to work.

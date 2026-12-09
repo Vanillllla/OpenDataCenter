@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.3.10-alpha'
+version = '0.8.3.11-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -16,8 +16,15 @@ minecraft {
         server { workingDirectory project.file('run-server'); property 'forge.logging.console.level', 'info' }
     }
 }
-repositories { maven { url = 'https://maven.minecraftforge.net/' }; mavenCentral() }
-dependencies { minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860' }
+repositories {
+    maven { url = 'https://maven.minecraftforge.net/' }
+    mavenCentral()
+    maven { url = 'https://maven.blamejared.com/' }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+    compileOnly fg.deobf('mezz.jei:jei_1.12.2:4.16.1.1013:api')
+}
 jar.finalizedBy('reobfJar')
 
 // Plain Java regression suite; no JUnit dependency. Also executable offline via tools/test-core.*.

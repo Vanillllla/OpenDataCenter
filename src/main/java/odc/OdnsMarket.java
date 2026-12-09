@@ -98,6 +98,17 @@ final class OdnsMarket {
         }
         catalogue=Collections.unmodifiableMap(map);return catalogue;
     }
+    static void collectStoreOffers(List<StoreOffers.Offer> offers)throws IOException{
+        for(Product product:baseCatalogue().values()){
+            ItemStack item;
+            if(product.prebuilt()){
+                BalanceEconomy.ServerOffer offer=BalanceEconomy.current().serverOffers.get(product.id);
+                item=orderStack(new OdnsJournal.Line(offer.chassis,0,1,offer.components(),false));
+            }else item=stack(product.itemId(),product.metadata,1);
+            offers.add(new StoreOffers.Offer(StoreOffers.Shop.ODNS,item,false));
+        }
+    }
+
     static Promotions promotions(net.minecraft.world.World world)throws IOException{return OdnsPromotions.get(world,baseCatalogue());}
     static Map<String,Product> catalogue(EconomyStore store,net.minecraft.world.World world)throws IOException{
         BigDecimal effective=worldMultiplier(store);Promotions promo=promotions(world);

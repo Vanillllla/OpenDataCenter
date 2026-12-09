@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.3.10-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.3.11-alpha**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -74,7 +74,7 @@ The standalone [Balance Editor](https://github.com/Vanillllla/OpenDataCenter/tre
 
 > **Alpha notice:** Back up existing worlds before updating. Some multiblock equipment from older versions must be placed and connected again. In-game and external-mod integration tests remain ongoing. Survival progression and the full economy are not yet finalized.
 
-The OMazon laptop app lets modpack authors sell vanilla and modded items for NCoin using a server-side JSON catalog. [Marketplace configuration guide](docs/OMAZON_MARKETPLACE.md)
+The OMazon laptop app lets modpack authors sell vanilla and modded items for NCoin using a server-side JSON catalog. In JEI or HEI, open the recipes for a sold item with **R** and select **Store purchase** to see the laptop and shop. NEI setups use the JEI recipe viewer. [Marketplace configuration guide](docs/OMAZON_MARKETPLACE.md)
 
 ### Roadmap
 
@@ -155,7 +155,7 @@ The craftable laptop opens with right-click when placed or Shift + right-click i
 
 > **Альфа-версия.** Перед обновлением сохраните резервную копию мира. Старые балансы импортируются по правилам миграции. [Миграция](docs/ECONOMY_INTEGRATION_0712.md) · [Общие счета LAN](docs/SHARED_LAN_ACCOUNTS.md)
 
-Через приложение OMazon автор сборки может продавать ванильные и модовые предметы за NCoin. Каталог настраивается на сервере через JSON. [Руководство по настройке магазина](docs/OMAZON_MARKETPLACE_RU.md)
+Через приложение OMazon автор сборки может продавать ванильные и модовые предметы за NCoin. Каталог настраивается на сервере через JSON. В JEI или HEI нажмите **R** над товаром и выберите **«Покупка в магазине»**, чтобы увидеть ноутбук и название магазина. В сборках с NEI подсказка доступна через просмотрщик JEI. [Руководство по настройке магазина](docs/OMAZON_MARKETPLACE_RU.md)
 
 ### Дорожная карта
 

@@ -245,9 +245,50 @@ public final class OmazonTest {
         }
     }
 
+    static void recipeViewerOffers(Path root)throws Exception{
+        OmazonCatalog catalog=OmazonCatalog.load(root,registry);
+        JsonObject bundle=json("{'id':'jei_bundle','price':2,'categories':['wood'],'items':[{'item':'minecraft:log','meta':1,'count':4},{'item':'minecraft:glass','count':3}]}");
+        catalog.products.put("jei_bundle",new OmazonCatalog.Product(bundle,registry,catalog.categories.keySet()));
+        List<StoreOffers.Offer> offers=new ArrayList<>();
+        StoreOffers.collectOMazon(catalog,offers);
+        StoreOffers.Offer secondShop=new StoreOffers.Offer(StoreOffers.Shop.ODNS,new ItemStack(Items.IRON_INGOT),false);
+        offers.add(secondShop);
+        offers.add(secondShop);
+        NBTTagCompound tag=new NBTTagCompound();
+        tag.setString("note","tagged");
+        ItemStack tagged=new ItemStack(Items.BOOK);
+        tagged.setTagCompound(tag);
+        offers.add(new StoreOffers.Offer(StoreOffers.Shop.OMAZON,tagged,false));
+        for(int i=0;i<80;i++){
+            ItemStack log=new ItemStack(net.minecraft.init.Blocks.LOG);
+            NBTTagCompound extra=new NBTTagCompound();
+            extra.setInteger("variant",i);
+            extra.setByteArray("data",new byte[750]);
+            log.setTagCompound(extra);
+            offers.add(new StoreOffers.Offer(StoreOffers.Shop.OMAZON,log,false));
+        }
+        List<byte[]> pages=StoreOfferPackets.encode(offers);
+        check(pages.size()>1,"large offer catalogue is split into pages");
+        List<StoreOffers.Offer> decoded=new ArrayList<>();
+        for(byte[] page:pages){
+            check(page.length<=StoreOfferPackets.PAGE_BYTES,"bounded recipe viewer packet");
+            StoreOfferPackets.decode(page,decoded);
+        }
+        StoreOffers index=new StoreOffers(decoded);
+        List<StoreOffers.Offer> iron=index.sources(new ItemStack(Items.IRON_INGOT));
+        check(iron.size()==2&&iron.get(0).shop!=iron.get(1).shop,"both stores are visible without duplicate offers");
+        List<StoreOffers.Offer> spruce=index.sources(new ItemStack(net.minecraft.init.Blocks.LOG,1,1));
+        check(spruce.size()==1&&spruce.get(0).bundle,"bundle entry keeps metadata and its bundle indication");
+        check(index.sources(new ItemStack(net.minecraft.init.Blocks.LOG,1,3)).isEmpty(),"unsold metadata variant");
+        check(index.sources(tagged).size()==1&&index.sources(new ItemStack(Items.BOOK)).size()==1,"tagged offer survives sync");
+        ItemStack other=tagged.copy();other.getTagCompound().setString("note","different");
+        check(index.sources(other).isEmpty()&&index.sources(new ItemStack(Items.STICK)).isEmpty(),"unsold item and different exact tag");
+        check(new StoreOffers(Collections.emptyList()).sources(new ItemStack(Items.IRON_INGOT)).isEmpty(),"empty connection catalogue");
+    }
+
     public static void main(String[] args)throws Exception{
         Bootstrap.register();Path temp=Files.createTempDirectory("odc-omazon-");
-        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));cartLineDisplay();categoryNavigation(temp.resolve("category-config"));search();System.out.println("PASS OMazon: "+checks+" checks");}
+        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));cartLineDisplay();categoryNavigation(temp.resolve("category-config"));recipeViewerOffers(temp.resolve("recipe-config"));search();System.out.println("PASS OMazon: "+checks+" checks");}
         finally{EconomyStoreTest.cleanup(temp);}
     }
 }
