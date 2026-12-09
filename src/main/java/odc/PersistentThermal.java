@@ -14,8 +14,58 @@ import static odc.EventJournal.*;
 final class PersistentThermal {
     static final class Server {
         UUID id,owner; BlockPos pos; int rack,node=-1,idleWatts,fault;
-        int[] parts; ChassisSpec chassis; long broken;
+        int[] parts; ChassisSpec chassis; long broken,natural;
         ThermalEngine.State state;boolean powered;
+        RackWear.Ledger wear;
+        ReliabilityEngine.Owner wearOwner;
+        int netLimit=-1;
+
+        int[] functional(){return RackWear.functional(parts,natural);}
+        boolean thermallyDamaged(){return (broken&~natural)!=0;}
+        void stopWear(){if(wearOwner!=null)ReliabilityRuntime.engine().stop(id,wearOwner);}
+        void refreshNode(OfflineState.Snapshot snapshot,int[] working){
+            if(node<0)return;
+            TaskEngine.Node old=snapshot.nodes.get(node);
+            if(netLimit<0)netLimit=old.net;
+            snapshot.nodes.set(node,new TaskEngine.Node(old.id,old.rack,Math.min(netLimit,ServerSpec.nic(working)),working,old.pool,chassis));
+        }
+        void wearCycle(World world,TaskData data,OfflineState offline,OfflineState.Snapshot snapshot,Set<Integer> withheld){
+            if(!ODC.naturalWear)return;
+            if(!powered){stopWear();return;}
+            if(wear==null){
+                wear=new RackWear.Ledger(parts,null,null);
+                wear.disableOrphanedCooling(functional());
+            }
+            if(wearOwner==null)wearOwner=new ReliabilityEngine.Owner(){
+                @Override public boolean valid(){return powered&&offline.validVirtual(world,snapshot);}
+                @Override public void failed(int slot){
+                    natural|=1L<<slot;broken|=1L<<slot;
+                    int[] working=functional();
+                    wear.disableOrphanedCooling(working);
+                    int[] temperatures=state.snapshot();
+                    state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,working),Infrastructure.current().thermal.ambient);
+                    state.restore(temperatures,Infrastructure.current().thermal.ambient);
+                    snapshot.thermal.idleCache.remove(id);
+                    refreshNode(snapshot,working);
+                    boolean ready=RackWear.state(chassis,parts,working,broken&~natural)==ServerSpec.READY;
+                    TaskEngine.Node idleNode=new TaskEngine.Node(id,rack,0,working,null,chassis);
+                    int watts=ready?idleNode.inputWatts(idleNode.watts(0,0)):0;
+                    if(node<0)idleWatts=Math.max(0,watts);
+                    if(!ready||watts<0){
+                        powered=false;
+                        offline.faults.put(id,watts<0?ComputeEngine.PSU_OVERLOAD:ComputeEngine.HARDWARE_FAILURE);
+                        data.serverStopped(id,false);
+                    }
+                    PhysicalNetwork.virtualServerWear(world,pos,id,ServerSpec.nic(working),ready&&watts>=0);
+                    offline.pendingThermal.put(id,Server.this);
+                    offline.markDirty();
+                    data.record(snapshot.owner,snapshot.anchor,id,Level.ERROR,Category.HARDWARE,Target.SERVER,"natural_wear",
+                        Part.at(parts[slot]).name+" #"+(slot+1),-1,0);
+                }
+            };
+            wear.device.initialize(java.util.concurrent.ThreadLocalRandom.current()::nextDouble,ODC.lifetimeMultiplier);
+            if(!ReliabilityRuntime.engine().operated(id,wear.device,wearOwner,ReliabilityRuntime.tick(),RackWear.STEP)&&node>=0)withheld.add(node);
+        }
         Server(UUID id,UUID owner,BlockPos pos,int rack,ChassisSpec chassis,int[] parts){
             this(id,owner,pos,rack,chassis,parts,new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),Infrastructure.current().thermal.ambient));
         }
@@ -25,7 +75,11 @@ final class PersistentThermal {
         NBTTagCompound write(){
             NBTTagCompound n=new NBTTagCompound();n.setUniqueId("Id",id);n.setUniqueId("Owner",owner);n.setLong("Pos",pos.toLong());
             n.setInteger("Rack",rack);n.setInteger("Node",node);n.setInteger("Idle",idleWatts);n.setInteger("Fault",fault);n.setLong("Broken",broken);
-            n.setString("Chassis",chassis.id);n.setIntArray("Parts",parts);n.setIntArray("Temps",state.snapshot());return n;
+            n.setString("Chassis",chassis.id);n.setIntArray("Parts",parts);n.setIntArray("Temps",state.snapshot());
+            n.setLong("Natural",natural);
+            if(netLimit>=0)n.setInteger("NetLimit",netLimit);
+            if(wear!=null)n.setTag("Wear",wear.write(parts));
+            return n;
         }
         static Server read(NBTTagCompound n){
             if(!n.hasUniqueId("Id")||!n.hasUniqueId("Owner"))return null;
@@ -35,7 +89,16 @@ final class PersistentThermal {
             Server s=new Server(n.getUniqueId("Id"),n.getUniqueId("Owner"),BlockPos.fromLong(n.getLong("Pos")),n.getInteger("Rack"),c,parts);
             s.node=n.getInteger("Node");s.idleWatts=Math.max(0,n.getInteger("Idle"));s.fault=n.getInteger("Fault");
             if(s.fault!=0&&s.fault!=ComputeEngine.OVERHEAT&&s.fault!=ComputeEngine.HARDWARE_FAILURE)return null;
-            for(int i=0;i<parts.length;i++)if(Part.at(parts[i]).electronic()&&(n.getLong("Broken")&(1L<<i))!=0)s.broken|=1L<<i;
+            for(int i=0;i<parts.length;i++)if(parts[i]>0&&(n.getLong("Broken")&(1L<<i))!=0){
+                if((n.getLong("Natural")&(1L<<i))!=0)s.natural|=1L<<i;
+                if(Part.at(parts[i]).electronic()||(s.natural&(1L<<i))!=0)s.broken|=1L<<i;
+            }
+            if(s.natural!=0)s.state=new ThermalEngine.State(ServerSpec.thermalProfile(c,s.functional()),Infrastructure.current().thermal.ambient);
+            if(n.hasKey("Wear",9)){
+                s.wear=new RackWear.Ledger(parts,null,n.getTagList("Wear",10));
+                s.wear.disableOrphanedCooling(s.functional());
+            }
+            if(n.hasKey("NetLimit"))s.netLimit=n.getInteger("NetLimit");
             s.state.restore(temps,Infrastructure.current().thermal.ambient);return s;
         }
     }
@@ -73,9 +136,10 @@ final class PersistentThermal {
                 int[] parts=e.parts;boolean valid=true;for(int p:parts)if(p<0){valid=false;break;}if(!valid)continue;
                 UUID id=ClusterScheduler.serverId(item);Server record=prior.get(id);
                 if(record==null||record.state!=e.state||!record.pos.equals(rack.getPos())||record.rack!=ri)record=new Server(id,s.owner,rack.getPos(),ri,e.chassis,parts,e.state);
-                record.broken=e.broken;record.fault=HardwareDamage.fault(item);record.idleWatts=0;
+                record.stopWear();record.wearOwner=null;
+                record.broken=e.broken;record.natural=e.natural;record.wear=e.wear;record.fault=HardwareDamage.fault(item);record.idleWatts=0;
                 record.node=indices.getOrDefault(record.id,-1);
-                if(record.node<0&&record.fault==0&&record.broken==0&&(rack.poweredMask&(1<<b))!=0){
+                if(record.node<0&&record.fault==0&&!record.thermallyDamaged()&&(rack.poweredMask&(1<<b))!=0){
                     record.idleWatts=Math.max(0,rack.powerUsed[b]);
                     int g=s.gridByRack[ri];if(g>=0){
                         OfflineState.Group group=s.groups.get(g);
@@ -105,7 +169,7 @@ final class PersistentThermal {
         byRack=new LiquidCore.Loop[count];for(Contour c:contours)for(int r:c.racks)byRack[r]=c.loop;
     }
     void addIdleDemand(OfflineState.Snapshot s,OfflineState offline,long[] demand){
-        for(Server server:servers)if(server.node<0&&server.idleWatts>0&&server.fault==0&&server.broken==0&&!offline.faults.containsKey(server.id)){
+        for(Server server:servers)if(server.node<0&&server.idleWatts>0&&server.fault==0&&!server.thermallyDamaged()&&!offline.faults.containsKey(server.id)){
             int g=s.gridByRack[server.rack];if(g>=0)demand[g]=PersistentPower.demand(demand[g],server.idleWatts);
         }
     }
@@ -115,7 +179,7 @@ final class PersistentThermal {
         int factor=domains[g].budget.factor;long old=prefix[g];prefix[g]=PowerEngine.sum(old,watts);
         return PowerEngine.scale(prefix[g],factor)-PowerEngine.scale(old,factor);
     }
-    void step(World w,TaskData data,OfflineState offline,OfflineState.Snapshot s,TaskEngine.Plan plan,Set<Integer> excluded,PowerGrid.Domain[] domains,boolean passive,boolean onlyUnloaded){
+    void step(World w,TaskData data,OfflineState offline,OfflineState.Snapshot s,TaskEngine.Plan plan,Set<Integer> excluded,PowerGrid.Domain[] domains,boolean passive,boolean onlyUnloaded,Set<Integer> withheld){
         long tick=w.getTotalWorldTime();if(lastTick==tick)return;lastTick=tick;
         boolean bypass=!ODC.requireEnergy;
         long[] prefix=new long[domains.length];for(int g=0;g<prefix.length;g++)prefix[g]=s.groups.get(g).fixed;
@@ -133,7 +197,7 @@ final class PersistentThermal {
         // Each virtual node is processed once, using the same plan DC array.
         // Unallocated idle servers have cached DC computed only on demand.
         for(Server server:servers){
-            if(onlyUnloaded&&w.isBlockLoaded(server.pos)){syncLoaded(w,server);continue;}
+            if(onlyUnloaded&&w.isBlockLoaded(server.pos)){server.stopWear();syncLoaded(w,server);continue;}
             int g=s.gridByRack[server.rack],nominal=0;int[] dc=null;
             if(!passive&&server.fault==0&&server.broken==0&&!offline.faults.containsKey(server.id)){
                 if(server.node>=0&&plan!=null&&!excluded.contains(server.node)){nominal=plan.power[server.node];dc=plan.dcWatts[server.node];}
@@ -148,8 +212,11 @@ final class PersistentThermal {
         for(Server server:servers){
             if(onlyUnloaded&&w.isBlockLoaded(server.pos))continue;
             server.state.finish(Infrastructure.current().thermal.ambient,byRack[server.rack]);
-            ThermalProtection.Accident accident=ThermalProtection.evaluate(server.state,server.powered,server.fault!=0,server.broken,Infrastructure.current().thermal.failurePercent,w.rand::nextInt);
+            ThermalProtection.Accident accident=ThermalProtection.evaluate(server.state,server.powered,server.fault!=0,server.broken&~server.natural,server.broken,Infrastructure.current().thermal.failurePercent,w.rand::nextInt);
             if(accident!=null){
+                server.stopWear();
+                if(server.wear!=null)server.wear.overheat(accident.damage);
+                server.powered=false;
                 server.broken|=accident.damage;server.fault=accident.reason();offline.faults.put(server.id,server.fault);
                 if(server.node>=0)excluded.add(server.node);
                 data.serverStopped(server.id,false);
@@ -161,6 +228,7 @@ final class PersistentThermal {
                 }
                 offline.markDirty();
             }
+            server.wearCycle(w,data,offline,s,withheld);
             offline.pendingThermal.put(server.id,server);
         }
         Set<LiquidCore.Loop> liveLoops=Collections.newSetFromMap(new IdentityHashMap<LiquidCore.Loop,Boolean>());
@@ -178,12 +246,12 @@ final class PersistentThermal {
     private static void syncLoaded(World w,Server record){
         TileEntity tile=w.getTileEntity(record.pos);if(!(tile instanceof Tiles.Rack))return;Tiles.Rack rack=(Tiles.Rack)tile;
         for(int b=0;b<rack.capacity();b++)if(rack.isServer(b)){
-            ThermalRuntime.Entry e=rack.thermal[b];if(e!=null&&record.id.equals(ClusterScheduler.serverId(rack.slots.get(b)))&&e.chassis==record.chassis&&Arrays.equals(e.parts,record.parts)){record.state=e.state;record.broken=e.broken;record.fault=HardwareDamage.fault(e.item);return;}
+            ThermalRuntime.Entry e=rack.thermal[b];if(e!=null&&record.id.equals(ClusterScheduler.serverId(rack.slots.get(b)))&&e.chassis==record.chassis&&Arrays.equals(e.parts,record.parts)){record.state=e.state;record.broken=e.broken;record.natural=e.natural;record.wear=e.wear;record.fault=HardwareDamage.fault(e.item);return;}
         }
     }
     private final Map<UUID,int[]> idleCache=new HashMap<>();
     private int[] idle(Server s){
-        int[] dc=idleCache.get(s.id);if(dc==null){dc=new int[ServerSpec.COUNT];new TaskEngine.Node(s.id,s.rack,0,s.parts,null,s.chassis).watts(new BitSet(),0,dc);idleCache.put(s.id,dc);}return dc;
+        int[] dc=idleCache.get(s.id);if(dc==null){dc=new int[ServerSpec.COUNT];new TaskEngine.Node(s.id,s.rack,0,s.functional(),null,s.chassis).watts(new BitSet(),0,dc);idleCache.put(s.id,dc);}return dc;
     }
     /** Apply pending metadata before planning or extracting an item.
      * Validate physical location, UUID and model per slot; the builder is not an identity. */
@@ -199,11 +267,13 @@ final class PersistentThermal {
                 rack.enabledMask&=~(1<<b);rack.fault[b]=rack.status[b]=ComputeEngine.HARDWARE_FAILURE;HardwareDamage.latch(item,ComputeEngine.HARDWARE_FAILURE);
                 rack.markDirty();continue;
             }
-            boolean changed=false;
-            for(int i=0;i<parts.size();i++)if((s.broken&(1L<<i))!=0)changed|=HardwareDamage.mark(parts.get(i));
+            s.stopWear();
+            boolean changed=s.wear!=null&&s.wear.apply(parts);
+            for(int i=0;i<parts.size();i++)if((s.broken&(1L<<i))!=0)
+                changed|=HardwareDamage.mark(parts.get(i),(s.natural&(1L<<i))!=0?odc.api.FailureReason.NATURAL_WEAR:odc.api.FailureReason.OVERHEATING);
             if(changed)Hardware.writeParts(item,parts);
             if(s.fault!=0){HardwareDamage.latch(item,s.fault);rack.enabledMask&=~(1<<b);rack.fault[b]=rack.status[b]=s.fault;offline.faults.remove(id);}
-            HardwareDamage.checkpoint(item,s.state);rack.thermal[b]=null;
+            HardwareDamage.checkpoint(item,s.state);RackWear.stop(rack,b);rack.thermal[b]=null;
             offline.pendingThermal.remove(id);offline.markDirty();rack.changed();
         }
     }
@@ -222,7 +292,9 @@ final class PersistentThermal {
         for(int i=0;i<ss.tagCount();i++){
             Server a=Server.read(ss.getCompoundTagAt(i));
             if(a==null||!ids.add(a.id)||!s.owner.equals(a.owner)||!s.consumers.contains(a.pos)||a.rack<0||a.rack>=s.caps.length||a.node< -1||a.node>=s.nodes.size())return null;
-            if(a.node>=0){TaskEngine.Node node=s.nodes.get(a.node);if(!nodes.add(a.node)||!node.id.equals(a.id)||node.rack!=a.rack||node.chassis!=a.chassis||!Arrays.equals(node.parts,a.parts))return null;}
+            if(a.node>=0){TaskEngine.Node node=s.nodes.get(a.node);if(!nodes.add(a.node)||!node.id.equals(a.id)||node.rack!=a.rack||node.chassis!=a.chassis||!Arrays.equals(node.parts,a.functional()))return null;
+                if(OfflineState.balanceMatches(s)&&ServerSpec.state(a.chassis,a.parts)!=ServerSpec.READY)return null;
+            }
             result.servers.add(a);
         }
         if(nodes.size()!=s.nodes.size())return null;

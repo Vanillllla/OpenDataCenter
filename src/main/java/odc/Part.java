@@ -35,6 +35,7 @@ final class Part {
     final double conductance, resistance, heatCapacity;
     final ChassisSpec.Cooling cooling;
     private final int onboardNic;
+    final odc.api.ReliabilityProfile reliability;
 
     private Part(int index,Kind kind,String id,BalanceData data,BalanceData.Row row){
         this.index=index;
@@ -73,6 +74,8 @@ final class Part {
         heatCapacity=number(row,"heatCapacityJPerK");
         cooling=row!=null&&row.has("cooling")?ChassisSpec.Cooling.valueOf(row.text("cooling")):null;
         onboardNic=integer(row,"onboardNicMbps");
+        reliability=row==null?odc.api.ReliabilityProfile.DISABLED:new odc.api.ReliabilityProfile(
+            row.flag("wearEnabled"),row.whole("averageLifetimeHours"),row.number("lifetimeDeviationPercent"));
     }
 
     private static String text(BalanceData.Row row,String name){return row!=null&&row.has(name)?row.text(name):"";}

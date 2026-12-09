@@ -15,7 +15,7 @@ final class ThermalSafety {
             ItemStack item=rack.slots.get(bay);
             int bit=1<<bay,latched=HardwareDamage.fault(item);
             boolean running=(rack.enabledMask&rack.poweredMask&bit)!=0;
-            ThermalProtection.Accident accident=ThermalProtection.evaluate(entry.state,running,latched!=0,entry.broken,Infrastructure.current().thermal.failurePercent,rack.getWorld().rand::nextInt);
+            ThermalProtection.Accident accident=ThermalProtection.evaluate(entry.state,running,latched!=0,entry.broken&~entry.natural,entry.broken,Infrastructure.current().thermal.failurePercent,rack.getWorld().rand::nextInt);
             if(accident==null)continue;
             NonNullList<ItemStack> parts=Hardware.parts(item);
             long changed=0;
@@ -24,7 +24,10 @@ final class ThermalSafety {
             // Latch before any callbacks; keep cached physical profile (only NBT
             // damage changed). Never create or remove component items.
             HardwareDamage.latch(item,reason);
-            if(changed!=0){Hardware.writeParts(item,parts);entry.hardware=item.getTagCompound().getCompoundTag("Hardware");entry.broken|=changed;}
+            if(changed!=0){Hardware.writeParts(item,parts);entry.hardware=item.getTagCompound().getCompoundTag("Hardware");entry.broken|=changed;
+                if(entry.wear!=null){entry.wear.overheat(changed);entry.wear.savedClock=-1;}
+            }
+            RackWear.stop(rack,bay);
             ThermalRuntime.checkpoint(rack,bay);
             ClusterScheduler.trip(rack,bay,reason,data,false);
             rack.cpuUsed[bay]=rack.gpuUsed[bay]=rack.ramUsed[bay]=rack.diskUsed[bay]=rack.netUsed[bay]=rack.work[bay]=0;

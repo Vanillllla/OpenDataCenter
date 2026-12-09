@@ -9,7 +9,10 @@
     "ratedWatts": 8,
     "slotWidth": 1,
     "criticalTemperatureC": 60,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 768,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:hdd_seabait_barracuda_1",
@@ -21,7 +24,10 @@
     "ratedWatts": 9,
     "slotWidth": 1,
     "criticalTemperatureC": 65,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 768,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:hdd_eastern_digital_red_4",
@@ -33,7 +39,10 @@
     "ratedWatts": 10,
     "slotWidth": 1,
     "criticalTemperatureC": 65,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 864,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:hdd_seabait_ironwolf_8",
@@ -45,7 +54,10 @@
     "ratedWatts": 11,
     "slotWidth": 1,
     "criticalTemperatureC": 70,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 864,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:hdd_seabait_exos_12",
@@ -57,7 +69,10 @@
     "ratedWatts": 13,
     "slotWidth": 1,
     "criticalTemperatureC": 65,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 960,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:hdd_seabait_exos_titan_16",
@@ -69,6 +84,9 @@
     "ratedWatts": 15,
     "slotWidth": 1,
     "criticalTemperatureC": 70,
-    "heatCapacityJPerK": 120
+    "heatCapacityJPerK": 120,
+    "wearEnabled": true,
+    "averageLifetimeHours": 960,
+    "lifetimeDeviationPercent": 25
   }
 ]

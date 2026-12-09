@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.3.13-alpha";
+    public static final String ID="odc", VERSION="0.8.4.1-alpha";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static OmazonCatalog omazon;
@@ -36,6 +36,8 @@ public final class ODC {
     static int journalLimit=256;
     static int balanceSyncTimeoutSeconds=BalanceSyncPolicy.DEFAULT_SECONDS;
     static boolean requireEnergy=true;
+    static boolean naturalWear=true;
+    static double lifetimeMultiplier=1;
     static boolean giveStarterGuide=true;
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent e) {
         config=e.getModConfigurationDirectory().toPath();
@@ -48,6 +50,9 @@ public final class ODC {
         balanceSyncTimeoutSeconds=c.getInt("balanceSyncTimeoutSeconds","network",BalanceSyncPolicy.DEFAULT_SECONDS,
             BalanceSyncPolicy.MIN_SECONDS,BalanceSyncPolicy.MAX_SECONDS,"Real seconds to wait for a remote client's balance catalog acknowledgement. Local integrated-server connections do not need a transfer. Restart Minecraft/server after changing.");
         giveStarterGuide=c.getBoolean("giveStarterGuide","guide",true,"Give each player one introductory book per world, retrying when inventory space is available. Restart Minecraft/server after changing.");
+        naturalWear=c.getBoolean("enabled","reliability",true,"Enable natural wear independently of thermal damage. Restart after changing.");
+        double configuredLifetime=c.get("reliability","lifetimeMultiplier",1.0,"Multiplier for newly initialized component lifetimes.",0.01,100.0).getDouble();
+        lifetimeMultiplier=Double.isFinite(configuredLifetime)?Math.max(0.01,Math.min(100.0,configuredLifetime)):1.0;
         c.save();
         GameRegistry.registerTileEntity(Tiles.Rack.class,new ResourceLocation(ID,"rack"));
         GameRegistry.registerTileEntity(Tiles.Workbench.class,new ResourceLocation(ID,"workbench"));
@@ -62,6 +67,7 @@ public final class ODC {
         RackInteraction.init();OdnsPackets.register();OmazonPackets.register();StoreOfferPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
     }
     @Mod.EventHandler public void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent event){
+        ReliabilityRuntime.reset();
         try{
             LegacyBalance.migrate(config,forgeConfig);
             MinecraftServer server=event.getServer();
@@ -92,6 +98,7 @@ public final class ODC {
         EconomyCommands.register(e);
     }
     @Mod.EventHandler public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent e){
+        ReliabilityRuntime.reset();
         StoreOfferPackets.stop();OmazonPackets.market=null;omazon=null;BalancePackets.stop();BalanceCatalog.activateServer(null);OdnsMarket.reset();ExchangeRuntime.reset();EconomyAccess.closeAll();
     }
     @SubscribeEvent public static void blocks(RegistryEvent.Register<Block> e){e.getRegistry().registerAll(Hardware.BLOCKS);e.getRegistry().registerAll(Hardware.TOWER_SECTIONS);}

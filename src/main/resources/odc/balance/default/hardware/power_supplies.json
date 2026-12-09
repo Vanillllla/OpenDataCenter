@@ -6,7 +6,10 @@
     "outputWatts": 500,
     "efficiencyPercent": 80,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1272,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:psu_aerohot_vx650",
@@ -15,7 +18,10 @@
     "outputWatts": 650,
     "efficiencyPercent": 80,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1272,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:psu_corserror_rm750_gold",
@@ -24,7 +30,10 @@
     "outputWatts": 750,
     "efficiencyPercent": 90,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1440,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:psu_corserror_rm1000_gold",
@@ -33,7 +42,10 @@
     "outputWatts": 1000,
     "efficiencyPercent": 90,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1440,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:psu_supermacro_1200_platinum",
@@ -42,7 +54,10 @@
     "outputWatts": 1200,
     "efficiencyPercent": 92,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1608,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:psu_supermacro_1500_titanium",
@@ -51,6 +66,9 @@
     "outputWatts": 1500,
     "efficiencyPercent": 94,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 150
+    "heatCapacityJPerK": 150,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1608,
+    "lifetimeDeviationPercent": 25
   }
 ]

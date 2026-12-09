@@ -1347,3 +1347,9 @@ gui.odc.manual.market.b3=OMazon на том же ноутбуке продаёт
 jei.odc.purchase=Покупка в магазине
 jei.odc.purchase.shop=Купить в %s
 jei.odc.purchase.bundle=Доступно в составе набора
+
+tooltip.odc.failure.natural_wear=Причина: естественный износ
+tooltip.odc.failure.overheating=Причина: перегрев
+tooltip.odc.reliability.average=Средний ресурс: %s часов Minecraft
+gui.odc.reliability.faults=Неисправные комплектующие: %s
+gui.odc.reliability.event=Отказ из-за естественного износа — %s

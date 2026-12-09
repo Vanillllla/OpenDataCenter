@@ -14,7 +14,10 @@
     "onboardNicMbps": 0,
     "ratedWatts": 15,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2112,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_supermacro_x79",
@@ -31,7 +34,10 @@
     "onboardNicMbps": 0,
     "ratedWatts": 30,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2112,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_asbrick_x99_pro",
@@ -48,7 +54,10 @@
     "onboardNicMbps": 0,
     "ratedWatts": 40,
     "criticalTemperatureC": 88,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2208,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_supermacro_x612_dual",
@@ -65,7 +74,10 @@
     "onboardNicMbps": 1000,
     "ratedWatts": 65,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2208,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_asbrick_rack_ep2c612_ws",
@@ -82,7 +94,10 @@
     "onboardNicMbps": 1000,
     "ratedWatts": 75,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2208,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_asuspect_z890_extreme",
@@ -99,7 +114,10 @@
     "onboardNicMbps": 1000,
     "ratedWatts": 55,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2304,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_gigabite_sp6_titan",
@@ -116,7 +134,10 @@
     "onboardNicMbps": 1000,
     "ratedWatts": 75,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2304,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:board_supermacro_sp6_enterprise_dual",
@@ -133,6 +154,9 @@
     "onboardNicMbps": 1000,
     "ratedWatts": 100,
     "criticalTemperatureC": 100,
-    "heatCapacityJPerK": 180
+    "heatCapacityJPerK": 180,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2304,
+    "lifetimeDeviationPercent": 25
   }
 ]

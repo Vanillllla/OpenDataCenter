@@ -36,6 +36,25 @@ public final class PhysicalNetwork extends WorldSavedData {
     static PhysicalTopology.Pos pos(BlockPos p){return new PhysicalTopology.Pos(p.getX(),p.getY(),p.getZ());}
     static BlockPos block(PhysicalTopology.Pos p){return new BlockPos(p.x,p.y,p.z);}
     static void changed(World w,BlockPos p){if(w!=null&&!w.isRemote)pending.computeIfAbsent(w,k->new HashSet<>()).add(p.toImmutable());}
+    static void virtualServerWear(World world,BlockPos rack,UUID server,int nic,boolean canRun){
+        PhysicalNetwork data=get(world);
+        PhysicalTopology.Pos pos=pos(rack);
+        PhysicalTopology.Cell cell=data.topology.cell(pos);
+        if(cell==null)return;
+        List<PhysicalTopology.Device> devices=new ArrayList<>(cell.devices);
+        for(int i=0;i<devices.size();i++){
+            PhysicalTopology.Device old=devices.get(i);
+            if(old.type!=PhysicalTopology.Type.SERVER||!old.id.equals(server))continue;
+            int capacity=Math.min(nic,old.capacityMbps);
+            boolean online=canRun&&capacity>0&&old.powered;
+            if(capacity!=old.capacityMbps||online!=old.powered){
+                devices.set(i,new PhysicalTopology.Device(old.id,old.type,old.name,old.model,old.pos,old.dimension,capacity,
+                    online?Math.min(old.usedMbps,capacity):0,online,old.parent,old.slot,old.port,old.patchId,old.patchTier));
+                if(data.topology.put(pos,new PhysicalTopology.Cell(cell.kind,devices,cell.opticalMask)))data.markDirty();
+            }
+            return;
+        }
+    }
     static void blockAdded(World w,BlockPos p,Block b){if(w==null||w.isRemote)return;PhysicalTopology.Kind k=kind(b);if(k==null)return;PhysicalNetwork d=get(w);if(k==PhysicalTopology.Kind.DATA||k==PhysicalTopology.Kind.FIBER){if(d.topology.put(pos(p),new PhysicalTopology.Cell(k,Collections.emptyList())))d.markDirty();d.verify(pos(p),true);}changed(w,p);}
     static void blockRemoved(World w,BlockPos p,Block b){
         if(w==null||w.isRemote||kind(b)==null)return;

@@ -8,7 +8,10 @@
     "ratedWatts": 10,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1776,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nic_introll_ethernet_x2500",
@@ -19,7 +22,10 @@
     "ratedWatts": 12,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1776,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nic_introll_ethernet_x550",
@@ -30,7 +36,10 @@
     "ratedWatts": 14,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1920,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nic_melonox_connect_25",
@@ -41,7 +50,10 @@
     "ratedWatts": 16,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1920,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nic_melonox_connect_40",
@@ -52,7 +64,10 @@
     "ratedWatts": 18,
     "slotWidth": 1,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2064,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nic_melonox_connect_100",
@@ -63,6 +78,9 @@
     "ratedWatts": 20,
     "slotWidth": 1,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 40
+    "heatCapacityJPerK": 40,
+    "wearEnabled": true,
+    "averageLifetimeHours": 2064,
+    "lifetimeDeviationPercent": 25
   }
 ]

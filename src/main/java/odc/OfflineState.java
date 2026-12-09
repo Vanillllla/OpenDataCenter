@@ -88,11 +88,25 @@ public final class OfflineState extends WorldSavedData {
         OfflineState o=get(w);
         for(Snapshot s:new ArrayList<>(o.snapshots.values()))if(touches(s.positions,p)){
             boolean virtual=balanceMatches(s)&&o.active(TaskData.get(w),s)&&mode(w,s)!=PersistentPower.Mode.LIVE;
+            for(PersistentThermal.Server record:s.thermal.servers)record.stopWear();
             o.snapshots.remove(s.anchor);o.markDirty();
             if(virtual)for(int g=0;g<s.groups.size();g++)if(s.groups.get(g).cells.contains(p)&&!w.isBlockLoaded(p)) {
                 Group group=s.groups.get(g);
                 PowerGrid.cancel(w,group.cells);
                 o.trip(w,TaskData.get(w),s,g,"Verified electrical topology changed");
+            }
+        }
+    }
+    static void refreshWear(World world,Tiles.Rack rack,ThermalRuntime.Entry entry){
+        OfflineState offline=get(world);
+        UUID id=ClusterScheduler.serverId(entry.item);
+        for(Snapshot snapshot:offline.snapshots.values())if(snapshot.consumers.contains(rack.getPos())){
+            for(PersistentThermal.Server record:snapshot.thermal.servers)if(record.id.equals(id)){
+                record.natural=entry.natural;record.broken=entry.broken;record.state=entry.state;record.wear=entry.wear;
+                if(record.node<0&&record.idleWatts>0)record.idleWatts=entry.idleAC;
+                record.refreshNode(snapshot,entry.functional);
+                offline.markDirty();
+                return;
             }
         }
     }
@@ -268,7 +282,8 @@ public final class OfflineState extends WorldSavedData {
             final TaskEngine.Plan planned=p;
             settlement.add(()->{
                 if(snapshots.get(s.anchor)!=s||mode(w,s)!=PersistentPower.Mode.VIRTUAL)return;
-                s.thermal.step(w,d,this,s,planned,excluded,domains,false,false);
+                Set<Integer> withheld=new HashSet<>();
+                s.thermal.step(w,d,this,s,planned,excluded,domains,false,false,withheld);
                 if(!validVirtual(w,s))return;
                 boolean controller=!ODC.requireEnergy;
                 if(ODC.requireEnergy)for(int g=0;g<domains.length;g++)if(domains[g]!=null&&domains[g].funded()&&s.groups.get(g).controller)controller=true;
@@ -278,7 +293,7 @@ public final class OfflineState extends WorldSavedData {
                     boolean funded=controller&&j.enabled&&NetworkAdmission.served(current,j.terms.getUniqueId("Key"),j.bindings);
                     for(TaskEngine.Slice slice:result.slices){
                         int g=s.gridByRack[s.nodes.get(slice.node).rack];
-                        if(excluded.contains(slice.node)||faults.containsKey(s.nodes.get(slice.node).id)||ODC.requireEnergy&&(g<0||domains[g]==null||!domains[g].funded()))funded=false;
+                        if(excluded.contains(slice.node)||withheld.contains(slice.node)||faults.containsKey(s.nodes.get(slice.node).id)||ODC.requireEnergy&&(g<0||domains[g]==null||!domains[g].funded()))funded=false;
                     }
                     if(j.enabled)d.resourceState(j,!funded||result.work<=0||!result.full);
                     if(!funded)continue;
@@ -291,7 +306,7 @@ public final class OfflineState extends WorldSavedData {
     }
     void passiveThermal(World w,TaskData d){
         for(Snapshot s:snapshots.values())if(balanceMatches(s)&&mode(w,s)!=PersistentPower.Mode.LIVE)
-            s.thermal.step(w,d,this,s,null,new HashSet<>(),new PowerGrid.Domain[s.groups.size()],true,true);
+            s.thermal.step(w,d,this,s,null,new HashSet<>(),new PowerGrid.Domain[s.groups.size()],true,true,Collections.emptySet());
     }
     @Override public NBTTagCompound writeToNBT(NBTTagCompound n){
         NBTTagList ss=new NBTTagList();
@@ -357,7 +372,7 @@ public final class OfflineState extends WorldSavedData {
             NBTTagList nn=a.getTagList("Nodes",10);Set<UUID> ids=new HashSet<>();
             for(int j=0;j<nn.tagCount();j++){
                 NBTTagCompound q=nn.getCompoundTagAt(j);int rack=q.getInteger("Rack");int[] parts=q.getIntArray("Parts");ChassisSpec chassis=ChassisSpec.byId(q.getString("Chassis"));
-                if(parts.length!=ServerSpec.COUNT||chassis==null||sameBalance&&ServerSpec.state(chassis,parts)!=ServerSpec.READY||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
+                if(parts.length!=ServerSpec.COUNT||chassis==null||Arrays.stream(parts).anyMatch(p->p<0||p>=Part.models().size())||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
                 if(s.powerRequired&&(s.gridByRack[rack]<0||s.gridByRack[rack]>=s.groups.size())){valid=false;break;}
                 s.nodes.add(new TaskEngine.Node(q.getUniqueId("Id"),rack,q.getInteger("Net"),parts,q.hasUniqueId("Pool")?q.getUniqueId("Pool"):PoolResources.id(s.owner,PoolResources.DEFAULT),chassis));
             }

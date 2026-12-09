@@ -9,7 +9,10 @@
     "ratedWatts": 10,
     "slotWidth": 1,
     "criticalTemperatureC": 75,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1488,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nvme_kingstoned_nv2000",
@@ -21,7 +24,10 @@
     "ratedWatts": 12,
     "slotWidth": 1,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1488,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nvme_susung_980_evo",
@@ -33,7 +39,10 @@
     "ratedWatts": 15,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1632,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nvme_susung_990_pro",
@@ -45,7 +54,10 @@
     "ratedWatts": 18,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1632,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nvme_susung_1100_pro",
@@ -57,7 +69,10 @@
     "ratedWatts": 20,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1776,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:nvme_susung_1200_titan",
@@ -69,6 +84,9 @@
     "ratedWatts": 25,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 20
+    "heatCapacityJPerK": 20,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1776,
+    "lifetimeDeviationPercent": 25
   }
 ]

@@ -126,19 +126,31 @@ final class Hardware {
     static void writeParts(ItemStack s,NonNullList<ItemStack> p){if(units(s)==0)return;NBTTagCompound n=s.hasTagCompound()?s.getTagCompound():new NBTTagCompound();NBTTagCompound h=new NBTTagCompound();ItemStackHelper.saveAllItems(h,p);n.setTag("Hardware",h);n.setInteger("HardwareSchema",2);s.setTagCompound(n);}
     static void ensureId(ItemStack s){if(units(s)==0)return;NBTTagCompound n=s.hasTagCompound()?s.getTagCompound():new NBTTagCompound();if(!n.hasUniqueId("ServerId")){n.setUniqueId("ServerId",java.util.UUID.randomUUID());s.setTagCompound(n);}}
     static java.util.UUID switchId(ItemStack s){if(switchTier(s)==0)throw new IllegalArgumentException("Not a switch");NBTTagCompound n=s.hasTagCompound()?s.getTagCompound():new NBTTagCompound();if(!n.hasUniqueId("SwitchId")){n.setUniqueId("SwitchId",java.util.UUID.randomUUID());s.setTagCompound(n);}return n.getUniqueId("SwitchId");}
-    static int state(ItemStack s){NonNullList<ItemStack> p=parts(s);return HardwareDamage.mask(p)!=0?ServerSpec.BROKEN:ServerSpec.state(chassis(s),tiers(p));}
+    static int state(ItemStack s){
+        NonNullList<ItemStack> p=parts(s);
+        int[] physical=tiers(p);
+        long natural=HardwareDamage.natural(p);
+        return RackWear.state(chassis(s),physical,RackWear.functional(physical,natural),HardwareDamage.mask(p)&~natural);
+    }
+    static int[] operationalSpec(ItemStack s){
+        NonNullList<ItemStack> p=parts(s);
+        return RackWear.functional(tiers(p),HardwareDamage.natural(p));
+    }
     // Physical spec remains stable for PCIe occupancy, cooling and reservations.
     // Use only for inventory/capability discovery, never renumber existing bindings.
     static int[] functionalSpec(ItemStack s){NonNullList<ItemStack> p=parts(s);int[] models=tiers(p);for(int i=0;i<models.length;i++)if(HardwareDamage.broken(p.get(i)))models[i]=0;return models;}
-    static ThermalProfile thermalProfile(ItemStack s){return ServerSpec.thermalProfile(chassis(s),spec(s));}
-    static int gpus(ItemStack s){return ServerSpec.gpuTotal(spec(s));}
-    static int vram(ItemStack s){return ServerSpec.vram(spec(s));}
+    static ThermalProfile thermalProfile(ItemStack s){return ServerSpec.thermalProfile(chassis(s),operationalSpec(s));}
+    static int gpus(ItemStack s){return ServerSpec.gpuTotal(functionalSpec(s));}
+    static int vram(ItemStack s){return ServerSpec.vram(functionalSpec(s));}
     static int nic(ItemStack s){return ServerSpec.nic(functionalSpec(s));}
-    static int idle(ItemStack s){int[] p=spec(s);return ServerSpec.idleInputWatts(p);}
+    static int idle(ItemStack s){int[] p=operationalSpec(s);return ServerSpec.idleInputWatts(p);}
     private static class Component extends Item {
         final String tip;
         Component(String id,String tip){this.tip=tip;setRegistryName(ODC.ID,id);setTranslationKey(ODC.ID+"."+id);setCreativeTab(TAB);}
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){if(!tip.isEmpty())java.util.Collections.addAll(tips,tip.split("\n"));if(HardwareDamage.broken(s))tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format("tooltip.odc.broken"));}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){if(!tip.isEmpty())java.util.Collections.addAll(tips,tip.split("\n"));if(HardwareDamage.broken(s)){
+            tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format("tooltip.odc.broken"));
+            tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.failure."+HardwareDamage.reason(s).name().toLowerCase(java.util.Locale.ROOT)));
+        }}
     }
     // Historical crafting component, deliberately retained as a market collectible.
     private static final class PrecisionChip extends Component {
@@ -157,6 +169,7 @@ final class Hardware {
             java.util.Collections.addAll(tips,model.details());
             super.addInformation(s,w,tips,flag);
             if(model.cooling!=null)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.cooling.compatibility."+model.cooling.name().toLowerCase(java.util.Locale.ROOT)));
+            if(model.reliability.enabled)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.reliability.average",model.reliability.averageLifetimeHours));
             if(model.electronic())tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.thermal.limit",model.criticalC));
             if(model.onboardNicMbps()>0)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.board.onboard_nic",model.onboardNicMbps()));
         }
@@ -188,7 +201,7 @@ final class Hardware {
     private static final class Chassis extends Component {
         final ChassisSpec model;
         Chassis(ChassisSpec c){super(c.id,"");model=c;setMaxStackSize(1);addPropertyOverride(new ResourceLocation(ODC.ID,"ready"),(stack,world,entity)->state(stack)==ServerSpec.READY?1:0);}
-        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){tips.add(model.units+"U | "+model.psuSlots()+" PSU | "+model.pcieSlots()+" PCIe | "+model.fanSlots()+" FAN");super.addInformation(s,w,tips,flag);tips.add(net.minecraft.client.resources.I18n.format(model.liquid()?"gui.odc.liquid_yes":"gui.odc.liquid_no"));int[] p=spec(s);tips.add(net.minecraft.client.resources.I18n.format("gui.odc.boot."+state(s)));tips.add(ServerSpec.cpuCores(p)+" cores | "+gpus(s)+" GPU");tips.add(ServerSpec.ramGB(p)+" GB RAM | "+ServerSpec.diskGB(p)+" GB disk | "+vram(s)+" GB VRAM");tips.add(ServerSpec.psu(p)+" W PSU | "+ServerSpec.nic(p)+" Mb/s NIC");if(state(s)==ServerSpec.READY){int idle=ServerSpec.idleInputWatts(p);tips.add(net.minecraft.client.resources.I18n.format(idle<0?"tooltip.odc.psu.overload":"tooltip.odc.server.idle",Math.max(0,idle)));}Part board=Part.at(p[ServerSpec.BOARD]);
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){tips.add(model.units+"U | "+model.psuSlots()+" PSU | "+model.pcieSlots()+" PCIe | "+model.fanSlots()+" FAN");super.addInformation(s,w,tips,flag);tips.add(net.minecraft.client.resources.I18n.format(model.liquid()?"gui.odc.liquid_yes":"gui.odc.liquid_no"));int[] p=functionalSpec(s);tips.add(net.minecraft.client.resources.I18n.format("gui.odc.boot."+state(s)));tips.add(ServerSpec.cpuCores(p)+" cores | "+gpus(s)+" GPU");tips.add(ServerSpec.ramGB(p)+" GB RAM | "+ServerSpec.diskGB(p)+" GB disk | "+vram(s)+" GB VRAM");tips.add(ServerSpec.psu(p)+" W PSU | "+ServerSpec.nic(p)+" Mb/s NIC");if(state(s)==ServerSpec.READY){int idle=ServerSpec.idleInputWatts(p);tips.add(net.minecraft.client.resources.I18n.format(idle<0?"tooltip.odc.psu.overload":"tooltip.odc.server.idle",Math.max(0,idle)));}Part board=Part.at(p[ServerSpec.BOARD]);
             for(ItemStack part:parts(s)) if(!part.isEmpty()) {
                 Part device=part(part.getItem());
                 String link=device!=null && (device.kind==Part.Kind.GPU || device.kind==Part.Kind.NIC) && board.pci>0

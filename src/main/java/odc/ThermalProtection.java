@@ -44,8 +44,11 @@ final class ThermalProtection {
         int reason(){return damage==0?ComputeEngine.OVERHEAT:ComputeEngine.HARDWARE_FAILURE;}
     }
     static Accident evaluate(ThermalEngine.State s,boolean running,boolean latched,long broken,int percent,IntUnaryOperator random){
-        if(!running||latched||broken!=0)return null;
-        Limit limit=exceeded(s);return limit==null?null:new Accident(limit,damage(s.profile,broken,percent,random));
+        return evaluate(s,running,latched,broken,broken,percent,random);
+    }
+    static Accident evaluate(ThermalEngine.State s,boolean running,boolean latched,long thermalBroken,long allBroken,int percent,IntUnaryOperator random){
+        if(!running||latched||thermalBroken!=0)return null;
+        Limit limit=exceeded(s);return limit==null?null:new Accident(limit,damage(s.profile,allBroken,percent,random));
     }
     static boolean canRestart(ThermalEngine.State s,long broken){return broken==0&&cooled(s);}
 }

@@ -4,20 +4,29 @@
     "name": "Breeze 40",
     "tier": 1,
     "ratedWatts": 3,
-    "conductanceWPerK": 2
+    "conductanceWPerK": 2,
+    "wearEnabled": true,
+    "averageLifetimeHours": 480,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:fan_breeze_60",
     "name": "Breeze 60",
     "tier": 2,
     "ratedWatts": 6,
-    "conductanceWPerK": 4
+    "conductanceWPerK": 4,
+    "wearEnabled": true,
+    "averageLifetimeHours": 576,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:fan_breeze_turbo",
     "name": "Breeze Turbo",
     "tier": 3,
     "ratedWatts": 12,
-    "conductanceWPerK": 7
+    "conductanceWPerK": 7,
+    "wearEnabled": true,
+    "averageLifetimeHours": 696,
+    "lifetimeDeviationPercent": 25
   }
 ]

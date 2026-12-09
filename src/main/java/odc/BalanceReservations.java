@@ -22,7 +22,7 @@ final class BalanceReservations {
                 net.minecraft.item.ItemStack stack=rack.slots.get(bay);
                 UUID id=ClusterScheduler.serverId(stack);
                 if(!loaded.add(id)||Hardware.state(stack)!=ServerSpec.READY)continue;
-                int[] parts=Hardware.spec(stack);
+                int[] parts=Hardware.operationalSpec(stack);
                 nodes.add(new TaskEngine.Node(id,ri,Math.min(ServerSpec.nic(parts),rack.patchLimit(bay)),parts,
                     data.poolId(rack.owner,id),Hardware.chassis(stack)));
             }

@@ -1,3 +1,10 @@
+## 0.8.4.1-alpha — Hardware Reliability Engine & Component Wear
+
+- Server parts receive a model-dependent lifetime on first powered operation. Wear follows the part across racks, saves and virtual data centers.
+- A server-wide failure queue checks deadlines every five real seconds. Overheating keeps its existing checks and stores its own cause of failure.
+- Functional capacity now reflects failed parts. Healthy redundant fans and power supplies can keep a server running.
+- Added failure diagnostics, configurable lifetimes, an addon API and [hardware reliability documentation](docs/HARDWARE_RELIABILITY.md).
+
 ## 0.8.3.13-alpha — Keep Laptop Window Size Consistent
 
 - The desktop and apps share the same 440×250 window, scale and controls. The desktop keeps its compact shortcuts and unified background.

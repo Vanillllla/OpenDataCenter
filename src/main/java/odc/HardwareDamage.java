@@ -3,6 +3,7 @@ package odc;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.NonNullList;
+import odc.api.FailureReason;
 
 /** A broken part remains the same registry item and model, with its own NBT.
  * No replacement item is spawned, no physical slot or binding index changes. */
@@ -11,13 +12,24 @@ final class HardwareDamage {
     private HardwareDamage(){}
     static boolean broken(ItemStack part){
         Part model=Hardware.part(part.getItem());
-        return !part.isEmpty()&&model!=null&&model.electronic()&&part.hasTagCompound()&&part.getTagCompound().getBoolean(BROKEN);
+        return !part.isEmpty()&&model!=null&&part.hasTagCompound()&&part.getTagCompound().getBoolean(BROKEN)
+            &&(model.electronic()||FailureReason.NATURAL_WEAR.name().equals(part.getTagCompound().getString("ODCFailureReason")));
     }
-    static boolean mark(ItemStack part){
+    static FailureReason reason(ItemStack part){
+        if(!broken(part))return null;
+        return FailureReason.NATURAL_WEAR.name().equals(part.getTagCompound().getString("ODCFailureReason"))
+            ?FailureReason.NATURAL_WEAR:FailureReason.OVERHEATING;
+    }
+    static boolean mark(ItemStack part){return mark(part,FailureReason.OVERHEATING);}
+    static boolean mark(ItemStack part,FailureReason reason){
         Part model=Hardware.part(part.getItem());
-        if(part.isEmpty()||model==null||!model.electronic()||broken(part))return false;
+        if(part.isEmpty()||model==null||broken(part)||(reason==FailureReason.OVERHEATING&&!model.electronic()))return false;
         NBTTagCompound tag=part.hasTagCompound()?part.getTagCompound():new NBTTagCompound();
+        tag.setString("ODCFailureReason",reason.name());
         tag.setBoolean(BROKEN,true);part.setTagCompound(tag);return true;
+    }
+    static long natural(NonNullList<ItemStack> parts){
+        long bits=0;for(int i=0;i<parts.size();i++)if(reason(parts.get(i))==FailureReason.NATURAL_WEAR)bits|=1L<<i;return bits;
     }
     static long mask(NonNullList<ItemStack> parts){
         long bits=0;for(int i=0;i<parts.size();i++)if(broken(parts.get(i)))bits|=1L<<i;return bits;

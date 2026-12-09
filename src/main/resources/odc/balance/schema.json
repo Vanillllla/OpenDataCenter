@@ -283,6 +283,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/processors.json": {
@@ -380,6 +405,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/memory.json": {
@@ -468,6 +518,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/graphics_cards.json": {
@@ -574,6 +649,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/network_cards.json": {
@@ -661,6 +761,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/power_supplies.json": {
@@ -729,6 +854,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/fans.json": {
@@ -777,6 +927,31 @@
         "minimum": 0.001,
         "maximum": 100000,
         "unit": "W/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/hdd.json": {
@@ -874,6 +1049,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/sata_ssd.json": {
@@ -971,6 +1171,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/m2_nvme.json": {
@@ -1068,6 +1293,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/pcie_storage.json": {
@@ -1165,6 +1415,31 @@
         "minimum": 0.001,
         "maximum": 1000000,
         "unit": "J/K"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/cpu_coolers.json": {
@@ -1237,6 +1512,31 @@
         "minimum": 1e-06,
         "maximum": 100,
         "unit": "K/W"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "hardware/gpu_blocks.json": {
@@ -1306,6 +1606,31 @@
         "minimum": 1e-06,
         "maximum": 100,
         "unit": "K/W"
+      },
+      "wearEnabled": {
+        "type": "boolean",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.wearEnabled",
+        "descriptionKey": "balance.wearEnabled.description"
+      },
+      "averageLifetimeHours": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.averageLifetimeHours",
+        "descriptionKey": "balance.averageLifetimeHours.description",
+        "minimum": 1,
+        "maximum": 1000000000
+      },
+      "lifetimeDeviationPercent": {
+        "type": "decimal",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.lifetimeDeviationPercent",
+        "descriptionKey": "balance.lifetimeDeviationPercent.description",
+        "minimum": 0,
+        "maximum": 100
       }
     },
     "infrastructure/chassis.json": {

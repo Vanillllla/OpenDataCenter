@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.3.13-alpha'
+version = '0.8.4.1-alpha'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -258,6 +258,12 @@ task verifyThermalProtection(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.ThermalProtectionTest'
 }
 check.dependsOn verifyThermalProtection
+
+task verifyReliability(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.ReliabilityTest'
+}
+check.dependsOn verifyReliability
 
 
 task thermalBenchmark(type: JavaExec, dependsOn: testClasses) {

@@ -9,7 +9,10 @@
     "frequencyMHz": 2400,
     "ratedWatts": 35,
     "criticalTemperatureC": 100,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1584,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_corex_4770",
@@ -21,7 +24,10 @@
     "frequencyMHz": 3400,
     "ratedWatts": 65,
     "criticalTemperatureC": 100,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1584,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_zeon_2670_v2",
@@ -33,7 +39,10 @@
     "frequencyMHz": 2500,
     "ratedWatts": 95,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1584,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_zeon_2630_v4",
@@ -45,7 +54,10 @@
     "frequencyMHz": 2200,
     "ratedWatts": 85,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1728,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_zeon_2680_v4",
@@ -57,7 +69,10 @@
     "frequencyMHz": 3100,
     "ratedWatts": 110,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1728,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_zeon_2696_v4",
@@ -69,7 +84,10 @@
     "frequencyMHz": 2460,
     "ratedWatts": 120,
     "criticalTemperatureC": 100,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1728,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_introll_core_ultrax_990",
@@ -81,7 +99,10 @@
     "frequencyMHz": 5200,
     "ratedWatts": 180,
     "criticalTemperatureC": 105,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1872,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_amdead_epyx_9654",
@@ -93,7 +114,10 @@
     "frequencyMHz": 3200,
     "ratedWatts": 280,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1872,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_amdead_epyx_9996_titan",
@@ -105,6 +129,9 @@
     "frequencyMHz": 3800,
     "ratedWatts": 350,
     "criticalTemperatureC": 100,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1872,
+    "lifetimeDeviationPercent": 25
   }
 ]

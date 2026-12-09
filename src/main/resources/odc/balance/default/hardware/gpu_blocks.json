@@ -6,7 +6,10 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 200,
-    "thermalResistanceKPerW": 0.18
+    "thermalResistanceKPerW": 0.18,
+    "wearEnabled": true,
+    "averageLifetimeHours": 840,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:gpu_cooler_hydro_gpu_400",
@@ -15,7 +18,10 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 400,
-    "thermalResistanceKPerW": 0.09
+    "thermalResistanceKPerW": 0.09,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1032,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:gpu_cooler_hydro_gpu_800",
@@ -24,6 +30,9 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 800,
-    "thermalResistanceKPerW": 0.045
+    "thermalResistanceKPerW": 0.045,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1224,
+    "lifetimeDeviationPercent": 25
   }
 ]

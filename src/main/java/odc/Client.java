@@ -181,7 +181,7 @@ public final class Client {
                 clipped(tr("fans"),180,135,110,TEXT);
 
                 ItemStack chassis=menu.getSlot(0).getStack();
-                int[] spec=Hardware.spec(chassis);
+                int[] spec=Hardware.functionalSpec(chassis);
                 int state=Hardware.state(chassis);
                 int statusY=AssemblyGuiLayout.STATUS_Y;
                 clipped(menu.chassis()==0?tr("choose_chassis"):chassis.getDisplayName()+" | "+tr("boot."+state),11,statusY+4,278,state==0?GREEN:AMBER);

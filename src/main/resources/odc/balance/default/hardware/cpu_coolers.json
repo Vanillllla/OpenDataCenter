@@ -6,7 +6,10 @@
     "cooling": "PASSIVE",
     "ratedWatts": 0,
     "coolingCapacityWatts": 65,
-    "thermalResistanceKPerW": 0.65
+    "thermalResistanceKPerW": 0.65,
+    "wearEnabled": true,
+    "averageLifetimeHours": 600,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_passive_copper",
@@ -15,7 +18,10 @@
     "cooling": "PASSIVE",
     "ratedWatts": 0,
     "coolingCapacityWatts": 125,
-    "thermalResistanceKPerW": 0.36
+    "thermalResistanceKPerW": 0.36,
+    "wearEnabled": true,
+    "averageLifetimeHours": 816,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_passive_titan",
@@ -24,7 +30,10 @@
     "cooling": "PASSIVE",
     "ratedWatts": 0,
     "coolingCapacityWatts": 200,
-    "thermalResistanceKPerW": 0.22
+    "thermalResistanceKPerW": 0.22,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1104,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_flat_80",
@@ -33,7 +42,10 @@
     "cooling": "FLAT",
     "ratedWatts": 4,
     "coolingCapacityWatts": 100,
-    "thermalResistanceKPerW": 0.42
+    "thermalResistanceKPerW": 0.42,
+    "wearEnabled": true,
+    "averageLifetimeHours": 600,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_flat_150",
@@ -42,7 +54,10 @@
     "cooling": "FLAT",
     "ratedWatts": 7,
     "coolingCapacityWatts": 180,
-    "thermalResistanceKPerW": 0.24
+    "thermalResistanceKPerW": 0.24,
+    "wearEnabled": true,
+    "averageLifetimeHours": 816,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_flat_turbo",
@@ -51,7 +66,10 @@
     "cooling": "FLAT",
     "ratedWatts": 12,
     "coolingCapacityWatts": 250,
-    "thermalResistanceKPerW": 0.16
+    "thermalResistanceKPerW": 0.16,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1104,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_tower_120",
@@ -60,7 +78,10 @@
     "cooling": "TOWER",
     "ratedWatts": 5,
     "coolingCapacityWatts": 160,
-    "thermalResistanceKPerW": 0.26
+    "thermalResistanceKPerW": 0.26,
+    "wearEnabled": true,
+    "averageLifetimeHours": 600,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_tower_dual",
@@ -69,7 +90,10 @@
     "cooling": "TOWER",
     "ratedWatts": 9,
     "coolingCapacityWatts": 260,
-    "thermalResistanceKPerW": 0.15
+    "thermalResistanceKPerW": 0.15,
+    "wearEnabled": true,
+    "averageLifetimeHours": 816,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_tower_titan",
@@ -78,7 +102,10 @@
     "cooling": "TOWER",
     "ratedWatts": 15,
     "coolingCapacityWatts": 380,
-    "thermalResistanceKPerW": 0.1
+    "thermalResistanceKPerW": 0.1,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1104,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_hydro_cpu_150",
@@ -87,7 +114,10 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 150,
-    "thermalResistanceKPerW": 0.2
+    "thermalResistanceKPerW": 0.2,
+    "wearEnabled": true,
+    "averageLifetimeHours": 600,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_hydro_cpu_300",
@@ -96,7 +126,10 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 300,
-    "thermalResistanceKPerW": 0.1
+    "thermalResistanceKPerW": 0.1,
+    "wearEnabled": true,
+    "averageLifetimeHours": 816,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:cpu_cooler_hydro_cpu_500",
@@ -105,6 +138,9 @@
     "cooling": "LIQUID",
     "ratedWatts": 0,
     "coolingCapacityWatts": 500,
-    "thermalResistanceKPerW": 0.06
+    "thermalResistanceKPerW": 0.06,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1104,
+    "lifetimeDeviationPercent": 25
   }
 ]

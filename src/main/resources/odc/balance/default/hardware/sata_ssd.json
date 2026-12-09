@@ -9,7 +9,10 @@
     "ratedWatts": 10,
     "slotWidth": 1,
     "criticalTemperatureC": 70,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1392,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:ssd_kingstoned_a500",
@@ -21,7 +24,10 @@
     "ratedWatts": 12,
     "slotWidth": 1,
     "criticalTemperatureC": 75,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1392,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:ssd_susung_860_evo",
@@ -33,7 +39,10 @@
     "ratedWatts": 14,
     "slotWidth": 1,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1536,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:ssd_susung_870_pro",
@@ -45,7 +54,10 @@
     "ratedWatts": 15,
     "slotWidth": 1,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1536,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:ssd_susung_enterprise_4",
@@ -57,7 +69,10 @@
     "ratedWatts": 18,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1680,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:ssd_susung_enterprise_8",
@@ -69,6 +84,9 @@
     "ratedWatts": 20,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 35
+    "heatCapacityJPerK": 35,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1680,
+    "lifetimeDeviationPercent": 25
   }
 ]

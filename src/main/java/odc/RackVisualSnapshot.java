@@ -59,9 +59,10 @@ final class RackVisualSnapshot {
             if(tier>0){module=new Module(1,tier,Hardware.ports(tier),0,0,false,SwitchLimits.panel(tier));error=false;return;}
             net.minecraft.util.NonNullList<ItemStack> parts=Hardware.parts(stack);
             int[] spec=Hardware.tiers(parts);ChassisSpec chassis=Hardware.chassis(stack);
-            int state=HardwareDamage.mask(parts)!=0?ServerSpec.BROKEN:ServerSpec.state(chassis,spec);
+            long broken=HardwareDamage.mask(parts),natural=HardwareDamage.natural(parts);
+            int state=RackWear.state(chassis,spec,RackWear.functional(spec,natural),broken&~natural);
             module=new Module(units,0,0,chassis.psuSlots(),RackPowerMesh.psuMask(chassis,spec),RackCoolingMesh.connected(chassis,spec),chassis.frontPanel(state==ServerSpec.READY));
-            error=fault!=0||state==ServerSpec.BROKEN;
+            error=fault!=0||broken!=0;
         }
         private static NBTTagCompound hardware(ItemStack s){return s.hasTagCompound()&&s.getTagCompound().hasKey("Hardware",10)?s.getTagCompound().getCompoundTag("Hardware"):null;}
         boolean matches(ItemStack s){return item==s.getItem()&&count==s.getCount()&&fault==HardwareDamage.fault(s)&&Objects.equals(hardware,hardware(s));}

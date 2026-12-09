@@ -1347,3 +1347,9 @@ gui.odc.manual.market.b3=OMazon on the same laptop sells vanilla and modded item
 jei.odc.purchase=Store purchase
 jei.odc.purchase.shop=Buy at %s
 jei.odc.purchase.bundle=Available as part of a bundle
+
+tooltip.odc.failure.natural_wear=Cause: Natural wear
+tooltip.odc.failure.overheating=Cause: Overheating
+tooltip.odc.reliability.average=Average lifetime: %s Minecraft hours
+gui.odc.reliability.faults=Failed components: %s
+gui.odc.reliability.event=Natural wear failure — %s

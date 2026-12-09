@@ -11,11 +11,16 @@ final class ThermalRuntime {
     static final class Entry {
         final ItemStack item;
         NBTTagCompound hardware;
-        long broken;
-        final ThermalEngine.State state;
-        final int[] parts;final ChassisSpec chassis;
+        long broken,natural;
+        ThermalEngine.State state;
+        final int[] parts;
+        int[] functional;
+        final ChassisSpec chassis;
         final int[] idle=new int[ServerSpec.COUNT];
-        final int idleAC;
+        int idleAC;
+        RackWear.Ledger wear;
+        ReliabilityEngine.Owner wearOwner;
+        boolean wearPaid=true;
         int[] dc;
         int nominalAC;
         long actualAC,tick=Long.MIN_VALUE;
@@ -23,9 +28,16 @@ final class ThermalRuntime {
         Entry(ItemStack item,NBTTagCompound hardware){
             this.item=item;this.hardware=hardware;
             net.minecraft.util.NonNullList<ItemStack> installed=Hardware.parts(item);parts=Hardware.tiers(installed);broken=HardwareDamage.mask(installed);chassis=Hardware.chassis(item);
-            state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,parts),Infrastructure.current().thermal.ambient);
+            natural=HardwareDamage.natural(installed);
+            rebuild();
             HardwareDamage.restore(item,state);
-            TaskEngine.Node node=new TaskEngine.Node(null,0,0,parts,null,chassis);
+        }
+        void rebuild(){
+            int[] temperatures=state==null?null:state.snapshot();
+            functional=RackWear.functional(parts,natural);
+            state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,functional),Infrastructure.current().thermal.ambient);
+            if(temperatures!=null)state.restore(temperatures,Infrastructure.current().thermal.ambient);
+            TaskEngine.Node node=new TaskEngine.Node(null,0,0,functional,null,chassis);
             idleAC=node.inputWatts(node.watts(new BitSet(),0,idle));
         }
     }
@@ -36,7 +48,10 @@ final class ThermalRuntime {
         // getCompoundTag returns a fresh empty tag when absent; use null in that case.
         if(item.hasTagCompound()&&!item.getTagCompound().hasKey("Hardware",10))hardware=null;
         Entry e=rack.thermal[bay];
-        if(e==null||e.item!=item||e.hardware!=hardware)rack.thermal[bay]=e=new Entry(item,hardware);
+        if(e==null||e.item!=item||e.hardware!=hardware){
+            RackWear.stop(rack,bay);
+            rack.thermal[bay]=e=new Entry(item,hardware);
+        }
         return e;
     }
     static int idleWatts(Tiles.Rack rack,int bay){return entry(rack,bay).idleAC;}
@@ -62,8 +77,8 @@ final class ThermalRuntime {
     static void finish(Tiles.Rack rack,LiquidCore.Loop loop){
         for(Entry e:rack.thermal)if(e!=null)e.state.finish(Infrastructure.current().thermal.ambient,loop);
     }
-    static void checkpoint(Tiles.Rack rack,int bay){Entry e=rack.thermal[bay];if(e!=null&&e.item==rack.slots.get(bay))HardwareDamage.checkpoint(e.item,e.state);}
+    static void checkpoint(Tiles.Rack rack,int bay){Entry e=rack.thermal[bay];if(e!=null&&e.item==rack.slots.get(bay)){RackWear.checkpoint(e);HardwareDamage.checkpoint(e.item,e.state);}}
     static void savePeriodic(Tiles.Rack rack){if(rack.getWorld().getTotalWorldTime()%400!=0)return;for(int i=0;i<rack.capacity();i++)checkpoint(rack,i);rack.markDirty();}
-    static boolean canRestart(Tiles.Rack rack,int bay){Entry e=entry(rack,bay);return e!=null&&ThermalProtection.canRestart(e.state,e.broken);}
+    static boolean canRestart(Tiles.Rack rack,int bay){Entry e=entry(rack,bay);return e!=null&&ThermalProtection.canRestart(e.state,e.broken&~e.natural);}
     static ThermalEngine.State state(Tiles.Rack rack,int bay){Entry e=rack.thermal[bay];return e==null?null:e.state;}
 }

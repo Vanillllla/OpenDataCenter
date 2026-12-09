@@ -9,7 +9,10 @@
     "ratedWatts": 10,
     "slotWidth": 1,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1560,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:pcie_introll_optan_p200",
@@ -21,7 +24,10 @@
     "ratedWatts": 13,
     "slotWidth": 1,
     "criticalTemperatureC": 80,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1560,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:pcie_introll_optan_p4800",
@@ -33,7 +39,10 @@
     "ratedWatts": 16,
     "slotWidth": 1,
     "criticalTemperatureC": 85,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1704,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:pcie_introll_optan_p5800",
@@ -45,7 +54,10 @@
     "ratedWatts": 19,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1704,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:pcie_introll_optan_p9800",
@@ -57,7 +69,10 @@
     "ratedWatts": 22,
     "slotWidth": 1,
     "criticalTemperatureC": 90,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1848,
+    "lifetimeDeviationPercent": 25
   },
   {
     "id": "odc:pcie_introll_optan_p9900_titan",
@@ -69,6 +84,9 @@
     "ratedWatts": 25,
     "slotWidth": 1,
     "criticalTemperatureC": 95,
-    "heatCapacityJPerK": 45
+    "heatCapacityJPerK": 45,
+    "wearEnabled": true,
+    "averageLifetimeHours": 1848,
+    "lifetimeDeviationPercent": 25
   }
 ]
