@@ -160,6 +160,34 @@ public final class OmazonTest {
         OmazonView.Entry second=new OmazonView.Entry(o,expensive,cats,"en_us",s->"Iron ingot",s->"Minecraft");
         check(OmazonView.Entry.ordering(1).compare(e,second)<0&&OmazonView.Entry.ordering(2).compare(e,second)>0,"price sorting");
     }
+    static void categoryNavigation(Path root)throws Exception{
+        OmazonCatalog catalog=OmazonCatalog.load(root,registry);
+        OmazonView view=new OmazonView(null);
+        for(OmazonCatalog.Product product:catalog.products.values()){
+            NBTTagCompound state=new NBTTagCompound();
+            view.entries.put(product.id,new OmazonView.Entry(product.json,state,catalog.categories,
+                "en_us",ItemStack::getDisplayName,mod->mod));
+        }
+        Map<String,String> demo=new LinkedHashMap<>();
+        demo.put("metals","iron_ingot");demo.put("wood","oak_log");demo.put("gems","diamond");
+        for(Map.Entry<String,String> category:demo.entrySet()){
+            view.browseCategories("");
+            view.query="old search";view.mod="old mod";view.filter=2;view.offset=10;
+            view.showCategory(category.getKey());
+            view.filterCatalog();
+            check(view.page==OmazonView.Page.CATALOG&&view.offset==0&&view.filtered.size()==1
+                &&view.filtered.get(0).id.equals(category.getValue()),"demo category opens with its product: "+category.getKey());
+        }
+        catalog.categories.get("wood").addProperty("parent","metals");
+        OmazonCatalog.Product log=catalog.products.get("oak_log");
+        view.entries.put(log.id,new OmazonView.Entry(log.json,new NBTTagCompound(),catalog.categories,
+            "en_us",ItemStack::getDisplayName,mod->mod));
+        view.showCategory("metals");view.filterCatalog();
+        check(view.filtered.size()==2,"parent category includes subcategory products");
+        view.browseCategories("metals");view.showCategory("wood");view.filterCatalog();
+        check(view.filtered.size()==1&&view.filtered.get(0).id.equals(log.id),"subcategory still opens with only its own products");
+    }
+
     static void cartPersistence(Path path)throws Exception{
         ItemStack laptop=new ItemStack(Items.BOOK);
         OmazonCart empty=OmazonCart.readItem(laptop);
@@ -212,7 +240,7 @@ public final class OmazonTest {
 
     public static void main(String[] args)throws Exception{
         Bootstrap.register();Path temp=Files.createTempDirectory("odc-omazon-");
-        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));search();System.out.println("PASS OMazon: "+checks+" checks");}
+        try{config(temp.resolve("config"));scale(temp.resolve("large"));pricing();settlement(temp);cartPersistence(temp.resolve("cart-bank"));categoryNavigation(temp.resolve("category-config"));search();System.out.println("PASS OMazon: "+checks+" checks");}
         finally{EconomyStoreTest.cleanup(temp);}
     }
 }

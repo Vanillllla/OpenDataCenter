@@ -162,6 +162,17 @@ final class OmazonView {
         OmazonPackets.channel.sendToServer(r);
     }
     void go(Page next){page=next;offset=0;focus=false;dirty=true;}
+    void showCategory(String id){
+        category=id;
+        query="";
+        mod="";
+        filter=0;
+        go(Page.CATALOG);
+    }
+    void browseCategories(String parent){
+        category=parent;
+        go(Page.CATEGORIES);
+    }
     void history(int i){go(Page.HISTORY);OmazonPackets.Request r=request(OmazonPackets.HISTORY);r.index=Math.max(i,0);OmazonPackets.channel.sendToServer(r);}
     void favorite(String id){OmazonPackets.Request r=request(OmazonPackets.FAVORITE);r.id=id;OmazonPackets.channel.sendToServer(r);}
     boolean change(String id,int amount){
@@ -213,7 +224,7 @@ final class OmazonView {
         int count=0;for(int n:cart.values())count+=n;
         button(tr("cart")+" "+count,318,7,84,GOLD,()->go(Page.CART));
         button(tr("catalog"),5,34,72,NAV,()->{category="";go(Page.CATALOG);});
-        button(tr("categories"),80,34,84,NAV,()->{category="";go(Page.CATEGORIES);});
+        button(tr("categories"),80,34,84,NAV,()->browseCategories(""));
         button(tr("favorites"),166,34,87,NAV,()->go(Page.FAVORITES));
         button(tr("history"),255,34,95,NAV,()->history(0));
         button(tr("refresh"),352,34,82,NAV,this::open);
@@ -227,17 +238,33 @@ final class OmazonView {
         }
         if(!status.isEmpty()&&!status.equals("ready"))text(tr(status),8,222,422,INK);
     }
+    void filterCatalog(){
+        if(!dirty)return;
+        filtered.clear();
+        String q=searchTerm(query);
+        for(Entry entry:entries.values()){
+            if((page!=Page.FAVORITES||favorites.hasKey(entry.id))&&entry.matches(q,category,mod,filter))filtered.add(entry);
+        }
+        filtered.sort(Entry.ordering(sort));
+        dirty=false;
+    }
     void catalog(){
-        if(page==Page.HOME)text(tr("home"),8,59,162,INK);
-        else text(page==Page.FAVORITES?tr("favorites"):category.isEmpty()?tr("catalog"):name(categories.get(category),category),8,59,162,INK);
+        if(page==Page.CATALOG&&!category.isEmpty()){
+            JsonObject current=categories.get(category);
+            button("<",6,55,18,WHITE,()->browseCategories(OmazonCatalog.str(current,"parent","")));
+            String title=name(current,category);
+            if(groups.containsKey(category)){
+                button(title,27,55,90,WHITE,()->browseCategories(category));
+                button(">",118,55,20,WHITE,()->browseCategories(category));
+            }else text(title,27,59,110,INK);
+        }else{
+            String title=page==Page.HOME?"home":page==Page.FAVORITES?"favorites":"catalog";
+            text(tr(title),8,59,130,INK);
+        }
         button(tr("sort"+sort),168,55,80,WHITE,()->{sort=(sort+1)%3;dirty=true;offset=0;});
         button(tr("filter"+filter),250,55,86,WHITE,()->{filter=(filter+1)%3;dirty=true;offset=0;});
         button(mod.isEmpty()?tr("mods"):mod,338,55,96,WHITE,()->{List<String> all=new ArrayList<>(mods);all.add("");mod=all.get((all.indexOf(mod)+1)%all.size());dirty=true;offset=0;});
-        if(dirty){
-            filtered.clear();String q=searchTerm(query);
-            for(Entry e:entries.values())if((page!=Page.FAVORITES||favorites.hasKey(e.id))&&e.matches(q,category,mod,filter))filtered.add(e);
-            filtered.sort(Entry.ordering(sort));dirty=false;
-        }
+        filterCatalog();
         box(140,55,26,16,WHITE);
         for(int y=59;y<=65;y+=3){
             box(147,y,grid?12:5,2,INK);
@@ -276,8 +303,11 @@ final class OmazonView {
         clamp(children.size(),7);
         for(int i=offset;i<Math.min(children.size(),offset+7);i++){
             JsonObject c=children.get(i);int y=76+(i-offset)*20;
-            ItemStack icon=icons.get(OmazonCatalog.id(c));if(icon!=null)item(icon,8,y);
-            button(name(c,OmazonCatalog.id(c))+"  >",30,y,401,WHITE,()->{category=OmazonCatalog.id(c);offset=0;});
+            String id=OmazonCatalog.id(c);
+            ItemStack icon=icons.get(id);
+            if(icon!=null)item(icon,8,y);
+            hit(6,y,22,17,()->showCategory(id));
+            button(name(c,id)+"  >",30,y,401,WHITE,()->showCategory(id));
         }
     }
     void detail(){

@@ -1,3 +1,7 @@
+## 0.8.3.8-alpha — Open OMazon Categories Directly
+
+- Selecting a category opens its product list with fresh filters. The category header provides access to subcategories.
+
 ## 0.8.3.7-alpha — Persist OMazon Laptop Carts
 
 - OMazon saves cart items and quantities on the individual laptop, including during placement and normal harvest. Paid orders clear the saved cart, and rejected purchases keep it.
