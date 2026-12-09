@@ -15,6 +15,8 @@ final class ThermalRuntime {
         ThermalEngine.State state;
         final int[] parts;
         int[] functional;
+        RackAudioProfile audioProfile;
+        double audioLoad;
         final ChassisSpec chassis;
         final int[] idle=new int[ServerSpec.COUNT];
         int idleAC;
@@ -35,6 +37,7 @@ final class ThermalRuntime {
         void rebuild(){
             int[] temperatures=state==null?null:state.snapshot();
             functional=RackWear.functional(parts,natural);
+            audioProfile=RackAudioProfile.from(parts,functional);audioLoad=0;
             state=new ThermalEngine.State(ServerSpec.thermalProfile(chassis,functional),Infrastructure.current().thermal.ambient);
             if(temperatures!=null)state.restore(temperatures,Infrastructure.current().thermal.ambient);
             TaskEngine.Node node=new TaskEngine.Node(null,0,0,functional,null,chassis);
@@ -62,7 +65,7 @@ final class ThermalRuntime {
         long before=domain.budget.usedUnits();
         if(!domain.use(nominal))return false;
         e.actualAC=ODC.requireEnergy?(domain.budget.usedUnits()-before)/PowerEngine.TICKS_PER_SECOND:PowerEngine.scale(nominal,domain.budget.factor);
-        e.nominalAC=nominal;e.dc=dc==null?e.idle:dc;e.tick=rack.getWorld().getTotalWorldTime();e.domain=domain;
+        e.audioLoad=0;e.nominalAC=nominal;e.dc=dc==null?e.idle:dc;e.tick=rack.getWorld().getTotalWorldTime();e.domain=domain;
         return true;
     }
     static void prepare(Tiles.Rack rack,long tick,LiquidCore.Loop loop){

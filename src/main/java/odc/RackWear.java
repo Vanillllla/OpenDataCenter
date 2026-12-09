@@ -207,6 +207,7 @@ final class RackWear {
                 PhysicalNetwork.changed(world, rack.getPos());
                 EventSystem.rack(rack, bay, EventJournal.Level.ERROR, EventJournal.Category.HARDWARE, "natural_wear",
                     Part.at(entry.parts[slot]).name + " #" + (slot+1));
+                RackAudioState.refresh(rack);
                 rack.changed();
             }
         };

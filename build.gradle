@@ -423,3 +423,10 @@ task verifyOmazon(type: JavaExec, dependsOn: testClasses) {
 }
 check.dependsOn verifyOmazon
 compileTestJava.options.encoding = 'UTF-8'
+
+// Rack audio mix mathematical regression, independent of the client sound engine.
+task verifyRackAudioMix(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.RackAudioMixTest'
+}
+check.dependsOn verifyRackAudioMix

@@ -64,7 +64,7 @@ public final class ODC {
         GameRegistry.registerTileEntity(Tiles.NetworkTerminal.class,new ResourceLocation(ID,"network_terminal"));
         GameRegistry.registerTileEntity(Tiles.Station.class,new ResourceLocation(ID,"network_station"));
         NetworkRegistry.INSTANCE.registerGuiHandler(this,new Menus.Handler());
-        RackInteraction.init();OdnsPackets.register();OmazonPackets.register();StoreOfferPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
+        RackInteraction.init();RackAudioPackets.register();OdnsPackets.register();OmazonPackets.register();StoreOfferPackets.register();CryptoPackets.register();ExchangePackets.register();PoolConfiguratorMenu.register();BalancePackets.register();PowerTickets.init();
     }
     @Mod.EventHandler public void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent event){
         ReliabilityRuntime.reset();
