@@ -5,7 +5,6 @@
     "legacyIndex": 1,
     "ports": 4,
     "bandwidthMbps": 200,
-    "portBandwidthMbps": 100,
     "ratedWatts": 15
   },
   {
@@ -14,7 +13,6 @@
     "legacyIndex": 2,
     "ports": 8,
     "bandwidthMbps": 1000,
-    "portBandwidthMbps": 1000,
     "ratedWatts": 30
   },
   {
@@ -23,7 +21,6 @@
     "legacyIndex": 3,
     "ports": 2,
     "bandwidthMbps": 100,
-    "portBandwidthMbps": 100,
     "ratedWatts": 10
   },
   {
@@ -32,7 +29,6 @@
     "legacyIndex": 4,
     "ports": 2,
     "bandwidthMbps": 500,
-    "portBandwidthMbps": 1000,
     "ratedWatts": 12
   },
   {
@@ -41,7 +37,6 @@
     "legacyIndex": 5,
     "ports": 2,
     "bandwidthMbps": 1000,
-    "portBandwidthMbps": 1000,
     "ratedWatts": 15
   },
   {
@@ -50,7 +45,6 @@
     "legacyIndex": 6,
     "ports": 2,
     "bandwidthMbps": 10000,
-    "portBandwidthMbps": 10000,
     "ratedWatts": 30
   },
   {
@@ -59,7 +53,6 @@
     "legacyIndex": 7,
     "ports": 4,
     "bandwidthMbps": 1000,
-    "portBandwidthMbps": 1000,
     "ratedWatts": 25
   },
   {
@@ -68,7 +61,6 @@
     "legacyIndex": 8,
     "ports": 4,
     "bandwidthMbps": 10000,
-    "portBandwidthMbps": 10000,
     "ratedWatts": 50
   },
   {
@@ -77,7 +69,6 @@
     "legacyIndex": 9,
     "ports": 8,
     "bandwidthMbps": 10000,
-    "portBandwidthMbps": 10000,
     "ratedWatts": 80
   },
   {
@@ -86,7 +77,6 @@
     "legacyIndex": 10,
     "ports": 8,
     "bandwidthMbps": 50000,
-    "portBandwidthMbps": 10000,
     "ratedWatts": 150
   }
 ]

@@ -1,3 +1,9 @@
+## 0.8.4.2-alpha — Shared Switch Bandwidth
+
+- Removed the artificial per-port speed cap from live scheduling, physical/virtual bandwidth routing and the ODNS switch catalogue. Each switch retains its total shared throughput, physical port count and power use; NIC, patch cable and upstream constraints still apply.
+- Removed portBandwidthMbps from defaults/schema; older catalog files and profile overrides are accepted and the obsolete field is ignored.
+- Added regression coverage for one 50 Gb/s client, multiple competing clients, all switch/cable tiers and legacy balance compatibility.
+
 ## 0.8.4.1-alpha — Hardware Reliability Engine & Component Wear
 
 - Server parts receive a model-dependent lifetime on first powered operation. Wear follows the part across racks, saves and virtual data centers.

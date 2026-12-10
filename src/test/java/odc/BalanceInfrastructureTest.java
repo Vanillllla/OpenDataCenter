@@ -23,8 +23,16 @@ public final class BalanceInfrastructureTest {
         first.addProperty("ports",8);
         rejects(file,rows,"geometry");
         first.addProperty("ports",4);
-        first.addProperty("bandwidthMbps",401);
-        rejects(file,rows,"sum of the port capacities");
+        first.addProperty("bandwidthMbps",50000);
+        first.addProperty("portBandwidthMbps",100);
+        updated=load(file,rows);
+        check(updated.switchModel(1).total==50000,"legacy port speed cannot limit shared budget");
+        JsonObject legacy=new JsonObject();JsonArray overrides=new JsonArray();JsonObject patch=new JsonObject();
+        patch.addProperty("id","odc:switch_basic");patch.addProperty("portBandwidthMbps",1);patch.addProperty("bandwidthMbps",60000);
+        overrides.add(patch);legacy.add(file,overrides);
+        BalanceData merged=BalanceData.merge(BalanceData.defaults(),legacy,null);
+        check(new Infrastructure(merged).switchModel(1).total==60000,"legacy override ignored, total applied");
+        check(!merged.row(file,"odc:switch_basic").has("portBandwidthMbps"),"legacy field removed from effective catalog");
         file="infrastructure/chassis.json";
         rows=BalanceData.read(DEFAULTS,file).getAsJsonArray();
         rows.get(0).getAsJsonObject().addProperty("units",2);

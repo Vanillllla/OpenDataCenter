@@ -64,7 +64,7 @@ final class OdnsMarket {
                 stats("units",p.units,"pciSlots",p.pcieSlots(),"psuSlots",p.psuSlots(),"fanSlots",p.fanSlots(),"sockets",p.maxSockets(),"liquid",p.liquid()),"units");
         }
         for(int i=1;i<=SwitchLimits.count();i++){
-            SwitchLimits.Model p=SwitchLimits.model(i);put(map,Hardware.SWITCHES[i],"network","switch",p.id,stats("ports",p.ports,"mbps",p.total,"portMbps",p.port,"watts",p.power),"mbps");
+            SwitchLimits.Model p=SwitchLimits.model(i);put(map,Hardware.SWITCHES[i],"network","switch",p.id,stats("ports",p.ports,"mbps",p.total,"watts",p.power),"mbps");
         }
         for(Block b:Hardware.BLOCKS){
             if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
