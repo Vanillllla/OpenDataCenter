@@ -137,7 +137,7 @@ public final class Tiles {
         @Override public boolean isItemValidForSlot(int i,ItemStack s){return role!=-1&&i<capacity()&&slots.get(i).isEmpty()&&RackLayout.canInsert(layout(),i,Hardware.rackUnits(s))&&(Hardware.switchTier(s)==0||switchTier()==0);}
         int cableTier(int port){return LanPorts.tier(ports,cableTiers,port);}
         int patchMbps(int port){return LogicalLinks.speed(cableTier(port));}
-        int patchLimit(int bay){return !isServer(bay)?0:Math.min(Math.min(Hardware.nic(slots.get(bay)),Hardware.portMbps(switchTier())),patchMbps(portOf(bay)));}
+        int patchLimit(int bay){return networkConnected(bay)?Math.min(Hardware.nic(slots.get(bay)),patchMbps(portOf(bay))):0;}
         void clearPort(int port,EntityPlayer player){if(port<0||port>=8||ports[port]==0)return;int tier=LanPorts.remove(ports,cableTiers,port);cableIds[port]=null;LanCables.refund(world,pos,player,tier);}
         void clearPorts(){for(int p=0;p<8;p++)clearPort(p,null);}
         void removeUplinks(ItemStack sw){if(world!=null&&!world.isRemote&&Hardware.switchTier(sw)>0)PhysicalNetwork.removeUplinks(world,pos,Hardware.switchId(sw));}

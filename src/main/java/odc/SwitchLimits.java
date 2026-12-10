@@ -3,8 +3,8 @@ package odc;
 final class SwitchLimits {
     private SwitchLimits(){}
     static final class Model {
-        final String id; final int ports,total,port,power;
-        Model(String id,int ports,int total,int port,int power){this.id=id;this.ports=ports;this.total=total;this.port=port;this.power=power;}
+        final String id; final int ports,total,power;
+        Model(String id,int ports,int total,int power){this.id=id;this.ports=ports;this.total=total;this.power=power;}
     }
     // Ordering and port geometry are part of the installed item identity.
     private static final String[] IDS={null,"switch_basic","switch_pro","switch_2p_100","switch_2p_500",
@@ -17,7 +17,6 @@ final class SwitchLimits {
     static int tier(String model){if(model==null)return 0;for(int i=1;i<IDS.length;i++)if(("odc:"+IDS[i]).equals(model))return i;return 0;}
     static int ports(int tier){Model m=model(tier);return m==null?0:m.ports;}
     static int totalMbps(int tier){Model m=model(tier);return m==null?0:m.total;}
-    static int portMbps(int tier){Model m=model(tier);return m==null?0:m.port;}
     static int power(int tier){Model m=model(tier);return m==null?0:m.power;}
     static String panel(int tier){int n=ports(tier);return n==2?"switch_panel_2port":n==4?"switch_panel_1":"switch_panel_2";}
     static String label(int tier){Model m=model(tier);return m==null?"-":m.ports+"P / "+m.total+" Mb/s";}

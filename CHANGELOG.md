@@ -1,3 +1,9 @@
+## 0.8.5.5 — Shared Switch Bandwidth
+
+- Removed the artificial per-port speed cap from live scheduling, physical/virtual bandwidth routing and the ODNS switch catalogue. Each switch retains its total shared throughput, physical port count and power use; NIC, patch cable and upstream constraints still apply.
+- Removed portBandwidthMbps from defaults/schema; older catalog files and profile overrides are accepted and the obsolete field is ignored.
+- Added regression coverage for one 50 Gb/s client, multiple competing clients, all switch/cable tiers and legacy balance compatibility. Existing audio resources and logic are preserved.
+
 ## 0.8.5.4 — Bundled Equipment Sound Effects
 
 - Added all eleven original synthesized equipment sound effects: four continuous loops and seven mechanical/power events. Mono 44.1 kHz Ogg Vorbis, loop crossfades and normalized levels; no third-party recordings used.

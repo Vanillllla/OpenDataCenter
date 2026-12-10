@@ -112,7 +112,6 @@ final class Hardware {
     static int ports(int tier){return SwitchLimits.ports(tier);}
     static int switchMbps(int tier){return SwitchLimits.totalMbps(tier);}
     static Item lan(int tier){return tier==2?PATCH2:tier==3?PATCH3:PATCH;}
-    static int portMbps(int tier){return SwitchLimits.portMbps(tier);}
     static int switchPower(int tier){return SwitchLimits.power(tier);}
     static int model(ItemStack s) {
         if(s.isEmpty()) return 0;
@@ -183,7 +182,7 @@ final class Hardware {
         }
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
             SwitchLimits.Model m=SwitchLimits.model(index);
-            tips.add(m.ports+" ports | "+m.total+" Mb/s total");tips.add(m.port+" Mb/s per port");tips.add(m.power+" W");
+            tips.add(m.ports+" ports | "+m.total+" Mb/s total");tips.add(m.power+" W");
         }
     }
     private static final class PatchItem extends Component {

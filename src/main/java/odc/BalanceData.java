@@ -30,6 +30,8 @@ final class BalanceData {
     static final int SCHEMA_VERSION=1;
     static final int MAX_BYTES=1024*1024;
     private static final String SCHEMA_FILE="schema.json";
+    /** Accept legacy switch files/profiles without retaining an obsolete speed limit. */
+    private static boolean obsolete(String file,String field){return "infrastructure/switches.json".equals(file)&&"portBandwidthMbps".equals(field);}
 
     interface Source { InputStream open(String path) throws IOException; }
 
@@ -90,7 +92,8 @@ final class BalanceData {
             for(JsonElement record:document.getAsJsonArray()){
                 String path=name+"["+index+"]";
                 index++;
-                JsonObject values=object(record,path);
+                JsonObject values=copy(object(record,path));
+                if(obsolete(name,"portBandwidthMbps"))values.remove("portBandwidthMbps");
                 JsonElement id=values.get("id");
                 if(id!=null&&isString(id))path=name+"#"+id.getAsString();
                 validate(values,file.getValue().getAsJsonObject(),path);
@@ -185,7 +188,7 @@ final class BalanceData {
                 }
                 for(Map.Entry<String,JsonElement> field:patch.entrySet()){
                     String key=field.getKey();
-                    if(key.equals("id"))continue;
+                    if(key.equals("id")||obsolete(name,key))continue;
                     if(!fields.has(key))throw invalid(path+"."+key,"unknown field");
                     if(!fields.getAsJsonObject(key).get("editable").getAsBoolean())
                         throw invalid(path+"."+key,"field belongs to the identity or geometry");

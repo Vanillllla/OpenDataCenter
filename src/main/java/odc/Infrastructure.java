@@ -81,10 +81,9 @@ final class Infrastructure {
             switchIds[i-1]=id;
             BalanceData.Row row=data.row(PREFIX+"switches.json","odc:"+id);
             if(row.integer("legacyIndex")!=i)throw row.error("legacyIndex","index belongs to the switch identity");
-            int ports=row.integer("ports"),total=row.integer("bandwidthMbps"),port=row.integer("portBandwidthMbps");
+            int ports=row.integer("ports"),total=row.integer("bandwidthMbps");
             if(ports!=SwitchLimits.physicalPorts(i))throw row.error("ports","port count belongs to the switch geometry");
-            if(total>ports*port)throw row.error("bandwidthMbps","exceeds the sum of the port capacities");
-            switches[i]=new SwitchLimits.Model(id,ports,total,port,row.integer("ratedWatts"));
+            switches[i]=new SwitchLimits.Model(id,ports,total,row.integer("ratedWatts"));
         }
         requireIds(data,PREFIX+"switches.json",switchIds);
         network=new Network[NetworkEquipment.values().length];
