@@ -1,9 +1,10 @@
 {
   "parent": "block/block",
-  "textures": {"particle": "odc:blocks/steel", "steel": "odc:blocks/steel", "white": "odc:blocks/liquid_pipe_alloy", "copper": "odc:blocks/transformer_copper"},
+  "textures": {"particle": "odc:blocks/steel", "lid": "odc:blocks/module_lid", "alloy": "odc:blocks/net_metal", "mesh": "odc:blocks/net_cabinet_mesh", "steel": "odc:blocks/transformer_steel", "copper": "odc:blocks/transformer_copper", "lcd": "odc:blocks/power_lamp_green"},
   "elements": [
-    {"from":[10.7,16.5,2.4],"to":[13,17.3,7.5],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
-    {"from":[11,17.3,2.8],"to":[12.7,17.4,6],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}},
-    {"from":[11,17.3,6.3],"to":[12.7,17.4,7],"faces":{"up":{"texture":"#copper","uv":[0,0,16,16]},"down":{"texture":"#copper","uv":[0,0,16,16]},"north":{"texture":"#copper","uv":[0,0,16,16]},"south":{"texture":"#copper","uv":[0,0,16,16]},"east":{"texture":"#copper","uv":[0,0,16,16]},"west":{"texture":"#copper","uv":[0,0,16,16]}}}
+    {"from":[9.41,16.46,12.08],"to":[12.62,16.99,13.23],"faces":{"up":{"texture":"#lid","uv":[0,0,16,16]},"down":{"texture":"#alloy","uv":[0,0,16,16]},"north":{"texture":"#alloy","uv":[0,0,16,16]},"south":{"texture":"#alloy","uv":[0,0,16,16]},"east":{"texture":"#alloy","uv":[0,0,16,16]},"west":{"texture":"#alloy","uv":[0,0,16,16]}}},
+    {"from":[10.21,16.99,12.19],"to":[12.28,17.08,13.12],"faces":{"up":{"texture":"#mesh","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[9.67,16.99,12.19],"to":[10.07,17.08,13.12],"faces":{"up":{"texture":"#copper","uv":[0,0,16,16]},"north":{"texture":"#copper","uv":[0,0,16,16]},"south":{"texture":"#copper","uv":[0,0,16,16]},"east":{"texture":"#copper","uv":[0,0,16,16]},"west":{"texture":"#copper","uv":[0,0,16,16]}}},
+    {"from":[12.12,16.59,12.01],"to":[12.41,16.84,12.08],"faces":{"up":{"texture":"#lcd","uv":[0,0,16,16]},"down":{"texture":"#lcd","uv":[0,0,16,16]},"north":{"texture":"#lcd","uv":[0,0,16,16]},"east":{"texture":"#lcd","uv":[0,0,16,16]},"west":{"texture":"#lcd","uv":[0,0,16,16]}}}
   ]
 }

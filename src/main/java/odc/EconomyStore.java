@@ -18,12 +18,14 @@ import java.util.zip.CRC32;
 final class EconomyStore implements Closeable {
     static final int SCALE=1000, HISTORY_LIMIT=512;
     private static final int CRYPTO_EXTENSION=0x4b455931, MARKET_EXTENSION=0x4d4b5431, SCORE_EXTENSION=0x53434f31, REBIND_EXTENSION=0x52424e31;
+    private static final int STOCK_EXTENSION=0x53544b31;
     private static final int MAGIC=0x4f444345, SNAPSHOT_MAGIC=0x4f444353, VERSION=1, MAX_FRAME=64*1024*1024;
     enum Currency { NCOIN, KRIPTOCOIN }
     enum Type { DATA_CENTER, BANK_ACCOUNT, CRYPTO_WALLET }
     enum Kind { CREDIT, TASK_PAYMENT, CONTRACT_PAYMENT, SERVICE_PAYMENT, MINING_PAYMENT,
         DEBIT, CONTRACT_FEE, TRANSFER, PENALTY, DEBT_PAYMENT, CORRECTION_CREDIT,
-        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL, BANK_DEPOSIT, SHARED_BANK_DEPOSIT }
+        CORRECTION_DEBIT, IMPORT_CREDIT, IMPORT_DEBT, MARKET_PURCHASE, EXCHANGE_BUY, EXCHANGE_SELL, BANK_DEPOSIT, SHARED_BANK_DEPOSIT,
+        MARKET_SALE } // Append only: the ordinal is persisted in the WAL.
     enum Status { OK, INVALID, NOT_FOUND, INSUFFICIENT, OVERFLOW, DENIED, CONFLICT }
 
     interface Identity { String key(String username, UUID profile); }
@@ -134,7 +136,16 @@ final class EconomyStore implements Closeable {
         }
         byte[] state(){return state.clone();}
     }
+    static final class Stock {
+        final int units;
+        final long at;
+        Stock(int units,long at){
+            if(units<0||at<0)throw new IllegalArgumentException("Invalid component stock");
+            this.units=units;this.at=at;
+        }
+    }
     private static final class Frame {
+        final Map<String,Stock> stock=new LinkedHashMap<>();
         ExchangeMarket.State market;
         Long score; // absolute cumulative confirmed score, in SCORE_SCALE subunits
         final Map<UUID,Account> accounts=new LinkedHashMap<>();
@@ -149,6 +160,7 @@ final class EconomyStore implements Closeable {
     static final long SCORE_SCALE=100000L;
     private long score;
     private ExchangeMarket.State market;
+    private final Map<String,Stock> stock=new HashMap<>();
     private final Map<UUID,Account> accounts=new HashMap<>();
     private final Map<UUID,byte[]> crypto=new HashMap<>();
     private final Map<String,UUID> banks=new HashMap<>(),bindings=new HashMap<>();
@@ -385,6 +397,17 @@ final class EconomyStore implements Closeable {
         Frame f=new Frame();f.bindings.put(m,center);commit(f);return true;
     }
 
+    synchronized Stock stock(String id){usable();return stock.get(id);}
+
+    /** The server thread computes the changed rows from the same world store.
+     * A rejected or repeated payment must never write stock. */
+    synchronized Receipt postMarket(Operation op,Map<String,Stock> changes)throws IOException{
+        usable();
+        if((op.kind!=Kind.MARKET_PURCHASE&&op.kind!=Kind.MARKET_SALE)||changes.isEmpty())
+            throw new IllegalArgumentException("Invalid market operation");
+        return batch(Collections.singletonList(op),Collections.emptyList(),false,0,changes).get(0);
+    }
+
     /**
      * Trusted server-only API, never deserialize client requests into this method.
      * All effects and receipt keys in one batch are durably recorded in one frame.
@@ -454,6 +477,9 @@ final class EconomyStore implements Closeable {
     }
     private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing)throws IOException{return batch(ops,checkpoints,allOrNothing,0);}
     private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing,long scoreDelta)throws IOException{
+        return batch(ops,checkpoints,allOrNothing,scoreDelta,Collections.emptyMap());
+    }
+    private List<Receipt> batch(List<Operation> ops,Collection<TaskMark> checkpoints,boolean allOrNothing,long scoreDelta,Map<String,Stock> changes)throws IOException{
         if(ops.size()>100000)throw new IllegalArgumentException("Batch too large");
         Frame f=new Frame();List<Receipt> results=new ArrayList<>();
         for(Operation op:ops){
@@ -470,6 +496,7 @@ final class EconomyStore implements Closeable {
             f.receipts.put(op.key,r);f.history.add(new History(op,r));results.add(r);
         }
         for(TaskMark mark:checkpoints)f.marks.put(mark.task,mark);
+        if(!changes.isEmpty()&&!f.receipts.isEmpty()&&results.get(0).ok())f.stock.putAll(changes);
         if(scoreDelta>0)f.score=addScore(score,scoreDelta);
         if(!f.receipts.isEmpty()||!f.marks.isEmpty()||f.score!=null)commit(f);
         return Collections.unmodifiableList(results);
@@ -499,6 +526,9 @@ final class EconomyStore implements Closeable {
         Account nextA=null,nextB=null;
         try{
             switch(o.kind){
+                case MARKET_SALE:
+                    if(b==null||b.type!=Type.BANK_ACCOUNT||o.currency!=Currency.NCOIN)return Status.DENIED;
+                    // fall through to checked credit arithmetic
                 case CREDIT:case TASK_PAYMENT:case CONTRACT_PAYMENT:case SERVICE_PAYMENT:case MINING_PAYMENT:
                 case CORRECTION_CREDIT:case IMPORT_CREDIT:
                     if(a!=null||b==null)return Status.INVALID;
@@ -590,7 +620,8 @@ final class EconomyStore implements Closeable {
         }
     }
     private void apply(Frame f,boolean snapshot){
-        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();market=null;score=0;}
+        if(snapshot){accounts.clear();banks.clear();bindings.clear();receipts.clear();history.clear();marks.clear();crypto.clear();stock.clear();market=null;score=0;}
+        stock.putAll(f.stock);
         if(f.score!=null){if(f.score<score)throw new IllegalStateException("Score rolled back");score=f.score;}
         if(f.market!=null){if(market!=null&&(f.market.period<market.period||f.market.cursor<market.cursor))throw new IllegalStateException("Market state rolled back");market=f.market;}
         for(Account a:f.accounts.values()){
@@ -611,7 +642,7 @@ final class EconomyStore implements Closeable {
             UUID previous=bindings.put(e.getKey(),e.getValue());if(previous!=null&&!previous.equals(e.getValue()))throw new IllegalStateException("Binding changed");
         }
         if(!f.rebindings.isEmpty()&&(snapshot||!f.accounts.isEmpty()||!f.bindings.isEmpty()||!f.receipts.isEmpty()||
-                !f.history.isEmpty()||!f.marks.isEmpty()||!f.crypto.isEmpty()||f.market!=null||f.score!=null))
+                !f.history.isEmpty()||!f.marks.isEmpty()||!f.crypto.isEmpty()||!f.stock.isEmpty()||f.market!=null||f.score!=null))
             throw new IllegalStateException("Provisional-center rebind must be an isolated frame");
         validateRebindings(f.rebindings);
         for(Map.Entry<String,UUID> e:f.rebindings.entrySet()){
@@ -670,6 +701,7 @@ final class EconomyStore implements Closeable {
     synchronized long journalBytes()throws IOException{usable();return file.length();}
     synchronized boolean checkpoint()throws IOException{
         usable();Frame f=new Frame();f.accounts.putAll(accounts);f.bindings.putAll(bindings);f.receipts.putAll(receipts);f.marks.putAll(marks);f.crypto.putAll(crypto);f.market=market;if(score>0)f.score=score;
+        f.stock.putAll(stock);
         // Reconstruct history in original sequence order per account, without reintroducing expired records
         // from a different account: snapshot encodes each account's retained history separately below.
         byte[] bytes=encodeSnapshot(f,sequence,history);
@@ -717,6 +749,12 @@ final class EconomyStore implements Closeable {
             }
             if(f.market!=null){out.writeInt(MARKET_EXTENSION);ExchangeMarket.write(out,f.market);}
             if(f.score!=null){out.writeInt(SCORE_EXTENSION);out.writeLong(f.score);}
+            if(!f.stock.isEmpty()){
+                out.writeInt(STOCK_EXTENSION);out.writeInt(f.stock.size());
+                for(Map.Entry<String,Stock> row:f.stock.entrySet()){
+                    out.writeUTF(row.getKey());out.writeInt(row.getValue().units);out.writeLong(row.getValue().at);
+                }
+            }
             if(!f.rebindings.isEmpty()){
                 out.writeInt(REBIND_EXTENSION);out.writeInt(f.rebindings.size());
                 for(Map.Entry<String,UUID> e:f.rebindings.entrySet()){out.writeUTF(e.getKey());uuid(out,e.getValue());}
@@ -741,6 +779,12 @@ final class EconomyStore implements Closeable {
             int extension=in.readInt();
             if(extension==MARKET_EXTENSION&&f.market==null){f.market=ExchangeMarket.read(in);continue;}
             if(extension==SCORE_EXTENSION&&f.score==null){long n=in.readLong();if(n<0)throw new IOException("Invalid cumulative score");f.score=n;continue;}
+            if(extension==STOCK_EXTENSION&&f.stock.isEmpty()){
+                int n=count(in);if(n==0)throw new IOException("Empty stock extension");
+                while(n-->0)if(f.stock.put(in.readUTF(),new Stock(in.readInt(),in.readLong()))!=null)
+                    throw new IOException("Duplicate stock row");
+                continue;
+            }
             if(extension==REBIND_EXTENSION&&f.rebindings.isEmpty()){
                 int n=count(in);if(n==0)throw new IOException("Empty rebind extension");
                 while(n-->0){String member=in.readUTF();UUID target=uuid(in);if(f.rebindings.put(member,target)!=null)throw new IOException("Duplicate rebind member");}

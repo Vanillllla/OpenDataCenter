@@ -11,30 +11,38 @@ import net.minecraft.util.ResourceLocation;
 import javax.annotation.Nullable;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import java.util.Comparator;
 import java.util.List;
+import static odc.RepairCatalog.Element.*;
 
 final class Hardware {
     static final CreativeTabs TAB=new CreativeTabs("odc"){@Override public ItemStack createIcon(){return new ItemStack(CHASSIS4);}};
-    static final CreativeTabs TEST_TAB=new CreativeTabs("odc_test"){
-        @Override public ItemStack createIcon(){return new ItemStack(TEST_RACK);}
+    // Sort only the tab view. Registration order, saved IDs and the JEI search stacks stay unchanged.
+    static final CreativeTabs HARDWARE_TAB=new CreativeTabs("odc_hardware"){
+        @Override public ItemStack createIcon(){return new ItemStack(component(Part.byId("cpu_introll_corex_4770").index));}
         @SideOnly(Side.CLIENT) @Override public void displayAllRelevantItems(NonNullList<ItemStack> stacks){
+            int first=stacks.size();
             super.displayAllRelevantItems(stacks);
-            for(TestPresets.Preset preset:TestPresets.create()){
-                ItemStack server=new ItemStack(CHASSIS.get(preset.chassis));
-                NonNullList<ItemStack> parts=emptyParts();
-                for(int i=0;i<preset.parts.length;i++)if(preset.parts[i]>0){
-                    parts.set(i,new ItemStack(component(preset.parts[i])));
-                }
-                writeParts(server,parts);
-                server.setStackDisplayName(net.minecraft.client.resources.I18n.format("item.odc.test_preset."+preset.name));
-                stacks.add(server);
-            }
-            for(Block block:new Block[]{BATTERY,COMPUTER,NETWORK_TERMINAL_T2,SATELLITE,DATA_CABLE,POWER_CABLE,FIBER_CABLE,LIQUID_PIPE,CHILLER_T3})stacks.add(new ItemStack(block));
-            stacks.add(new ItemStack(SWITCHES[1]));stacks.add(new ItemStack(SWITCHES[2]));
-            stacks.add(new ItemStack(PATCH3,64));stacks.add(new ItemStack(MANIFOLD));
+            Comparator<Part> order=Comparator.comparing((Part p)->p.kind)
+                .thenComparing(p->p.memoryType).thenComparingInt(p->p.pci).thenComparingInt(p->p.tier)
+                .thenComparingInt(p->p.gb).thenComparing(p->p.name);
+            stacks.subList(first,stacks.size()).sort(Comparator.comparing(s->part(s.getItem()),Comparator.nullsLast(order)));
         }
     };
-    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),REPAIR=new RepairBlock(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Station(NetworkEquipment.RADIO),SATELLITE=new Blocks.Station(NetworkEquipment.SATELLITE),TOWER=new Blocks.Station(NetworkEquipment.TOWER),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
+    static final CreativeTabs SPARES_TAB=new CreativeTabs("odc_spares"){
+        @Override public ItemStack createIcon(){return new ItemStack(REPAIR_ITEMS.get(CAPACITOR.spare()));}
+        @SideOnly(Side.CLIENT) @Override public void displayAllRelevantItems(NonNullList<ItemStack> stacks){
+            int first=stacks.size();
+            super.displayAllRelevantItems(stacks);
+            List<RepairCatalog.Element> groups=java.util.Arrays.asList(CAPACITOR,MOSFET,FUSE,REGULATOR,
+                DISK_IC,NIC_IC,CHIPSET,DRAM,VRAM,NAND,CPU_DIE,GPU_DIE,SOCKET,CONTACTS,
+                PLATTER,FAN,BEARING,MOTOR,MOUNT,PIPE,SEAL,BASE);
+            Comparator<RepairCatalog.Spare> order=Comparator.comparingInt((RepairCatalog.Spare s)->groups.indexOf(s.element))
+                .thenComparing(s->s.family).thenComparingInt(s->s.mib).thenComparingInt(s->s.grade).thenComparing(s->s.id);
+            stacks.subList(first,stacks.size()).sort(Comparator.comparing(Hardware::variant,Comparator.nullsLast(order)));
+        }
+    };
+    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false),WORKBENCH=new Blocks.Workbench(),REPAIR=new RepairBlock(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Station(NetworkEquipment.RADIO),SATELLITE=new Blocks.Station(NetworkEquipment.SATELLITE),TOWER=new Blocks.Station(NetworkEquipment.TOWER),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
     static final Block TRANSFORMER_T1=new Blocks.Transformer(1),TRANSFORMER_T2=new Blocks.Transformer(2),TRANSFORMER_T3=new Blocks.Transformer(3);
     static final Block LIQUID_PIPE=new Blocks.LiquidPipe(),CHILLER_T1=new Blocks.Chiller(1),CHILLER_T2=new Blocks.Chiller(2),CHILLER_T3=new Blocks.Chiller(3);
     static final Blocks.TowerSection[] TOWER_SECTIONS={new Blocks.TowerSection(0),new Blocks.TowerSection(1),new Blocks.TowerSection(2),new Blocks.TowerSection(3),new Blocks.TowerSection(4)};
@@ -117,12 +125,12 @@ final class Hardware {
     }
     private static final class SpareItem extends Component {
         final RepairCatalog.Spare spec;
-        SpareItem(RepairCatalog.Spare spare){super(spare.id,"");spec=spare;}
+        SpareItem(RepairCatalog.Spare spare){super(spare.id,"");spec=spare;setCreativeTab(SPARES_TAB);}
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World w,List<String> tips,ITooltipFlag flag){
             int damage=RepairState.damage(stack);
             tips.add((damage==0?net.minecraft.util.text.TextFormatting.GREEN:net.minecraft.util.text.TextFormatting.RED)
                 +net.minecraft.client.resources.I18n.format("gui.odc.repair.condition_"+damage));
-            if(spec.grade>0)tips.add(net.minecraft.client.resources.I18n.format("gui.odc.repair.pro_"+spec.element.id()));
+            if(spec.grade>0)tips.add(net.minecraft.client.resources.I18n.format(spec.upgradeKey()));
             if(!spec.sale && stack.hasTagCompound()){
                 Part model=Part.byId(stack.getTagCompound().getString("Donor"));
                 if(model!=null)tips.add(model.name);
@@ -190,11 +198,12 @@ final class Hardware {
     }
     private static final class PartItem extends Component {
         final int index;
-        PartItem(Part model){super(model.id,"");index=model.index;}
+        PartItem(Part model){super(model.id,"");index=model.index;setCreativeTab(HARDWARE_TAB);}
         @Override public String getItemStackDisplayName(ItemStack s){return Part.at(index).name;}
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
             Part model=RepairState.effective(s,Part.at(index));
-            if(RepairState.incomplete(s)){
+            if(RepairState.open(s))tips.add(net.minecraft.util.text.TextFormatting.GOLD+net.minecraft.client.resources.I18n.format("gui.odc.repair.result_reassemble"));
+            if(RepairState.missing(s)>0){
                 int missing=RepairState.missing(s);
                 tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format(
                     RepairState.emptyBase(s)?"gui.odc.repair.empty_base":"gui.odc.repair.incomplete",missing));
@@ -202,9 +211,11 @@ final class Hardware {
             if(model.index!=index)tips.add(net.minecraft.util.text.TextFormatting.AQUA+net.minecraft.client.resources.I18n.format("gui.odc.repair.modified"));
             java.util.Collections.addAll(tips,model.details());
             super.addInformation(s,w,tips,flag);
-            if(RepairState.known(s))for(RepairCatalog.Position pos:RepairCatalog.current().layout(model)){
+            int checks=RepairState.checks(s,model);
+            if(checks>0)tips.add(net.minecraft.client.resources.I18n.format("gui.odc.repair.checks",checks,RepairCatalog.current().layout(model).size()));
+            if(checks>0)for(RepairCatalog.Position pos:RepairCatalog.current().layout(model)){
                 int damage=RepairState.visible(s,pos);
-                if(damage!=0)tips.add(net.minecraft.util.text.TextFormatting.RED+RepairScreen.fault(pos,damage));
+                if(damage!=0)tips.add(net.minecraft.util.text.TextFormatting.RED+RepairScreen.fault(s,pos,damage));
             }
             if(model.cooling!=null)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.cooling.compatibility."+model.cooling.name().toLowerCase(java.util.Locale.ROOT)));
             if(model.reliability.enabled)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.reliability.average",model.reliability.averageLifetimeHours));

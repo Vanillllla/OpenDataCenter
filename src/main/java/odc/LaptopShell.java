@@ -11,7 +11,8 @@ final class LaptopShell {
         MARKET("odns","ODNS Market",true,0xffff8b10),
         EXCHANGE("exchange","Open by Biit",false,0xffe6a531),
         MANUAL("manual","ODC Manual",true,0xff557da8),
-        OMAZON("omazon","OMazon",true,0xff232f3e);
+        OMAZON("omazon","OMazon",true,0xff232f3e),
+        COMPONENTS("odigikey","ODigiKey",true,0xffb82237);
         final String id,title;
         final boolean available;
         final int color;

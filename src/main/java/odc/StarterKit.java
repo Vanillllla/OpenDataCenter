@@ -36,18 +36,22 @@ final class StarterKit {
 
     /** Persist the receipt and items in the same NBT commit before releasing the journal. */
     static void saveDelivery(EntityPlayerMP player)throws IOException{
+        player.getEntityData().setBoolean(DELIVERED,true);
+        try{
+            savePlayer(player);
+        }catch(IOException|RuntimeException ex){
+            player.getEntityData().removeTag(DELIVERED);
+            throw ex;
+        }
+    }
+
+    static void savePlayer(EntityPlayerMP player)throws IOException{
         MinecraftServer server=player.getServerWorld().getMinecraftServer();
         Path world=server.getWorld(0).getSaveHandler().getWorldDirectory().toPath();
         Path players=world.resolve("playerdata");
         boolean host=server.isSinglePlayer()&&player.getName().equals(server.getServerOwner());
         Path target=host?world.resolve("level.dat"):players.resolve(player.getCachedUniqueIdString()+".dat");
-        player.getEntityData().setBoolean(DELIVERED,true);
-        try{
-            commitPlayerData(target,player.writeToNBT(new NBTTagCompound()),host);
-        }catch(IOException|RuntimeException ex){
-            player.getEntityData().removeTag(DELIVERED);
-            throw ex;
-        }
+        commitPlayerData(target,player.writeToNBT(new NBTTagCompound()),host);
     }
 
     static void commitPlayerData(Path target,NBTTagCompound payload,boolean host)throws IOException{

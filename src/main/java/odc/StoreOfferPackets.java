@@ -43,6 +43,8 @@ public final class StoreOfferPackets {
             List<StoreOffers.Offer> offers=new ArrayList<>();
             try{OdnsMarket.collectStoreOffers(offers);}
             catch(Exception ex){System.err.println("[ODC] ODNS recipe viewer catalogue: "+ex);}
+            for(ComponentCatalog.Product product:ComponentCatalog.PRODUCTS.values())
+                offers.add(new StoreOffers.Offer(StoreOffers.Shop.ODIGIKEY,product.stack(),false));
             if(ODC.omazon!=null)StoreOffers.collectOMazon(ODC.omazon,offers);
             pages=encode(offers);
         }

@@ -10,6 +10,7 @@ import static odc.RepairCatalog.*;
 /** Sparse position overrides. Absent positions use the factory element from the catalog. */
 final class RepairState {
     private static final String FAULTS="ODCDefects", KNOWN="ODCDiagnosed", SLOTS="ODCPositions";
+    private static final String CHECKED="ODCChecked", OPEN="ODCServiceOpen";
     static final String WEAR="ODCReliability", FACTOR="Retained";
     static final int DAMAGED=1, DEAD=2;
     private RepairState(){}
@@ -30,7 +31,27 @@ final class RepairState {
         for(String key:slots.getKeySet())if(slots.getCompoundTag(key).getBoolean(EMPTY))count++;
         return count;
     }
-    static boolean incomplete(ItemStack stack){return missing(stack)>0;}
+    static boolean covered(Part part){
+        if(part==null)return false;
+        switch(part.kind){
+            case GPU:case PSU:case HDD:case SSD:case CPU:return true;
+            default:return false;
+        }
+    }
+    static boolean open(ItemStack stack){return stack.hasTagCompound()&&stack.getTagCompound().getBoolean(OPEN);}
+    static Result cover(ItemStack stack,boolean opening){
+        if(stack.getCount()!=1||!covered(Hardware.part(stack.getItem()))||open(stack)==opening)return Result.LOCKED;
+        if(opening){
+            if(!stack.hasTagCompound())stack.setTagCompound(new NBTTagCompound());
+            stack.getTagCompound().setBoolean(OPEN,true);
+            return Result.OPENED;
+        }
+        if(missing(stack)>0)return Result.INCOMPLETE;
+        stack.getTagCompound().removeTag(OPEN);
+        if(stack.getTagCompound().isEmpty())stack.setTagCompound(null);
+        return Result.CLOSED;
+    }
+    static boolean incomplete(ItemStack stack){return open(stack)||missing(stack)>0;}
     static boolean emptyBase(ItemStack stack){
         if(!incomplete(stack))return false;
         for(Position p:RepairCatalog.current().layout(Hardware.part(stack.getItem())))
@@ -66,7 +87,7 @@ final class RepairState {
             Position p=layout.addresses.get(id);
             if(p==null)continue;
             Spare spare=installed(stack,p);
-            if(spare==null)return base;
+            if(spare==null)continue; // Other installed upgrades still matter on a partially stripped device.
             current+=spare.mib-p.factory.mib;
             grade+=spare.grade;
         }
@@ -117,6 +138,7 @@ final class RepairState {
         if(!actual.sale || damage!=0){
             NBTTagCompound state=result.hasTagCompound()?result.getTagCompound():new NBTTagCompound();
             if(!actual.sale)state.setString("Donor",model.id);
+            if(record.hasUniqueId("Attempt"))state.setBoolean("Reflowed",true);
             if(damage!=0)state.setBoolean(HardwareDamage.BROKEN,true);
             if(damage==DEAD)state.setBoolean("Destroyed",true);
             result.setTagCompound(state);
@@ -138,11 +160,12 @@ final class RepairState {
     }
     private static Result settle(ItemStack stack){
         NBTTagCompound tag=stack.getTagCompound();
-        if(incomplete(stack))return Result.INCOMPLETE;
+        if(missing(stack)>0)return Result.INCOMPLETE;
         if(!tag.getCompoundTag(FAULTS).isEmpty())return Result.PARTIAL;
-        if(!HardwareDamage.broken(stack))return Result.READY;
+        if(!HardwareDamage.broken(stack))return open(stack)?Result.REASSEMBLE:Result.READY;
         tag.removeTag(FAULTS);
         tag.removeTag(KNOWN);
+        tag.removeTag(CHECKED);
         tag.removeTag(HardwareDamage.BROKEN);
         tag.removeTag("ODCFailureReason");
         NBTTagCompound state=tag.getCompoundTag(WEAR);
@@ -150,14 +173,21 @@ final class RepairState {
         state.removeTag("Used");
         state.removeTag("Failure");
         state.setUniqueId("Instance",UUID.randomUUID());
-        return Result.READY;
+        return open(stack)?Result.REASSEMBLE:Result.READY;
     }
 
     static boolean known(ItemStack stack){
         return stack.hasTagCompound() && stack.getTagCompound().getBoolean(KNOWN);
     }
+    static boolean checked(ItemStack stack,Position pos){
+        return known(stack)||stack.hasTagCompound()&&(stack.getTagCompound().getLong(CHECKED)&pos.bit)!=0;
+    }
+    static int checks(ItemStack stack,Part model){
+        return known(stack)?RepairCatalog.current().layout(model).size():
+            stack.hasTagCompound()?Long.bitCount(stack.getTagCompound().getLong(CHECKED)):0;
+    }
     static int visible(ItemStack stack,Position pos){
-        return known(stack)?stack.getTagCompound().getCompoundTag(FAULTS).getByte(pos.id):0;
+        return checked(stack,pos)?stack.getTagCompound().getCompoundTag(FAULTS).getByte(pos.id):0;
     }
 
     /** Called only by the server, after validating the requested operation. */
@@ -171,28 +201,46 @@ final class RepairState {
             faults.setByte(p.id,(byte)(catalog.destroyed(p.element,random)?DEAD:DAMAGED));
         tag.setTag(FAULTS,faults);
         tag.removeTag(KNOWN);
+        tag.removeTag(CHECKED);
         // Also distinguish otherwise stackable legacy thermal failures on the client.
         NBTTagCompound wear=tag.getCompoundTag(WEAR);
         if(!wear.hasUniqueId("Instance"))wear.setUniqueId("Instance",UUID.randomUUID());
         tag.setTag(WEAR,wear);
     }
 
+    static boolean attempted(ItemStack stack,Position pos){
+        if(pos.element.tool!=Tool.HEATER||!stack.hasTagCompound())return false;
+        NBTTagCompound slot=position(stack,pos);
+        return slot.hasUniqueId("Attempt")||slot.getCompoundTag(INSTALLED).getCompoundTag("tag").getBoolean("Reflowed");
+    }
     static boolean locked(ItemStack stack,Position pos){
-        NBTTagCompound tag=stack.getTagCompound();
-        if(tag.getCompoundTag(FAULTS).getByte(pos.id)==DEAD)return true;
-        if(pos.element.tool!=Tool.HEATER)return false;
-        NBTTagCompound position=tag.getCompoundTag(SLOTS).getCompoundTag(pos.id);
-        return position.hasUniqueId("Attempt") && position.getUniqueId("Attempt").equals(tag.getCompoundTag(WEAR).getUniqueId("Instance"));
+        return stack.getTagCompound().getCompoundTag(FAULTS).getByte(pos.id)==DEAD||attempted(stack,pos);
     }
 
-    static void diagnose(ItemStack stack){stack.getTagCompound().setBoolean(KNOWN,true);}
+    static Result diagnose(ItemStack stack,Position p){
+        Part part=Hardware.part(stack.getItem());
+        if(!HardwareDamage.broken(stack)||stack.getCount()!=1)return Result.BROKEN_ONLY;
+        NBTTagCompound tag=stack.getTagCompound();
+        if(!tag.hasKey(FAULTS)||vacant(stack,p)||!p.model.equals(part.id))return Result.LOCKED;
+        if(!known(stack)){
+            long bits=tag.getLong(CHECKED)|p.bit;
+            tag.setLong(CHECKED,bits);
+            if(Long.bitCount(bits)==RepairCatalog.current().layout(part).size()){
+                tag.setBoolean(KNOWN,true);
+                tag.removeTag(CHECKED);
+            }
+        }
+        int value=visible(stack,p);
+        return value==DEAD?Result.DESTROYED:value==DAMAGED?Result.FAULT:Result.GOOD;
+    }
 
     static double factor(NBTTagCompound wear){
         double value=wear.getDouble(FACTOR);
         return value>0 && value<=1?value:1;
     }
 
-    enum Result { IDLE, TOOL, SPARE, BROKEN_ONLY, LOCKED, DIAGNOSED, PARTIAL, READY, FAILED, MISS, CANCELLED, NO_ROOM, REMOVED, INCOMPLETE, STRIP }
+    enum Result { IDLE, TOOL, SPARE, BROKEN_ONLY, LOCKED, GOOD, FAULT, DESTROYED, PARTIAL, READY, FAILED,
+        CANCELLED, NO_ROOM, REMOVED, INCOMPLETE, STRIP, OPENED, CLOSED, REASSEMBLE, COVERED, SOUND, EMPTY, INCOMPATIBLE }
 
     /** The caller owns a validated stack and consumes one spare only on a committed replacement. */
     static Result finish(ItemStack stack,Position p,ItemStack spare,Random random){
@@ -200,7 +248,7 @@ final class RepairState {
         NBTTagCompound tag=stack.getTagCompound(), faults=tag.getCompoundTag(FAULTS);
         if(!p.model.equals(Hardware.part(stack.getItem()).id)||vacant(stack,p)||faults.isEmpty()||p.element.tool==null||locked(stack,p))return Result.LOCKED;
         if(p.element==Element.BASE&&!emptyBase(stack))return Result.STRIP;
-        if(known(stack) && !faults.hasKey(p.id))return Result.LOCKED;
+        if(checked(stack,p) && !faults.hasKey(p.id))return Result.LOCKED;
         NBTTagCompound position=position(stack,p);
         RepairCatalog balance=RepairCatalog.current();
         if(p.element.replaceable()){
@@ -213,7 +261,10 @@ final class RepairState {
             if(!success)faults.setByte(p.id,(byte)DEAD);
             put(tag,p,position);
         }
-        if(faults.getByte(p.id)==DEAD)return Result.FAILED;
+        if(faults.getByte(p.id)==DEAD){
+            diagnose(stack,p);
+            return Result.FAILED;
+        }
         faults.removeTag(p.id);
         wear(tag,random);
         return settle(stack);
@@ -224,7 +275,7 @@ final class RepairState {
         NBTTagCompound tag=stack.getTagCompound();
         if(tag==null || !(tag.hasKey(WEAR)||tag.hasKey(FAULTS)||tag.hasKey("Hardware")))return tag;
         NBTTagCompound copy=tag.copy();
-        redact(copy);
+        redact(copy,Hardware.part(stack.getItem()));
         return copy;
     }
     static void redactInventory(NBTTagCompound inventory){
@@ -233,12 +284,18 @@ final class RepairState {
             NBTTagCompound item=items.getCompoundTagAt(i);
             if(!item.hasKey("tag"))continue;
             NBTTagCompound copy=item.getCompoundTag("tag").copy();
-            redact(copy);
+            redact(copy,copy.hasKey(CHECKED)?Part.byId(item.getString("id")):null);
             item.setTag("tag",copy);
         }
     }
-    private static void redact(NBTTagCompound tag){
-        if(!tag.getBoolean(KNOWN))tag.removeTag(FAULTS);
+    private static void redact(NBTTagCompound tag,Part model){
+        if(!tag.getBoolean(KNOWN)){
+            long mask=tag.getLong(CHECKED);
+            NBTTagCompound faults=tag.getCompoundTag(FAULTS),report=new NBTTagCompound();
+            if(mask!=0&&model!=null)for(Position p:RepairCatalog.current().layout(model))
+                if((mask&p.bit)!=0&&faults.hasKey(p.id))report.setByte(p.id,faults.getByte(p.id));
+            if(report.isEmpty())tag.removeTag(FAULTS);else tag.setTag(FAULTS,report);
+        }
         NBTTagCompound wear=tag.getCompoundTag(WEAR);
         wear.removeTag("Lifetime");
         wear.removeTag("Used");

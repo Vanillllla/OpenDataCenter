@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.6.2'
+version = '0.8.6.4'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -429,3 +429,15 @@ task verifyHardwareRepair(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.HardwareRepairTest'
 }
 check.dependsOn verifyHardwareRepair
+
+task verifyComponentMarket(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.ComponentMarketTest'
+}
+check.dependsOn verifyComponentMarket
+
+task verifyCreativeInventory(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.CreativeInventoryTest'
+}
+check.dependsOn verifyCreativeInventory

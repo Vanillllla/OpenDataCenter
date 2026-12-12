@@ -709,27 +709,27 @@
   },
   {
     "id": "odc:repair_dram_ddr4_4096",
-    "basePriceMilliNCoin": 81000
+    "basePriceMilliNCoin": 185000
   },
   {
     "id": "odc:repair_dram_ddr4_8192",
-    "basePriceMilliNCoin": 108000
+    "basePriceMilliNCoin": 375000
   },
   {
     "id": "odc:repair_dram_ddr4_16384",
-    "basePriceMilliNCoin": 162000
+    "basePriceMilliNCoin": 745000
   },
   {
     "id": "odc:repair_dram_ddr5_8192",
-    "basePriceMilliNCoin": 108000
+    "basePriceMilliNCoin": 960000
   },
   {
     "id": "odc:repair_dram_ddr5_16384",
-    "basePriceMilliNCoin": 162000
+    "basePriceMilliNCoin": 1780000
   },
   {
     "id": "odc:repair_dram_ddr5_32768",
-    "basePriceMilliNCoin": 270000
+    "basePriceMilliNCoin": 3420000
   },
   {
     "id": "odc:repair_disk_ic_sata_pro",
@@ -737,7 +737,7 @@
   },
   {
     "id": "odc:repair_nand_sata_65536",
-    "basePriceMilliNCoin": 810000
+    "basePriceMilliNCoin": 135000
   },
   {
     "id": "odc:repair_base_ssd",
@@ -745,27 +745,27 @@
   },
   {
     "id": "odc:repair_nand_sata_131072",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 215000
   },
   {
     "id": "odc:repair_nand_sata_262144",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 435000
   },
   {
     "id": "odc:repair_nand_sata_524288",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 820000
   },
   {
     "id": "odc:repair_nand_sata_1048576",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 1700000
   },
   {
     "id": "odc:repair_nand_sata_2097152",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 3200000
   },
   {
     "id": "odc:repair_nand_sata_4194304",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 6050000
   },
   {
     "id": "odc:repair_disk_ic_pcie",
@@ -777,11 +777,11 @@
   },
   {
     "id": "odc:repair_nand_pcie_131072",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 510000
   },
   {
     "id": "odc:repair_nand_pcie_262144",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 955000
   },
   {
     "id": "odc:repair_base_nvme",
@@ -789,19 +789,19 @@
   },
   {
     "id": "odc:repair_nand_pcie_524288",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 1830000
   },
   {
     "id": "odc:repair_nand_pcie_1048576",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 3460000
   },
   {
     "id": "odc:repair_nand_pcie_2097152",
-    "basePriceMilliNCoin": 1440000
+    "basePriceMilliNCoin": 6600000
   },
   {
     "id": "odc:repair_nand_pcie_65536",
-    "basePriceMilliNCoin": 810000
+    "basePriceMilliNCoin": 310000
   },
   {
     "id": "odc:repair_regulator_dc5",
@@ -849,63 +849,63 @@
   },
   {
     "id": "odc:repair_vram_gddr6_2560",
-    "basePriceMilliNCoin": 236250
+    "basePriceMilliNCoin": 810000
   },
   {
     "id": "odc:repair_vram_gddr6_5120",
-    "basePriceMilliNCoin": 292500
+    "basePriceMilliNCoin": 1610000
   },
   {
     "id": "odc:repair_vram_gddr6_4096",
-    "basePriceMilliNCoin": 270000
+    "basePriceMilliNCoin": 1250000
   },
   {
     "id": "odc:repair_vram_gddr6_8192",
-    "basePriceMilliNCoin": 360000
+    "basePriceMilliNCoin": 2490000
   },
   {
     "id": "odc:repair_vram_gddr6_6144",
-    "basePriceMilliNCoin": 315000
+    "basePriceMilliNCoin": 1950000
   },
   {
     "id": "odc:repair_vram_gddr6_12288",
-    "basePriceMilliNCoin": 450000
+    "basePriceMilliNCoin": 3680000
   },
   {
     "id": "odc:repair_vram_gddr6x4_4096",
-    "basePriceMilliNCoin": 270000
+    "basePriceMilliNCoin": 2420000
   },
   {
     "id": "odc:repair_vram_gddr6x4_8192",
-    "basePriceMilliNCoin": 360000
+    "basePriceMilliNCoin": 4780000
   },
   {
     "id": "odc:repair_vram_gddr7_4096",
-    "basePriceMilliNCoin": 270000
+    "basePriceMilliNCoin": 3900000
   },
   {
     "id": "odc:repair_vram_gddr7_8192",
-    "basePriceMilliNCoin": 360000
+    "basePriceMilliNCoin": 7680000
   },
   {
     "id": "odc:repair_vram_gddr7_12288",
-    "basePriceMilliNCoin": 450000
+    "basePriceMilliNCoin": 11500000
   },
   {
     "id": "odc:repair_vram_gddr7_24576",
-    "basePriceMilliNCoin": 720000
+    "basePriceMilliNCoin": 22000000
   },
   {
     "id": "odc:repair_vram_gddr7_49152",
-    "basePriceMilliNCoin": 1260000
+    "basePriceMilliNCoin": 41000000
   },
   {
     "id": "odc:repair_vram_gddr7x4_4096",
-    "basePriceMilliNCoin": 270000
+    "basePriceMilliNCoin": 5800000
   },
   {
     "id": "odc:repair_vram_gddr7x4_8192",
-    "basePriceMilliNCoin": 360000
+    "basePriceMilliNCoin": 11400000
   },
   {
     "id": "odc:repair_nic_ic_t1_pro",

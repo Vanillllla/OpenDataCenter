@@ -8,7 +8,7 @@ import net.minecraft.nbt.NBTTagCompound;
 /** Public catalogue data for recipe viewers. Prices, stock and purchase state stay in the stores. */
 final class StoreOffers {
     enum Shop {
-        ODNS("ODNS"), OMAZON("OMazon");
+        ODNS("ODNS"), OMAZON("OMazon"), ODIGIKEY("ODigiKey");
         final String title;
         Shop(String title){this.title=title;}
     }
@@ -29,13 +29,15 @@ final class StoreOffers {
             NBTTagCompound tag=new NBTTagCompound();
             tag.setTag("Item",stack.writeToNBT(new NBTTagCompound()));
             tag.setBoolean("OMazon",shop==Shop.OMAZON);
+            if(shop==Shop.ODIGIKEY)tag.setBoolean("ODigiKey",true);
             tag.setBoolean("Bundle",bundle);
             return tag;
         }
 
         static Offer read(NBTTagCompound tag){
             ItemStack stack=new ItemStack(tag.getCompoundTag("Item"));
-            return stack.isEmpty()?null:new Offer(tag.getBoolean("OMazon")?Shop.OMAZON:Shop.ODNS,stack,tag.getBoolean("Bundle"));
+            Shop shop=tag.getBoolean("ODigiKey")?Shop.ODIGIKEY:tag.getBoolean("OMazon")?Shop.OMAZON:Shop.ODNS;
+            return stack.isEmpty()?null:new Offer(shop,stack,tag.getBoolean("Bundle"));
         }
 
         boolean matchesTag(ItemStack focus){

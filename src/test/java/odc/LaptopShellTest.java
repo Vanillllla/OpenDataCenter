@@ -41,12 +41,13 @@ public final class LaptopShellTest {
         Set<String> ids=new HashSet<>();
         for(LaptopShell.App app:LaptopShell.App.values()){
             check(ids.add(app.id));
-            check(app.available==(app==LaptopShell.App.MARKET||app==LaptopShell.App.MANUAL||app==LaptopShell.App.OMAZON));
+            check(app.available==(app==LaptopShell.App.MARKET||app==LaptopShell.App.MANUAL
+                ||app==LaptopShell.App.OMAZON||app==LaptopShell.App.COMPONENTS));
             check(shell.open(app)==app.available);
             check(shell.current()==(app.available?app:null));
             shell.home();
         }
-        check(ids.size()==6);
+        check(ids.size()==7);
         for(LaptopShell.App a:LaptopShell.App.values())for(LaptopShell.App b:LaptopShell.App.values())if(a!=b){LaptopShell.Rect r=LaptopShell.DesktopLayout.app(a),s=LaptopShell.DesktopLayout.app(b);check(r.x+r.w<=s.x||s.x+s.w<=r.x||r.y+r.h<=s.y||s.y+s.h<=r.y);}
         check(LaptopShell.available(LaptopShell.App.MANUAL,false));check(shell.open(LaptopShell.App.MANUAL));shell.home();
         LaptopShell.ManualHistory history=new LaptopShell.ManualHistory();

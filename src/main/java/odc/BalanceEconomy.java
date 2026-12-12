@@ -41,7 +41,7 @@ final class BalanceEconomy {
         for(String file:data.fileNames())if(file.startsWith("hardware/")||file.startsWith("infrastructure/"))products.addAll(data.ids(file));
         products.remove("odc:test_rack");products.remove("odc:creative_battery");
         products.removeIf(id->id.startsWith("odc:telecom_tower_section_"));
-        if(!products.equals(data.ids(PRICE_FILE)))throw BalanceData.invalid(PRICE_FILE,"each existing ODNS product needs exactly one price");
+        if(!products.equals(data.ids(PRICE_FILE)))throw BalanceData.invalid(PRICE_FILE,"each ODNS or ODigiKey product needs exactly one price");
         Map<String,Long> stock=new LinkedHashMap<>();
         for(BalanceData.Row row:data.rows(PRICE_FILE)){
             long price=row.whole("basePriceMilliNCoin");

@@ -20,8 +20,15 @@ items.update('repair_'+k for k in ('meter','iron','heater','air','mechanic','cle
 for catalog_file in ('chassis.json','switches.json','patch_cables.json'):
     items.update(row['id'].split(':',1)[1] for row in read(balance/catalog_file))
 check(set(p.stem for p in (root/'models/item').glob('*.json')) == blocks|items|{name+'_ready' for name in items if name.startswith('chassis_')},'item model registry')
+cursors=root/'textures/gui/repair_cursors.png'
+check(cursors.is_file(),'repair tool cursor atlas')
 for f in root.rglob('*.png'):
-    b=f.read_bytes();check(b[:8]==b'\x89PNG\r\n\x1a\n',f'PNG header {f.name}');w,h=struct.unpack('>II',b[16:24]);check(w in (16,32,64) and h%w==0 and h<=64,f'texture resolution {f.name}');
+    b=f.read_bytes();check(b[:8]==b'\x89PNG\r\n\x1a\n',f'PNG header {f.name}')
+    w,h=struct.unpack('>II',b[16:24])
+    if f==cursors:
+        check((w,h)==(6*32,32),'six horizontal 32px tool cursors')
+    else:
+        check(w in (16,32,64) and h%w==0 and h<=64,f'texture resolution {f.name}')
     meta=f.with_name(f.name+'.mcmeta')
     if h>w:
         check(meta.exists(),f'animation metadata {f.name}');anim=read(meta)['animation'];check(all(isinstance(i,int) and 0<=i<h//w for i in anim['frames']),f'animation frames {f.name}')

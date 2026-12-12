@@ -1,6 +1,7 @@
 package odc;
 
 import com.mojang.authlib.GameProfile;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -64,14 +65,42 @@ public final class HardwareRepairTest {
         check(Hardware.REPAIR_ITEMS.size()==6+SPARES.size(),"six modules and spare registry");
         for(String id:Hardware.REPAIR_ITEMS.keySet())
             check(BalanceEconomy.current().prices.containsKey("odc:"+id)==(!SPARES.containsKey(id)||SPARES.get(id).sale),"priced "+id);
-        for(Tool tool:Tool.values()){
-            RepairGame g=new RepairGame(tool,0,9,new Random(42),0);
-            check(!g.hit(g.target(),0),"no same-tick completion");
-            check(g.hit(g.target(),1),"first input");
-            check(!g.hit((g.target()+1)%9,2)&&g.step==0,"incorrect sequence resets");
-            for(int i=0;i<g.size();i++)check(g.hit(g.target(),3+i),"correct input");
-            check(g.complete()&&!g.hit(0,100),"cannot replay");
-        }
+        RepairGameTest.run();
+        RepairBoardTest.check();
+    }
+
+    private static void partial(){
+        ItemStack gpu=new ItemStack(Hardware.component(Part.byId("gpu_novideo_b300_titan").index));
+        HardwareDamage.mark(gpu);
+        check(RepairState.cover(gpu,true)==Result.OPENED&&!gpu.getTagCompound().hasKey("ODCDefects"),"cover is not a diagnosis");
+        gpu=reload(gpu);
+        check(RepairState.open(gpu)&&Hardware.model(gpu)<0,"open card cannot boot after save");
+        RepairState.begin(gpu,LAST);
+        Position bank=first(gpu,Element.VRAM),die=first(gpu,Element.GPU_DIE),fan=first(gpu,Element.FAN);
+        faults(gpu).setByte(bank.id,(byte)RepairState.DAMAGED);
+        faults(gpu).setByte(die.id,(byte)RepairState.DEAD);
+        check(new RepairMetrics(gpu).availableGB==192,"conceal unsurveyed capacity loss");
+        check(RepairState.diagnose(gpu,fan)==Result.GOOD,"normal meter reading");
+        check(RepairState.diagnose(gpu,bank)==Result.FAULT,"failed memory reading");
+        gpu=reload(gpu);
+        RepairState.begin(gpu,FIRST);
+        RepairMetrics report=new RepairMetrics(gpu);
+        check(report.availableGB==168&&report.installedGB==192&&report.checked==2&&!RepairState.known(gpu),"one measured 24 GB loss");
+        check(RepairState.checked(gpu,fan)&&!RepairState.checked(gpu,die)&&RepairState.visible(gpu,die)==0,"gradual diagnosis survives reload");
+        NBTTagCompound visible=RepairState.share(gpu).getCompoundTag("ODCDefects");
+        check(visible.getSize()==1&&visible.hasKey(bank.id)&&faults(gpu).hasKey(die.id),"partial packet hides other faults");
+        ItemStack chassis=new ItemStack(Hardware.CHASSIS.get(ChassisSpec.BASIC_4));
+        NonNullList<ItemStack> slots=Hardware.emptyParts();
+        slots.set(ServerSpec.PCIE,gpu);
+        Hardware.writeParts(chassis,slots);
+        chassis.setTagCompound(RepairState.share(chassis));
+        check(faults(Hardware.parts(chassis).get(ServerSpec.PCIE)).equals(visible),"nested inventory redaction");
+        check(RepairState.diagnose(gpu,die)==Result.DESTROYED&&RepairState.visible(gpu,die)==RepairState.DEAD,"separate dead die result");
+        check(RepairState.cover(gpu,false)==Result.CLOSED&&RepairState.factor(wear(gpu))==1,"close without wear");
+        ItemStack old=gpu.copy();
+        old.getTagCompound().removeTag("ODCChecked");
+        old.getTagCompound().setBoolean("ODCDiagnosed",true);
+        check(RepairState.visible(old,die)==RepairState.DEAD&&RepairState.checked(old,fan),"legacy full scan");
     }
 
     private static void damageAndWear(){
@@ -134,7 +163,7 @@ public final class HardwareRepairTest {
         check(RepairState.finish(cpu,die,ItemStack.EMPTY,LAST)==Result.FAILED,"failed reflow");
         cpu=new ItemStack(cpu.writeToNBT(new NBTTagCompound()));
         RepairState.begin(cpu,FIRST);
-        RepairState.diagnose(cpu);
+        RepairState.diagnose(cpu,die);
         check(RepairState.visible(cpu,die)==RepairState.DEAD,"dead die persists");
         check(RepairState.finish(cpu,die,ItemStack.EMPTY,FIRST)==Result.LOCKED && HardwareDamage.broken(cpu),"permanent lock");
     }
@@ -269,13 +298,165 @@ public final class HardwareRepairTest {
         @Override public void markChunkDirty(BlockPos p,TileEntity tile){}
     }
     private static void complete(RepairMenu menu,BenchWorld world,EntityPlayer player){
-        int steps=menu.data[TOTAL];
-        check(steps>1,"interactive game");
-        for(int i=0;i<steps;i++){
-            world.tick++;
-            check(menu.enchantItem(player,HIT+menu.data[TARGET]),"server accepts target");
+        check(menu.mode()!=null,"interactive game, status "+Result.values()[menu.data[STATUS]]);
+        int session=menu.data[SESSION],index=menu.data[SELECTED]-1;
+        Element target=index<0?menu.coverElement():menu.layout().get(index).element;
+        check(!menu.input(player,session,20,20,1)&&!menu.input(player,session+1,20,20,1),"time and session validation");
+        RepairGameTest.play(menu.mode(),target,RepairGame.Action.values()[menu.data[ACTION]],(x,y,b)->{
+            world.tick+=2;
+            check(menu.input(player,session,x,y,b),"server accepts sample");
+        });
+        check(menu.mode()==null&&!menu.input(player,session,20,20,1),"game finished once");
+    }
+
+    private static EntityPlayer technician(BenchWorld world){
+        EntityPlayer player=new EntityPlayer(world,new GameProfile(UUID.randomUUID(),"repair")){
+            public boolean isSpectator(){return false;}
+            public boolean isCreative(){return false;}
+        };
+        player.setPosition(.5,.5,.5);
+        return player;
+    }
+
+    private static ItemStack take(List<ItemStack> inventory,String id,int count){
+        for(ItemStack stack:inventory)if(stack.getItem()==Hardware.REPAIR_ITEMS.get(id)&&stack.getCount()>=count)
+            return stack.splitStack(count);
+        throw new AssertionError("Missing delivery: "+id+" x"+count);
+    }
+
+    private static TaskEngine.Plan gpuJob(ItemStack chassis){
+        int[] models=Hardware.operationalSpec(chassis);
+        int net=ServerSpec.nic(models);
+        TaskEngine.Node node=new TaskEngine.Node(ClusterScheduler.serverId(chassis),0,net,models);
+        List<TaskEngine.Node> nodes=Collections.singletonList(node);
+        TaskEngine.Task task=new TaskEngine.Task(1,1);
+        task.enabled=true;
+        FixedResources.Ledger ledger=new FixedResources.Ledger(nodes,new int[]{net},net,Collections.emptySet(),Collections.emptyList(),null);
+        task.bindings.addAll(MaxResourceAllocator.allocate(task,ledger,true));
+        TaskData.readBindings(TaskData.writeBindings(task.bindings),task.bindings);
+        return FixedResources.plan(nodes,Collections.singletonList(task),Collections.singleton(task.id),new int[]{net},net,Collections.emptySet());
+    }
+
+    /** ComponentMarketTest supplies the purchased T4 and the real order delivery, then sells the removed chips. */
+    static ItemStack lifecycle(ItemStack gpu,List<ItemStack> inventory){
+        BenchWorld world=new BenchWorld(false);
+        EntityPlayer player=technician(world);
+        RepairTile tile=new RepairTile();
+        world.bench=tile;tile.setWorld(world);
+        RepairMenu menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
+        player.openContainer=menu;
+        int slot=ServerSpec.PCIE;
+        ItemStack chassis=new ItemStack(Hardware.CHASSIS.get(ChassisSpec.BASIC_4));
+        Tiles.Workbench assembly=new Tiles.Workbench();
+        assembly.setInventorySlotContents(0,chassis);
+        Menus.Parts sockets=new Menus.Parts(assembly,player);
+        int[] setup=ServerSpecTest.minimal();
+        setup[slot+1]=ServerSpecTest.model("FakeTek G1000");
+        for(int i=0;i<setup.length;i++)if(setup[i]>0)sockets.setInventorySlotContents(i,new ItemStack(Hardware.component(setup[i])));
+        sockets.setInventorySlotContents(slot,gpu.splitStack(1));
+        check(Hardware.state(chassis)==ServerSpec.READY&&Hardware.vram(chassis)==16,"new server boots with 16 GB VRAM");
+        TaskEngine.Plan stock=gpuJob(chassis);
+        check(stock.tasks.get(1).units==1&&stock.overload.isEmpty(),"factory card runs a reserved GPU task");
+
+        NonNullList<ItemStack> parts=assembly.parts();
+        RackWear.Ledger ledger=new RackWear.Ledger(Hardware.tiers(parts),parts,null);
+        ledger.device.initialize(()->.5,1);
+        // Bring this card to its final funded interval without running millions of game ticks.
+        ledger.device.parts[slot].lifetime=RackWear.STEP;
+        ledger.device.select();
+        ReliabilityEngine<UUID> engine=new ReliabilityEngine<>();
+        ReliabilityEngine.Owner owner=new ReliabilityEngine.Owner(){
+            public boolean valid(){return true;}
+            public void failed(int index){check(index==slot,"only the T4 failed");}
+        };
+        UUID server=ClusterScheduler.serverId(chassis);
+        engine.tick(0,0);
+        check(engine.operated(server,ledger.device,owner,0,RackWear.STEP),"fund final interval");
+        engine.tick(RackWear.STEP,ReliabilityEngine.CHECK_NANOS);
+        engine.stop(server,owner);
+        ledger.apply(parts);assembly.write(parts);
+        check(Hardware.vram(chassis)==0&&gpuJob(chassis).tasks.get(1).units==0,"failed card cannot compute");
+        gpu=sockets.removeStackFromSlot(slot);
+        check(HardwareDamage.reason(gpu)==FailureReason.NATURAL_WEAR&&sockets.removeStackFromSlot(slot).isEmpty(),"extract once");
+        check(!sockets.isItemValidForSlot(slot,gpu),"broken card rejected");
+
+        // Select the first capacitor and no secondary fault through the normal defect generator.
+        RepairState.begin(gpu,new Random(){
+            boolean first=true;
+            @Override public int nextInt(int bound){if(first){first=false;return 0;}return bound-1;}
+        });
+        tile.setInventorySlotContents(0,gpu);
+        tile.setInventorySlotContents(1+Tool.METER.ordinal(),take(inventory,Tool.METER.id(),1));
+        Position fault=first(gpu,Element.CAPACITOR);
+        tile.setInventorySlotContents(1+Tool.MECHANIC.ordinal(),take(inventory,Tool.MECHANIC.id(),1));
+        menu.enchantItem(player,SCAN+layout(gpu).indexOf(fault));
+        check(menu.data[STATUS]==Result.COVERED.ordinal(),"layer inspection cannot bypass the cooler");
+        menu.enchantItem(player,OPEN);
+        complete(menu,world,player);
+        menu.enchantItem(player,SCAN+layout(gpu).indexOf(fault));
+        complete(menu,world,player);
+        check(RepairState.visible(gpu,fault)==RepairState.DAMAGED,"meter identifies the correct power capacitor");
+        tile.setInventorySlotContents(1+Tool.IRON.ordinal(),take(inventory,Tool.IRON.id(),1));
+        tile.setInventorySlotContents(RepairTile.SPARES,take(inventory,fault.factory.id,1));
+        menu.enchantItem(player,START+layout(gpu).indexOf(fault));
+        complete(menu,world,player);
+        check(menu.data[STATUS]==Result.REASSEMBLE.ordinal()&&tile.getStackInSlot(RepairTile.SPARES).isEmpty(),"one paid spare consumed");
+        check(Hardware.model(gpu)<0,"cannot boot without cooler");
+        menu.enchantItem(player,CLOSE);
+        complete(menu,world,player);
+        menu.enchantItem(player,TAB);
+        int start=RepairTile.STAND;
+        ItemStack nic=sockets.removeStackFromSlot(slot+1);
+        for(int i=RepairStand.SLOTS.length-1;i>=0;i--){
+            int target=RepairStand.SLOTS[i];
+            tile.setInventorySlotContents(start+i,target==slot?tile.removeStackFromSlot(0):sockets.removeStackFromSlot(target));
         }
-        check(menu.mode()==null,"game finished");
+        menu.enchantItem(player,TEST);
+        check(menu.report[RepairStand.STATE]==ServerSpec.READY&&menu.report[RepairStand.VRAM]==16,"repaired GPU passes stand");
+        for(int i=0;i<RepairStand.SLOTS.length;i++)
+            sockets.setInventorySlotContents(RepairStand.SLOTS[i],tile.removeStackFromSlot(start+i));
+        sockets.setInventorySlotContents(slot+1,nic);
+        menu.enchantItem(player,TAB);
+        check(gpuJob(chassis).tasks.get(1).rate==stock.tasks.get(1).rate,"repaired card resumes work");
+        parts=assembly.parts();
+        ledger=new RackWear.Ledger(Hardware.tiers(parts),parts,null);
+        ledger.device.initialize(()->.5,1);
+        check(engine.operated(server,ledger.device,owner,RackWear.STEP,RackWear.STEP),"fund repaired server");
+        engine.stop(server,owner);
+        ledger.apply(parts);assembly.write(parts);
+        gpu=sockets.removeStackFromSlot(slot);
+        check(wear(gpu).getLong("Used")==RackWear.STEP&&RepairState.factor(wear(gpu))<1,"new wear cycle after repair");
+
+        tile.setInventorySlotContents(0,gpu);
+        tile.setInventorySlotContents(1+Tool.AIR.ordinal(),take(inventory,Tool.AIR.id(),1));
+        tile.setInventorySlotContents(RepairTile.SPARES,take(inventory,"repair_vram_gddr6_8192",4));
+        menu.enchantItem(player,TRAY);
+        menu.enchantItem(player,OPEN);
+        complete(menu,world,player);
+        for(Position bank:layout(gpu))if(bank.element==Element.VRAM){
+            check(menu.data[SOURCE]==RepairTile.SPARES&&RepairState.open(gpu),"keep spare and cooler state");
+            int action=CHANGE+layout(gpu).indexOf(bank);
+            menu.enchantItem(player,action);
+            complete(menu,world,player);
+            check(!sockets.isItemValidForSlot(slot,gpu)&&!menu.enchantItem(player,255),"no incomplete install or duplicate removal");
+            ItemStack chip=tile.removeStackFromSlot(RepairTile.SPARES+1);
+            check(Hardware.variant(chip)==bank.factory&&RepairState.damage(chip)==0&&chip.getCount()==1,"one resellable factory chip");
+            OdnsDeliveryInventory.insert(inventory,64,chip);
+            check(chip.isEmpty(),"old chip returned to inventory");
+            menu.enchantItem(player,action);
+            complete(menu,world,player);
+            check(RepairState.installed(gpu,bank).mib==8192,"8 GB chip physically installed");
+        }
+        check(tile.getStackInSlot(RepairTile.SPARES).isEmpty(),"all four paid chips consumed");
+        menu.enchantItem(player,CLOSE);
+        complete(menu,world,player);
+        sockets.setInventorySlotContents(slot,tile.removeStackFromSlot(0));
+        menu.onContainerClosed(player);
+        TaskEngine.Plan upgraded=gpuJob(chassis);
+        check(Hardware.vram(chassis)==32&&upgraded.tasks.get(1).units==1&&upgraded.overload.isEmpty(),"32 GB available to running task");
+        check(upgraded.tasks.get(1).rate>stock.tasks.get(1).rate&&upgraded.dcWatts[0][slot]>stock.dcWatts[0][slot],
+            "live reservations account for extra VRAM in throughput and power");
+        return sockets.removeStackFromSlot(slot);
     }
 
     private static void container(){
@@ -294,11 +475,7 @@ public final class HardwareRepairTest {
             world.facing=facing;
             check(RepairBlock.complete(world,BlockPos.ORIGIN),"paired "+facing);
         }
-        EntityPlayer player=new EntityPlayer(world,new GameProfile(UUID.randomUUID(),"repair")){
-            public boolean isSpectator(){return false;}
-            public boolean isCreative(){return false;}
-        };
-        player.setPosition(.5,.5,.5);
+        EntityPlayer player=technician(world);
         RepairMenu menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
         player.openContainer=menu;
         check(menu!=null && RepairMenu.open(player,world,BlockPos.ORIGIN)==null,"exclusive access");
@@ -313,7 +490,7 @@ public final class HardwareRepairTest {
         menu.enchantItem(player,(byte)address);
         check(!menu.enchantItem(player,TAB),"no switching mid-operation");
         complete(menu,world,player);
-        check(RepairState.incomplete(ram)&&!menu.enchantItem(player,HIT)&&tile.freeTray()<0,"one physical output");
+        check(RepairState.incomplete(ram)&&!menu.enchantItem(player,255)&&tile.freeTray()<0,"one physical output");
         menu.onContainerClosed(player);
         double paid=RepairState.factor(wear(ram));
         menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
@@ -365,7 +542,7 @@ public final class HardwareRepairTest {
         menu.getSlot(RepairTile.SIZE).putStack(item("repair_meter"));
         menu.slotClick(RepairTile.SIZE,0,ClickType.QUICK_MOVE,player);
         check(tile.has(Tool.METER)&&faults(fan).isEmpty(),"module installed without rolling");
-        check(!menu.enchantItem(player,HIT),"no finish packet");
+        check(!menu.enchantItem(player,255),"no finish packet");
         menu.enchantItem(player,SCAN);
         check(!faults(fan).isEmpty()&&!RepairState.known(fan),"start rolls but withholds");
         NBTTagCompound snapshot=faults(fan).copy();
@@ -379,9 +556,17 @@ public final class HardwareRepairTest {
         menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
         player.openContainer=menu;
         for(int scan=0;scan<2;scan++){
-            menu.enchantItem(player,SCAN);
+            menu.enchantItem(player,SCAN+scan);
             complete(menu,world,player);
-            check(RepairState.known(fan)&&snapshot.equals(faults(fan)),"repeat diagnostics stable");
+            check(RepairState.known(fan)==(scan==1)&&snapshot.equals(faults(fan)),"gradual diagnostics stable");
+            if(scan==0){
+                menu.onContainerClosed(player);
+                fan=reload(fan);
+                next.setInventorySlotContents(0,fan);
+                menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
+                player.openContainer=menu;
+                check(RepairState.checked(fan,layout(fan).get(0))&&!RepairState.checked(fan,layout(fan).get(1)),"resume after closing");
+            }
         }
         int index=RepairState.visible(fan,layout(fan).get(0))!=0?0:1;
         menu.enchantItem(player,START+index);
@@ -403,7 +588,7 @@ public final class HardwareRepairTest {
         check(!faults(next.slots.get(0)).isEmpty()&&!RepairState.known(next.slots.get(0)),"first blind operation rolls");
         world.loaded=false;
         next.onChunkUnload();
-        check(!menu.enchantItem(player,HIT+menu.data[TARGET]) && spare.getCount()==1,"unload cancels ownership");
+        check(!menu.input(player,menu.data[SESSION],20,20,1) && spare.getCount()==1,"unload cancels ownership");
     }
 
     public static void main(String[] args){
@@ -411,6 +596,7 @@ public final class HardwareRepairTest {
         for(Item item:Hardware.ITEMS)ForgeRegistries.ITEMS.register(item);
         GameRegistry.registerTileEntity(RepairTile.class,new ResourceLocation("odc:repair_bench"));
         catalog();
+        partial();
         damageAndWear();
         salvage();
         engineering();

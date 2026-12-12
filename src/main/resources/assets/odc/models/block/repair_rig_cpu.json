@@ -1,8 +1,10 @@
 {
   "parent": "block/block",
-  "textures": {"particle": "odc:blocks/steel", "vent": "odc:blocks/vent", "fan": "odc:blocks/chiller_fan_static"},
+  "textures": {"particle": "odc:blocks/steel", "alloy": "odc:blocks/net_metal", "copper": "odc:blocks/transformer_copper", "steel": "odc:blocks/transformer_steel", "mesh": "odc:blocks/net_cabinet_mesh", "fan": "odc:blocks/chiller_fan_static", "dark": "odc:blocks/dark"},
   "elements": [
-    {"from":[1.4,17,2.8],"to":[5.2,18.3,6.6],"faces":{"up":{"texture":"#vent","uv":[0,0,16,16]},"down":{"texture":"#vent","uv":[0,0,16,16]},"north":{"texture":"#vent","uv":[0,0,16,16]},"south":{"texture":"#vent","uv":[0,0,16,16]},"east":{"texture":"#vent","uv":[0,0,16,16]},"west":{"texture":"#vent","uv":[0,0,16,16]}}},
-    {"from":[1.35,18.3,2.75],"to":[5.25,18.65,6.65],"faces":{"up":{"texture":"#fan","uv":[0,0,16,16]},"down":{"texture":"#fan","uv":[0,0,16,16]},"north":{"texture":"#fan","uv":[0,0,16,16]},"south":{"texture":"#fan","uv":[0,0,16,16]},"east":{"texture":"#fan","uv":[0,0,16,16]},"west":{"texture":"#fan","uv":[0,0,16,16]}}}
+    {"from":[1.17,16.68,9.27],"to":[3.63,16.84,11.73],"faces":{"up":{"texture":"#alloy","uv":[0,0,16,16]},"down":{"texture":"#alloy","uv":[0,0,16,16]},"north":{"texture":"#alloy","uv":[0,0,16,16]},"south":{"texture":"#alloy","uv":[0,0,16,16]},"east":{"texture":"#alloy","uv":[0,0,16,16]},"west":{"texture":"#alloy","uv":[0,0,16,16]}}},
+    {"from":[1.28,16.84,9.38],"to":[3.52,17.05,11.62],"faces":{"north":{"texture":"#copper","uv":[0,0,16,16]},"south":{"texture":"#copper","uv":[0,0,16,16]},"east":{"texture":"#copper","uv":[0,0,16,16]},"west":{"texture":"#copper","uv":[0,0,16,16]}}},
+    {"from":[1.15,17.05,9.25],"to":[3.65,17.79,11.75],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#mesh","uv":[0,0,16,16]},"north":{"texture":"#mesh","uv":[0,0,16,16]},"south":{"texture":"#mesh","uv":[0,0,16,16]},"east":{"texture":"#mesh","uv":[0,0,16,16]},"west":{"texture":"#mesh","uv":[0,0,16,16]}}},
+    {"from":[1.2,17.79,9.3],"to":[3.6,18.05,11.7],"faces":{"up":{"texture":"#fan","uv":[0,0,16,16]},"north":{"texture":"#dark","uv":[0,0,16,16]},"south":{"texture":"#dark","uv":[0,0,16,16]},"east":{"texture":"#dark","uv":[0,0,16,16]},"west":{"texture":"#dark","uv":[0,0,16,16]}}}
   ]
 }

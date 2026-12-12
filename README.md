@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.2**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.4**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -25,7 +25,8 @@ Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.2**
 | **DataOS** | Centralized server and pool management, per-device resource allocation, task management, resource monitoring, event log, power and cooling statistics, and wallet overview. |
 | **Networking** | Physical LAN and fiber networks, ten switch models, radio antennas, satellite dishes, telecom towers and three network terminal tiers. Interactive topology maps, configurable logical connections and bandwidth allocation. |
 | **Power** | Independent electrical grids, power cables and relays, three transformer tiers, PSU efficiency, consumption monitoring and grid-wide protection. HE (HBM Extended) and Forge Energy input adapters. |
-| **Hardware repair** | Repair or strip individual parts, upgrade memory, storage, networking and cooling, then check boot on the built-in 4U test stand. [Repair guide](docs/HARDWARE_REPAIR.md#english-quick-start) |
+| **Hardware repair** | Inspect layers, probe individual parts, solder, heat, clean contacts and undo fasteners. Upgrade memory, storage, networking and cooling, then check boot on the built-in 4U stand. [Repair guide](docs/HARDWARE_REPAIR.md#english-quick-start) |
+| **ODigiKey** | Find spares by hardware model or by the ID shown on the repair bench. Buy tools and parts from shared stock and sell working spares for NCoin. |
 | **Hardware reliability** | Independent natural wear during physical and virtual operation, configurable component lifetimes, redundancy and an addon API. [Hardware reliability](docs/HARDWARE_RELIABILITY.md) |
 | **Cooling** | Case fans, CPU coolers, CPU/GPU waterblocks, liquid pipes, rack manifolds and industrial chillers. Component temperature simulation, overheating protection and hardware damage. |
 | **Computing** | Continuous workloads, mining, contracts and recurring services. Physical CPU, GPU, RAM, storage and bandwidth reservations, with in-game rewards. |
@@ -96,12 +97,20 @@ The OMazon laptop app lets modpack authors sell vanilla and modded items for NCo
 | 0.8.2 | Built-in in-game mod guide | Full player manual and introductory book implemented in source; in-game checks pending |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Natural wear implemented in 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Implemented |
+| 0.8.6.4 | Interactive Hardware Repair Overhaul | Layered devices, saved per-part readings, tool gestures and separate Hardware and Spare Parts tabs |
+| 0.8.6.3 | Component Market | ODigiKey with 99 spares, six tools, a shared inventory and spare buyback |
 | 0.8.6.2 | Hardware Engineering & Salvage | 92 factory layouts, 102 spare variants and a passive test stand |
 | 0.8.6.1 | Hardware Repair & Diagnostics | Interactive diagnostics and five repair operations |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
-The craftable laptop opens with right-click when placed or Shift + right-click in the air when held. ODNS sells OpenDataCenter hardware and ready-built servers. OMazon reads custom vanilla and modded offers from the server’s config/odc/omazon/catalog/ directory. Both use the personal NCoin bank balance. [ODNS guide](docs/ODNS_MARKETPLACE.md) · [OMazon catalog setup](docs/OMAZON_MARKETPLACE.md) · [ODC Manual](docs/ODC_MANUAL.md)
+Right-click a placed laptop or Shift + right-click in the air while holding one. All three stores use your personal NCoin account.
+
+- [ODNS](docs/ODNS_MARKETPLACE.md) sells hardware, ready-built servers and the repair bench.
+- [ODigiKey](docs/HARDWARE_REPAIR.md#english-quick-start) sells tool modules and compatible spares. To recover some of the cost of a device, remove working parts to the tray and move them into your inventory for sale.
+- [OMazon](docs/OMAZON_MARKETPLACE.md) reads custom vanilla and modded offers from `config/odc/omazon/catalog/` on the server.
+
+Open [ODC Manual](docs/ODC_MANUAL.md) on the laptop for repair steps, a GPU upgrade example and a buying and selling guide.
 
 [Full roadmap (Russian)](OpenDataCenter-ROADMAP-FULL.md) · [Development checklist (Russian)](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
@@ -120,7 +129,8 @@ The craftable laptop opens with right-click when placed or Shift + right-click i
 | **DataOS** | Управление серверами и пулами, распределение ресурсов отдельных устройств, задачи, мониторинг ресурсов, журнал событий, статистика питания и охлаждения, обзор кошелька. |
 | **Сети** | Физические LAN и оптоволоконные сети, десять моделей коммутаторов, радиоантенны, спутниковые тарелки, телекоммуникационные вышки и три тира сетевых терминалов. Интерактивная карта, логические подключения и распределение пропускной способности. |
 | **Электропитание** | Независимые энергосети, силовые кабели и реле, три тира трансформаторов, КПД блоков питания, мониторинг потребления и общая аварийная защита. Приём HE (HBM Extended) и Forge Energy. |
-| **Ремонт оборудования** | Поэлементный разбор, ремонт вслепую, модернизация памяти, дисков, сети и охлаждения. Проверка запуска на встроенном стенде 4U. [Руководство](docs/HARDWARE_REPAIR.md) |
+| **Ремонт оборудования** | Послойный осмотр, мультиметр, пайка, прогрев, очистка и работа с крепежом. Разбор, ремонт вслепую, модернизация и проверка запуска на стенде 4U. [Руководство](docs/HARDWARE_REPAIR.md) |
+| **ODigiKey** | Поиск запчастей по модели оборудования или коду с ремонтного стола. Покупка деталей и инструментов с общего склада, продажа исправных запчастей за NCoin. |
 | **Надёжность оборудования** | Естественный износ в физических и виртуальных дата-центрах, настраиваемый ресурс деталей, резервирование и API для аддонов. [Руководство](docs/HARDWARE_RELIABILITY_RU.md) |
 | **Охлаждение** | Корпусные вентиляторы, кулеры CPU, водоблоки CPU/GPU, жидкостные трубы, коллекторы и промышленные чиллеры. Симуляция температур компонентов, защита от перегрева и повреждения оборудования. |
 | **Вычисления** | Постоянные задачи, майнинг, контракты и периодические услуги. Физическое резервирование CPU, GPU, RAM, накопителей и пропускной способности с игровыми выплатами. |
@@ -182,12 +192,20 @@ The craftable laptop opens with right-click when placed or Shift + right-click i
 | 0.8.2 | Встроенный игровой гайд по моду | Вводная книга и полное игровое руководство в исходниках; проверка в игре впереди |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Естественный износ реализован в 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Реализовано |
+| 0.8.6.4 | Интерактивный ремонт | Слои оборудования, сохранение измерений по позициям, работа с инструментами и отдельные вкладки комплектующих и запчастей |
+| 0.8.6.3 | Component Market | В ODigiKey доступны 99 запчастей, шесть инструментов, общий склад и выкуп исправных деталей |
 | 0.8.6.2 | Разбор и модернизация | 92 заводские схемы, 102 варианта запчастей и автономный стенд |
 | 0.8.6.1 | Ремонт и диагностика | Интерактивная диагностика и пять ремонтных операций |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 
-Установленный ноутбук открывается правой кнопкой, переносной — Shift + правой кнопкой в воздухе. ODNS продаёт оборудование и готовые серверы OpenDataCenter. OMazon загружает ванильные и модовые товары из серверной папки config/odc/omazon/catalog/. Оба магазина используют личный счёт NCoin. [ODNS](docs/ODNS_MARKETPLACE.md) · [Настройка OMazon](docs/OMAZON_MARKETPLACE_RU.md) · [ODC Manual](docs/ODC_MANUAL.md)
+Установленный ноутбук открывается правой кнопкой, переносной — Shift + правой кнопкой в воздухе. Все три магазина используют личный счёт NCoin.
+
+- В [ODNS](docs/ODNS_MARKETPLACE.md) продаются оборудование, готовые серверы и ремонтный стол.
+- В [ODigiKey](docs/HARDWARE_REPAIR.md#odigikey) можно купить инструментальные модули и совместимые запчасти. Чтобы вернуть часть стоимости устройства, снимите исправные детали в лоток и перенесите их в инвентарь для продажи.
+- [OMazon](docs/OMAZON_MARKETPLACE_RU.md) загружает ванильные и модовые товары из серверной папки `config/odc/omazon/catalog/`.
+
+В [ODC Manual](docs/ODC_MANUAL.md) на ноутбуке описаны этапы ремонта, пример модернизации видеокарты, покупка и продажа запчастей.
 
 [Полная дорожная карта](OpenDataCenter-ROADMAP-FULL.md) · [Чек-лист разработки](OpenDataCenter-ROADMAP-CHECKLIST.md) · [Журнал изменений](CHANGELOG.md)
 

@@ -82,17 +82,15 @@ final class OdnsMarket {
             String cat=b==Hardware.RACK||b==Hardware.RACK_GLASS?"rack":b==Hardware.COMPUTER?"control":b==Hardware.WORKBENCH?"assembly":b==Hardware.LIQUID_PIPE?"pipe":group.equals("power")?"power_cable":group.equals("network")?"network_cable":"decor";
             put(map,item,group,cat,id,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.dataosWatts()):stats(),"");
         }
-        for(Item item:Hardware.REPAIR_ITEMS.values()){
-            String key=item.getRegistryName().getPath();
-            RepairCatalog.Spare spare=RepairCatalog.SPARES.get(key);
-            if(spare==null||spare.sale)put(map,item,"other",spare==null?"repair":"spares",key,stats(),"");
-        }
         for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP,Hardware.CRYPTO_KEY,Hardware.POOL_CONFIGURATOR}){
             boolean patch=item==Hardware.PATCH||item==Hardware.PATCH2||item==Hardware.PATCH3;
             put(map,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),
                 patch?stats("mbps",LogicalLinks.speed(item==Hardware.PATCH?1:item==Hardware.PATCH2?2:3)):stats(),patch?"mbps":"");
         }
-        if(!BalanceEconomy.current().prices.keySet().equals(map.keySet()))throw new IllegalStateException("ODNS prices do not match registered products");
+        Set<String> priced=new HashSet<>(map.keySet());
+        for(String id:ComponentCatalog.PRODUCTS.keySet())
+            if(!priced.add("odc:"+id))throw new IllegalStateException("Duplicate store product "+id);
+        if(!BalanceEconomy.current().prices.keySet().equals(priced))throw new IllegalStateException("Shop prices do not match registered products");
         for(BalanceEconomy.ServerOffer offer:BalanceEconomy.current().serverOffers.values())if(offer.enabled){
             if(!offer.ready()){System.err.println("[ODC] ODNS disabled incompatible server offer: "+offer.id);continue;}
             int[] p=offer.parts();

@@ -26,6 +26,8 @@ final class LaptopMenu extends Container {
     long lastExchangeRead=Long.MIN_VALUE;
     boolean omazonCached;UUID omazonNonce;long omazonTick;int omazonRequests;
     UUID marketNonce,starterNonce;
+    UUID componentNonce;
+    long lastComponentOpen=Long.MIN_VALUE;
     boolean starterReady;
     long lastStarterRequest=Long.MIN_VALUE;
     long lastMarketRequest=Long.MIN_VALUE;

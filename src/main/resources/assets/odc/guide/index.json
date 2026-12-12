@@ -123,6 +123,11 @@
         },
         {
           "type": "link",
+          "text": "odigikey.title",
+          "target": "odigikey"
+        },
+        {
+          "type": "link",
           "text": "crypto.title",
           "target": "crypto"
         }
@@ -346,23 +351,197 @@
         },
         {
           "type": "text",
+          "text": "repair.layout"
+        },
+        {
+          "type": "text",
+          "text": "repair.layers"
+        },
+        {
+          "type": "heading",
+          "text": "repair.tools"
+        },
+        {
+          "type": "table",
+          "rows": [
+            ["repair.module", "repair.use"],
+            ["repair.meter", "repair.meter_use"],
+            ["repair.iron", "repair.iron_use"],
+            ["repair.air", "repair.air_use"],
+            ["repair.heater", "repair.heater_use"],
+            ["repair.mechanic", "repair.mechanic_use"],
+            ["repair.cleaner", "repair.cleaner_use"]
+          ]
+        },
+        {
+          "type": "link",
+          "target": "diagnostics",
+          "text": "diagnostics.title"
+        },
+        {
+          "type": "link",
+          "target": "salvage",
+          "text": "salvage.title"
+        },
+        {
+          "type": "link",
+          "target": "test_stand",
+          "text": "test_stand.title"
+        },
+        {
+          "type": "link",
+          "target": "odigikey",
+          "text": "odigikey.title"
+        },
+        {
+          "type": "link",
+          "target": "assembly",
+          "text": "assembly.title"
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "category": "category.hardware",
+      "title": "diagnostics.title",
+      "blocks": [
+        {
+          "type": "text",
           "text": "repair.scan"
+        },
+        {
+          "type": "heading",
+          "text": "diagnostics.service"
         },
         {
           "type": "text",
           "text": "repair.operation"
         },
         {
+          "type": "text",
+          "text": "repair.soldering"
+        },
+        {
+          "type": "text",
+          "text": "repair.mechanics"
+        },
+        {
+          "type": "text",
+          "text": "diagnostics.sequence"
+        },
+        {
+          "type": "heading",
+          "text": "diagnostics.irreversible"
+        },
+        {
+          "type": "text",
+          "text": "diagnostics.donor"
+        },
+        {
+          "type": "heading",
+          "text": "diagnostics.wear"
+        },
+        {
           "type": "note",
           "text": "repair.loss"
         },
+        {
+          "type": "link",
+          "target": "odigikey",
+          "text": "odigikey.title"
+        },
+        {
+          "type": "link",
+          "target": "salvage",
+          "text": "salvage.title"
+        },
+        {
+          "type": "link",
+          "target": "test_stand",
+          "text": "test_stand.title"
+        },
+        {
+          "type": "link",
+          "target": "repair",
+          "text": "repair.title"
+        }
+      ]
+    },
+    {
+      "id": "salvage",
+      "category": "category.hardware",
+      "title": "salvage.title",
+      "blocks": [
         {
           "type": "text",
           "text": "repair.salvage"
         },
         {
           "type": "text",
+          "text": "salvage.install"
+        },
+        {
+          "type": "text",
+          "text": "salvage.base"
+        },
+        {
+          "type": "heading",
+          "text": "salvage.compatibility"
+        },
+        {
+          "type": "text",
+          "text": "salvage.families"
+        },
+        {
+          "type": "text",
+          "text": "salvage.gpu"
+        },
+        {
+          "type": "text",
+          "text": "salvage.stats"
+        },
+        {
+          "type": "note",
+          "text": "salvage.power"
+        },
+        {
+          "type": "link",
+          "target": "odigikey",
+          "text": "odigikey.title"
+        },
+        {
+          "type": "link",
+          "target": "test_stand",
+          "text": "test_stand.title"
+        },
+        {
+          "type": "link",
+          "target": "diagnostics",
+          "text": "diagnostics.title"
+        }
+      ]
+    },
+    {
+      "id": "test_stand",
+      "category": "category.hardware",
+      "title": "test_stand.title",
+      "blocks": [
+        {
+          "type": "text",
           "text": "repair.stand"
+        },
+        {
+          "type": "text",
+          "text": "test_stand.result"
+        },
+        {
+          "type": "note",
+          "text": "test_stand.limits"
+        },
+        {
+          "type": "link",
+          "target": "diagnostics",
+          "text": "diagnostics.title"
         },
         {
           "type": "link",
@@ -1787,6 +1966,11 @@
         },
         {
           "type": "link",
+          "text": "odigikey.title",
+          "target": "odigikey"
+        },
+        {
+          "type": "link",
           "text": "configurator.title",
           "target": "configurator"
         },
@@ -1799,6 +1983,61 @@
           "type": "link",
           "text": "wallet.title",
           "target": "wallet"
+        }
+      ]
+    },
+    {
+      "id": "odigikey",
+      "category": "category.economy",
+      "title": "odigikey.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "odigikey.catalog"
+        },
+        {
+          "type": "heading",
+          "text": "odigikey.buy"
+        },
+        {
+          "type": "text",
+          "text": "odigikey.order"
+        },
+        {
+          "type": "note",
+          "text": "odigikey.stock"
+        },
+        {
+          "type": "heading",
+          "text": "odigikey.sell"
+        },
+        {
+          "type": "text",
+          "text": "odigikey.select"
+        },
+        {
+          "type": "note",
+          "text": "odigikey.reject"
+        },
+        {
+          "type": "link",
+          "target": "repair",
+          "text": "repair.title"
+        },
+        {
+          "type": "link",
+          "target": "salvage",
+          "text": "salvage.title"
+        },
+        {
+          "type": "link",
+          "target": "wallet",
+          "text": "wallet.title"
+        },
+        {
+          "type": "link",
+          "target": "market",
+          "text": "market.title"
         }
       ]
     },

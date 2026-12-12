@@ -56,6 +56,9 @@ final class RepairCatalog {
             grade=spec.get("grade").getAsInt();
             sale=spec.get("sale").getAsBoolean();
         }
+        String upgradeKey(){
+            return "gui.odc.repair.pro_"+(element==Element.FAN&&"GPU".equals(family)?"gpu_fan":element.id());
+        }
     }
 
     static final class Position {
@@ -64,6 +67,8 @@ final class RepairCatalog {
         final Spare factory;
         final List<Spare> choices;
         final int weight,number;
+        // The sorted physical IDs, independent of weights and difficulty, define the report mask.
+        long bit;
         Position(Part part,String id,Element element,int weight,int number,String item){
             this.id=id;
             model=part.id;
@@ -97,6 +102,7 @@ final class RepairCatalog {
             Map<String,Position> index=new HashMap<>();
             long capacity=0;
             for(Position p:all){
+                p.bit=1L<<index.size();
                 index.put(p.id,p);
                 capacity+=p.factory.mib;
             }
