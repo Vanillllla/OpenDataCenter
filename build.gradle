@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.4.2-alpha'
+version = '0.8.6.1'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -423,3 +423,9 @@ task verifyOmazon(type: JavaExec, dependsOn: testClasses) {
 }
 check.dependsOn verifyOmazon
 compileTestJava.options.encoding = 'UTF-8'
+
+task verifyHardwareRepair(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.HardwareRepairTest'
+}
+check.dependsOn verifyHardwareRepair

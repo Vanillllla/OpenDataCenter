@@ -11,14 +11,14 @@ import java.util.*;
 
 public final class Menus {
     static final int W=300,H=240;
-    static final int RACK=0,WORKBENCH=1,CONTROL=2,STATION=5,STATION_LIST=6,TRANSFORMER=7,BATTERY=8,LAPTOP=9,LAPTOP_BLOCK=10,POOL_TOOL=11;
+    static final int RACK=0,WORKBENCH=1,CONTROL=2,STATION=5,STATION_LIST=6,TRANSFORMER=7,BATTERY=8,LAPTOP=9,LAPTOP_BLOCK=10,POOL_TOOL=11,REPAIR=12;
     public static final class Handler implements IGuiHandler {
         private Menu menu(int id,EntityPlayer p,World w,int x,int y,int z){TileEntity t=w.getTileEntity(new BlockPos(x,y,z));boolean correct=id==RACK&&t instanceof Tiles.Rack||id==WORKBENCH&&t instanceof Tiles.Workbench||id==CONTROL&&t instanceof Tiles.Computer||(id==STATION||id==STATION_LIST)&&t instanceof Tiles.NetworkTerminal;
             if(!correct)return null;Tiles.Owned tile=(Tiles.Owned)t;if(!w.isRemote&&(!tile.allows(p)||p.getDistanceSq(x+.5,y+.5,z+.5)>64||id==WORKBENCH&&((Tiles.Workbench)t).editor!=null||id==RACK&&!((Tiles.Rack)t).doorAllowsAccess()))return null;return new Menu(id,p,tile);}
         private PanelMenu panel(int id,EntityPlayer p,World w,int x,int y,int z){TileEntity t=w.getTileEntity(new BlockPos(x,y,z));if(id==CONTROL&&!(t instanceof Tiles.Computer)||id!=CONTROL&&!(t instanceof Tiles.Rack))return null;Tiles.Owned a=(Tiles.Owned)t;if(!w.isRemote&&(!a.allows(p)||p.getDistanceSq(x+.5,y+.5,z+.5)>64))return null;if(id!=CONTROL){Tiles.Rack r=(Tiles.Rack)t;int bay=id%20;if(!w.isRemote&&(!r.doorAllowsAccess()||bay>=r.capacity()||(id<40?!r.isServer(bay):Hardware.switchTier(r.slots.get(bay))==0)))return null;}return new PanelMenu(id,p,a);}
         private boolean isPanel(int id){return id==CONTROL||id>=20&&id<=28||id>=40&&id<=48;}
-        @Override public Object getServerGuiElement(int id,EntityPlayer p,World w,int x,int y,int z){if(!BalancePackets.canOpen(p))return null;return id==POOL_TOOL?PoolConfiguratorMenu.open(p):id==LAPTOP_BLOCK?LaptopMenu.openPlaced(p,w,new BlockPos(x,y,z)):id==LAPTOP?LaptopMenu.open(p,w,x):id==BATTERY?BatteryMenu.open(p,w,new BlockPos(x,y,z)):id==TRANSFORMER?TransformerMenu.open(p,w,new BlockPos(x,y,z)):isPanel(id)?panel(id,p,w,x,y,z):menu(id,p,w,x,y,z);}
-        @Override public Object getClientGuiElement(int id,EntityPlayer p,World w,int x,int y,int z){if(BalancePackets.ClientSession.waiting())return null;if(id==POOL_TOOL){PoolConfiguratorMenu m=PoolConfiguratorMenu.open(p);return m==null?null:Client.poolConfigurator(m);}if(id==LAPTOP||id==LAPTOP_BLOCK){LaptopMenu laptop=id==LAPTOP_BLOCK?LaptopMenu.openPlaced(p,w,new BlockPos(x,y,z)):LaptopMenu.open(p,w,x);return laptop==null?null:Client.laptop(laptop);}if(id==BATTERY){BatteryMenu b=BatteryMenu.open(p,w,new BlockPos(x,y,z));return b==null?null:new BatteryScreen(b);}if(id==TRANSFORMER){TransformerMenu t=TransformerMenu.open(p,w,new BlockPos(x,y,z));return t==null?null:new TransformerScreen(t);}if(isPanel(id)){PanelMenu a=panel(id,p,w,x,y,z);return a==null?null:a.type==0?new DataOSScreen(a):new PanelScreen(a);}Menu m=menu(id,p,w,x,y,z);return m==null?null:m.networkMap()?new NetworkMapScreen(m):(id==STATION||id==STATION_LIST)?new NetworkInfoScreen(m):new Client.Screen(m);}
+        @Override public Object getServerGuiElement(int id,EntityPlayer p,World w,int x,int y,int z){if(!BalancePackets.canOpen(p))return null;if(id==REPAIR)return RepairMenu.open(p,w,new BlockPos(x,y,z));return id==POOL_TOOL?PoolConfiguratorMenu.open(p):id==LAPTOP_BLOCK?LaptopMenu.openPlaced(p,w,new BlockPos(x,y,z)):id==LAPTOP?LaptopMenu.open(p,w,x):id==BATTERY?BatteryMenu.open(p,w,new BlockPos(x,y,z)):id==TRANSFORMER?TransformerMenu.open(p,w,new BlockPos(x,y,z)):isPanel(id)?panel(id,p,w,x,y,z):menu(id,p,w,x,y,z);}
+        @Override public Object getClientGuiElement(int id,EntityPlayer p,World w,int x,int y,int z){if(BalancePackets.ClientSession.waiting())return null;if(id==REPAIR){RepairMenu m=RepairMenu.open(p,w,new BlockPos(x,y,z));return m==null?null:new RepairScreen(m);}if(id==POOL_TOOL){PoolConfiguratorMenu m=PoolConfiguratorMenu.open(p);return m==null?null:Client.poolConfigurator(m);}if(id==LAPTOP||id==LAPTOP_BLOCK){LaptopMenu laptop=id==LAPTOP_BLOCK?LaptopMenu.openPlaced(p,w,new BlockPos(x,y,z)):LaptopMenu.open(p,w,x);return laptop==null?null:Client.laptop(laptop);}if(id==BATTERY){BatteryMenu b=BatteryMenu.open(p,w,new BlockPos(x,y,z));return b==null?null:new BatteryScreen(b);}if(id==TRANSFORMER){TransformerMenu t=TransformerMenu.open(p,w,new BlockPos(x,y,z));return t==null?null:new TransformerScreen(t);}if(isPanel(id)){PanelMenu a=panel(id,p,w,x,y,z);return a==null?null:a.type==0?new DataOSScreen(a):new PanelScreen(a);}Menu m=menu(id,p,w,x,y,z);return m==null?null:m.networkMap()?new NetworkMapScreen(m):(id==STATION||id==STATION_LIST)?new NetworkInfoScreen(m):new Client.Screen(m);}
     }
     /** A write-through inventory view. Never stores a duplicate of the chassis contents. */
     static final class Parts extends InventoryBasic {
@@ -141,13 +141,18 @@ public final class Menus {
          * not a real item or an input to any mutation. Compare predicted POST
          * state so vanilla resends the entire window on divergence rather than
          * injecting an old cursor packet after every click in a fast sequence. */
+        private net.minecraft.nbt.NBTTagCompound publicStack(ItemStack stack){
+            net.minecraft.nbt.NBTTagCompound serialized=stack.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+            if(stack.hasTagCompound())serialized.setTag("tag",RepairState.share(stack));
+            return serialized;
+        }
         private ItemStack workbenchReceipt(EntityPlayer p){
             ItemStack receipt=new ItemStack(Hardware.CHASSIS1);
             net.minecraft.nbt.NBTTagCompound n=new net.minecraft.nbt.NBTTagCompound();
-            n.setTag("Chassis",assembly.slots.get(0).writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
-            n.setTag("Cursor",p.inventory.getItemStack().writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+            n.setTag("Chassis",publicStack(assembly.slots.get(0)));
+            n.setTag("Cursor",publicStack(p.inventory.getItemStack()));
             int[] bag=new int[p.inventory.mainInventory.size()];
-            for(int i=0;i<bag.length;i++)bag[i]=p.inventory.mainInventory.get(i).writeToNBT(new net.minecraft.nbt.NBTTagCompound()).hashCode();
+            for(int i=0;i<bag.length;i++)bag[i]=publicStack(p.inventory.mainInventory.get(i)).hashCode();
             n.setIntArray("Bag",bag);receipt.setTagCompound(n);return receipt;
         }
         private boolean dragEligible(Slot target,ItemStack source){

@@ -1,0 +1,9 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "steel": "odc:blocks/steel", "rail": "odc:blocks/rail"},
+  "elements": [
+    {"from":[1,4,5],"to":[15,6,11],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[1,6,5],"to":[3,12,11],"faces":{"up":{"texture":"#rail","uv":[0,0,16,16]},"down":{"texture":"#rail","uv":[0,0,16,16]},"north":{"texture":"#rail","uv":[0,0,16,16]},"south":{"texture":"#rail","uv":[0,0,16,16]},"east":{"texture":"#rail","uv":[0,0,16,16]},"west":{"texture":"#rail","uv":[0,0,16,16]}}},
+    {"from":[13,6,5],"to":[15,12,11],"faces":{"up":{"texture":"#rail","uv":[0,0,16,16]},"down":{"texture":"#rail","uv":[0,0,16,16]},"north":{"texture":"#rail","uv":[0,0,16,16]},"south":{"texture":"#rail","uv":[0,0,16,16]},"east":{"texture":"#rail","uv":[0,0,16,16]},"west":{"texture":"#rail","uv":[0,0,16,16]}}}
+  ]
+}

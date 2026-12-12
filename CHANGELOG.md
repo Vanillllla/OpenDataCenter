@@ -1,3 +1,10 @@
+## 0.8.6.1 — Hardware Repair & Diagnostics
+
+- Добавлен ремонтный стол 2×1×1 без подключения к сети. Обе половины открывают общий инвентарь. Стол, шесть инструментов и 17 запчастей продаются в ODNS.
+- У 92 моделей комплектующих появились индивидуальные позиции. Неисправности генерируются при первой диагностике или ремонте вслепую. Проверка мультиметром раскрывает их в подсказке.
+- Добавлены пайка, замена микросхем, механический ремонт, очистка контактов и однократное восстановление повреждённого кристалла. Сервер проверяет последовательность действий и списывает запчасть при установке.
+- После каждого успешного вмешательства сохраняется 65–85% ожидаемого ресурса. Коэффициент учитывается в общей очереди отказов физических и виртуальных серверов. [Руководство](docs/HARDWARE_REPAIR.md)
+
 ## 0.8.4.2-alpha — Shared Switch Bandwidth
 
 - Removed the artificial per-port speed cap from live scheduling, physical/virtual bandwidth routing and the ODNS switch catalogue. Each switch retains its total shared throughput, physical port count and power use; NIC, patch cable and upstream constraints still apply.

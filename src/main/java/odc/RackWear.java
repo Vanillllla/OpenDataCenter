@@ -11,7 +11,7 @@ import odc.api.FailureReason;
 /** Translates one funded simulation interval into wear for the current owner. */
 final class RackWear {
     static final int STEP = 20;
-    private static final String TAG = "ODCReliability";
+    private static final String TAG = RepairState.WEAR;
 
     static final class Ledger {
         final ReliabilityEngine.Device device;
@@ -37,6 +37,7 @@ final class RackWear {
                 if (reason == null && "OVERHEATING".equals(tag.getString("Failure"))) reason = FailureReason.OVERHEATING;
                 states[slot] = new ReliabilityEngine.Component(Part.at(models[slot]).reliability,
                     tag.getLong("Lifetime"), tag.getLong("Used"), reason);
+                states[slot].retained = RepairState.factor(tag);
                 if (tag.hasUniqueId("Instance")) instances[slot] = tag.getUniqueId("Instance");
             }
             device = new ReliabilityEngine.Device(states);
@@ -51,7 +52,8 @@ final class RackWear {
         NBTTagCompound tag(int slot) {
             ReliabilityEngine.Component state = device.parts[slot];
             NBTTagCompound tag = new NBTTagCompound();
-            if (state.lifetime > 0) {
+            if (state.retained < 1) tag.setDouble(RepairState.FACTOR, state.retained);
+            if (state.lifetime > 0 || state.retained < 1) {
                 if (instances[slot] == null) instances[slot] = UUID.randomUUID();
                 tag.setUniqueId("Instance", instances[slot]);
                 tag.setLong("Lifetime", state.lifetime);

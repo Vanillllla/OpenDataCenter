@@ -1,0 +1,12 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "steel": "odc:blocks/steel", "rail": "odc:blocks/rail", "dark": "odc:blocks/dark"},
+  "elements": [
+    {"from":[2,5,2],"to":[14,9,4],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[2,5,12],"to":[14,9,14],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[2,5,4],"to":[4,9,12],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[12,5,4],"to":[14,9,12],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[5,5,5],"to":[11,9,11],"faces":{"up":{"texture":"#rail","uv":[0,0,16,16]},"down":{"texture":"#rail","uv":[0,0,16,16]},"north":{"texture":"#rail","uv":[0,0,16,16]},"south":{"texture":"#rail","uv":[0,0,16,16]},"east":{"texture":"#rail","uv":[0,0,16,16]},"west":{"texture":"#rail","uv":[0,0,16,16]}}},
+    {"from":[6,9,6],"to":[10,9.2,10],"faces":{"up":{"texture":"#dark","uv":[0,0,16,16]},"down":{"texture":"#dark","uv":[0,0,16,16]},"north":{"texture":"#dark","uv":[0,0,16,16]},"south":{"texture":"#dark","uv":[0,0,16,16]},"east":{"texture":"#dark","uv":[0,0,16,16]},"west":{"texture":"#dark","uv":[0,0,16,16]}}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "fan": "odc:blocks/chiller_fan_static"},
+  "elements": [
+    {"from":[1,5,1],"to":[15,9,15],"faces":{"up":{"texture":"#fan","uv":[0,0,16,16]},"down":{"texture":"#fan","uv":[0,0,16,16]},"north":{"texture":"#fan","uv":[0,0,16,16]},"south":{"texture":"#fan","uv":[0,0,16,16]},"east":{"texture":"#fan","uv":[0,0,16,16]},"west":{"texture":"#fan","uv":[0,0,16,16]}}}
+  ]
+}

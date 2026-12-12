@@ -41,7 +41,7 @@ public final class OdnsTest {
             {"power","power_cable","transformer"},
             {"server","chassis","control","rack","FAN","chiller","pipe"},
             {"prebuilt","prebuilt"},
-            {"other","assembly","misc","decor"}
+            {"other","assembly","repair","spares","misc","decor"}
         };
         List<Product> full=new ArrayList<>();
         int sku=0;

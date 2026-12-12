@@ -1,0 +1,9 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "steel": "odc:blocks/steel", "white": "odc:blocks/liquid_pipe_alloy"},
+  "elements": [
+    {"from":[2,5,5],"to":[5,11,11],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[5,6,6],"to":[11,10,10],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}},
+    {"from":[11,5,5],"to":[14,11,11],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}}
+  ]
+}

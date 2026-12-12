@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
     dependencies="required-after:forge@[14.23.5.2859,);after:hbm", guiFactory="odc.DifficultyGuiFactory")
 @Mod.EventBusSubscriber(modid=ODC.ID)
 public final class ODC {
-    public static final String ID="odc", VERSION="0.8.4.2-alpha";
+    public static final String ID="odc", VERSION="0.8.6.1";
     @Mod.Instance(ID) public static ODC instance;
     private static Path config, forgeConfig;
     static OmazonCatalog omazon;
@@ -55,6 +55,7 @@ public final class ODC {
         lifetimeMultiplier=Double.isFinite(configuredLifetime)?Math.max(0.01,Math.min(100.0,configuredLifetime)):1.0;
         c.save();
         GameRegistry.registerTileEntity(Tiles.Rack.class,new ResourceLocation(ID,"rack"));
+        GameRegistry.registerTileEntity(RepairTile.class,new ResourceLocation(ID,"repair_bench"));
         GameRegistry.registerTileEntity(Tiles.Workbench.class,new ResourceLocation(ID,"workbench"));
         GameRegistry.registerTileEntity(Tiles.Computer.class,new ResourceLocation(ID,"computer"));
         GameRegistry.registerTileEntity(LaptopTile.class,new ResourceLocation(ID,"laptop"));
@@ -106,6 +107,7 @@ public final class ODC {
         for(Block b:Hardware.BLOCKS){
             ItemBlock ib;
             if(b==Hardware.LAPTOP_BLOCK)ib=(ItemBlock)Hardware.LAPTOP;
+            else if(b==Hardware.REPAIR)ib=new RepairBlock.BenchItem();
             else if(b instanceof Blocks.Chiller)ib=new Hardware.ChillerItem((Blocks.Chiller)b);
             else if(b instanceof Blocks.NetworkTerminal)ib=new Hardware.NetworkTerminalItem((Blocks.NetworkTerminal)b);
             else if(b instanceof Blocks.Transformer)ib=new Hardware.TransformerItem((Blocks.Transformer)b);

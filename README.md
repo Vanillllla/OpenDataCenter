@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.4.2-alpha**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.1**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -25,6 +25,7 @@ Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.4.2-alpha**
 | **DataOS** | Centralized server and pool management, per-device resource allocation, task management, resource monitoring, event log, power and cooling statistics, and wallet overview. |
 | **Networking** | Physical LAN and fiber networks, ten switch models, radio antennas, satellite dishes, telecom towers and three network terminal tiers. Interactive topology maps, configurable logical connections and bandwidth allocation. |
 | **Power** | Independent electrical grids, power cables and relays, three transformer tiers, PSU efficiency, consumption monitoring and grid-wide protection. HE (HBM Extended) and Forge Energy input adapters. |
+| **Hardware repair** | Buy tools and spares from ODNS. Probe failed parts or repair them blind at a two-block workbench. [Repair guide](docs/HARDWARE_REPAIR.md#english-quick-start) |
 | **Hardware reliability** | Independent natural wear during physical and virtual operation, configurable component lifetimes, redundancy and an addon API. [Hardware reliability](docs/HARDWARE_RELIABILITY.md) |
 | **Cooling** | Case fans, CPU coolers, CPU/GPU waterblocks, liquid pipes, rack manifolds and industrial chillers. Component temperature simulation, overheating protection and hardware damage. |
 | **Computing** | Continuous workloads, mining, contracts and recurring services. Physical CPU, GPU, RAM, storage and bandwidth reservations, with in-game rewards. |
@@ -95,6 +96,7 @@ The OMazon laptop app lets modpack authors sell vanilla and modded items for NCo
 | 0.8.2 | Built-in in-game mod guide | Full player manual and introductory book implemented in source; in-game checks pending |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Natural wear implemented in 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Implemented |
+| 0.8.6.1 | Hardware Repair & Diagnostics | Interactive diagnostics and five repair operations |
 | 0.9.x | Stability, performance, multiplayer testing and release preparation | Planned |
 | 1.0.0 | Full release | Planned |
 
@@ -117,6 +119,7 @@ The craftable laptop opens with right-click when placed or Shift + right-click i
 | **DataOS** | Управление серверами и пулами, распределение ресурсов отдельных устройств, задачи, мониторинг ресурсов, журнал событий, статистика питания и охлаждения, обзор кошелька. |
 | **Сети** | Физические LAN и оптоволоконные сети, десять моделей коммутаторов, радиоантенны, спутниковые тарелки, телекоммуникационные вышки и три тира сетевых терминалов. Интерактивная карта, логические подключения и распределение пропускной способности. |
 | **Электропитание** | Независимые энергосети, силовые кабели и реле, три тира трансформаторов, КПД блоков питания, мониторинг потребления и общая аварийная защита. Приём HE (HBM Extended) и Forge Energy. |
+| **Ремонт оборудования** | Ремонтный стол, модули и запчасти в ODNS, диагностика и ремонт вслепую. [Руководство](docs/HARDWARE_REPAIR.md) |
 | **Надёжность оборудования** | Естественный износ в физических и виртуальных дата-центрах, настраиваемый ресурс деталей, резервирование и API для аддонов. [Руководство](docs/HARDWARE_RELIABILITY_RU.md) |
 | **Охлаждение** | Корпусные вентиляторы, кулеры CPU, водоблоки CPU/GPU, жидкостные трубы, коллекторы и промышленные чиллеры. Симуляция температур компонентов, защита от перегрева и повреждения оборудования. |
 | **Вычисления** | Постоянные задачи, майнинг, контракты и периодические услуги. Физическое резервирование CPU, GPU, RAM, накопителей и пропускной способности с игровыми выплатами. |
@@ -178,6 +181,7 @@ The craftable laptop opens with right-click when placed or Shift + right-click i
 | 0.8.2 | Встроенный игровой гайд по моду | Вводная книга и полное игровое руководство в исходниках; проверка в игре впереди |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Естественный износ реализован в 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Реализовано |
+| 0.8.6.1 | Ремонт и диагностика | Интерактивная диагностика и пять ремонтных операций |
 | 0.9.x | Стабилизация, производительность, мультиплеер и подготовка релиза | Запланировано |
 | 1.0.0 | Полноценный релиз | Запланировано |
 

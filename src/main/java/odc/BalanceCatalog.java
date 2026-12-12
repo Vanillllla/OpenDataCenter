@@ -11,6 +11,7 @@ final class BalanceCatalog {
     final BalanceData data;
     final Part.Catalog parts;
     final Infrastructure infrastructure;
+    final RepairCatalog repair;
     final Workload.Catalog workloads;
     final BalanceEconomy economy;
     final List<String> warnings;
@@ -19,6 +20,7 @@ final class BalanceCatalog {
         this.data=data;
         parts=new Part.Catalog(data);
         infrastructure=new Infrastructure(data);
+        repair=new RepairCatalog(data,parts);
         workloads=new Workload.Catalog(data);
         economy=new BalanceEconomy(data,workloads);
         List<String> messages=new ArrayList<>();

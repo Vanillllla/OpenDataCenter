@@ -34,12 +34,12 @@ final class Hardware {
             stacks.add(new ItemStack(PATCH3,64));stacks.add(new ItemStack(MANIFOLD));
         }
     };
-    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Station(NetworkEquipment.RADIO),SATELLITE=new Blocks.Station(NetworkEquipment.SATELLITE),TOWER=new Blocks.Station(NetworkEquipment.TOWER),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
+    static final Block RACK=new Blocks.Rack("rack",false),RACK_GLASS=new Blocks.Rack("rack_glass",true),TEST_RACK=new Blocks.Rack("test_rack",false).setCreativeTab(TEST_TAB),WORKBENCH=new Blocks.Workbench(),REPAIR=new RepairBlock(),COMPUTER=new Blocks.Terminal(),BATTERY=new Blocks.Machine("creative_battery",3),STATION=new Blocks.Station(NetworkEquipment.RADIO),SATELLITE=new Blocks.Station(NetworkEquipment.SATELLITE),TOWER=new Blocks.Station(NetworkEquipment.TOWER),NETWORK_TERMINAL=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_1),NETWORK_TERMINAL_T2=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_2),NETWORK_TERMINAL_T3=new Blocks.NetworkTerminal(NetworkEquipment.TERMINAL_3),FIBER_CABLE=new Blocks.Cable("fiber_cable",false,false,true),DATA_CABLE=new Blocks.Cable("data_cable",false,false),POWER_CABLE=new Blocks.Cable("power_cable",true,false),RELAY=new Blocks.Cable("power_relay",true,true),FLOOR=new Blocks.Decor("raised_floor"),PANEL=new Blocks.Decor("wall_panel");
     static final Block TRANSFORMER_T1=new Blocks.Transformer(1),TRANSFORMER_T2=new Blocks.Transformer(2),TRANSFORMER_T3=new Blocks.Transformer(3);
     static final Block LIQUID_PIPE=new Blocks.LiquidPipe(),CHILLER_T1=new Blocks.Chiller(1),CHILLER_T2=new Blocks.Chiller(2),CHILLER_T3=new Blocks.Chiller(3);
     static final Blocks.TowerSection[] TOWER_SECTIONS={new Blocks.TowerSection(0),new Blocks.TowerSection(1),new Blocks.TowerSection(2),new Blocks.TowerSection(3),new Blocks.TowerSection(4)};
     static final Block LAPTOP_BLOCK=new LaptopBlock();
-    static final Block[] BLOCKS={RACK,RACK_GLASS,TEST_RACK,WORKBENCH,COMPUTER,BATTERY,STATION,SATELLITE,TOWER,NETWORK_TERMINAL,NETWORK_TERMINAL_T2,NETWORK_TERMINAL_T3,FIBER_CABLE,DATA_CABLE,POWER_CABLE,RELAY,FLOOR,PANEL,TRANSFORMER_T1,TRANSFORMER_T2,TRANSFORMER_T3,LIQUID_PIPE,CHILLER_T1,CHILLER_T2,CHILLER_T3,LAPTOP_BLOCK};
+    static final Block[] BLOCKS={RACK,RACK_GLASS,TEST_RACK,WORKBENCH,REPAIR,COMPUTER,BATTERY,STATION,SATELLITE,TOWER,NETWORK_TERMINAL,NETWORK_TERMINAL_T2,NETWORK_TERMINAL_T3,FIBER_CABLE,DATA_CABLE,POWER_CABLE,RELAY,FLOOR,PANEL,TRANSFORMER_T1,TRANSFORMER_T2,TRANSFORMER_T3,LIQUID_PIPE,CHILLER_T1,CHILLER_T2,CHILLER_T3,LAPTOP_BLOCK};
     static final class NetworkTerminalItem extends ItemBlock {
         private final NetworkEquipment equipment;
         NetworkTerminalItem(Blocks.NetworkTerminal block){super(block);equipment=block.equipment;}
@@ -92,7 +92,13 @@ final class Hardware {
     static final Item[] SWITCHES=new Item[SwitchLimits.count()+1];
     private static final Item[] COMPONENTS=new Item[Part.models().size()];
     static final java.util.List<Item> ITEMS=new java.util.ArrayList<>(java.util.Arrays.asList(CHASSIS1,CHASSIS2,CHASSIS4,CHIP,PATCH,PATCH2,PATCH3,MANIFOLD,CRYPTO_KEY,POOL_CONFIGURATOR,STARTER_GUIDE));
+    static final java.util.Map<String,Item> REPAIR_ITEMS=new java.util.LinkedHashMap<>();
     static {
+        for(RepairCatalog.Tool tool:RepairCatalog.Tool.values())
+            REPAIR_ITEMS.put(tool.id(),item(tool.id(),"").setMaxStackSize(1));
+        for(RepairCatalog.Element element:RepairCatalog.Element.values())if(element.replaceable())
+            REPAIR_ITEMS.put(element.spare(),item(element.spare(),""));
+        ITEMS.addAll(REPAIR_ITEMS.values());
         for(ChassisSpec c:ChassisSpec.values())if(c!=ChassisSpec.legacy(c.units))ITEMS.add(CHASSIS.get(c));
         for(int i=1;i<SWITCHES.length;i++){SWITCHES[i]=new SwitchItem(i);ITEMS.add(SWITCHES[i]);}
         for(Part model:Part.models()) if(model.index>0) {
@@ -100,6 +106,12 @@ final class Hardware {
             COMPONENTS[model.index]=component;
             ITEMS.add(component);
         }
+    }
+    static RepairCatalog.Element spare(ItemStack stack){
+        if(stack.isEmpty()||stack.getMetadata()!=0||stack.hasTagCompound()&&stack.getTagCompound().getBoolean(HardwareDamage.BROKEN))return null;
+        for(RepairCatalog.Element e:RepairCatalog.Element.values())
+            if(e.replaceable()&&stack.getItem()==REPAIR_ITEMS.get(e.spare()))return e;
+        return null;
     }
     private static Item item(String id,String tip){return new Component(id,tip);}
     static Item component(int index){return COMPONENTS[index];}
@@ -145,6 +157,7 @@ final class Hardware {
     static int idle(ItemStack s){int[] p=operationalSpec(s);return ServerSpec.idleInputWatts(p);}
     private static class Component extends Item {
         final String tip;
+        @Override public NBTTagCompound getNBTShareTag(ItemStack stack){return RepairState.share(stack);}
         Component(String id,String tip){this.tip=tip;setRegistryName(ODC.ID,id);setTranslationKey(ODC.ID+"."+id);setCreativeTab(TAB);}
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){if(!tip.isEmpty())java.util.Collections.addAll(tips,tip.split("\n"));if(HardwareDamage.broken(s)){
             tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format("tooltip.odc.broken"));
@@ -167,6 +180,10 @@ final class Hardware {
             Part model=Part.at(index);
             java.util.Collections.addAll(tips,model.details());
             super.addInformation(s,w,tips,flag);
+            if(RepairState.known(s))for(RepairCatalog.Position pos:RepairCatalog.current().layout(model)){
+                int damage=RepairState.visible(s,pos);
+                if(damage!=0)tips.add(net.minecraft.util.text.TextFormatting.RED+RepairScreen.fault(pos,damage));
+            }
             if(model.cooling!=null)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.cooling.compatibility."+model.cooling.name().toLowerCase(java.util.Locale.ROOT)));
             if(model.reliability.enabled)tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.reliability.average",model.reliability.averageLifetimeHours));
             if(model.electronic())tips.add(net.minecraft.client.resources.I18n.format("tooltip.odc.thermal.limit",model.criticalC));

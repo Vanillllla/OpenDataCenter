@@ -318,6 +318,48 @@
           "type": "link",
           "text": "rack.title",
           "target": "rack"
+        },
+        {
+          "type": "link",
+          "text": "repair.title",
+          "target": "repair"
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "category": "category.hardware",
+      "title": "repair.title",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "repair.start"
+        },
+        {
+          "type": "diagram",
+          "items": [
+            "odc:repair_bench",
+            "odc:repair_meter",
+            "odc:repair_iron",
+            "odc:repair_capacitor"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "repair.scan"
+        },
+        {
+          "type": "text",
+          "text": "repair.operation"
+        },
+        {
+          "type": "note",
+          "text": "repair.loss"
+        },
+        {
+          "type": "link",
+          "target": "assembly",
+          "text": "assembly.title"
         }
       ]
     },

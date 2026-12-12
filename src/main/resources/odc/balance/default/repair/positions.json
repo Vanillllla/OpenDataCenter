@@ -1,0 +1,310 @@
+[
+  {
+    "id": "odc:board_capacitor",
+    "group": "BOARD",
+    "element": "CAPACITOR",
+    "count": 3,
+    "weight": 15
+  },
+  {
+    "id": "odc:board_mosfet",
+    "group": "BOARD",
+    "element": "MOSFET",
+    "count": 2,
+    "weight": 12
+  },
+  {
+    "id": "odc:board_regulator",
+    "group": "BOARD",
+    "element": "REGULATOR",
+    "count": 1,
+    "weight": 12
+  },
+  {
+    "id": "odc:board_chipset",
+    "group": "BOARD",
+    "element": "CHIPSET",
+    "count": 1,
+    "weight": 5
+  },
+  {
+    "id": "odc:board_socket",
+    "group": "BOARD",
+    "element": "SOCKET",
+    "count": 2,
+    "weight": 7
+  },
+  {
+    "id": "odc:cpu_cpu_die",
+    "group": "CPU",
+    "element": "CPU_DIE",
+    "count": 1,
+    "weight": 60
+  },
+  {
+    "id": "odc:cpu_contacts",
+    "group": "CPU",
+    "element": "CONTACTS",
+    "count": 1,
+    "weight": 40
+  },
+  {
+    "id": "odc:gpu_gpu_die",
+    "group": "GPU",
+    "element": "GPU_DIE",
+    "count": 1,
+    "weight": 10
+  },
+  {
+    "id": "odc:gpu_vram",
+    "group": "GPU",
+    "element": "VRAM",
+    "count": 4,
+    "weight": 8
+  },
+  {
+    "id": "odc:gpu_mosfet",
+    "group": "GPU",
+    "element": "MOSFET",
+    "count": 2,
+    "weight": 10
+  },
+  {
+    "id": "odc:gpu_capacitor",
+    "group": "GPU",
+    "element": "CAPACITOR",
+    "count": 2,
+    "weight": 8
+  },
+  {
+    "id": "odc:gpu_regulator",
+    "group": "GPU",
+    "element": "REGULATOR",
+    "count": 1,
+    "weight": 8
+  },
+  {
+    "id": "odc:gpu_fan",
+    "group": "GPU",
+    "element": "FAN",
+    "count": 1,
+    "weight": 14
+  },
+  {
+    "id": "odc:ram_dram",
+    "group": "RAM",
+    "element": "DRAM",
+    "count": 4,
+    "weight": 17
+  },
+  {
+    "id": "odc:ram_contacts",
+    "group": "RAM",
+    "element": "CONTACTS",
+    "count": 1,
+    "weight": 32
+  },
+  {
+    "id": "odc:hdd_disk_ic",
+    "group": "HDD",
+    "element": "DISK_IC",
+    "count": 1,
+    "weight": 48
+  },
+  {
+    "id": "odc:hdd_motor",
+    "group": "HDD",
+    "element": "MOTOR",
+    "count": 1,
+    "weight": 36
+  },
+  {
+    "id": "odc:hdd_platter",
+    "group": "HDD",
+    "element": "PLATTER",
+    "count": 1,
+    "weight": 16
+  },
+  {
+    "id": "odc:ssd_disk_ic",
+    "group": "SSD",
+    "element": "DISK_IC",
+    "count": 1,
+    "weight": 40
+  },
+  {
+    "id": "odc:ssd_nand",
+    "group": "SSD",
+    "element": "NAND",
+    "count": 4,
+    "weight": 15
+  },
+  {
+    "id": "odc:nvme_disk_ic",
+    "group": "NVME",
+    "element": "DISK_IC",
+    "count": 1,
+    "weight": 46
+  },
+  {
+    "id": "odc:nvme_nand",
+    "group": "NVME",
+    "element": "NAND",
+    "count": 3,
+    "weight": 18
+  },
+  {
+    "id": "odc:pcie_disk_ic",
+    "group": "PCIE",
+    "element": "DISK_IC",
+    "count": 1,
+    "weight": 32
+  },
+  {
+    "id": "odc:pcie_nand",
+    "group": "PCIE",
+    "element": "NAND",
+    "count": 6,
+    "weight": 10
+  },
+  {
+    "id": "odc:pcie_regulator",
+    "group": "PCIE",
+    "element": "REGULATOR",
+    "count": 1,
+    "weight": 8
+  },
+  {
+    "id": "odc:nic_nic_ic",
+    "group": "NIC",
+    "element": "NIC_IC",
+    "count": 1,
+    "weight": 55
+  },
+  {
+    "id": "odc:nic_socket",
+    "group": "NIC",
+    "element": "SOCKET",
+    "count": 1,
+    "weight": 45
+  },
+  {
+    "id": "odc:psu_fuse",
+    "group": "PSU",
+    "element": "FUSE",
+    "count": 1,
+    "weight": 26
+  },
+  {
+    "id": "odc:psu_capacitor",
+    "group": "PSU",
+    "element": "CAPACITOR",
+    "count": 3,
+    "weight": 10
+  },
+  {
+    "id": "odc:psu_mosfet",
+    "group": "PSU",
+    "element": "MOSFET",
+    "count": 2,
+    "weight": 13
+  },
+  {
+    "id": "odc:psu_fan",
+    "group": "PSU",
+    "element": "FAN",
+    "count": 1,
+    "weight": 18
+  },
+  {
+    "id": "odc:fan_bearing",
+    "group": "FAN",
+    "element": "BEARING",
+    "count": 1,
+    "weight": 72
+  },
+  {
+    "id": "odc:fan_motor",
+    "group": "FAN",
+    "element": "MOTOR",
+    "count": 1,
+    "weight": 28
+  },
+  {
+    "id": "odc:passive_pipe",
+    "group": "PASSIVE",
+    "element": "PIPE",
+    "count": 2,
+    "weight": 31
+  },
+  {
+    "id": "odc:passive_mount",
+    "group": "PASSIVE",
+    "element": "MOUNT",
+    "count": 2,
+    "weight": 19
+  },
+  {
+    "id": "odc:flat_fan",
+    "group": "FLAT",
+    "element": "FAN",
+    "count": 1,
+    "weight": 70
+  },
+  {
+    "id": "odc:flat_mount",
+    "group": "FLAT",
+    "element": "MOUNT",
+    "count": 2,
+    "weight": 15
+  },
+  {
+    "id": "odc:tower_fan",
+    "group": "TOWER",
+    "element": "FAN",
+    "count": 1,
+    "weight": 56
+  },
+  {
+    "id": "odc:tower_pipe",
+    "group": "TOWER",
+    "element": "PIPE",
+    "count": 2,
+    "weight": 12
+  },
+  {
+    "id": "odc:tower_mount",
+    "group": "TOWER",
+    "element": "MOUNT",
+    "count": 2,
+    "weight": 10
+  },
+  {
+    "id": "odc:liquid_seal",
+    "group": "LIQUID",
+    "element": "SEAL",
+    "count": 2,
+    "weight": 35
+  },
+  {
+    "id": "odc:liquid_mount",
+    "group": "LIQUID",
+    "element": "MOUNT",
+    "count": 2,
+    "weight": 15
+  },
+  {
+    "id": "odc:gpu_cooler_seal",
+    "group": "GPU_COOLER",
+    "element": "SEAL",
+    "count": 2,
+    "weight": 37
+  },
+  {
+    "id": "odc:gpu_cooler_mount",
+    "group": "GPU_COOLER",
+    "element": "MOUNT",
+    "count": 2,
+    "weight": 13
+  }
+]

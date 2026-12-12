@@ -33,7 +33,7 @@ public final class Tiles {
         @Override public void readFromNBT(NBTTagCompound n){super.readFromNBT(n);powerLamp=Math.max(0,Math.min(2,n.getInteger("PowerLamp")));}
         @Override public NBTTagCompound writeToNBT(NBTTagCompound n){super.writeToNBT(n);n.removeTag("OwnerMost");n.removeTag("OwnerLeast");return n;}
         void changed(){markDirty();if(world!=null&&!world.isRemote){PhysicalNetwork.changed(world,pos);net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,3);}}
-        @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);return n;}
+        @Override public NBTTagCompound getUpdateTag(){NBTTagCompound n=writeToNBT(new NBTTagCompound());if(this instanceof InventoryTile)RepairState.redactInventory(n);if(this instanceof Rack||this instanceof Transformer)n.setInteger("PowerLamp",powerLamp);return n;}
         @Override public SPacketUpdateTileEntity getUpdatePacket(){return new SPacketUpdateTileEntity(pos,0,getUpdateTag());}
         private long bakedState(){
             if(this instanceof Rack){Rack r=(Rack)this;return (r.role+1)*2L+(r.manifold?1:0);}

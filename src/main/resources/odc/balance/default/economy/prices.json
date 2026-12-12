@@ -566,5 +566,101 @@
   {
     "id": "odc:pool_configurator",
     "basePriceMilliNCoin": 400000
+  },
+  {
+    "id": "odc:repair_meter",
+    "basePriceMilliNCoin": 850000
+  },
+  {
+    "id": "odc:repair_iron",
+    "basePriceMilliNCoin": 1400000
+  },
+  {
+    "id": "odc:repair_air",
+    "basePriceMilliNCoin": 3200000
+  },
+  {
+    "id": "odc:repair_heater",
+    "basePriceMilliNCoin": 4800000
+  },
+  {
+    "id": "odc:repair_mechanic",
+    "basePriceMilliNCoin": 450000
+  },
+  {
+    "id": "odc:repair_cleaner",
+    "basePriceMilliNCoin": 220000
+  },
+  {
+    "id": "odc:repair_capacitor",
+    "basePriceMilliNCoin": 14000
+  },
+  {
+    "id": "odc:repair_mosfet",
+    "basePriceMilliNCoin": 30000
+  },
+  {
+    "id": "odc:repair_fuse",
+    "basePriceMilliNCoin": 8000
+  },
+  {
+    "id": "odc:repair_socket",
+    "basePriceMilliNCoin": 26000
+  },
+  {
+    "id": "odc:repair_vram",
+    "basePriceMilliNCoin": 180000
+  },
+  {
+    "id": "odc:repair_regulator",
+    "basePriceMilliNCoin": 85000
+  },
+  {
+    "id": "odc:repair_chipset",
+    "basePriceMilliNCoin": 260000
+  },
+  {
+    "id": "odc:repair_dram",
+    "basePriceMilliNCoin": 54000
+  },
+  {
+    "id": "odc:repair_disk_ic",
+    "basePriceMilliNCoin": 115000
+  },
+  {
+    "id": "odc:repair_nand",
+    "basePriceMilliNCoin": 90000
+  },
+  {
+    "id": "odc:repair_nic_ic",
+    "basePriceMilliNCoin": 74000
+  },
+  {
+    "id": "odc:repair_fan",
+    "basePriceMilliNCoin": 45000
+  },
+  {
+    "id": "odc:repair_bearing",
+    "basePriceMilliNCoin": 9000
+  },
+  {
+    "id": "odc:repair_motor",
+    "basePriceMilliNCoin": 22000
+  },
+  {
+    "id": "odc:repair_mount",
+    "basePriceMilliNCoin": 12000
+  },
+  {
+    "id": "odc:repair_pipe",
+    "basePriceMilliNCoin": 25000
+  },
+  {
+    "id": "odc:repair_seal",
+    "basePriceMilliNCoin": 10000
+  },
+  {
+    "id": "odc:repair_bench",
+    "basePriceMilliNCoin": 1200000
   }
 ]

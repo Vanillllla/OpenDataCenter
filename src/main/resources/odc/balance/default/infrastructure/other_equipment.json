@@ -50,5 +50,101 @@
   {
     "id": "odc:pool_configurator",
     "name": "Pool Configurator"
+  },
+  {
+    "id": "odc:repair_meter",
+    "name": "Multimeter"
+  },
+  {
+    "id": "odc:repair_iron",
+    "name": "Soldering station"
+  },
+  {
+    "id": "odc:repair_air",
+    "name": "Hot air station"
+  },
+  {
+    "id": "odc:repair_heater",
+    "name": "Preheater"
+  },
+  {
+    "id": "odc:repair_mechanic",
+    "name": "Mechanical toolkit"
+  },
+  {
+    "id": "odc:repair_cleaner",
+    "name": "Contact cleaning kit"
+  },
+  {
+    "id": "odc:repair_capacitor",
+    "name": "Capacitor"
+  },
+  {
+    "id": "odc:repair_mosfet",
+    "name": "Power MOSFET"
+  },
+  {
+    "id": "odc:repair_fuse",
+    "name": "Fuse"
+  },
+  {
+    "id": "odc:repair_socket",
+    "name": "Connector"
+  },
+  {
+    "id": "odc:repair_vram",
+    "name": "VRAM chip"
+  },
+  {
+    "id": "odc:repair_regulator",
+    "name": "Power controller"
+  },
+  {
+    "id": "odc:repair_chipset",
+    "name": "Chipset"
+  },
+  {
+    "id": "odc:repair_dram",
+    "name": "DRAM chip"
+  },
+  {
+    "id": "odc:repair_disk_ic",
+    "name": "Drive controller"
+  },
+  {
+    "id": "odc:repair_nand",
+    "name": "NAND chip"
+  },
+  {
+    "id": "odc:repair_nic_ic",
+    "name": "Network controller"
+  },
+  {
+    "id": "odc:repair_fan",
+    "name": "Fan assembly"
+  },
+  {
+    "id": "odc:repair_bearing",
+    "name": "Bearing"
+  },
+  {
+    "id": "odc:repair_motor",
+    "name": "Motor"
+  },
+  {
+    "id": "odc:repair_mount",
+    "name": "Mount"
+  },
+  {
+    "id": "odc:repair_pipe",
+    "name": "Heat pipe"
+  },
+  {
+    "id": "odc:repair_seal",
+    "name": "Seal"
+  },
+  {
+    "id": "odc:repair_bench",
+    "name": "Hardware Repair Workbench"
   }
 ]

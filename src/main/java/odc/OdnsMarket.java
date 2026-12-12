@@ -70,6 +70,7 @@ final class OdnsMarket {
             if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
             String id=b.getRegistryName().getPath();Item item=Item.getItemFromBlock(b);
             NetworkEquipment net=NetworkEquipment.byId(id);
+            if(b==Hardware.REPAIR){put(map,item,"other","repair",id,stats(),"");continue;}
             if(net!=null){put(map,item,"network",net.terminal()?"terminal":"radio",id,stats("mbps",net.mbps(),"watts",net.watts()),"mbps");continue;}
             if(id.startsWith("transformer_t")){
                 int tier=Integer.parseInt(id.substring(id.length()-1));put(map,item,"power","transformer",id,stats("tier",tier,"watts",ODC.transformerWatts(tier)),"watts");continue;
@@ -81,6 +82,8 @@ final class OdnsMarket {
             String cat=b==Hardware.RACK||b==Hardware.RACK_GLASS?"rack":b==Hardware.COMPUTER?"control":b==Hardware.WORKBENCH?"assembly":b==Hardware.LIQUID_PIPE?"pipe":group.equals("power")?"power_cable":group.equals("network")?"network_cable":"decor";
             put(map,item,group,cat,id,b==Hardware.COMPUTER?stats("watts",NetworkEquipment.dataosWatts()):stats(),"");
         }
+        for(Item item:Hardware.REPAIR_ITEMS.values())
+            put(map,item,"other",item.getItemStackLimit()==1?"repair":"spares",item.getRegistryName().getPath(),stats(),"");
         for(Item item:new Item[]{Hardware.CHIP,Hardware.PATCH,Hardware.PATCH2,Hardware.PATCH3,Hardware.MANIFOLD,Hardware.LAPTOP,Hardware.CRYPTO_KEY,Hardware.POOL_CONFIGURATOR}){
             boolean patch=item==Hardware.PATCH||item==Hardware.PATCH2||item==Hardware.PATCH3;
             put(map,item,patch?"network":item==Hardware.MANIFOLD?"cooling":"other",patch?"patch":item==Hardware.MANIFOLD?"pipe":"misc",item.getRegistryName().getPath(),

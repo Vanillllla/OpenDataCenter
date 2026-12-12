@@ -10,6 +10,8 @@ Inspect the server panel for fault counts and the workbench for failed component
 
 The normal thermal checks keep their original trigger, damage roll and timing. Loss of cooling can raise temperatures and cause an independent thermal failure. Each failed part retains its first cause. A part already damaged by heat is removed from natural scheduling. Chassis, external network and industrial power equipment have no built-in wear.
 
+Each completed repair reduces the expected lifetime by 15–35% of its current value. The next operating cycle uses the accumulated factor. [Repair guide](HARDWARE_REPAIR.md#english-quick-start)
+
 ## Standard lifetime by model tier
 
 Values are averages in tier order (1 / 2 / 3), with a standard uniform deviation of ±25%. Each catalog row contains the exact value for that model. The highest default upper bound is 120 Minecraft days or 40 real hours at 20 TPS.

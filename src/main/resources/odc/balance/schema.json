@@ -4011,6 +4011,125 @@
         "maximum": 100,
         "unit": "%"
       }
+    },
+    "repair/rules.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "secondPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.secondPercent",
+        "descriptionKey": "balance.secondPercent.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "thirdPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.thirdPercent",
+        "descriptionKey": "balance.thirdPercent.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "cpuSuccessPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.cpuSuccessPercent",
+        "descriptionKey": "balance.cpuSuccessPercent.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "gpuSuccessPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.gpuSuccessPercent",
+        "descriptionKey": "balance.gpuSuccessPercent.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "destroyedDiePercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.destroyedDiePercent",
+        "descriptionKey": "balance.destroyedDiePercent.description",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "minLossPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.minLossPercent",
+        "descriptionKey": "balance.minLossPercent.description",
+        "minimum": 1,
+        "maximum": 99
+      },
+      "maxLossPercent": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.maxLossPercent",
+        "descriptionKey": "balance.maxLossPercent.description",
+        "minimum": 1,
+        "maximum": 99
+      }
+    },
+    "repair/positions.json": {
+      "id": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.id",
+        "descriptionKey": "balance.id.description",
+        "maxLength": 100,
+        "pattern": "odc:[a-z0-9][a-z0-9_.-]*"
+      },
+      "group": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.group",
+        "descriptionKey": "balance.group.description",
+        "maxLength": 24
+      },
+      "element": {
+        "type": "string",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.element",
+        "descriptionKey": "balance.element.description",
+        "maxLength": 24
+      },
+      "count": {
+        "type": "integer",
+        "required": true,
+        "editable": false,
+        "labelKey": "balance.count",
+        "descriptionKey": "balance.count.description",
+        "minimum": 1,
+        "maximum": 12
+      },
+      "weight": {
+        "type": "integer",
+        "required": true,
+        "editable": true,
+        "labelKey": "balance.weight",
+        "descriptionKey": "balance.weight.description",
+        "minimum": 1,
+        "maximum": 10000
+      }
     }
   }
 }

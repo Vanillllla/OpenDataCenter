@@ -17,6 +17,7 @@ final class ReliabilityEngine<K> {
     static final class Component {
         final ReliabilityProfile profile;
         long lifetime, used, installedAt;
+        double retained = 1;
         FailureReason failure;
         boolean inService = true;
 
@@ -58,7 +59,7 @@ final class ReliabilityEngine<K> {
             if (initialized) return;
             initialized = true;
             for (Component part : parts) if (part != null && part.inService && part.failure == null && part.profile.enabled && part.lifetime == 0) {
-                part.lifetime = part.profile.sample(random.getAsDouble(), multiplier);
+                part.lifetime = part.profile.sample(random.getAsDouble(), multiplier * part.retained);
                 part.installedAt = clock;
             }
             select();

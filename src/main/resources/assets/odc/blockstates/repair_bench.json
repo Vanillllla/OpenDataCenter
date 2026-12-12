@@ -1,0 +1,348 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "odc:repair_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_meter",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_iron",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_air",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true"
+      },
+      "apply": {
+        "model": "odc:repair_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_heater",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_mechanic",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_cleaner",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "odc:repair_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_meter",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_air",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true"
+      },
+      "apply": {
+        "model": "odc:repair_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_heater",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_mechanic",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_cleaner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "odc:repair_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_meter",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_air",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true"
+      },
+      "apply": {
+        "model": "odc:repair_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_heater",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_mechanic",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_cleaner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "odc:repair_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_meter",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_air",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true"
+      },
+      "apply": {
+        "model": "odc:repair_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true",
+        "a": "true"
+      },
+      "apply": {
+        "model": "odc:repair_heater",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true",
+        "b": "true"
+      },
+      "apply": {
+        "model": "odc:repair_mechanic",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true",
+        "c": "true"
+      },
+      "apply": {
+        "model": "odc:repair_cleaner",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "odc:repair",
+    "secondPercent": 22,
+    "thirdPercent": 9,
+    "cpuSuccessPercent": 25,
+    "gpuSuccessPercent": 40,
+    "destroyedDiePercent": 18,
+    "minLossPercent": 15,
+    "maxLossPercent": 35
+  }
+]
