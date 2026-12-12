@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_regulator",
+  "textures": {
+    "red": "odc:items/repair_regulator_dc5"
+  }
+}

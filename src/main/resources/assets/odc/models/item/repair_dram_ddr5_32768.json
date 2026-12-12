@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_dram",
+  "textures": {
+    "lcd": "odc:items/repair_dram_ddr5_32768"
+  }
+}

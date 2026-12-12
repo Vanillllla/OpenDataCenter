@@ -56,14 +56,14 @@ public final class HardwareRepairTest {
             HashSet<String> ids=new HashSet<>();
             for(Position p:all){
                 check(ids.add(p.id),"unique physical position "+p.id);
-                if(p.element.replaceable())check(Hardware.spare(item(p.element.spare()))==p.element,"registered spare");
+                check(p.accepts(p.factory)&&Hardware.spare(item(p.factory.id))==p.element,"registered spare");
             }
             check(chosen.size()==Math.min(3,all.size())&&new HashSet<>(chosen).size()==chosen.size(),"distinct extra faults");
             check(current().draw(part,LAST).size()==1,"single primary failure");
         }
-        check(Hardware.REPAIR_ITEMS.size()==23,"six modules and seventeen spare types");
+        check(Hardware.REPAIR_ITEMS.size()==6+SPARES.size(),"six modules and spare registry");
         for(String id:Hardware.REPAIR_ITEMS.keySet())
-            check(BalanceEconomy.current().prices.containsKey("odc:"+id),"priced "+id);
+            check(BalanceEconomy.current().prices.containsKey("odc:"+id)==(!SPARES.containsKey(id)||SPARES.get(id).sale),"priced "+id);
         for(Tool tool:Tool.values()){
             RepairGame g=new RepairGame(tool,0,9,new Random(42),0);
             check(!g.hit(g.target(),0),"no same-tick completion");
@@ -91,7 +91,7 @@ public final class HardwareRepairTest {
         for(int i=0;i<3;i++){
             Position p=layout(roundTrip).get(i);
             check(RepairState.finish(roundTrip,p,item("repair_fuse"),FIRST)==Result.SPARE,"reject wrong spare");
-            ItemStack spare=item("repair_capacitor");
+            ItemStack spare=item(p.factory.id);
             check(RepairState.finish(roundTrip,p,spare,FIRST)==(i==2?Result.READY:Result.PARTIAL),"all faults gate readiness");
             check(spare.isEmpty()&&!RepairState.known(roundTrip),"blind replacement consumes exactly one");
             expected*=.75;
@@ -111,10 +111,12 @@ public final class HardwareRepairTest {
         check(new RackWear.Ledger(models,parts,null).device.parts[0].lifetime==due,"reinstallation keeps deadline");
         HardwareDamage.mark(roundTrip,FailureReason.NATURAL_WEAR);
         check(faults(roundTrip).isEmpty(),"new cycle remains lazy");
-        RepairState.begin(roundTrip,LAST);
+        RepairState.begin(roundTrip,new Random(){
+            @Override public int nextInt(int bound){return bound==100?99:bound-2;}
+        });
         check(faults(roundTrip).getSize()==1,"fresh cycle generated once");
-        Position socket=layout(roundTrip).get(layout(roundTrip).size()-1);
-        check(RepairState.finish(roundTrip,socket,item("repair_socket"),FIRST)==Result.READY,"second repair");
+        Position socket=layout(roundTrip).get(layout(roundTrip).size()-2);
+        check(RepairState.finish(roundTrip,socket,item(socket.factory.id),FIRST)==Result.READY,"second repair");
         NBTTagCompound wear=roundTrip.getTagCompound().getCompoundTag(RepairState.WEAR);
         check(!wear.hasKey("Lifetime")&&!wear.hasKey("Used")&&RepairState.factor(wear)==expected*.75,"reset only old cycle");
 
@@ -135,6 +137,113 @@ public final class HardwareRepairTest {
         RepairState.diagnose(cpu);
         check(RepairState.visible(cpu,die)==RepairState.DEAD,"dead die persists");
         check(RepairState.finish(cpu,die,ItemStack.EMPTY,FIRST)==Result.LOCKED && HardwareDamage.broken(cpu),"permanent lock");
+    }
+
+    private static Position first(ItemStack stack,Element element){
+        return layout(stack).stream().filter(p->p.element==element).findFirst().get();
+    }
+    private static ItemStack reload(ItemStack stack){
+        return new ItemStack(stack.writeToNBT(new NBTTagCompound()));
+    }
+    private static NBTTagCompound wear(ItemStack stack){
+        return stack.getTagCompound().getCompoundTag(RepairState.WEAR);
+    }
+    private static void salvage(){
+        ItemStack board=part(Part.Kind.BOARD);
+        Position cap=first(board,Element.CAPACITOR);
+        check(!board.hasTagCompound(),"factory uses no NBT");
+        ItemStack removed=RepairState.remove(board,cap,FIRST);
+        check(RepairState.damage(removed)==0 && RepairState.missing(board)==1 && Hardware.model(board)<0,"one empty position");
+        check(RepairState.remove(board,cap,FIRST).isEmpty(),"empty position cannot duplicate");
+        ItemStack wrong=item("repair_capacitor_low");
+        check(RepairState.install(board,cap,wrong)==Result.SPARE && wrong.getCount()==1,"electrical category");
+        board=reload(board);
+        check(RepairState.install(board,cap,removed)==Result.READY && removed.isEmpty(),"reassemble once");
+        check(!board.getTagCompound().hasKey("ODCPositions")&&RepairState.factor(wear(board))==.75,"factory restored without double charge");
+        UUID identity=wear(board).getUniqueId("Instance");
+        wear(board).setLong("Lifetime",1100);
+        wear(board).setLong("Used",100);
+        removed=RepairState.remove(board,cap,FIRST);
+        board=reload(board);
+        check(RepairState.install(board,cap,removed)==Result.READY && wear(board).getLong("Used")==100
+            && wear(board).getLong("Lifetime")==850 && identity.equals(wear(board).getUniqueId("Instance"))
+            && RepairState.factor(wear(board))==.5625,"shrink remaining lifetime, retain usage and instance");
+        HardwareDamage.mark(board);
+        RepairState.begin(board,LAST);
+        Position base=first(board,Element.BASE);
+        check(RepairState.finish(board,base,item(base.factory.id),FIRST)==Result.STRIP,"strip before replacing base");
+        java.util.Map<Position,ItemStack> tray=new java.util.LinkedHashMap<>();
+        for(Position p:layout(board))if(p!=base)tray.put(p,RepairState.remove(board,p,FIRST));
+        check(RepairState.emptyBase(board)&&Hardware.model(board)<0&&RepairState.remove(board,base,FIRST).isEmpty(),"empty base retained");
+        double k=RepairState.factor(wear(board));
+        check(RepairState.finish(board,base,item(base.factory.id),FIRST)==Result.INCOMPLETE,"base replacement");
+        for(Position p:tray.keySet())RepairState.install(board,p,tray.get(p));
+        check(!HardwareDamage.broken(board)&&Hardware.model(board)>0&&RepairState.factor(wear(board))==k*.75,"rebuild with wear");
+
+        ItemStack failed=part(Part.Kind.BOARD);
+        HardwareDamage.mark(failed);
+        removed=RepairState.remove(failed,cap,FIRST);
+        check(RepairState.damage(reload(removed))==RepairState.DAMAGED&&!RepairState.known(failed)
+            && !RepairState.share(failed).hasKey("ODCDefects"),"blind salvage keeps damage private on remaining parts");
+        check(RepairState.install(failed,cap,removed)==Result.SPARE,"reject damaged spare");
+        check(RepairState.install(failed,cap,item(cap.factory.id))==Result.PARTIAL&&faults(failed).getSize()==2,"other faults remain");
+        ItemStack cpu=part(Part.Kind.CPU);
+        HardwareDamage.mark(cpu);
+        RepairState.begin(cpu,LAST);
+        Position die=first(cpu,Element.CPU_DIE);
+        check(RepairState.finish(cpu,die,ItemStack.EMPTY,LAST)==Result.FAILED,"dead donor");
+        ItemStack dead=reload(RepairState.remove(cpu,die,FIRST));
+        ItemStack donor=part(Part.Kind.CPU);
+        ItemStack good=RepairState.remove(donor,die,FIRST);
+        check(RepairState.damage(dead)==RepairState.DEAD&&RepairState.install(donor,die,dead)==Result.SPARE,"permanent across transfers");
+        check(RepairState.install(cpu,die,good)==Result.READY&&good.isEmpty(),"replace with live donor");
+    }
+
+    private static void upgrade(ItemStack device,Element element){
+        for(Position p:layout(device))if(p.element==element){
+            Spare upgraded=p.choices.get(p.choices.size()-1);
+            check(upgraded!=p.factory&&!RepairState.remove(device,p,FIRST).isEmpty(),"remove "+element);
+            ItemStack input=item(upgraded.id);
+            check(RepairState.install(device,p,input)==Result.READY&&input.isEmpty(),"upgrade "+element);
+        }
+    }
+    private static void engineering(){
+        ItemStack gpu=new ItemStack(Hardware.component(Part.byId("gpu_novideo_teslo_t4").index));
+        Position bank=first(gpu,Element.VRAM);
+        check(!RepairState.fits(bank,item("repair_vram_gddr5_4096"))&&!RepairState.fits(bank,item("repair_vram_gddr6_12288")),"generation and capacity limits");
+        upgrade(gpu,Element.VRAM);
+        ItemStack ram=part(Part.Kind.RAM),ssd=part(Part.Kind.SSD),fan=part(Part.Kind.FAN),nic=part(Part.Kind.NIC);
+        upgrade(ram,Element.DRAM);
+        upgrade(ssd,Element.NAND);
+        upgrade(ssd,Element.DISK_IC);
+        upgrade(fan,Element.MOTOR);
+        upgrade(nic,Element.NIC_IC);
+        NonNullList<ItemStack> parts=Hardware.emptyParts();
+        parts.set(ServerSpec.PCIE,reload(gpu));
+        parts.set(ServerSpec.PCIE+3,reload(nic));
+        parts.set(ServerSpec.RAM,reload(ram));
+        parts.set(ServerSpec.SATA,reload(ssd));
+        parts.set(ServerSpec.FAN,reload(fan));
+        int[] models=Hardware.tiers(parts);
+        TaskEngine.Node node=new TaskEngine.Node(UUID.randomUUID(),0,1,models);
+        check(ServerSpec.vram(models)==32&&Part.at(node.gpu[0]).gb==32&&Part.at(node.gpu[0]).watts>Hardware.part(gpu.getItem()).watts,"16 to 32 GB, tasks and power");
+        PoolResources.Device accelerator=PoolResources.catalog(node.id,models).stream()
+            .filter(d->d.kind==PoolResources.Kind.GPU).findFirst().get();
+        List<PoolResources.Binding> bindings=new java.util.ArrayList<>();
+        bindings.add(new PoolResources.Binding(node.id,accelerator.kind,accelerator.slot,0,accelerator.model,1));
+        TaskData.readBindings(TaskData.writeBindings(bindings),bindings);
+        check(accelerator.vram==32&&bindings.get(0).model==node.gpu[0],"upgraded GPU pool and persistent binding");
+        check(node.ram==8&&node.disk==2*Hardware.part(ssd.getItem()).gb&&Part.at(models[ServerSpec.SATA]).speed>Hardware.part(ssd.getItem()).speed,"RAM, NAND and controller");
+        check(ServerSpec.nic(models)>Hardware.part(nic.getItem()).mbps,"network upgrade");
+        double air=ServerSpec.thermalProfile(ChassisSpec.BASIC_4,models).airConductance;
+        models[ServerSpec.FAN]=Hardware.part(fan.getItem()).index;
+        check(air>ServerSpec.thermalProfile(ChassisSpec.BASIC_4,models).airConductance,"fan upgrade");
+        ItemStack cooler=new ItemStack(Hardware.component(Part.byId("cpu_cooler_tower_120").index));
+        upgrade(cooler,Element.FAN);
+        upgrade(cooler,Element.PIPE);
+        Part improved=Part.at(Hardware.model(cooler)),stock=Hardware.part(cooler.getItem());
+        check(improved.coolingWatts>stock.coolingWatts&&improved.resistance<stock.resistance,"upgraded heat pipes and cooler fan");
+        check(Hardware.variant(RepairState.remove(gpu,bank,FIRST)).mib==8192,"upgraded part is recoverable");
     }
 
     private static final class BenchWorld extends World {
@@ -177,7 +286,7 @@ public final class HardwareRepairTest {
         };
         client.loaded=false;
         RepairMenu projection=RepairMenu.open(remote,client,BlockPos.ORIGIN);
-        check(projection!=null && projection.inventorySlots.size()==51,"client opens all slots before block update");
+        check(projection!=null && projection.inventorySlots.size()==RepairTile.SIZE+36,"client opens all slots before block update");
         BenchWorld world=new BenchWorld(false);
         RepairTile tile=new RepairTile();
         world.bench=tile;tile.setWorld(world);
@@ -193,6 +302,59 @@ public final class HardwareRepairTest {
         RepairMenu menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
         player.openContainer=menu;
         check(menu!=null && RepairMenu.open(player,world,BlockPos.ORIGIN)==null,"exclusive access");
+        ItemStack ram=part(Part.Kind.RAM);
+        tile.setInventorySlotContents(0,ram);
+        tile.setInventorySlotContents(1+Tool.AIR.ordinal(),item("repair_air"));
+        int address=CHANGE+layout(ram).indexOf(first(ram,Element.DRAM));
+        for(int i=RepairTile.SPARES;i<RepairTile.STAND;i++)tile.setInventorySlotContents(i,item("repair_dram_ddr3_2048"));
+        menu.enchantItem(player,(byte)address);
+        check(menu.data[STATUS]==Result.NO_ROOM.ordinal(),"no extraction without tray space");
+        tile.setInventorySlotContents(RepairTile.SPARES,ItemStack.EMPTY);
+        menu.enchantItem(player,(byte)address);
+        check(!menu.enchantItem(player,TAB),"no switching mid-operation");
+        complete(menu,world,player);
+        check(RepairState.incomplete(ram)&&!menu.enchantItem(player,HIT)&&tile.freeTray()<0,"one physical output");
+        menu.onContainerClosed(player);
+        double paid=RepairState.factor(wear(ram));
+        menu=RepairMenu.open(player,world,BlockPos.ORIGIN);
+        player.openContainer=menu;
+        menu.enchantItem(player,TRAY+1);
+        menu.enchantItem(player,address);
+        complete(menu,world,player);
+        check(RepairState.factor(wear(ram))==paid&&Part.at(Hardware.model(ram)).gb==5,"selected upgrade after reopen");
+        menu.enchantItem(player,TAB);
+        menu.slotClick(0,0,ClickType.PICKUP,player);
+        check(menu.stand()&&tile.slots.get(0)==ram,"hidden slots locked");
+        menu.enchantItem(player,TEST);
+        check(menu.report[0]==ServerSpec.NO_BOARD,"missing parts");
+        int start=RepairTile.STAND;
+        tile.setInventorySlotContents(start,part(Part.Kind.BOARD));
+        tile.setInventorySlotContents(start+1,part(Part.Kind.CPU));
+        tile.setInventorySlotContents(start+3,tile.removeStackFromSlot(0));
+        tile.setInventorySlotContents(start+5,part(Part.Kind.SSD));
+        tile.setInventorySlotContents(start+10,part(Part.Kind.PSU));
+        ItemStack gpu=part(Part.Kind.GPU);
+        tile.setInventorySlotContents(start+7,gpu);
+        HardwareDamage.mark(gpu);
+        RepairState.begin(gpu,LAST);
+        menu.enchantItem(player,TEST);
+        check(menu.report[0]==ServerSpec.BROKEN&&!RepairState.known(gpu)&&menu.report[2]==0,"no stand diagnosis");
+        Position fault=first(gpu,Element.CAPACITOR);
+        gpu.getTagCompound().setTag("ODCDefects",new NBTTagCompound());
+        faults(gpu).setByte(fault.id,(byte)RepairState.DAMAGED);
+        check(RepairState.finish(gpu,fault,item(fault.factory.id),FIRST)==Result.READY,"blind GPU repair");
+        menu.enchantItem(player,TEST);
+        check(menu.report[0]==ServerSpec.READY&&menu.report[2]==5&&!wear(ram).hasKey("Lifetime"),"passive stand boot");
+        RepairTile saved=new RepairTile();
+        saved.readFromNBT(tile.writeToNBT(new NBTTagCompound()));
+        int[] output=new int[RepairStand.FIELDS];
+        RepairStand.evaluate(saved,output);
+        check(java.util.Arrays.equals(menu.report,output)&&saved.modules()==tile.modules(),"persistent stand and visuals");
+        saved.setInventorySlotContents(start+3,new ItemStack(Hardware.component(Part.byId("ram_susung_enterprise_128").index)));
+        RepairStand.evaluate(saved,output);
+        check(output[0]==ServerSpec.INVALID,"incompatible memory");
+        menu.enchantItem(player,TAB);
+        for(int i=1;i<RepairTile.SIZE;i++)tile.setInventorySlotContents(i,ItemStack.EMPTY);
         ItemStack fan=part(Part.Kind.FAN);
         tile.setInventorySlotContents(0,fan);
         menu.enchantItem(player,SCAN);
@@ -227,7 +389,7 @@ public final class HardwareRepairTest {
         next.setInventorySlotContents(Tool.MECHANIC.ordinal()+1,item("repair_mechanic"));
         menu.enchantItem(player,START+index);
         check(menu.data[STATUS]==Result.SPARE.ordinal(),"matching spare required");
-        ItemStack spare=item(layout(fan).get(index).element.spare());
+        ItemStack spare=item(layout(fan).get(index).factory.id);
         spare.setCount(2);
         next.setInventorySlotContents(RepairTile.SPARES,spare);
         menu.enchantItem(player,START+index);
@@ -250,6 +412,8 @@ public final class HardwareRepairTest {
         GameRegistry.registerTileEntity(RepairTile.class,new ResourceLocation("odc:repair_bench"));
         catalog();
         damageAndWear();
+        salvage();
+        engineering();
         container();
         System.out.println("PASS HardwareRepair: "+checks+" checks");
     }

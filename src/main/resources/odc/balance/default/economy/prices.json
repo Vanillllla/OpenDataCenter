@@ -662,5 +662,333 @@
   {
     "id": "odc:repair_bench",
     "basePriceMilliNCoin": 1200000
+  },
+  {
+    "id": "odc:repair_capacitor_power",
+    "basePriceMilliNCoin": 22400
+  },
+  {
+    "id": "odc:repair_capacitor_low",
+    "basePriceMilliNCoin": 14000
+  },
+  {
+    "id": "odc:repair_socket_dimm",
+    "basePriceMilliNCoin": 26000
+  },
+  {
+    "id": "odc:repair_base",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_chipset_t2",
+    "basePriceMilliNCoin": 260000
+  },
+  {
+    "id": "odc:repair_chipset_t3",
+    "basePriceMilliNCoin": 260000
+  },
+  {
+    "id": "odc:repair_contacts",
+    "basePriceMilliNCoin": 24000
+  },
+  {
+    "id": "odc:repair_dram_ddr3_2048",
+    "basePriceMilliNCoin": 67500
+  },
+  {
+    "id": "odc:repair_contacts_ram",
+    "basePriceMilliNCoin": 24000
+  },
+  {
+    "id": "odc:repair_dram_ddr3_4096",
+    "basePriceMilliNCoin": 81000
+  },
+  {
+    "id": "odc:repair_dram_ddr3_8192",
+    "basePriceMilliNCoin": 108000
+  },
+  {
+    "id": "odc:repair_dram_ddr4_4096",
+    "basePriceMilliNCoin": 81000
+  },
+  {
+    "id": "odc:repair_dram_ddr4_8192",
+    "basePriceMilliNCoin": 108000
+  },
+  {
+    "id": "odc:repair_dram_ddr4_16384",
+    "basePriceMilliNCoin": 162000
+  },
+  {
+    "id": "odc:repair_dram_ddr5_8192",
+    "basePriceMilliNCoin": 108000
+  },
+  {
+    "id": "odc:repair_dram_ddr5_16384",
+    "basePriceMilliNCoin": 162000
+  },
+  {
+    "id": "odc:repair_dram_ddr5_32768",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_disk_ic_sata_pro",
+    "basePriceMilliNCoin": 345000
+  },
+  {
+    "id": "odc:repair_nand_sata_65536",
+    "basePriceMilliNCoin": 810000
+  },
+  {
+    "id": "odc:repair_base_ssd",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_nand_sata_131072",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_sata_262144",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_sata_524288",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_sata_1048576",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_sata_2097152",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_sata_4194304",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_disk_ic_pcie",
+    "basePriceMilliNCoin": 115000
+  },
+  {
+    "id": "odc:repair_disk_ic_pcie_pro",
+    "basePriceMilliNCoin": 345000
+  },
+  {
+    "id": "odc:repair_nand_pcie_131072",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_pcie_262144",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_base_nvme",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_nand_pcie_524288",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_pcie_1048576",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_pcie_2097152",
+    "basePriceMilliNCoin": 1440000
+  },
+  {
+    "id": "odc:repair_nand_pcie_65536",
+    "basePriceMilliNCoin": 810000
+  },
+  {
+    "id": "odc:repair_regulator_dc5",
+    "basePriceMilliNCoin": 85000
+  },
+  {
+    "id": "odc:repair_base_pcie",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_vram_gddr5_1024",
+    "basePriceMilliNCoin": 202500
+  },
+  {
+    "id": "odc:repair_fan_gpu_pro",
+    "basePriceMilliNCoin": 135000
+  },
+  {
+    "id": "odc:repair_base_gpu",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_vram_gddr5_1536",
+    "basePriceMilliNCoin": 213750
+  },
+  {
+    "id": "odc:repair_vram_gddr5_3072",
+    "basePriceMilliNCoin": 247500
+  },
+  {
+    "id": "odc:repair_vram_gddr5_2048",
+    "basePriceMilliNCoin": 225000
+  },
+  {
+    "id": "odc:repair_vram_gddr5_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr5x4_2048",
+    "basePriceMilliNCoin": 225000
+  },
+  {
+    "id": "odc:repair_vram_gddr5x4_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr6_2560",
+    "basePriceMilliNCoin": 236250
+  },
+  {
+    "id": "odc:repair_vram_gddr6_5120",
+    "basePriceMilliNCoin": 292500
+  },
+  {
+    "id": "odc:repair_vram_gddr6_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr6_8192",
+    "basePriceMilliNCoin": 360000
+  },
+  {
+    "id": "odc:repair_vram_gddr6_6144",
+    "basePriceMilliNCoin": 315000
+  },
+  {
+    "id": "odc:repair_vram_gddr6_12288",
+    "basePriceMilliNCoin": 450000
+  },
+  {
+    "id": "odc:repair_vram_gddr6x4_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr6x4_8192",
+    "basePriceMilliNCoin": 360000
+  },
+  {
+    "id": "odc:repair_vram_gddr7_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr7_8192",
+    "basePriceMilliNCoin": 360000
+  },
+  {
+    "id": "odc:repair_vram_gddr7_12288",
+    "basePriceMilliNCoin": 450000
+  },
+  {
+    "id": "odc:repair_vram_gddr7_24576",
+    "basePriceMilliNCoin": 720000
+  },
+  {
+    "id": "odc:repair_vram_gddr7_49152",
+    "basePriceMilliNCoin": 1260000
+  },
+  {
+    "id": "odc:repair_vram_gddr7x4_4096",
+    "basePriceMilliNCoin": 270000
+  },
+  {
+    "id": "odc:repair_vram_gddr7x4_8192",
+    "basePriceMilliNCoin": 360000
+  },
+  {
+    "id": "odc:repair_nic_ic_t1_pro",
+    "basePriceMilliNCoin": 222000
+  },
+  {
+    "id": "odc:repair_socket_rj45",
+    "basePriceMilliNCoin": 26000
+  },
+  {
+    "id": "odc:repair_base_nic",
+    "basePriceMilliNCoin": 140000
+  },
+  {
+    "id": "odc:repair_nic_ic_t2",
+    "basePriceMilliNCoin": 74000
+  },
+  {
+    "id": "odc:repair_nic_ic_t2_pro",
+    "basePriceMilliNCoin": 222000
+  },
+  {
+    "id": "odc:repair_nic_ic_t3",
+    "basePriceMilliNCoin": 74000
+  },
+  {
+    "id": "odc:repair_nic_ic_t3_pro",
+    "basePriceMilliNCoin": 222000
+  },
+  {
+    "id": "odc:repair_mosfet_hv",
+    "basePriceMilliNCoin": 48000
+  },
+  {
+    "id": "odc:repair_fan_psu",
+    "basePriceMilliNCoin": 45000
+  },
+  {
+    "id": "odc:repair_motor_fan",
+    "basePriceMilliNCoin": 22000
+  },
+  {
+    "id": "odc:repair_motor_fan_pro",
+    "basePriceMilliNCoin": 66000
+  },
+  {
+    "id": "odc:repair_pipe_std_pro",
+    "basePriceMilliNCoin": 75000
+  },
+  {
+    "id": "odc:repair_fan_cpu_cooler",
+    "basePriceMilliNCoin": 45000
+  },
+  {
+    "id": "odc:repair_fan_cpu_cooler_pro",
+    "basePriceMilliNCoin": 135000
+  },
+  {
+    "id": "odc:repair_mount_flat",
+    "basePriceMilliNCoin": 12000
+  },
+  {
+    "id": "odc:repair_mount_tower",
+    "basePriceMilliNCoin": 12000
+  },
+  {
+    "id": "odc:repair_seal_cpu_cooler_pro",
+    "basePriceMilliNCoin": 30000
+  },
+  {
+    "id": "odc:repair_mount_liquid",
+    "basePriceMilliNCoin": 12000
+  },
+  {
+    "id": "odc:repair_seal_gpu_cooler",
+    "basePriceMilliNCoin": 10000
+  },
+  {
+    "id": "odc:repair_seal_gpu_cooler_pro",
+    "basePriceMilliNCoin": 30000
+  },
+  {
+    "id": "odc:repair_mount_gpu_cooler",
+    "basePriceMilliNCoin": 12000
   }
 ]

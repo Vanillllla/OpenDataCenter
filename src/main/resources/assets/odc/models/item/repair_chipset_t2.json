@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_chipset",
+  "textures": {
+    "dark": "odc:items/repair_chipset_t2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "rail": "odc:blocks/rail", "vent": "odc:blocks/vent", "grip": "odc:blocks/transformer_trim_t2", "dark": "odc:blocks/dark"},
+  "elements": [
+    {"from":[13.5,16.5,2.25],"to":[15.7,16.9,8.45],"faces":{"up":{"texture":"#rail","uv":[0,0,16,16]},"down":{"texture":"#rail","uv":[0,0,16,16]},"north":{"texture":"#rail","uv":[0,0,16,16]},"south":{"texture":"#rail","uv":[0,0,16,16]},"east":{"texture":"#rail","uv":[0,0,16,16]},"west":{"texture":"#rail","uv":[0,0,16,16]}}},
+    {"from":[13.7,16.9,2.45],"to":[15.2,20.5,8.25],"faces":{"up":{"texture":"#vent","uv":[0,0,16,16]},"down":{"texture":"#vent","uv":[0,0,16,16]},"north":{"texture":"#vent","uv":[0,0,16,16]},"south":{"texture":"#vent","uv":[0,0,16,16]},"east":{"texture":"#vent","uv":[0,0,16,16]},"west":{"texture":"#vent","uv":[0,0,16,16]}}},
+    {"from":[13.6,20.5,2.4],"to":[15.3,20.8,8.3],"faces":{"up":{"texture":"#grip","uv":[0,0,16,16]},"down":{"texture":"#grip","uv":[0,0,16,16]},"north":{"texture":"#grip","uv":[0,0,16,16]},"south":{"texture":"#grip","uv":[0,0,16,16]},"east":{"texture":"#grip","uv":[0,0,16,16]},"west":{"texture":"#grip","uv":[0,0,16,16]}}},
+    {"from":[13.5,17,2.3],"to":[15.4,20.7,2.5],"faces":{"up":{"texture":"#dark","uv":[0,0,16,16]},"down":{"texture":"#dark","uv":[0,0,16,16]},"north":{"texture":"#dark","uv":[0,0,16,16]},"south":{"texture":"#dark","uv":[0,0,16,16]},"east":{"texture":"#dark","uv":[0,0,16,16]},"west":{"texture":"#dark","uv":[0,0,16,16]}}}
+  ]
+}

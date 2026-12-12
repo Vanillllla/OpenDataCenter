@@ -78,6 +78,35 @@ final class Part {
             row.flag("wearEnabled"),row.whole("averageLifetimeHours"),row.number("lifetimeDeviationPercent"));
     }
 
+    // Stable simulation keys survive int[] snapshots and pool bindings. Registry IDs
+    // and the original ordered catalog are unchanged. Only resolved variants are cached.
+    private static final int CUSTOM=1<<28;
+    int baseIndex(){return (index&CUSTOM)==0?index:index&255;}
+    static int variant(Part base,int gb,int grade){
+        if(gb==base.gb && grade==0)return base.index;
+        return CUSTOM | base.index | (gb==base.gb?0:gb<<8) | grade<<25;
+    }
+    private Part(Part base,int key,int capacity,int grade){
+        index=key;
+        id=base.id; name=base.name; tier=base.tier; kind=base.kind;
+        socket=base.socket; memoryType=base.memoryType; socketLabel=base.socketLabel;
+        memoryLabel=base.memoryLabel; pcieLabel=base.pcieLabel; storageInterfaceName=base.storageInterfaceName;
+        storageBus=base.storageBus; pci=base.pci; sockets=base.sockets; ramSlots=base.ramSlots;
+        pciSlots=base.pciSlots; m2Slots=base.m2Slots; sataSlots=base.sataSlots;
+        cores=base.cores; mhz=base.mhz; chips=base.chips; width=base.width;
+        efficiency=base.efficiency; criticalC=base.criticalC; cooling=base.cooling;
+        onboardNic=base.onboardNic; reliability=base.reliability;
+        gb=capacity;
+        speed=(int)Math.round(base.speed*(1+.20*grade));
+        mbps=(int)Math.round(base.mbps*(1+.25*grade));
+        conductance=base.conductance*(1+.30*grade);
+        coolingWatts=(int)Math.round(base.coolingWatts*(1+.12*grade));
+        resistance=base.resistance/(1+.12*grade);
+        heatCapacity=base.heatCapacity*(kind==Kind.GPU?1+.12*grade:1);
+        double memoryLoad=base.gb==0?0:((double)gb/base.gb-1)*.12;
+        watts=base.watts+(int)Math.ceil(base.watts*memoryLoad)+(base.watts==0?0:grade);
+    }
+
     private static String text(BalanceData.Row row,String name){return row!=null&&row.has(name)?row.text(name):"";}
     private static int integer(BalanceData.Row row,String name){return row!=null&&row.has(name)?row.integer(name):0;}
     private static double number(BalanceData.Row row,String name){return row!=null&&row.has(name)?row.number(name):0;}
@@ -118,7 +147,21 @@ final class Part {
             models=Collections.unmodifiableList(ordered);
             byId=Collections.unmodifiableMap(ids);
         }
-        Part at(int index){return models.get(index>0&&index<models.size()?index:0);}
+        private final Map<Integer,Part> variants=new java.util.concurrent.ConcurrentHashMap<>();
+        Part at(int index){
+            if(index>=0&&index<models.size())return models.get(index);
+            if((index&0xf0000000)!=CUSTOM)return models.get(0);
+            Part cached=variants.get(index);
+            if(cached!=null)return cached;
+            int base=index&255,gb=(index>>>8)&0x1ffff,grade=(index>>>25)&7;
+            if(base==0||base>=models.size()||grade>3)return models.get(0);
+            Part factory=models.get(base);
+            if(gb==0)gb=factory.gb;
+            if(gb<factory.gb || gb>2L*factory.gb)return models.get(0);
+            Part resolved=new Part(factory,index,gb,grade);
+            variants.put(index,resolved);
+            return resolved;
+        }
         List<Part> models(){return models;}
         Part byId(String id){return byId.get(id.startsWith("odc:")?id:"odc:"+id);}
     }
@@ -151,7 +194,7 @@ final class Part {
             case NIC:info=mbps/1000.0+" Gbit/s   "+pcieName();break;
             case PSU:info=watts+" W | "+efficiency+"%";break;
             case FAN:info=conductance+" W/K";break;
-            case CPU_COOLER:case GPU_COOLER:info=cooling+" | "+coolingWatts+" W thermal | "+resistance+" K/W";break;
+            case CPU_COOLER:case GPU_COOLER:info=cooling+" | "+coolingWatts+" W thermal | "+(Math.round(resistance*10000)/10000.0)+" K/W";break;
             default:info=storageInterfaceName+"   "+gb+" GB   "+speed+" MB/s";
         }
         return ("T"+tier+"  |  "+kind+"\n"+info+(kind==Kind.PSU?"":"\n"+watts+" W")).split("\n");

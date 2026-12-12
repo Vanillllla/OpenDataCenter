@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_disk_ic",
+  "textures": {
+    "orange": "odc:items/repair_disk_ic_pcie"
+  }
+}

@@ -119,13 +119,12 @@ final class Infrastructure {
             chillerThermal[i]=chiller.integer("coolingCapacityWatts");chillerElectrical[i]=chiller.integer("ratedWatts");
         }
         requireIds(data,PREFIX+"cables.json","data_cable","fiber_cable","power_cable","power_relay","liquid_pipe");
-        requireIds(data,PREFIX+"other_equipment.json","workbench","raised_floor","wall_panel","liquid_manifold","precision_chip","laptop","crypto_key","pool_configurator",
-            "repair_meter","repair_iron","repair_air","repair_heater","repair_mechanic",
-            "repair_cleaner","repair_capacitor","repair_mosfet","repair_fuse","repair_socket",
-            "repair_vram","repair_regulator","repair_chipset","repair_dram","repair_disk_ic",
-            "repair_nand","repair_nic_ic","repair_fan","repair_bearing","repair_motor",
-            "repair_mount","repair_pipe","repair_seal","repair_bench",
-            "telecom_tower_section_0","telecom_tower_section_1","telecom_tower_section_2","telecom_tower_section_3","telecom_tower_section_4");
+        Set<String> equipment=new HashSet<>(Arrays.asList("workbench","raised_floor","wall_panel","liquid_manifold",
+            "precision_chip","laptop","crypto_key","pool_configurator","repair_bench",
+            "telecom_tower_section_0","telecom_tower_section_1","telecom_tower_section_2","telecom_tower_section_3","telecom_tower_section_4"));
+        for(RepairCatalog.Tool tool:RepairCatalog.Tool.values())equipment.add(tool.id());
+        for(RepairCatalog.Spare spare:RepairCatalog.SPARES.values())if(spare.sale)equipment.add(spare.id);
+        requireIds(data,PREFIX+"other_equipment.json",equipment.toArray(new String[0]));
     }
     static BalanceData.Row only(BalanceData data,String file,String id){
         requireIds(data,file,id);

@@ -1,0 +1,10 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "blue": "odc:blocks/coolant_supply", "white": "odc:blocks/liquid_pipe_alloy"},
+  "elements": [
+    {"from":[7,17,2.8],"to":[7.45,18.9,7.7],"faces":{"up":{"texture":"#blue","uv":[0,0,16,16]},"down":{"texture":"#blue","uv":[0,0,16,16]},"north":{"texture":"#blue","uv":[0,0,16,16]},"south":{"texture":"#blue","uv":[0,0,16,16]},"east":{"texture":"#blue","uv":[0,0,16,16]},"west":{"texture":"#blue","uv":[0,0,16,16]}}},
+    {"from":[8.5,17,2.8],"to":[8.95,18.9,7.7],"faces":{"up":{"texture":"#blue","uv":[0,0,16,16]},"down":{"texture":"#blue","uv":[0,0,16,16]},"north":{"texture":"#blue","uv":[0,0,16,16]},"south":{"texture":"#blue","uv":[0,0,16,16]},"east":{"texture":"#blue","uv":[0,0,16,16]},"west":{"texture":"#blue","uv":[0,0,16,16]}}},
+    {"from":[7,18.9,2.8],"to":[7.45,19.1,7.7],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}},
+    {"from":[8.5,18.9,2.8],"to":[8.95,19.1,7.7],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}}
+  ]
+}

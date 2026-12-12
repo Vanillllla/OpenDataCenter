@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_vram",
+  "textures": {
+    "blue": "odc:items/repair_vram_gddr5x4_4096"
+  }
+}

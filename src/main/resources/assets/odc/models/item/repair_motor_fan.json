@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_motor",
+  "textures": {
+    "steel": "odc:items/repair_motor_fan"
+  }
+}

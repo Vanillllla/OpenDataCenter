@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_socket",
+  "textures": {
+    "steel": "odc:items/repair_socket_dimm"
+  }
+}

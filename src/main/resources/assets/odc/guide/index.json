@@ -357,6 +357,14 @@
           "text": "repair.loss"
         },
         {
+          "type": "text",
+          "text": "repair.salvage"
+        },
+        {
+          "type": "text",
+          "text": "repair.stand"
+        },
+        {
           "type": "link",
           "target": "assembly",
           "text": "assembly.title"

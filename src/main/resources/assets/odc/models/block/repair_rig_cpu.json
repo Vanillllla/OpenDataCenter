@@ -1,0 +1,8 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "vent": "odc:blocks/vent", "fan": "odc:blocks/chiller_fan_static"},
+  "elements": [
+    {"from":[1.4,17,2.8],"to":[5.2,18.3,6.6],"faces":{"up":{"texture":"#vent","uv":[0,0,16,16]},"down":{"texture":"#vent","uv":[0,0,16,16]},"north":{"texture":"#vent","uv":[0,0,16,16]},"south":{"texture":"#vent","uv":[0,0,16,16]},"east":{"texture":"#vent","uv":[0,0,16,16]},"west":{"texture":"#vent","uv":[0,0,16,16]}}},
+    {"from":[1.35,18.3,2.75],"to":[5.25,18.65,6.65],"faces":{"up":{"texture":"#fan","uv":[0,0,16,16]},"down":{"texture":"#fan","uv":[0,0,16,16]},"north":{"texture":"#fan","uv":[0,0,16,16]},"south":{"texture":"#fan","uv":[0,0,16,16]},"east":{"texture":"#fan","uv":[0,0,16,16]},"west":{"texture":"#fan","uv":[0,0,16,16]}}}
+  ]
+}

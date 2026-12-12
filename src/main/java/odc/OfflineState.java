@@ -372,7 +372,7 @@ public final class OfflineState extends WorldSavedData {
             NBTTagList nn=a.getTagList("Nodes",10);Set<UUID> ids=new HashSet<>();
             for(int j=0;j<nn.tagCount();j++){
                 NBTTagCompound q=nn.getCompoundTagAt(j);int rack=q.getInteger("Rack");int[] parts=q.getIntArray("Parts");ChassisSpec chassis=ChassisSpec.byId(q.getString("Chassis"));
-                if(parts.length!=ServerSpec.COUNT||chassis==null||Arrays.stream(parts).anyMatch(p->p<0||p>=Part.models().size())||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
+                if(parts.length!=ServerSpec.COUNT||chassis==null||Arrays.stream(parts).anyMatch(p->p!=0&&Part.at(p).index==0)||!q.hasUniqueId("Id")||rack<0||rack>=s.caps.length||!ids.add(q.getUniqueId("Id"))){valid=false;break;}
                 if(s.powerRequired&&(s.gridByRack[rack]<0||s.gridByRack[rack]>=s.groups.size())){valid=false;break;}
                 s.nodes.add(new TaskEngine.Node(q.getUniqueId("Id"),rack,q.getInteger("Net"),parts,q.hasUniqueId("Pool")?q.getUniqueId("Pool"):PoolResources.id(s.owner,PoolResources.DEFAULT),chassis));
             }

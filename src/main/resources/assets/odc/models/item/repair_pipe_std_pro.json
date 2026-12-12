@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_pipe",
+  "textures": {
+    "copper": "odc:items/repair_pipe_std_pro"
+  }
+}

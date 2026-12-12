@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 public final class BalanceEconomyTest {
     public static void main(String[] args)throws Exception{
         BalanceEconomy balance=BalanceEconomy.current();
-        check(balance.prices.size()==166,"all ODNS products");
+        check(balance.prices.size()==248,"all ODNS products");
         check(balance.prices.get("odc:pool_configurator")==400000L,"pool tool price");
         check(balance.prices.get("odc:liquid_chiller_t1")==38400000L,"infrastructure price: odc:liquid_chiller_t1");
         check(balance.prices.get("odc:liquid_chiller_t2")==168000000L,"infrastructure price: odc:liquid_chiller_t2");

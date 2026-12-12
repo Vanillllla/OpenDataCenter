@@ -15,7 +15,8 @@ items={'crypto_key','laptop','precision_chip','liquid_manifold','pool_configurat
 identities=read(root.parents[1]/'odc/balance/hardware-identities.json')
 items.update(row['id'].split(':',1)[1] for row in identities)
 balance=root.parents[1]/'odc/balance/default/infrastructure'
-items.update(row['id'][4:] for row in read(balance/'other_equipment.json') if row['id'].startswith('odc:repair_') and row['id']!='odc:repair_bench')
+items.update(read(root.parents[1]/'odc/balance/repair-templates.json')['spares'])
+items.update('repair_'+k for k in ('meter','iron','heater','air','mechanic','cleaner'))
 for catalog_file in ('chassis.json','switches.json','patch_cables.json'):
     items.update(row['id'].split(':',1)[1] for row in read(balance/catalog_file))
 check(set(p.stem for p in (root/'models/item').glob('*.json')) == blocks|items|{name+'_ready' for name in items if name.startswith('chassis_')},'item model registry')

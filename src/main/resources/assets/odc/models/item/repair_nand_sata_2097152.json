@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_nand",
+  "textures": {
+    "white": "odc:items/repair_nand_sata_2097152"
+  }
+}

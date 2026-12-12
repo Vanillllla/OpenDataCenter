@@ -1,0 +1,9 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "steel": "odc:blocks/steel", "white": "odc:blocks/liquid_pipe_alloy", "copper": "odc:blocks/transformer_copper"},
+  "elements": [
+    {"from":[10.7,16.5,2.4],"to":[13,17.3,7.5],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[11,17.3,2.8],"to":[12.7,17.4,6],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}},
+    {"from":[11,17.3,6.3],"to":[12.7,17.4,7],"faces":{"up":{"texture":"#copper","uv":[0,0,16,16]},"down":{"texture":"#copper","uv":[0,0,16,16]},"north":{"texture":"#copper","uv":[0,0,16,16]},"south":{"texture":"#copper","uv":[0,0,16,16]},"east":{"texture":"#copper","uv":[0,0,16,16]},"west":{"texture":"#copper","uv":[0,0,16,16]}}}
+  ]
+}

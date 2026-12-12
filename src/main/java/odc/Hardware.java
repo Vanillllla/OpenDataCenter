@@ -96,8 +96,8 @@ final class Hardware {
     static {
         for(RepairCatalog.Tool tool:RepairCatalog.Tool.values())
             REPAIR_ITEMS.put(tool.id(),item(tool.id(),"").setMaxStackSize(1));
-        for(RepairCatalog.Element element:RepairCatalog.Element.values())if(element.replaceable())
-            REPAIR_ITEMS.put(element.spare(),item(element.spare(),""));
+        for(RepairCatalog.Spare spare:RepairCatalog.SPARES.values())
+            REPAIR_ITEMS.put(spare.id,new SpareItem(spare));
         ITEMS.addAll(REPAIR_ITEMS.values());
         for(ChassisSpec c:ChassisSpec.values())if(c!=ChassisSpec.legacy(c.units))ITEMS.add(CHASSIS.get(c));
         for(int i=1;i<SWITCHES.length;i++){SWITCHES[i]=new SwitchItem(i);ITEMS.add(SWITCHES[i]);}
@@ -107,14 +107,30 @@ final class Hardware {
             ITEMS.add(component);
         }
     }
+    static RepairCatalog.Spare variant(ItemStack stack){
+        if(stack.isEmpty()||stack.getMetadata()!=0||!(stack.getItem() instanceof SpareItem))return null;
+        return ((SpareItem)stack.getItem()).spec;
+    }
     static RepairCatalog.Element spare(ItemStack stack){
-        if(stack.isEmpty()||stack.getMetadata()!=0||stack.hasTagCompound()&&stack.getTagCompound().getBoolean(HardwareDamage.BROKEN))return null;
-        for(RepairCatalog.Element e:RepairCatalog.Element.values())
-            if(e.replaceable()&&stack.getItem()==REPAIR_ITEMS.get(e.spare()))return e;
-        return null;
+        RepairCatalog.Spare spare=variant(stack);
+        return spare==null || RepairState.damage(stack)!=0?null:spare.element;
+    }
+    private static final class SpareItem extends Component {
+        final RepairCatalog.Spare spec;
+        SpareItem(RepairCatalog.Spare spare){super(spare.id,"");spec=spare;}
+        @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack stack,@Nullable World w,List<String> tips,ITooltipFlag flag){
+            int damage=RepairState.damage(stack);
+            tips.add((damage==0?net.minecraft.util.text.TextFormatting.GREEN:net.minecraft.util.text.TextFormatting.RED)
+                +net.minecraft.client.resources.I18n.format("gui.odc.repair.condition_"+damage));
+            if(spec.grade>0)tips.add(net.minecraft.client.resources.I18n.format("gui.odc.repair.pro_"+spec.element.id()));
+            if(!spec.sale && stack.hasTagCompound()){
+                Part model=Part.byId(stack.getTagCompound().getString("Donor"));
+                if(model!=null)tips.add(model.name);
+            }
+        }
     }
     private static Item item(String id,String tip){return new Component(id,tip);}
-    static Item component(int index){return COMPONENTS[index];}
+    static Item component(int index){return COMPONENTS[Part.at(index).baseIndex()];}
     static Part part(Item item){return item instanceof PartItem?Part.at(((PartItem)item).index):null;}
     static ChassisSpec chassis(ItemStack s){return s.getItem() instanceof Chassis?((Chassis)s.getItem()).model:null;}
     static int size(ItemStack s){ChassisSpec c=chassis(s);return c==null?0:c.units;}
@@ -128,7 +144,7 @@ final class Hardware {
     static int model(ItemStack s) {
         if(s.isEmpty()) return 0;
         Part part=part(s.getItem());
-        return part==null || s.getCount()!=1?-1:part.index;
+        return part==null || s.getCount()!=1 || RepairState.incomplete(s)?-1:RepairState.effective(s,part).index;
     }
     static NonNullList<ItemStack> emptyParts(){return NonNullList.withSize(ServerSpec.COUNT,ItemStack.EMPTY);}
     static NonNullList<ItemStack> parts(ItemStack s){NonNullList<ItemStack> p=emptyParts();if(units(s)>0&&s.hasTagCompound())ItemStackHelper.loadAllItems(s.getTagCompound().getCompoundTag("Hardware"),p);return p;}
@@ -177,7 +193,13 @@ final class Hardware {
         PartItem(Part model){super(model.id,"");index=model.index;}
         @Override public String getItemStackDisplayName(ItemStack s){return Part.at(index).name;}
         @SideOnly(Side.CLIENT) @Override public void addInformation(ItemStack s,@Nullable World w,List<String> tips,ITooltipFlag flag){
-            Part model=Part.at(index);
+            Part model=RepairState.effective(s,Part.at(index));
+            if(RepairState.incomplete(s)){
+                int missing=RepairState.missing(s);
+                tips.add(net.minecraft.util.text.TextFormatting.RED+net.minecraft.client.resources.I18n.format(
+                    RepairState.emptyBase(s)?"gui.odc.repair.empty_base":"gui.odc.repair.incomplete",missing));
+            }
+            if(model.index!=index)tips.add(net.minecraft.util.text.TextFormatting.AQUA+net.minecraft.client.resources.I18n.format("gui.odc.repair.modified"));
             java.util.Collections.addAll(tips,model.details());
             super.addInformation(s,w,tips,flag);
             if(RepairState.known(s))for(RepairCatalog.Position pos:RepairCatalog.current().layout(model)){

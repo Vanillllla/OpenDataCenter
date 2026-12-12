@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_seal",
+  "textures": {
+    "dark": "odc:items/repair_seal_cpu_cooler_pro"
+  }
+}

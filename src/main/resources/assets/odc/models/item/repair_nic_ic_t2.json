@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_nic_ic",
+  "textures": {
+    "grip": "odc:items/repair_nic_ic_t2"
+  }
+}

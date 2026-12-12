@@ -146,5 +146,333 @@
   {
     "id": "odc:repair_bench",
     "name": "Hardware Repair Workbench"
+  },
+  {
+    "id": "odc:repair_capacitor_power",
+    "name": "Capacitor POWER"
+  },
+  {
+    "id": "odc:repair_capacitor_low",
+    "name": "Capacitor LOW"
+  },
+  {
+    "id": "odc:repair_socket_dimm",
+    "name": "Connector DIMM"
+  },
+  {
+    "id": "odc:repair_base",
+    "name": "Blank base BOARD"
+  },
+  {
+    "id": "odc:repair_chipset_t2",
+    "name": "Chipset T2"
+  },
+  {
+    "id": "odc:repair_chipset_t3",
+    "name": "Chipset T3"
+  },
+  {
+    "id": "odc:repair_contacts",
+    "name": "Contact pads CPU"
+  },
+  {
+    "id": "odc:repair_dram_ddr3_2048",
+    "name": "DRAM chip DDR3 2 GB"
+  },
+  {
+    "id": "odc:repair_contacts_ram",
+    "name": "Contact pads RAM"
+  },
+  {
+    "id": "odc:repair_dram_ddr3_4096",
+    "name": "DRAM chip DDR3 4 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr3_8192",
+    "name": "DRAM chip DDR3 8 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr4_4096",
+    "name": "DRAM chip DDR4 4 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr4_8192",
+    "name": "DRAM chip DDR4 8 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr4_16384",
+    "name": "DRAM chip DDR4 16 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr5_8192",
+    "name": "DRAM chip DDR5 8 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr5_16384",
+    "name": "DRAM chip DDR5 16 GB"
+  },
+  {
+    "id": "odc:repair_dram_ddr5_32768",
+    "name": "DRAM chip DDR5 32 GB"
+  },
+  {
+    "id": "odc:repair_disk_ic_sata_pro",
+    "name": "Drive controller SATA Pro"
+  },
+  {
+    "id": "odc:repair_nand_sata_65536",
+    "name": "NAND chip SATA 64 GB"
+  },
+  {
+    "id": "odc:repair_base_ssd",
+    "name": "Blank base SSD"
+  },
+  {
+    "id": "odc:repair_nand_sata_131072",
+    "name": "NAND chip SATA 128 GB"
+  },
+  {
+    "id": "odc:repair_nand_sata_262144",
+    "name": "NAND chip SATA 256 GB"
+  },
+  {
+    "id": "odc:repair_nand_sata_524288",
+    "name": "NAND chip SATA 512 GB"
+  },
+  {
+    "id": "odc:repair_nand_sata_1048576",
+    "name": "NAND chip SATA 1024 GB"
+  },
+  {
+    "id": "odc:repair_nand_sata_2097152",
+    "name": "NAND chip SATA 2048 GB"
+  },
+  {
+    "id": "odc:repair_nand_sata_4194304",
+    "name": "NAND chip SATA 4096 GB"
+  },
+  {
+    "id": "odc:repair_disk_ic_pcie",
+    "name": "Drive controller PCIe"
+  },
+  {
+    "id": "odc:repair_disk_ic_pcie_pro",
+    "name": "Drive controller PCIe Pro"
+  },
+  {
+    "id": "odc:repair_nand_pcie_131072",
+    "name": "NAND chip PCIe 128 GB"
+  },
+  {
+    "id": "odc:repair_nand_pcie_262144",
+    "name": "NAND chip PCIe 256 GB"
+  },
+  {
+    "id": "odc:repair_base_nvme",
+    "name": "Blank base NVME"
+  },
+  {
+    "id": "odc:repair_nand_pcie_524288",
+    "name": "NAND chip PCIe 512 GB"
+  },
+  {
+    "id": "odc:repair_nand_pcie_1048576",
+    "name": "NAND chip PCIe 1024 GB"
+  },
+  {
+    "id": "odc:repair_nand_pcie_2097152",
+    "name": "NAND chip PCIe 2048 GB"
+  },
+  {
+    "id": "odc:repair_nand_pcie_65536",
+    "name": "NAND chip PCIe 64 GB"
+  },
+  {
+    "id": "odc:repair_regulator_dc5",
+    "name": "Power controller DC5"
+  },
+  {
+    "id": "odc:repair_base_pcie",
+    "name": "Blank base PCIE"
+  },
+  {
+    "id": "odc:repair_vram_gddr5_1024",
+    "name": "VRAM chip GDDR5 1 GB"
+  },
+  {
+    "id": "odc:repair_fan_gpu_pro",
+    "name": "Fan assembly GPU Pro"
+  },
+  {
+    "id": "odc:repair_base_gpu",
+    "name": "Blank base GPU"
+  },
+  {
+    "id": "odc:repair_vram_gddr5_1536",
+    "name": "VRAM chip GDDR5 1.5 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr5_3072",
+    "name": "VRAM chip GDDR5 3 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr5_2048",
+    "name": "VRAM chip GDDR5 2 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr5_4096",
+    "name": "VRAM chip GDDR5 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr5x4_2048",
+    "name": "VRAM chip GDDR5x4 2 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr5x4_4096",
+    "name": "VRAM chip GDDR5x4 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_2560",
+    "name": "VRAM chip GDDR6 2.5 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_5120",
+    "name": "VRAM chip GDDR6 5 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_4096",
+    "name": "VRAM chip GDDR6 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_8192",
+    "name": "VRAM chip GDDR6 8 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_6144",
+    "name": "VRAM chip GDDR6 6 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6_12288",
+    "name": "VRAM chip GDDR6 12 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6x4_4096",
+    "name": "VRAM chip GDDR6x4 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr6x4_8192",
+    "name": "VRAM chip GDDR6x4 8 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7_4096",
+    "name": "VRAM chip GDDR7 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7_8192",
+    "name": "VRAM chip GDDR7 8 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7_12288",
+    "name": "VRAM chip GDDR7 12 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7_24576",
+    "name": "VRAM chip GDDR7 24 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7_49152",
+    "name": "VRAM chip GDDR7 48 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7x4_4096",
+    "name": "VRAM chip GDDR7x4 4 GB"
+  },
+  {
+    "id": "odc:repair_vram_gddr7x4_8192",
+    "name": "VRAM chip GDDR7x4 8 GB"
+  },
+  {
+    "id": "odc:repair_nic_ic_t1_pro",
+    "name": "Network controller T1 Pro"
+  },
+  {
+    "id": "odc:repair_socket_rj45",
+    "name": "Connector RJ45"
+  },
+  {
+    "id": "odc:repair_base_nic",
+    "name": "Blank base NIC"
+  },
+  {
+    "id": "odc:repair_nic_ic_t2",
+    "name": "Network controller T2"
+  },
+  {
+    "id": "odc:repair_nic_ic_t2_pro",
+    "name": "Network controller T2 Pro"
+  },
+  {
+    "id": "odc:repair_nic_ic_t3",
+    "name": "Network controller T3"
+  },
+  {
+    "id": "odc:repair_nic_ic_t3_pro",
+    "name": "Network controller T3 Pro"
+  },
+  {
+    "id": "odc:repair_mosfet_hv",
+    "name": "Power MOSFET HV"
+  },
+  {
+    "id": "odc:repair_fan_psu",
+    "name": "Fan assembly PSU"
+  },
+  {
+    "id": "odc:repair_motor_fan",
+    "name": "Motor FAN"
+  },
+  {
+    "id": "odc:repair_motor_fan_pro",
+    "name": "Motor FAN Pro"
+  },
+  {
+    "id": "odc:repair_pipe_std_pro",
+    "name": "Heat pipe Pro"
+  },
+  {
+    "id": "odc:repair_fan_cpu_cooler",
+    "name": "Fan assembly CPU_COOLER"
+  },
+  {
+    "id": "odc:repair_fan_cpu_cooler_pro",
+    "name": "Fan assembly CPU_COOLER Pro"
+  },
+  {
+    "id": "odc:repair_mount_flat",
+    "name": "Mount FLAT"
+  },
+  {
+    "id": "odc:repair_mount_tower",
+    "name": "Mount TOWER"
+  },
+  {
+    "id": "odc:repair_seal_cpu_cooler_pro",
+    "name": "Seal CPU_COOLER Pro"
+  },
+  {
+    "id": "odc:repair_mount_liquid",
+    "name": "Mount LIQUID"
+  },
+  {
+    "id": "odc:repair_seal_gpu_cooler",
+    "name": "Seal GPU_COOLER"
+  },
+  {
+    "id": "odc:repair_seal_gpu_cooler_pro",
+    "name": "Seal GPU_COOLER Pro"
+  },
+  {
+    "id": "odc:repair_mount_gpu_cooler",
+    "name": "Mount GPU_COOLER"
   }
 ]

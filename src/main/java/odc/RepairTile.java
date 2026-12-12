@@ -7,9 +7,9 @@ import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import static odc.RepairCatalog.*;
 
-/** Vanilla slots own the actual stacks. Only the six-bit model mask is broadcast. */
+/** Vanilla slots own the actual stacks. Only the model mask is broadcast. */
 public final class RepairTile extends Tiles.InventoryTile {
-    static final int SPARES=7, SIZE=15;
+    static final int SPARES=7, STAND=15, SIZE=STAND+RepairStand.SLOTS.length;
     RepairMenu editor;
     private int visual;
 
@@ -20,7 +20,7 @@ public final class RepairTile extends Tiles.InventoryTile {
         visual=modules();
     }
     @Override public void setInventorySlotContents(int i,ItemStack stack){
-        if(i<SPARES && stack.getCount()>1)return;
+        if((i<SPARES||i>=STAND) && stack.getCount()>1)return;
         super.setInventorySlotContents(i,stack);
     }
     @Override public int getInventoryStackLimit(){return 64;}
@@ -28,7 +28,7 @@ public final class RepairTile extends Tiles.InventoryTile {
         if(stack.isEmpty())return false;
         if(i==0)return Hardware.part(stack.getItem())!=null;
         if(i<SPARES)return stack.getItem()==Hardware.REPAIR_ITEMS.get(Tool.values()[i-1].id());
-        return Hardware.spare(stack)!=null;
+        return i>=STAND?RepairStand.accepts(i-STAND,stack):Hardware.variant(stack)!=null;
     }
     boolean has(Tool tool){
         int i=tool.ordinal()+1;
@@ -38,10 +38,33 @@ public final class RepairTile extends Tiles.InventoryTile {
         if(world!=null&&world.isRemote)return visual;
         int mask=0;
         for(Tool tool:Tool.values())if(has(tool))mask|=1<<tool.ordinal();
+        for(int i=0;i<RepairStand.SLOTS.length;i++){
+            ItemStack item=slots.get(STAND+i);
+            if(item.isEmpty())continue;
+            Part part=Hardware.part(item.getItem());
+            if(part==null)continue;
+            switch(part.kind){
+                case BOARD:mask|=64;break;
+                case CPU:case CPU_COOLER:mask|=128;break;
+                case RAM:mask|=256;break;
+                case GPU:case GPU_COOLER:case NIC:mask|=512;break;
+                case PSU:case FAN:mask|=1024;break;
+                default:mask|=2048;break;
+            }
+        }
         return mask;
     }
-    ItemStack spare(Position p){
-        for(int i=SPARES;i<SIZE;i++)if(p.accepts(Hardware.spare(slots.get(i))))return slots.get(i);
+    int freeTray(){
+        for(int i=SPARES;i<STAND;i++)if(slots.get(i).isEmpty())return i;
+        return -1;
+    }
+    ItemStack spare(Position p,int selected){
+        if(selected>=SPARES && selected<STAND){
+            ItemStack spare=slots.get(selected);
+            if(RepairState.fits(p,spare))return spare;
+            return ItemStack.EMPTY;
+        }
+        for(int i=SPARES;i<STAND;i++)if(RepairState.fits(p,slots.get(i)))return slots.get(i);
         return ItemStack.EMPTY;
     }
     @Override void changed(){

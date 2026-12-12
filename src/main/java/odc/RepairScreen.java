@@ -13,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import org.lwjgl.input.Mouse;
 import static odc.RepairCatalog.*;
 import static odc.RepairMenu.*;
+import static odc.RepairStand.*;
 
 final class RepairScreen extends GuiContainer {
     private static final int TEXT=0xffeef6f4, SUB=0xffa4c2c9, GOLD=0xffffc456, GREEN=0xff68efc1,
@@ -30,7 +31,10 @@ final class RepairScreen extends GuiContainer {
     }
     private static String tr(String key,Object... values){return I18n.format("gui.odc.repair."+key,values);}
     private static String element(Position p){
-        return (p.element.replaceable()?I18n.format("item.odc."+p.element.spare()+".name"):tr(p.element.id()))+" #"+p.number;
+        return name(p.factory)+" #"+p.number;
+    }
+    private static String name(Spare spare){
+        return spare==null?tr("vacant"):I18n.format("item.odc."+spare.id+".name");
     }
     static String fault(Position p,int damage){
         return tr(damage==RepairState.DEAD?"destroyed":"damaged",element(p));
@@ -88,13 +92,19 @@ final class RepairScreen extends GuiContainer {
             int cx=left+w/2,cy=top+h/2;
             if(schematic){
                 Position p=layout.get(i);
+                Spare actual=RepairState.installed(stack,p);
+                if(actual==null){
+                    box(left+2,top+2,w-4,h-4,DARK);
+                    center("–",left,cy-4,w,target?GOLD:SUB);
+                    continue;
+                }
                 int rw=Math.min(24,w/2-5),rh=Math.min(11,h/2-4);
                 for(int k=-rw+2;k<rw;k+=5)box(cx+k,cy-rh-2,2,2*rh+4,0xffd0ad68);
                 box(cx-rw,cy-rh,2*rw,2*rh,DARK);
                 String label=p.element.name().replace("_DIE","").replace("_IC","").replace("CAPACITOR","CAP")
                         .replace("REGULATOR","VRM").replace("CONTACTS","PIN").replace("BEARING","BRG");
                 if(fontRenderer.getStringWidth(label+p.number)>2*rw-1)label=label.substring(0,1);
-                center(label+p.number,cx-rw,cy-4,2*rw,fault!=0?RED:target?GOLD:TEXT);
+                center(label+p.number,cx-rw,cy-4,2*rw,fault!=0?RED:target?GOLD:actual!=p.factory?0xff77cfff:TEXT);
             }else{
                 int pad=target?GOLD:0xff89a8ac;
                 switch(mode){
@@ -146,28 +156,65 @@ final class RepairScreen extends GuiContainer {
         box(192,26,163,119,PANEL);
         box(5,148,350,19,0xff0c191f);
         box(5,170,176,99,PANEL);box(184,170,171,99,PANEL);
+        if(menu.stand())box(5,26,184,141,PANEL);
         for(Slot slot:menu.inventorySlots){
+            if(!slot.isEnabled())continue;
             box(slot.xPos-1,slot.yPos-1,18,18,0xff627b83);
             box(slot.xPos,slot.yPos,16,16,DARK);
         }
-        for(Tool t:Tool.values())if(!menu.tile.has(t)){
+        if(!menu.stand())for(Tool t:Tool.values())if(!menu.tile.has(t)){
             Slot slot=menu.getSlot(1+t.ordinal());
             center(Integer.toString(t.ordinal()+1),slot.xPos,slot.yPos+4,16,SUB);
         }
         GlStateManager.popMatrix();
     }
+    private void stand(int x,int y){
+        int[] r=menu.report;
+        int state=r[STATE];
+        text(tr("frame"),171,10,177,SUB);
+        for(int i=0;i<RepairStand.SLOTS.length;i++){
+            Slot slot=menu.getSlot(RepairTile.STAND+i);
+            text(tr("slot_"+i),slot.xPos+20,slot.yPos+4,62,slot.getHasStack()?GREEN:SUB);
+        }
+        String info=state<0?tr("stand_hint"):state==RepairStand.OVERLOAD?tr("overload"):I18n.format("gui.odc.boot."+state);
+        int color=state==ServerSpec.READY?GREEN:state<0?SUB:RED;
+        int yLine=34;
+        for(String line:fontRenderer.listFormattedStringToWidth(info,149)){
+            text(line,198,yLine,149,color);
+            yLine+=11;
+        }
+        button(tr("test"),122,x,y,true);
+        if(state==ServerSpec.READY){
+            text(tr("cpu_ram",r[CORES],r[MEMORY]),198,57,151,TEXT);
+            text(tr("graphics",r[GRAPHICS],r[VRAM]),198,72,151,TEXT);
+            text(tr("storage",r[DISK],r[IO]),198,87,151,TEXT);
+            text(tr("net",r[NETWORK]),198,102,151,TEXT);
+            text(tr("power"),193,179,156,GREEN);
+            text(tr("load",r[LOAD],r[SUPPLY]),193,197,156,TEXT);
+            text(tr("input",r[INPUT]),193,213,156,TEXT);
+            text(tr("cooling",r[COOLING]),193,229,156,TEXT);
+            text(tr("airflow",r[AIR]/10.0),193,245,156,TEXT);
+        }
+    }
+
     @Override protected void drawGuiContainerForegroundLayer(int mx,int my){
         int x=mx-guiLeft,y=my-guiTop;
+        text(tr("inventory"),12,177,160,SUB);
+        for(int i=0;i<2;i++){
+            int left=6+i*80;
+            boolean active=menu.data[PAGE]==i;
+            box(left,5,78,17,active?0xff236353:in(x,y,left,5,78,17)?0xff46616c:PANEL);
+            center(tr(i==0?"bench":"stand"),left,10,78,active?GREEN:TEXT);
+        }
+        if(menu.stand()){stand(x,y);return;}
         ItemStack stack=menu.tile.slots.get(0);
         if(previous!=stack){previous=stack;selected=-1;}
         List<Position> layout=menu.layout();
         if(selected>=layout.size())selected=-1;
         Tool mode=menu.mode();
         boolean broken=HardwareDamage.broken(stack);
-        text(tr("title"),10,10,141,TEXT);
-        text(stack.isEmpty()?tr("equipment"):stack.getDisplayName(),155,10,176,broken?RED:GREEN);
+        text(stack.isEmpty()?tr("equipment"):stack.getDisplayName(),170,10,161,broken?RED:RepairState.incomplete(stack)?GOLD:GREEN);
         board(x,y,stack);
-        text(tr("inventory"),12,177,160,SUB);
         text(tr("modules"),193,177,159,SUB);
         text(tr("spares"),193,222,159,SUB);
         for(Tool t:Tool.values()){
@@ -177,30 +224,44 @@ final class RepairScreen extends GuiContainer {
         int status=menu.data[STATUS];
         if(mode==null){
             boolean known=RepairState.known(stack);
-            text(known?tr("faults"):tr("unknown"),198,31,151,SUB);
-            int line=44, extra=0;
-            if(known)for(Position p:layout){
-                int damage=RepairState.visible(stack,p);
-                if(damage!=0){
-                    if(line>66){extra++;continue;}
-                    text((damage==RepairState.DEAD?"X ":"! ")+element(p),198,line,151,RED);
-                    line+=11;
+            Position choice=selected<0?null:layout.get(selected);
+            boolean valid=broken&&choice!=null&&choice.element.tool!=null&&!RepairState.vacant(stack,choice)
+                &&(!known||RepairState.visible(stack,choice)==RepairState.DAMAGED);
+            if(choice==null){
+                text(known?tr("faults"):tr("select"),198,31,151,SUB);
+                int line=44, extra=0;
+                if(known)for(Position p:layout){
+                    int damage=RepairState.visible(stack,p);
+                    if(damage!=0){
+                        if(line>66){extra++;continue;}
+                        text((damage==RepairState.DEAD?"X ":"! ")+element(p),198,line,151,RED);
+                        line+=11;
+                    }
+                }
+                if(extra>0)text("+"+extra,331,31,20,RED);
+            }else{
+                Spare actual=RepairState.installed(stack,choice);
+                text(name(actual),198,31,151,actual==null?GOLD:TEXT);
+                text(tool(choice.removalTool()),198,44,151,SUB);
+                ItemStack input=menu.spare(choice);
+                text(input.isEmpty()?tr("needs",name(choice.factory)):"> "+input.getDisplayName(),198,57,151,input.isEmpty()?SUB:GREEN);
+                for(int i=RepairTile.SPARES;i<RepairTile.STAND;i++){
+                    Slot slot=menu.getSlot(i);
+                    if(RepairState.fits(choice,slot.getStack()))box(slot.xPos,257,16,2,GREEN);
                 }
             }
-            if(extra>0)text("+"+extra,331,31,20,RED);
-            Position choice=selected<0?null:layout.get(selected);
-            boolean valid=choice!=null && choice.element.tool!=null && (!known||RepairState.visible(stack,choice)==RepairState.DAMAGED);
-            text(choice==null?tr("select"):element(choice),198,79,151,TEXT);
-            text(valid?tool(choice.element.tool):choice==null?tr("meter"):tr("locked"),198,91,151,SUB);
+            if(menu.data[SOURCE]!=0)box(menu.getSlot(menu.data[SOURCE]).xPos,235,16,2,GOLD);
+            button(tr(choice!=null&&RepairState.vacant(stack,choice)?"mount":"salvage"),84,x,y,choice!=null&&choice.element!=Element.BASE);
             button(tr("scan"),104,x,y,broken);
-            button(valid?tr("op_"+choice.element.tool.name().toLowerCase(Locale.ROOT)):tr("operate"),124,x,y,broken&&valid);
+            button(valid?tr("op_"+choice.element.tool.name().toLowerCase(Locale.ROOT)):tr("operate"),124,x,y,valid);
         }else{
             int step=menu.data[STEP],total=Math.max(1,menu.data[TOTAL]);
             text(tool(mode),198,32,151,GREEN);
             int index=menu.data[SELECTED]-1;
             text(index>=0&&index<layout.size()?element(layout.get(index)):tr("scan"),198,47,151,TEXT);
             boolean two=mode==Tool.IRON||mode==Tool.AIR||mode==Tool.MECHANIC;
-            text(two?tr(step*2<total?"remove":"install"):tr("op_"+mode.name().toLowerCase(Locale.ROOT)),198,64,151,GOLD);
+            text(menu.data[ACTION]!=0?tr(menu.data[ACTION]==RepairGame.Action.REMOVE.ordinal()?"salvage":"mount"):
+                two?tr(step*2<total?"remove":"install"):tr("op_"+mode.name().toLowerCase(Locale.ROOT)),198,64,151,GOLD);
             text(tr("progress",step,total),198,82,151,SUB);
             box(198,95,151,6,DARK);box(198,95,151*step/total,6,GREEN);
             button(tr("cancel"),121,x,y,true);
@@ -211,10 +272,10 @@ final class RepairScreen extends GuiContainer {
             }
         }
         String info=status!=0?tr("result_"+RepairState.Result.values()[status].name().toLowerCase(Locale.ROOT)):
-            mode!=null?tr(sweep(mode)?"sweep":"click"):!broken&&!stack.isEmpty()?tr("result_broken_only"):tr("hint");
+            mode!=null?tr(sweep(mode)?"sweep":"click"):tr("hint");
         if(mode==null&&selected>=0&&status==0&&in(x,y,196,124,155,17)){
             Position p=layout.get(selected);
-            if(p.element.replaceable())info=tr("needs",I18n.format("item.odc."+p.element.spare()+".name"));
+            if(p.element.tool!=null)info=tool(p.element.tool)+(p.element.replaceable()?" • "+name(p.factory):"");
         }
         text(info,10,154,340,status==RepairState.Result.READY.ordinal()?GREEN:status==0?TEXT:GOLD);
     }
@@ -227,12 +288,18 @@ final class RepairScreen extends GuiContainer {
             drawDefaultBackground();
             super.drawScreen(x,y,f);
             renderHoveredToolTip(x,y);
-            if(menu.mode()==null&&mc.player.inventory.getItemStack().isEmpty()){
+            if(!menu.stand()&&menu.mode()==null&&mc.player.inventory.getItemStack().isEmpty()){
                 int i=cell(x-guiLeft,y-guiTop);
                 if(i>=0){
                     Position p=menu.layout().get(i);
                     int damage=RepairState.visible(menu.tile.slots.get(0),p);
-                    drawHoveringText(damage==0?element(p):fault(p,damage),x,y);
+                    List<String> lines=new java.util.ArrayList<>();
+                    lines.add(damage==0?element(p):"§c"+fault(p,damage));
+                    lines.add(tr("installed",name(RepairState.installed(menu.tile.slots.get(0),p))));
+                    lines.add("§7"+tool(p.removalTool()));
+                    lines.add("§b"+tr("compatible"));
+                    for(Spare part:p.choices)lines.add(name(part)+(part.sale?"":" • "+tr("donor")));
+                    drawHoveringText(lines,x,y);
                 }
                 for(Tool t:Tool.values()){
                     Slot slot=menu.getSlot(1+t.ordinal());
@@ -246,7 +313,15 @@ final class RepairScreen extends GuiContainer {
     private void send(int action){mc.playerController.sendEnchantPacket(menu.windowId,action);}
     @Override protected void mouseClicked(int mx,int my,int button)throws IOException{
         int x=mx-guiLeft,y=my-guiTop;
-        if(button==0&&mc.player.inventory.getItemStack().isEmpty()){
+        if(menu.mode()==null&&mc.player.inventory.getItemStack().isEmpty()){
+            if(button==0&&in(x,y,menu.stand()?6:86,5,78,17)){send(TAB);selected=-1;return;}
+            if(menu.stand()&&button==0&&in(x,y,196,122,155,17)){send(TEST);return;}
+            if(!menu.stand()&&button==1&&in(x,y,195,239,156,16)){
+                send(TRAY+(x-195)/20);
+                return;
+            }
+        }
+        if(!menu.stand()&&button==0&&mc.player.inventory.getItemStack().isEmpty()){
             int i=cell(x,y);
             if(menu.mode()!=null){
                 if(in(x,y,196,121,155,17))send(CANCEL);
@@ -258,8 +333,11 @@ final class RepairScreen extends GuiContainer {
                 return;
             }
             if(i>=0){selected=i;menu.data[STATUS]=0;return;}
-            if(in(x,y,196,104,155,17)){send(SCAN);return;}
-            if(in(x,y,196,124,155,17)&&selected>=0){send(START+selected);return;}
+            if(in(x,y,196,84,155,17)&&selected>=0){send(CHANGE+selected);return;}
+            if(HardwareDamage.broken(menu.tile.slots.get(0))){
+                if(in(x,y,196,104,155,17)){send(SCAN);return;}
+                if(in(x,y,196,124,155,17)&&selected>=0){send(START+selected);return;}
+            }
         }
         if(menu.mode()==null)super.mouseClicked(mx,my,button);
     }

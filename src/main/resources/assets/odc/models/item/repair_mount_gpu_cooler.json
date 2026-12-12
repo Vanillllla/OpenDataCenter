@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_mount",
+  "textures": {
+    "steel": "odc:items/repair_mount_gpu_cooler"
+  }
+}

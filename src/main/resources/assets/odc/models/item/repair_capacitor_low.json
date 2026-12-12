@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_capacitor",
+  "textures": {
+    "blue": "odc:items/repair_capacitor_low"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "mat": "odc:blocks/bench_mat", "dark": "odc:blocks/dark", "blue": "odc:items/repair_cpu_die"},
+  "elements": [
+    {"from":[2,5,2],"to":[14,6,14],"faces":{"up":{"texture":"#mat","uv":[0,0,16,16]},"down":{"texture":"#mat","uv":[0,0,16,16]},"north":{"texture":"#mat","uv":[0,0,16,16]},"south":{"texture":"#mat","uv":[0,0,16,16]},"east":{"texture":"#mat","uv":[0,0,16,16]},"west":{"texture":"#mat","uv":[0,0,16,16]}}},
+    {"from":[4,6,4],"to":[12,8,12],"faces":{"up":{"texture":"#dark","uv":[0,0,16,16]},"down":{"texture":"#dark","uv":[0,0,16,16]},"north":{"texture":"#dark","uv":[0,0,16,16]},"south":{"texture":"#dark","uv":[0,0,16,16]},"east":{"texture":"#dark","uv":[0,0,16,16]},"west":{"texture":"#dark","uv":[0,0,16,16]}}},
+    {"from":[5,8,5],"to":[11,8.4,11],"faces":{"up":{"texture":"#blue","uv":[0,0,16,16]},"down":{"texture":"#blue","uv":[0,0,16,16]},"north":{"texture":"#blue","uv":[0,0,16,16]},"south":{"texture":"#blue","uv":[0,0,16,16]},"east":{"texture":"#blue","uv":[0,0,16,16]},"west":{"texture":"#blue","uv":[0,0,16,16]}}}
+  ]
+}

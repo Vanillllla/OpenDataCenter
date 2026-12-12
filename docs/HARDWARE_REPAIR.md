@@ -1,4 +1,4 @@
-# Hardware Repair & Diagnostics · 0.8.6.1
+# Hardware Engineering & Salvage · 0.8.6.2
 
 ## Ремонт в игре
 
@@ -18,15 +18,34 @@
 | 5 | Набор механика | Снятие и установка по креплениям крест-накрест |
 | 6 | Очиститель контактов | Обработка дорожек CPU и RAM |
 
+## Разбор и модернизация
+
+1. На вкладке «Ремонт» положите в верхний слот любое комплектующее. Диагностика необязательна. Наведите мышь на позицию схемы, чтобы увидеть установленную деталь, инструмент и список замен. Голубая маркировка означает замену заводского варианта, прочерк обозначает пустое место.
+2. Оставьте свободный слот в лотке. Выберите позицию, нажмите «Снять в лоток» и пройдите последовательность. Состояние снятой детали видно в её подсказке. Повреждённые и разрушенные запчасти нельзя устанавливать. Исправные кристаллы и магнитные пластины берите с донора той же модели.
+3. Выберите пустую позицию. Подходящие детали в лотке подчёркнуты зелёным. ПКМ закрепляет нужный слот золотой меткой, повторный ПКМ возвращает автоматический выбор первой подходящей детали. Нажмите «Установить из лотка» и пройдите мини-игру. Прямая замена при ремонте расходует запчасть и утилизирует старую. Для сохранения старой используйте отдельное снятие.
+4. После полного разбора остаётся основа той же модели. Отдельно заменить повреждённую основу можно у плат, видеокарт, сетевых карт и твердотельных накопителей. Снимите всё остальное, выберите BASE и выполните механическую замену. До заполнения всех позиций шасси не примет предмет.
+
+У NoVideo Teslo T4 четыре позиции GDDR6 по 4 ГБ. Четыре замены на 8 ГБ поднимают объём с 16 до 32 ГБ. Каждая позиция оплачивается износом отдельно. Принимаются только варианты того же семейства от заводской до удвоенной ёмкости. Для многокристальных карт позиция ×4 обозначает банк для четырёх ускорителей. Доступный объём считается в целых ГБ на ускоритель с округлением вниз. Увеличение памяти повышает номинальное потребление до 12%. Дополнительная VRAM помогает пройти порог задачи. Частота и число ускорителей сохраняются.
+
+Контроллер Pro даёт +20% к скорости диска или +25% к скорости сетевой карты. Двигатель Pro увеличивает теплопроводность корпусного вентилятора на 30%. Трубки, уплотнители и вентиляторы кулера Pro увеличивают мощность охлаждения на 12% за позицию. Встроенный вентилятор GPU Pro увеличивает тепловую ёмкость карты. Каждый уровень Pro добавляет 1 Вт для устройств с собственным потреблением.
+
+## Проверка запуска
+
+На вкладке «Стенд» оставьте заведомо исправные плату, CPU, память, диск и БП. Добавьте проверяемую карту или замените один из базовых компонентов. Нажмите «Проверить запуск». Доступны два слота ОЗУ, SATA, M.2, PCIe 1 и 4, охлаждение CPU и первой карты, корпусный вентилятор. Ограничения конкретной платы и ширина карт продолжают действовать.
+
+Стенд проверяет сборку по правилам базового шасси 4U и мощность БП на холостом ходу. При успехе он показывает доступные ресурсы, питание и охлаждение. Это проверка запуска без длительной тепловой нагрузки. Содержимое сохраняется отдельно от ремонтного лотка. Питание, наработка, контракты и доход отсутствуют. При отказе попробуйте другую замену либо используйте мультиметр для поиска точной позиции.
+
 ## Баланс и данные
 
-Все 92 модели комплектующих получают схемы из [positions.json](../src/main/resources/odc/balance/default/repair/positions.json). Вес применяется к каждому экземпляру. Для GPU число кристаллов берётся из модели. При выборе исключается уже выбранная позиция. Первая поломка гарантирована, вторая выпадает в 22% случаев, третья в 9% случаев при наличии второй. Для повреждённого кристалла вероятность исходного разрушения составляет 18%. Повреждение магнитной пластины HDD всегда необратимо.
+Все 92 модели комплектующих используют [заводские схемы и реестр запчастей](../src/main/resources/odc/balance/repair-templates.json). Адреса и веса берутся из [positions.json](../src/main/resources/odc/balance/default/repair/positions.json). Вес применяется к каждому экземпляру. У каждой модели GPU есть фиксированное число позиций кристаллов в заводской схеме. При выборе исключается уже выбранная позиция. Первая поломка гарантирована, вторая выпадает в 22% случаев, третья в 9% случаев при наличии второй. Для повреждённого кристалла вероятность исходного разрушения составляет 18%. Повреждение магнитной пластины HDD всегда необратимо.
 
 [Параметры](../src/main/resources/odc/balance/default/repair/rules.json), веса и [цены](../src/main/resources/odc/balance/default/economy/prices.json) доступны в профилях баланса. Сохраняйте идентификаторы позиций. Веса и шансы не меняют уже сгенерированные поломки.
 
 При отказе сохраняются прежние признаки `ODCBroken` и причины отказа. Только сервер при запуске допустимой операции впервые заполняет `ODCDefects`. Значения 1 и 2 означают устранимую и необратимую неисправности. `ODCDiagnosed` открывает отчёт. `ODCPositions` хранит изменения по физическим адресам, включая NBT установленных запчастей и результат прогрева. У старых предметов отсутствующие записи соответствуют заводским позициям.
 
-После каждой успешной операции `ODCReliability.Retained` умножается на случайное число от 0,65 до 0,85. При устранении последней поломки старый цикл завершается. При следующей работе под питанием [общая очередь](HARDWARE_RELIABILITY_RU.md) использует новый случайный ресурс с накопленным коэффициентом. Данные о времени будущего отказа в игровой интерфейс не передаются.
+Пустая позиция записывается как `Empty` и подтверждает уже списанный износ. Демонтаж умножает ресурс и оставшийся срок до отказа на один и тот же коэффициент, сохраняя наработку. Установка в пустое место повторно ресурс не снижает. Заводская деталь без дополнительных данных удаляет переопределение. При замене основы накопленный коэффициент сохраняется.
+
+После каждого снятия или успешной прямой операции `ODCReliability.Retained` умножается на случайное число от 0,65 до 0,85. При устранении последней поломки старый цикл завершается. При следующей работе под питанием [общая очередь](HARDWARE_RELIABILITY_RU.md) использует новый случайный ресурс с накопленным коэффициентом. Данные о времени будущего отказа в игровой интерфейс не передаются.
 
 ## English quick start
 
@@ -35,3 +54,8 @@ Buy a Hardware Repair Workbench, modules and spare parts in ODNS under Other. Pl
 With a multimeter, run diagnostics and probe the highlighted positions in order. The report and item tooltip identify faulty positions after the scan. X marks irreversible damage. Diagnostics are free. Alternatively, select a position directly for blind repair. Replacing a healthy part still costs one spare and reduces future life. Follow the gold targets for removal and installation. Hot air, reflow and contact cleaning support dragging with the left mouse button held down.
 
 CPU and GPU reflow have a 25% and 40% success chance respectively. Failed reflow destroys that die permanently. Replacements with compatible parts always succeed. Each successful operation multiplies expected lifetime by 0.65–0.85. Only clearing every fault restores function. Closing the menu cancels the current sequence and leaves the inventory in the bench.
+Use the Workbench tab with any device. Hover over a position to see its tool and compatible replacements. Leave one tray slot free, select a position and complete Remove to tray. Right-click a tray slot to pin or unpin it, then select the empty position and complete Install from tray. Only removal charges wear for this pair, even across a reload. Used hours are preserved. A stripped base retains the original model. Replace a damaged base only after stripping all other parts. Destroyed dies stay destroyed. Working dies and platters require a donor of the same model.
+
+Memory banks accept matching families up to twice their original capacity. Four 8 GB GDDR6 banks upgrade the Teslo T4 from 16 to 32 GB. Capacities round down to whole GB per accelerator. Controllers and cooling upgrades affect throughput and thermal calculations.
+
+The Test stand tab keeps a separate inventory. Fit a compatible board, CPU, RAM, drive and PSU and click Test boot. Basic 4U rules and idle power determine readiness. The stand reveals no hidden defect locations, draws no external power and earns no income.

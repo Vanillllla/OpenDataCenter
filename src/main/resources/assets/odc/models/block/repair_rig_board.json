@@ -1,0 +1,10 @@
+{
+  "parent": "block/block",
+  "textures": {"particle": "odc:blocks/steel", "mat": "odc:blocks/bench_mat", "steel": "odc:blocks/steel", "white": "odc:blocks/liquid_pipe_alloy", "rail": "odc:blocks/rail"},
+  "elements": [
+    {"from":[0.3,16.47,2],"to":[10.2,16.8,8.6],"faces":{"up":{"texture":"#mat","uv":[0,0,16,16]},"down":{"texture":"#mat","uv":[0,0,16,16]},"north":{"texture":"#mat","uv":[0,0,16,16]},"south":{"texture":"#mat","uv":[0,0,16,16]},"east":{"texture":"#mat","uv":[0,0,16,16]},"west":{"texture":"#mat","uv":[0,0,16,16]}}},
+    {"from":[1,16.8,2.4],"to":[5.6,17,7],"faces":{"up":{"texture":"#steel","uv":[0,0,16,16]},"down":{"texture":"#steel","uv":[0,0,16,16]},"north":{"texture":"#steel","uv":[0,0,16,16]},"south":{"texture":"#steel","uv":[0,0,16,16]},"east":{"texture":"#steel","uv":[0,0,16,16]},"west":{"texture":"#steel","uv":[0,0,16,16]}}},
+    {"from":[1,16.8,7.5],"to":[6,17.4,8.5],"faces":{"up":{"texture":"#white","uv":[0,0,16,16]},"down":{"texture":"#white","uv":[0,0,16,16]},"north":{"texture":"#white","uv":[0,0,16,16]},"south":{"texture":"#white","uv":[0,0,16,16]},"east":{"texture":"#white","uv":[0,0,16,16]},"west":{"texture":"#white","uv":[0,0,16,16]}}},
+    {"from":[6.6,16.8,2.5],"to":[9.6,17,8],"faces":{"up":{"texture":"#rail","uv":[0,0,16,16]},"down":{"texture":"#rail","uv":[0,0,16,16]},"north":{"texture":"#rail","uv":[0,0,16,16]},"south":{"texture":"#rail","uv":[0,0,16,16]},"east":{"texture":"#rail","uv":[0,0,16,16]},"west":{"texture":"#rail","uv":[0,0,16,16]}}}
+  ]
+}

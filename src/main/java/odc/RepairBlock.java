@@ -14,9 +14,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/** Only the left half owns an inventory. Three local model bits per half are derived, never saved. */
+/** Only the left half owns an inventory. Tool and stand visuals are derived, never saved. */
 final class RepairBlock extends Blocks.Oriented {
     private static final PropertyBool RIGHT=PropertyBool.create("right");
+    private static final net.minecraft.block.properties.PropertyInteger RIG=net.minecraft.block.properties.PropertyInteger.create("rig",0,7);
     private static final PropertyBool[] TOOLS={PropertyBool.create("a"),PropertyBool.create("b"),PropertyBool.create("c")};
 
     RepairBlock(){
@@ -24,7 +25,7 @@ final class RepairBlock extends Blocks.Oriented {
         setDefaultState(blockState.getBaseState().withProperty(FACING,EnumFacing.NORTH).withProperty(RIGHT,false));
     }
     @Override protected BlockStateContainer createBlockState(){
-        return new BlockStateContainer(this,FACING,RIGHT,TOOLS[0],TOOLS[1],TOOLS[2]);
+        return new BlockStateContainer(this,FACING,RIGHT,RIG,TOOLS[0],TOOLS[1],TOOLS[2]);
     }
     @Override public int getMetaFromState(IBlockState s){return super.getMetaFromState(s)|(s.getValue(RIGHT)?4:0);}
     @Override public IBlockState getStateFromMeta(int m){return super.getStateFromMeta(m).withProperty(RIGHT,(m&4)!=0);}
@@ -52,7 +53,7 @@ final class RepairBlock extends Blocks.Oriented {
         TileEntity tile=w.getTileEntity(right?other(p,s):p);
         int mask=tile instanceof RepairTile?((RepairTile)tile).modules():0;
         for(int i=0;i<3;i++)s=s.withProperty(TOOLS[i],(mask & (1<<(i+(right?3:0))))!=0);
-        return s;
+        return s.withProperty(RIG,(mask>>>(right?9:6))&7);
     }
 
     static final class BenchItem extends ItemBlock {

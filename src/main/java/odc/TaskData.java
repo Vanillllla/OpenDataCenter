@@ -414,7 +414,9 @@ public final class TaskData extends WorldSavedData {
     private static int bindingModel(NBTTagCompound row){
         if(!row.hasKey("ModelId",8))return row.getInteger("Model");
         Part model=Part.byId(row.getString("ModelId"));
-        return model==null?Integer.MAX_VALUE:model.index;
+        if(model==null)return Integer.MAX_VALUE;
+        Part saved=Part.at(row.getInteger("Model"));
+        return saved.baseIndex()==model.index?saved.index:model.index;
     }
     static NBTTagCompound writeJob(Job j){NBTTagCompound x=new NBTTagCompound();x.setLong("FinanceRevision",j.financeRevision);x.setInteger("Id",j.id);x.setInteger("Type",j.type);x.setString("Name",j.name);x.setUniqueId("Anchor",j.anchor);x.setUniqueId("Owner",j.owner);x.setIntArray("Req",new int[]{0,j.cpu,j.gpus,j.ram,j.net,0,j.disk});if(j.pool!=null)x.setUniqueId("Pool",j.pool);x.setString("PoolLabel",j.poolLabel);x.setTag("Bindings",writeBindings(j.bindings));x.setBoolean("Strict",j.strict);x.setBoolean("Auto",j.auto);x.setBoolean("Enabled",j.enabled);x.setLong("Progress",j.progress);x.setLong("Remainder",j.remainder);
         x.setLong("Elapsed",j.elapsed);x.setLong("Pending",j.pending);x.setLong("Notice",j.notice);

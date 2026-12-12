@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_base",
+  "textures": {
+    "mat": "odc:items/repair_base_nic"
+  }
+}

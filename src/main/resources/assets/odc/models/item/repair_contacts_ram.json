@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_contacts",
+  "textures": {
+    "dark": "odc:items/repair_contacts_ram"
+  }
+}

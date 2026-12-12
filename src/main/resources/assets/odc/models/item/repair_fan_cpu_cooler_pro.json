@@ -1,0 +1,6 @@
+{
+  "parent": "odc:item/repair_fan",
+  "textures": {
+    "fan": "odc:items/repair_fan_cpu_cooler_pro"
+  }
+}
