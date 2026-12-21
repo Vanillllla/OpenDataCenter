@@ -96,6 +96,7 @@ final class ComponentView {
             if(page==Page.SELL)sale.clear();
             else cart.clear();
         }
+        if("ok".equals(status)&&page==Page.CART)status="ordered";
         if("ready".equals(status))status="";
         if(tag.hasKey("balance"))balance=money(tag.getLong("balance"))+" NC";
         NBTTagCompound quotes=tag.getCompoundTag("quotes");
@@ -192,7 +193,7 @@ final class ComponentView {
         if(nonce==null){status="error";return;}
         boolean selling=page==Page.SELL;
         Map<String,Pick> order=selling?sale:cart;
-        if(order.isEmpty())return;
+        if(order.isEmpty()||!selling&&!menu.hasLocker())return;
         Map<String,ComponentPackets.Line> lines=new LinkedHashMap<>();
         for(Map.Entry<String,Pick> row:order.entrySet()){
             Pick pick=row.getValue();
@@ -260,7 +261,7 @@ final class ComponentView {
             case SELL: case CART: order();break;
         }
         if(waitTicks>0)text(tr("waiting"),7,220,425,MUTED);
-        else if(!status.isEmpty())text(tr(status),7,220,426,"added".equals(status)||"ok".equals(status)?GREEN:RED);
+        else if(!status.isEmpty())text(LaptopScreen.marketStatus("components",status),7,220,426,"added".equals(status)||"ok".equals(status)||"ordered".equals(status)?GREEN:RED);
         else if(page==Page.CATALOG||page==Page.DETAIL)text(tr("stockHint"),7,220,426,MUTED);
     }
     private void paginate(int size,int visible,int left){
@@ -400,8 +401,8 @@ final class ComponentView {
             total=total.add(pick.subtotal());
             int n=i++-offset;
             if(n<0||n>=rows)continue;
-            int y=74+n*(compact?29:23);
-            box(left,y,435-left,compact?28:22,valid(pick)?WHITE:TINT);
+            int y=74+n*(compact?29:21);
+            box(left,y,435-left,compact?28:20,valid(pick)?WHITE:TINT);
             icon(pick.entry.stack,left+3,y+3,false);
             text(pick.entry.name,left+22,y+(compact?2:7),compact?210:152,INK);
             if(compact)text(money(pick.unit())+" NC × "+pick.count,left+22,y+16,110,MUTED);
@@ -416,9 +417,10 @@ final class ComponentView {
                 button("x",416,controls,17,LINE,()->order.remove(row.getKey()));
             }
         }
+        if(!selling)text(LaptopScreen.delivery(menu),8,182,424,menu.hasLocker()?INK:RED);
         text(tr("total",total.stripTrailingZeros().toPlainString()),8,199,147,INK);
         button(tr(review?"back":"clear"),156,195,61,WHITE,()->{if(review)review=false;else order.clear();offset=0;});
-        button(tr(review?(selling?"confirmSale":"pay"):"review"),220,195,111,RED,order.isEmpty()?null:this::confirm);
+        button(tr(review?(selling?"confirmSale":"pay"):"review"),220,195,111,RED,order.isEmpty()||!selling&&!menu.hasLocker()?null:this::confirm);
     }
     private void setQuantity(Pick pick,int count){
         int limit=pick.slot<0?pick.entry.stock:inventory(pick.slot).getCount();

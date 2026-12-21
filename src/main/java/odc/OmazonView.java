@@ -241,7 +241,7 @@ final class OmazonView {
         go(Page.CONFIRM);
     }
     void buy(){
-        if(buying||confirmed.isEmpty())return;
+        if(!menu.hasLocker()||buying||confirmed.isEmpty())return;
         OmazonPackets.Request r=request(OmazonPackets.BUY);r.cartRevision=cartRevision;r.cart.putAll(confirmed);buying=true;OmazonPackets.channel.sendToServer(r);
     }
     void box(int x,int y,int w,int h,int color){Gui.drawRect(x,y,x+w,y+h,color);}
@@ -273,7 +273,7 @@ final class OmazonView {
             case CART: case CONFIRM: cartView();break;
             default:catalog();
         }
-        if(!status.isEmpty()&&!status.equals("ready"))text(tr(status),8,222,422,INK);
+        if(!status.isEmpty()&&!status.equals("ready"))text(LaptopScreen.marketStatus("omazon",status),8,222,422,INK);
     }
     void filterCatalog(){
         if(!dirty)return;
@@ -383,7 +383,7 @@ final class OmazonView {
         }
         for(int i=offset;i<Math.min(offset+5,ids.size());i++){
             String id=ids.get(i);Entry e=entries.get(id);if(e==null)continue;visible.add(id);
-            int y=76+(i-offset)*22;
+            int y=71+(i-offset)*21;
             int quantity=review?confirmed.get(id).quantity:cartQuantity(id);
             long unitPrice=review?confirmed.get(id).price:e.price();
             String subtotal=lineTotal(unitPrice,quantity).stripTrailingZeros().toPlainString()+" NC";
@@ -405,9 +405,13 @@ final class OmazonView {
                 button("×",418,fieldY,14,PAPER,()->{cart.remove(id);saveCart();});
             }
         }
-        text(tr("total")+" "+total.stripTrailingZeros().toPlainString()+" NC",8,193,420,INK);
+        text(tr("total")+" "+total.stripTrailingZeros().toPlainString()+" NC",8,180,420,INK);
+        text(LaptopScreen.delivery(menu),8,192,422,INK);
         button(review?tr("back"):tr("clear"),7,204,110,WHITE,()->{if(review)go(Page.CART);else{cart.clear();saveCart();}});
-        if(!ids.isEmpty())button(tr(review?"pay":"confirm"),230,204,201,GOLD,()->{if(review)buy();else confirm();});
+        if(!ids.isEmpty()){
+            if(menu.hasLocker())button(tr(review?"pay":"confirm"),230,204,201,GOLD,()->{if(review)buy();else confirm();});
+            else{box(230,204,201,16,0xffdddddd);text(tr(review?"pay":"confirm"),233,208,195,0xff888888);}
+        }
     }
     void clamp(int size,int visible){offset=Math.max(0,Math.min(offset,size-visible));}
     void click(int x,int y){

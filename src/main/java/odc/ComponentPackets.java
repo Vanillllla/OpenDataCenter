@@ -123,7 +123,7 @@ public final class ComponentPackets {
             String status="ready";
             if(r.action!=OPEN){
                 status=market.trade(new ComponentMarket.Inventory(p),bank,r.token,r.action==SELL,r.lines);
-                if("ok".equals(status))sync(p);
+                if("ok".equals(status)&&r.action==SELL)sync(p);
             }
             // Local registry holds names, textures and compatibility. Only initial load or
             // an explicit refresh needs every quote. Other replies include touched rows.

@@ -33,6 +33,7 @@ public final class ODC {
         return input==TransformerCore.Input.HE?power.heMilliJoules:power.feMilliJoules;
     }
     static int persistentSourceChunks=64;
+    static int deliverySeconds=15;
     static int journalLimit=256;
     static int balanceSyncTimeoutSeconds=BalanceSyncPolicy.DEFAULT_SECONDS;
     static boolean requireEnergy=true;
@@ -46,6 +47,7 @@ public final class ODC {
         c.load();
         requireEnergy=c.getBoolean("requireEnergy","energy",true,"Require electricity for computers, racks and network devices.");
         persistentSourceChunks=c.getInt("persistentSourceChunks","energy",64,0,1024,"Maximum source/connection chunks forced per dimension; 0 disables ODC chunk loading.");
+        deliverySeconds=c.getInt("deliverySeconds","delivery",15,1,86400,"Marketplace delivery time in seconds (20 game ticks per second).");
         journalLimit=c.getInt("journalLimit","dataos",256,16,4096,"Maximum retained events per data center.");
         balanceSyncTimeoutSeconds=c.getInt("balanceSyncTimeoutSeconds","network",BalanceSyncPolicy.DEFAULT_SECONDS,
             BalanceSyncPolicy.MIN_SECONDS,BalanceSyncPolicy.MAX_SECONDS,"Real seconds to wait for a remote client's balance catalog acknowledgement. Local integrated-server connections do not need a transfer. Restart Minecraft/server after changing.");
@@ -55,6 +57,7 @@ public final class ODC {
         lifetimeMultiplier=Double.isFinite(configuredLifetime)?Math.max(0.01,Math.min(100.0,configuredLifetime)):1.0;
         c.save();
         GameRegistry.registerTileEntity(Tiles.Rack.class,new ResourceLocation(ID,"rack"));
+        GameRegistry.registerTileEntity(ParcelLockerTile.class,new ResourceLocation(ID,"parcel_locker"));
         GameRegistry.registerTileEntity(RepairTile.class,new ResourceLocation(ID,"repair_bench"));
         GameRegistry.registerTileEntity(Tiles.Workbench.class,new ResourceLocation(ID,"workbench"));
         GameRegistry.registerTileEntity(Tiles.Computer.class,new ResourceLocation(ID,"computer"));
@@ -108,6 +111,7 @@ public final class ODC {
         for(Block b:Hardware.BLOCKS){
             ItemBlock ib;
             if(b==Hardware.LAPTOP_BLOCK)ib=(ItemBlock)Hardware.LAPTOP;
+            else if(b==Hardware.LOCKER)ib=new ParcelLockerBlock.LockerItem();
             else if(b==Hardware.REPAIR)ib=new RepairBlock.BenchItem();
             else if(b instanceof Blocks.Chiller)ib=new Hardware.ChillerItem((Blocks.Chiller)b);
             else if(b instanceof Blocks.NetworkTerminal)ib=new Hardware.NetworkTerminalItem((Blocks.NetworkTerminal)b);

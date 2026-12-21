@@ -1,0 +1,19 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "odc:blocks/parcel_locker_case",
+    "case": "odc:blocks/parcel_locker_case",
+    "front": "odc:blocks/parcel_locker_front"
+  },
+  "elements": [{
+    "from": [0, 0, 4], "to": [16, 16, 12],
+    "faces": {
+      "north": {"uv": [0, 0, 16, 16], "texture": "#front"},
+      "south": {"uv": [0, 0, 16, 16], "texture": "#case"},
+      "west": {"uv": [0, 0, 8, 16], "texture": "#case"},
+      "east": {"uv": [0, 0, 8, 16], "texture": "#case"},
+      "up": {"uv": [0, 0, 16, 8], "texture": "#case"},
+      "down": {"uv": [0, 0, 16, 8], "texture": "#case"}
+    }
+  }]
+}

@@ -92,6 +92,7 @@ final class OmazonMarket {
         return slots;
     }
     interface Buyer {
+        default EntityPlayerMP player(){return null;}
         UUID profile();
         List<ItemStack> inventory();
         int limit();
@@ -101,6 +102,7 @@ final class OmazonMarket {
     }
     static Buyer buyer(EntityPlayerMP p){
         return new Buyer(){
+            public EntityPlayerMP player(){return p;}
             public UUID profile(){return p.getUniqueID();}
             public List<ItemStack> inventory(){return p.inventory.mainInventory;}
             public int limit(){return p.inventory.getInventoryStackLimit();}
@@ -132,7 +134,7 @@ final class OmazonMarket {
         NBTTagCompound deliveries=data.getCompoundTag("deliveries");
         if(!deliveries.hasKey(owner))return "ready";
         NBTTagCompound order=deliveries.getCompoundTag(owner);String key=order.getString("key");
-        if(!buyer.received(key)){
+        if(!order.getBoolean("locker")&&!buyer.received(key)){
             List<ItemStack> slots=stage(buyer.inventory(),buyer.limit(),order.getTagList("delivery",10));
             if(slots==null)return "recovery";
             buyer.receive(key,slots);
@@ -149,6 +151,9 @@ final class OmazonMarket {
                     Map<String,OmazonPackets.Line> cart)throws IOException{
         String account=bank.id.toString(),key=receiptKey(bank.id,token);
         if(cart.isEmpty()||store.receipt(key)!=null)return "stale";
+        boolean locker=buyer.player()!=null;
+        List<ItemStack> destination=locker?ParcelDelivery.empty():buyer.inventory();
+        int limit=locker?64:buyer.limit();
         NBTTagCompound order=new NBTTagCompound(),after=new NBTTagCompound();
         NBTTagList delivery=new NBTTagList(),lines=new NBTTagList();
         long total=0;
@@ -172,16 +177,22 @@ final class OmazonMarket {
             for(int i=0;i<product.stacks.size();i++){
                 NBTTagCompound part=new NBTTagCompound();
                 long count=(long)quantity*product.counts.get(i);
-                if(count>(long)buyer.inventory().size()*buyer.limit())return "space";
+                if(count>(long)destination.size()*limit)return locker?"locker_full":"space";
                 part.setInteger("count",(int)count);part.setTag("stack",product.stacks.get(i).writeToNBT(new NBTTagCompound()));
                 delivery.appendTag(part);
             }
         }
         if(total>bank.nc)return "funds";
-        if(stage(buyer.inventory(),buyer.limit(),delivery)==null)return "space";
+        List<ItemStack> goods=stage(destination,limit,delivery);
+        if(goods==null)return locker?"locker_full":"space";
+        if(locker){
+            String error=ParcelDelivery.reserve(buyer.player(),store,key,goods);
+            if(error!=null)return error;
+            order.setBoolean("locker",true);
+        }else order.setTag("delivery",delivery);
         long tick=clock.getAsLong();
         order.setString("key",key);order.setString("bank",account);order.setString("owner",buyer.profile().toString());order.setString("number",token.toString());order.setLong("tick",tick);
-        order.setTag("lines",lines);order.setTag("delivery",delivery);order.setTag("after",after);order.setLong("total",total);
+        order.setTag("lines",lines);order.setTag("after",after);order.setLong("total",total);
         data.setTag("prepared",order);save();
         EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(key,EconomyStore.Kind.MARKET_PURCHASE,
             EconomyStore.Currency.NCOIN,total,bank.id,"OMazon "+token,tick,null));

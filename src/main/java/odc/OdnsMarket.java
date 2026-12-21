@@ -67,7 +67,7 @@ final class OdnsMarket {
             SwitchLimits.Model p=SwitchLimits.model(i);put(map,Hardware.SWITCHES[i],"network","switch",p.id,stats("ports",p.ports,"mbps",p.total,"watts",p.power),"mbps");
         }
         for(Block b:Hardware.BLOCKS){
-            if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK)continue; // laptop already sold by its original item ID
+            if(b==Hardware.TEST_RACK||b==Hardware.BATTERY||b==Hardware.LAPTOP_BLOCK||b==Hardware.LOCKER)continue;
             String id=b.getRegistryName().getPath();Item item=Item.getItemFromBlock(b);
             NetworkEquipment net=NetworkEquipment.byId(id);
             if(b==Hardware.REPAIR){put(map,item,"other","repair",id,stats(),"");continue;}
@@ -184,7 +184,7 @@ final class OdnsMarket {
         if(bank.nc<total)return "INSUFFICIENT";
         OdnsJournal journal=journal(p);if(journal.pending(bank.id)!=null)return "RECOVERY";
         OdnsJournal.Order o=new OdnsJournal.Order(bank.id,nonce,total,OdnsJournal.Stage.PREPARED,lines);
-        return purchase(p,store,bank,journal,o);
+        return purchase(p,store,bank,o);
     }
     static boolean starterClaimed(EntityPlayerMP p,UUID bank)throws IOException{
         return journal(p).starterClaimed(bank);
@@ -227,15 +227,26 @@ final class OdnsMarket {
         journal.transition(order.stage(OdnsJournal.Stage.DELIVERING),OdnsJournal.Stage.DONE);
         return "STARTER_OK";
     }
-    private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal journal,OdnsJournal.Order o)throws IOException{
-        // Validate the entire immutable delivery before debiting, not one component at a time.
-        List<Delivery> plan=delivery(o);
-        long stacks=0;for(Delivery line:plan)stacks+=(line.count+(long)line.stack.getMaxStackSize()-1)/line.stack.getMaxStackSize();
-        if(stacks>1024)return "CART_LIMIT";
-        journal.prepare(o);
+    private static String purchase(EntityPlayerMP p,EconomyStore store,EconomyStore.Account bank,OdnsJournal.Order o)throws IOException{
+        List<ItemStack> goods=ParcelDelivery.empty();
+        for(Delivery line:delivery(o)){
+            int left=line.count;
+            while(left>0){
+                ItemStack stack=line.stack.copy();
+                int count=line.assembled?1:left;
+                stack.setCount(count);
+                if(line.assembled)Hardware.ensureId(stack);
+                OdnsDeliveryInventory.insert(goods,64,stack);
+                if(!stack.isEmpty())return "locker_full";
+                left-=count;
+            }
+        }
+        // New orders are journalled by the locker. Legacy orders and the starter
+        // kit still recover through OdnsJournal without creating a second delivery.
+        String error=ParcelDelivery.reserve(p,store,o.key(),goods);
+        if(error!=null)return error;
         EconomyStore.Receipt result=store.postSystem(EconomyStore.Operation.debit(o.key(),EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,o.total,bank.id,"ODNS:cart "+o.lines.size()+" lines",p.getServerWorld().getTotalWorldTime(),null));
-        if(!result.ok()){journal.transition(o,OdnsJournal.Stage.REJECTED);return result.status.name();}
-        return deliver(p,journal,o);
+        return result.ok()?"OK":result.status.name();
     }
     static ItemStack orderStack(OdnsJournal.Order o){return orderStack(o.lines.get(0));}
     private static ItemStack orderStack(OdnsJournal.Line o){

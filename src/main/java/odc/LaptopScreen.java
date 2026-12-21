@@ -25,6 +25,13 @@ final class LaptopScreen extends GuiContainer {
         odns=new OdnsView(menu);exchange=new ExchangeView(menu);
         xSize=0;ySize=0;
     }
+    static String delivery(LaptopMenu menu){
+        return menu.hasLocker()?I18n.format("gui.odc.locker.address",menu.lockerDetails()):I18n.format("gui.odc.locker.no_locker");
+    }
+    static String marketStatus(String market,String status){
+        String prefix="locker_full".equals(status)||"no_locker".equals(status)?"locker":market;
+        return I18n.format("gui.odc."+prefix+"."+status);
+    }
     private static String tr(String key){return I18n.format("gui.odc.laptop."+key);}
     private void rect(int x,int y,int w,int h,int color){drawRect(x,y,x+w,y+h,color);}
     private void round(int x,int y,int w,int h,int c){

@@ -25,7 +25,7 @@
 Откройте ODigiKey на переносном или установленном ноутбуке. В каталоге 99 вариантов запчастей и шесть модулей. Для покупки и продажи используется личный счёт NCoin. Чтобы потратить доход дата-центра, сначала выведите средства через кошелёк DataOS.
 
 1. Выберите модель устройства, чтобы увидеть совместимые детали и инструменты. Уточните категорию, тип, семейство или ёмкость. Для точного поиска введите название или код из подсказки схемы, например `repair_vram_gddr6_8192`.
-2. Откройте карточку, проверьте характеристики и остаток, укажите количество и добавьте позицию в корзину. Перед оплатой проверьте состав и сумму заказа. Освободите место в основном инвентаре под весь заказ. При нехватке места покупка отклоняется.
+2. Откройте карточку, проверьте характеристики и остаток, укажите количество и добавьте позицию в корзину. Перед оплатой проверьте сумму и координаты ближайшего постамата. В радиусе 512 блоков должен быть постамат, в который поместится весь заказ.
 3. Перенесите новые детали в лоток стола. Чтобы сохранить исходную деталь для продажи, сначала снимите её в лоток и заберите в инвентарь. При прямой замене старая деталь утилизируется.
 4. Откройте раздел продажи, нажмите на стопку и уточните количество. Повторный щелчок исключает стопку из списка. Проверьте стоимость каждой позиции и общую сумму, затем подтвердите продажу. Пока вы выбираете детали, они остаются в инвентаре.
 
@@ -48,7 +48,7 @@
 
 Выкуп составляет до 30% цены с базовым множителем профиля без инфляционной надбавки. Для каждой заводской модели и включённой готовой сборки сервер ограничивает сумму выкупа всех съёмных деталей до 75% минимальной цены оборудования с учётом максимальных скидок ODNS. Общая деталь получает одну цену выкупа для всех моделей.
 
-Деньги, квитанция и новые остатки записываются вместе в журнал экономики мира. До оплаты сервер сохраняет исходный инвентарь игрока и список изменений по слотам. При входе после сбоя он сверяет запись с квитанцией. Если операция не прошла, предметы остаются на месте. После успешной операции изменения применяются один раз. Перед возвратом к более ранней версии восстановите резервную копию мира, сделанную до первой сделки в ODigiKey. Предыдущие версии не читают новые записи склада.
+Деньги, квитанция и новые остатки записываются вместе в журнал экономики мира. Перед покупкой сервер резервирует место в постамате. Перед продажей он сохраняет исходный инвентарь игрока и список изменений по слотам. При входе после сбоя он сверяет запись с квитанцией. Если операция не прошла, предметы остаются на месте. После успешной операции изменения применяются один раз. Перед возвратом к более ранней версии восстановите резервную копию мира, сделанную до первой сделки в ODigiKey. Предыдущие версии не читают новые записи склада.
 
 ## Разбор и модернизация
 
@@ -83,7 +83,7 @@
 
 Buy a Hardware Repair Workbench under Other in ODNS. Buy tool modules and spares in ODigiKey on the same laptop. Place the two-block bench, remove a failed component from a powered-down server at the assembly bench and put it in the top-right slot. Install tools in the numbered slots and load the spare tray. Shift-click also transfers items.
 
-Select the hardware model in ODigiKey or search by the part name or ID shown when hovering over the repair layout. Check generation, capacity and stock before adding items to the cart. Make room for the entire order in your main inventory, review the total and pay with your personal NCoin account. All players in a world share stock, which replenishes over game time. Retail prices use the ODNS world multiplier.
+Select the hardware model in ODigiKey or search by the part name or ID shown when hovering over the repair layout. Check generation, capacity and stock before adding items to the cart. Check the nearest parcel locker address and total before paying with your personal NCoin account. The nearest locker within 512 blocks must have room for the entire order. All players in a world share stock, which replenishes over game time. Retail prices use the ODNS world multiplier.
 
 Use the arrows to inspect layers, the wheel to zoom and right-drag to pan. Lift the cooler or open the cover once with the mechanical toolkit. Refit it before booting. The open state persists without costing lifetime. In Diagnostics, select a part on a failed device and hold the meter probe on A and B in either order. Every reading is free and saved separately. Green means healthy, red means faulty and X marks permanent damage. You can also attempt a blind repair. Replacing a healthy part still costs a spare and lifetime.
 

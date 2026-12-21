@@ -96,6 +96,31 @@ final class LaptopMenu extends Container {
             mp.inventoryContainer.detectAndSendChanges();
         }
     }
+    // Window properties are signed 16-bit packets. Split coordinates so long
+    // distances from the world origin survive the trip to the laptop.
+    private final int[] delivery=new int[4];
+    private long nextLockerCheck;
+    boolean hasLocker(){return delivery[3]>0;}
+    Object[] lockerDetails(){return new Object[]{delivery[0],delivery[1],delivery[2],delivery[3]};}
+    @Override public void detectAndSendChanges(){
+        super.detectAndSendChanges();
+        if(world.isRemote||listeners.isEmpty()||world.getTotalWorldTime()<nextLockerCheck)return;
+        nextLockerCheck=world.getTotalWorldTime()+20;
+        BlockPos at=ParcelDelivery.get(world).nearest(player);
+        int[] values=at==null?new int[4]:new int[]{at.getX(),at.getY(),at.getZ(),ODC.deliverySeconds};
+        for(int i=0;i<values.length;i++)if(delivery[i]!=values[i]){
+            delivery[i]=values[i];
+            for(net.minecraft.inventory.IContainerListener listener:listeners){
+                listener.sendWindowProperty(this,2*i,values[i]&65535);
+                listener.sendWindowProperty(this,2*i+1,values[i]>>>16);
+            }
+        }
+    }
+    @Override public void updateProgressBar(int id,int value){
+        if(id<0||id>=delivery.length*2)return;
+        int i=id/2;
+        delivery[i]=id%2==0?(delivery[i]&0xffff0000)|(value&65535):(delivery[i]&65535)|(value<<16);
+    }
     UUID sessionId(){return sessionId;}
     @Override public ItemStack transferStackInSlot(EntityPlayer player,int index){return ItemStack.EMPTY;}
     @Override public boolean enchantItem(EntityPlayer player,int id){return false;}

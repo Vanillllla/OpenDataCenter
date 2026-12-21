@@ -10,7 +10,7 @@ def check(ok,msg):
     if not ok: raise AssertionError(msg)
 for f in root.rglob('*.json'):read(f)
 for f in root.rglob('*.mcmeta'):read(f)
-blocks={'repair_bench','laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
+blocks={'parcel_locker','repair_bench','laptop','rack','rack_glass','test_rack','workbench','computer','creative_battery','data_cable','power_cable','power_relay','raised_floor','wall_panel','radio_station','satellite_station','fiber_cable','network_terminal','network_terminal_t2','network_terminal_t3','telecom_tower','transformer_t1','transformer_t2','transformer_t3','liquid_pipe','liquid_chiller_t1','liquid_chiller_t2','liquid_chiller_t3'}
 items={'crypto_key','laptop','precision_chip','liquid_manifold','pool_configurator','starter_guide'}
 identities=read(root.parents[1]/'odc/balance/hardware-identities.json')
 items.update(row['id'].split(':',1)[1] for row in identities)
@@ -167,7 +167,7 @@ for name in ('coolant_supply','coolant_return','chassis_1u_compact_front','chass
 # The switch PNG socket spans two centered pixels; inspect exact colors via optional Pillow test separately.
 check(not (root/'textures/blocks/patch_up.png').exists() and not (root/'textures/blocks/patch_down.png').exists(),'legacy flat patch sprites removed')
 recipe_files=sorted((root/'recipes').rglob('*.json'))
-check([p.relative_to(root/'recipes').as_posix() for p in recipe_files]==['laptop.json','starter_guide.json'],'ODC must ship only laptop and guide recipes')
+check([p.relative_to(root/'recipes').as_posix() for p in recipe_files]==['laptop.json','parcel_locker.json','starter_guide.json'],'ODC laptop, parcel locker and guide recipes')
 laptop_recipe=read(recipe_files[0])
 check(laptop_recipe=={"type": "minecraft:crafting_shaped","pattern": ["GGG","IDI","BBB"],"key": {"G": {"item": "minecraft:glass_pane"},"I": {"item": "minecraft:iron_block"},"D": {"item": "minecraft:diamond"},"B": {"item": "minecraft:stone_button"}},"result": {"item": "odc:laptop","count": 1}},'exact vanilla laptop recipe')
 check(read(root/'recipes/starter_guide.json')=={'type':'minecraft:crafting_shaped','pattern':['B'],'key':{'B':{'item':'minecraft:book'}},'result':{'item':'odc:starter_guide','count':1}},'guide replacement recipe')

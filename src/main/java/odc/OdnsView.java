@@ -90,7 +90,7 @@ final class OdnsView {
         try{return line.price(products,assemblyFee);}catch(IllegalArgumentException|ArithmeticException ex){return -1;}
     }
     private void checkout(){
-        if(!cartEditable()||nonce==null)return;
+        if(!menu.hasLocker()||!cartEditable()||nonce==null)return;
         long total=cartPrice();if(total<=0||total>balance)return;
         long[] quotes=new long[cart.size()];for(int i=0;i<cart.size();i++)quotes[i]=linePrice(cart.get(i));
         checkoutToken=nonce;nonce=null;pending=true;pendingUntil=clock()+200;focus="";
@@ -112,7 +112,7 @@ final class OdnsView {
         boolean editable=cartEditable();
         for(int i=cartScroll;i<Math.min(cart.size(),cartScroll+CART_ROWS);i++){
             final int index=i;CartLine line=cart.get(i);Product product=products.get(line.id);
-            int y=55+(i-cartScroll)*25;round(8,y,423,23,WHITE);
+            int y=54+(i-cartScroll)*23;round(8,y,423,22,WHITE);
             if(product!=null)icon(product,11,y+3,16);
             String title=product==null?line.id:name(product),subtitle="";
             if(line.configured()){
@@ -133,13 +133,14 @@ final class OdnsView {
         }
         if(cart.isEmpty())label(tr("cart.empty"),12,72,416,MUTED);
         if(cart.size()>CART_ROWS){
-            rect(433,55,2,148,BORDER);rect(433,55+cartScroll*130/Math.max(1,cart.size()-CART_ROWS),2,18,ORANGE);
+            rect(433,54,2,137,BORDER);rect(433,54+cartScroll*119/Math.max(1,cart.size()-CART_ROWS),2,18,ORANGE);
         }
+        label(LaptopScreen.delivery(menu),9,193,420,menu.hasLocker()?INK:0xffa32f26);
         long total=cartPrice();
         label(tr("cart.total")+": "+(total<0?(cart.isEmpty()?money(0):"—"):money(total)),9,205,250,INK);
         String message=!cart.isEmpty()&&total<0?tr("CART_INVALID"):total>balance?tr("INSUFFICIENT"):status();
         label(message,9,221,246,MUTED);
-        boolean can=editable&&nonce!=null&&total>0&&total<=balance;
+        boolean can=menu.hasLocker()&&editable&&nonce!=null&&total>0&&total<=balance;
         button(tr("cart.checkout"),265,205,165,25,can?ORANGE:0xffcccccc,WHITE,can?this::checkout:null);
     }
     private String configChassis="";
@@ -442,7 +443,7 @@ final class OdnsView {
     }
     private String specLabel(String k){return k.matches("slot[0-9]+")?tr("spec.component")+" "+(Integer.parseInt(k.substring(4))+1):tr("spec."+k);}
     private String spec(String k,String v){return specLabel(k)+": "+displayValue(k,v);}
-    private String status(){if(pending)return tr("loading");if(checkoutToken!=null||cartLocked)return tr("CHECKOUT_VERIFY");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return tr(result.isEmpty()?"READY":result);}
+    private String status(){if(pending)return tr("loading");if(checkoutToken!=null||cartLocked)return tr("CHECKOUT_VERIFY");if(result.startsWith("DROPPED:"))return tr("DROPPED")+" "+result.substring(8);return LaptopScreen.marketStatus("odns",result.isEmpty()?"READY":result);}
     private String sale(Product p){
         if(p.itemDiscount>0&&p.categoryDiscount>0)return "-"+p.categoryDiscount+"% / -"+p.itemDiscount+"%";
         return "-"+Math.max(p.categoryDiscount,p.itemDiscount)+"%";

@@ -37,9 +37,11 @@ final class ComponentMarket {
         final int limit;
         final NBTTagCompound data;
         final Checkpoint checkpoint;
+        private EntityPlayerMP player;
         Inventory(EntityPlayerMP player){
             this(player.inventory.mainInventory,player.inventory.getInventoryStackLimit(),
                  player.getEntityData(),()->StarterKit.savePlayer(player));
+            this.player=player;
         }
         Inventory(List<ItemStack> slots,int limit,NBTTagCompound data,Checkpoint checkpoint){
             this.slots=slots;this.limit=limit;this.data=data;this.checkpoint=checkpoint;
@@ -91,8 +93,9 @@ final class ComponentMarket {
         String key="odigikey:"+bank.id+":"+nonce;
         if(store.receipt(key)!=null)return "stale";
         if(lines.isEmpty()||lines.size()>ComponentPackets.MAX_LINES)return "invalid";
-        List<ItemStack> staged=new ArrayList<>();
-        for(ItemStack item:inventory.slots)staged.add(item.copy());
+        boolean locker=!selling&&inventory.player!=null;
+        List<ItemStack> staged=locker?ParcelDelivery.empty():new ArrayList<>();
+        if(!locker)for(ItemStack item:inventory.slots)staged.add(item.copy());
         Map<String,Stock> changes=new LinkedHashMap<>();
         long total=0;
         for(Map.Entry<String,Line> entry:lines.entrySet()){
@@ -120,8 +123,8 @@ final class ComponentMarket {
                 if(!entry.getKey().equals(product.id))return "invalid";
                 if(row.units<quantity)return "stock";
                 ItemStack delivery=product.stack();delivery.setCount(quantity);
-                OdnsDeliveryInventory.insert(staged,inventory.limit,delivery);
-                if(!delivery.isEmpty())return "space";
+                OdnsDeliveryInventory.insert(staged,locker?64:inventory.limit,delivery);
+                if(!delivery.isEmpty())return locker?"locker_full":"space";
                 changes.put(product.id,new Stock(row.units-quantity,row.at));
             }
             try{total=Math.addExact(total,OdnsRules.total(price,quantity));}
@@ -131,9 +134,12 @@ final class ComponentMarket {
         EconomyStore.Operation operation=selling?
             EconomyStore.Operation.credit(key,EconomyStore.Kind.MARKET_SALE,EconomyStore.Currency.NCOIN,total,bank.id,"ODigiKey "+nonce,now,null):
             EconomyStore.Operation.debit(key,EconomyStore.Kind.MARKET_PURCHASE,EconomyStore.Currency.NCOIN,total,bank.id,"ODigiKey "+nonce,now,null);
-        inventory.prepare(key,staged);
+        if(locker){
+            String error=ParcelDelivery.reserve(inventory.player,store,key,staged);
+            if(error!=null)return error;
+        }else inventory.prepare(key,staged);
         EconomyStore.Receipt receipt=store.postMarket(operation,changes);
-        if(receipt.ok())OdnsDeliveryInventory.applyStaged(inventory.slots,staged);
+        if(!locker&&receipt.ok())OdnsDeliveryInventory.applyStaged(inventory.slots,staged);
         inventory.data.removeTag(PENDING);
         return receipt.ok()?"ok":receipt.status==EconomyStore.Status.INSUFFICIENT?"funds":"error";
     }
