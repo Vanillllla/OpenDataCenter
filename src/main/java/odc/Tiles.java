@@ -24,8 +24,11 @@ public final class Tiles {
         // Render-only, synchronized through the existing tile update packet, never persisted.
         int powerLamp=GridProtection.LAMP_OFF;
         void setPowerLamp(int lamp){
-            if(powerLamp==lamp)return;powerLamp=lamp;
-            if(world!=null&&!world.isRemote){net.minecraft.block.state.IBlockState s=world.getBlockState(pos);world.notifyBlockUpdate(pos,s,s,2);}
+            // Both the grid cache and the cleanup snapshot can outlive a chunk or tile.
+            if(powerLamp==lamp||world==null||world.isRemote||!Network.live(world,this))return;
+            powerLamp=lamp;
+            net.minecraft.block.state.IBlockState s=world.getBlockState(pos);
+            world.notifyBlockUpdate(pos,s,s,2);
         }
         @Override public void onLoad(){super.onLoad();if(world!=null&&!world.isRemote)powerLamp=GridProtection.LAMP_OFF;Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);PhysicalNetwork.changed(world,pos);}
         @Override public void invalidate(){super.invalidate();Network.invalidate(world);if(this instanceof Rack||this instanceof Chiller)LiquidNetwork.invalidate(world);}

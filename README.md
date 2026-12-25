@@ -4,7 +4,7 @@
 
 **Build and operate your own data center in Minecraft**
 
-Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.4**
+Minecraft 1.12.2 · Forge 14.23.5.2860 · **0.8.6.6**
 
 [English](#english) · [Русский](#русский) · [Roadmap](#roadmap) · [Дорожная карта](#дорожная-карта) · [Changelog](CHANGELOG.md)
 
@@ -97,6 +97,7 @@ The OMazon laptop app lets modpack authors sell vanilla and modded items for NCo
 | 0.8.2 | Built-in in-game mod guide | Full player manual and introductory book implemented in source; in-game checks pending |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Natural wear implemented in 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Implemented |
+| 0.8.6.6 | Power grid and parcel delivery fixes | Prevent server crashes when loaded blocks change during indicator updates or parcel drops |
 | 0.8.6.4 | Interactive Hardware Repair Overhaul | Layered devices, saved per-part readings, tool gestures and separate Hardware and Spare Parts tabs |
 | 0.8.6.3 | Component Market | ODigiKey with 99 spares, six tools, a shared inventory and spare buyback |
 | 0.8.6.2 | Hardware Engineering & Salvage | 92 factory layouts, 102 spare variants and a passive test stand |
@@ -192,6 +193,7 @@ Open [ODC Manual](docs/ODC_MANUAL.md) on the laptop for repair steps, a GPU upgr
 | 0.8.2 | Встроенный игровой гайд по моду | Вводная книга и полное игровое руководство в исходниках; проверка в игре впереди |
 | 0.8.4.x | Hardware Reliability & Infrastructure Expansion | Естественный износ реализован в 0.8.4.1-alpha |
 | 0.8.3.x | OMazon Marketplace | Реализовано |
+| 0.8.6.6 | Исправления электросети и доставки | Устранены вылеты сервера при обновлении индикаторов питания и выпадении посылок |
 | 0.8.6.4 | Интерактивный ремонт | Слои оборудования, сохранение измерений по позициям, работа с инструментами и отдельные вкладки комплектующих и запчастей |
 | 0.8.6.3 | Component Market | В ODigiKey доступны 99 запчастей, шесть инструментов, общий склад и выкуп исправных деталей |
 | 0.8.6.2 | Разбор и модернизация | 92 заводские схемы, 102 варианта запчастей и автономный стенд |

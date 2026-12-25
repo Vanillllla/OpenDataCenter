@@ -1,4 +1,4 @@
-# Hardware Repair, Salvage & Component Market · 0.8.6.4
+# Hardware Repair, Salvage & Component Market · 0.8.6.6
 
 ## Ремонт в игре
 

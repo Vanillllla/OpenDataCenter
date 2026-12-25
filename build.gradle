@@ -4,7 +4,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-version = '0.8.6.4'
+version = '0.8.6.6'
 group = 'odc'
 archivesBaseName = 'OpenDataCenter-1.12.2'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
@@ -195,6 +195,12 @@ task verifyGridProtection(type: JavaExec, dependsOn: testClasses) {
 }
 check.dependsOn verifyGridProtection
 
+task verifyPowerGridIndicators(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.PowerGridIndicatorsTest'
+}
+check.dependsOn verifyPowerGridIndicators
+
 // Minimal ABI declarations only for javac; the actual HBM mod supplies them at runtime.
 sourceSets.main.java.srcDir 'src/compileOnlyHbm/java'
 jar {
@@ -359,6 +365,12 @@ task verifyOdnsDelivery(type: JavaExec, dependsOn: testClasses) {
     main = 'odc.OdnsDeliveryInventoryTest'
 }
 check.dependsOn verifyOdnsDelivery
+
+task verifyParcelDelivery(type: JavaExec, dependsOn: testClasses) {
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'odc.ParcelDeliveryTest'
+}
+check.dependsOn verifyParcelDelivery
 
 task verifyOdnsCartNBT(type: JavaExec, dependsOn: testClasses) {
     classpath = sourceSets.test.runtimeClasspath

@@ -171,33 +171,29 @@ public final class ParcelDelivery {
         index.next=Math.min(index.next,parcel.due);
         return null;
     }
-    private void deliver(World world,long now)throws IOException{
-        EconomyStore store=EconomyAccess.get(world);
-        long wake=Long.MAX_VALUE;
-        Iterator<Map.Entry<BlockPos,Locker>> entries=lockers.entrySet().iterator();
-        while(entries.hasNext()){
-            Map.Entry<BlockPos,Locker> entry=entries.next();
-            BlockPos pos=entry.getKey();
-            Locker locker=entry.getValue();
-            Iterator<Parcel> parcels=locker.pending.iterator();
-            while(parcels.hasNext()){
-                Parcel parcel=parcels.next();
-                if(now<parcel.due){wake=Math.min(wake,parcel.due);continue;}
+    void deliver(World world,long now,EconomyStore store)throws IOException{
+        // Item spawns can trigger locker loads/removals. Keep the delivery order, but
+        // never hold a live iterator across a world callback or overwrite a new due time.
+        next=Long.MAX_VALUE;
+        for(BlockPos pos:new ArrayList<>(lockers.keySet())){
+            Locker locker=lockers.get(pos);
+            if(locker==null||(locker.placed&&locker.pending.isEmpty()))continue;
+            for(Parcel parcel:new ArrayList<>(locker.pending)){
+                if(now<parcel.due){next=Math.min(next,parcel.due);continue;}
                 if(paid(store,parcel)){
                     if(locker.placed){
                         List<ItemStack> slots=locker.snapshot();
-                        if(!parcel.insert(slots)){wake=Math.min(wake,now+20);continue;}
+                        if(!parcel.insert(slots)){next=Math.min(next,now+20);continue;}
                         OdnsDeliveryInventory.applyStaged(locker.ready,slots);
                     }else{
-                        if(!world.isBlockLoaded(pos)){wake=Math.min(wake,now+20);continue;}
+                        if(!world.isBlockLoaded(pos)){next=Math.min(next,now+20);continue;}
                         for(ItemStack stack:parcel.items)InventoryHelper.spawnItemStack(world,pos.getX(),pos.getY(),pos.getZ(),stack);
                     }
                 }
-                parcels.remove();dirty=true;
+                locker.pending.remove(parcel);dirty=true;
             }
-            if(!locker.placed&&locker.pending.isEmpty())entries.remove();
+            if(!locker.placed&&locker.pending.isEmpty())lockers.remove(pos,locker);
         }
-        next=wake;
         save();
     }
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent event){
@@ -205,7 +201,7 @@ public final class ParcelDelivery {
         if(world.isRemote||event.phase!=TickEvent.Phase.END)return;
         ParcelDelivery index=worlds.get(world);
         if(index==null||world.getTotalWorldTime()<index.next)return;
-        try{index.deliver(world,world.getTotalWorldTime());}
+        try{index.deliver(world,world.getTotalWorldTime(),EconomyAccess.get(world));}
         catch(IOException ex){
             index.next=world.getTotalWorldTime()+20;
             System.err.println("[ODC] Parcel delivery delayed: "+ex);

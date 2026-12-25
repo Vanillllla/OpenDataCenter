@@ -246,9 +246,11 @@ final class PowerGrid {
         for(Domain d:topology(w).domains){ExternalWindow window=d.finish();if(window!=null)next.put(new HashSet<>(d.positions),window);}
         windows.put(w,next);Topology current=topology(w);current.settling=true;
         for(Domain d:current.domains)d.publishIndicators();
-        // A failed/oversized topology has no verified power. Clear stale render state.
-        for(TileEntity tile:w.loadedTileEntityList)if((tile instanceof Tiles.Rack||tile instanceof Tiles.Transformer)&&!current.byPos.containsKey(tile.getPos()))
-            ((Tiles.Owned)tile).setPowerLamp(GridProtection.LAMP_OFF);
+        // Lamp notifications can load or remove tiles while clearing unverified indicators.
+        for(TileEntity tile:new ArrayList<>(w.loadedTileEntityList)){
+            if((tile instanceof Tiles.Rack||tile instanceof Tiles.Transformer)&&!current.byPos.containsKey(tile.getPos()))
+                ((Tiles.Owned)tile).setPowerLamp(GridProtection.LAMP_OFF);
+        }
     }
     static Domain domain(World w,BlockPos p){
         if(!w.isBlockLoaded(p))return null;
